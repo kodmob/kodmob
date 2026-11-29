@@ -55,8 +55,12 @@ export const tabLink = (page, href) => page.locator(`[data-testid=section-tabs] 
 
 /** Sayfaya menüden gider: bölüme tıklar (ilk sayfası açılır), gerekirse bölümün sekmesine. */
 export async function openFromMenu(page, key, href) {
-    await openMenu(page);
-    await section(page, key).click();
+    // Az önce yapılan iş sayfayı yenileyebilir (ör. araç kurulunca panel yeniden yüklenir) ve yenileme menüyü kapatır:
+    // menü açılıp bölüme tıklanamazsa yeniden açılır.
+    await expect(async () => {
+        await openMenu(page);
+        await section(page, key).click({ timeout: 3000 });
+    }).toPass({ timeout: 30000 });
     const here = () => new URL(page.url()).pathname === href;
     await expect.poll(async () => here() || (await tabLink(page, href).count()) > 0, { message: `${key} › ${href}` }).toBeTruthy();
     if (!here()) await tabLink(page, href).first().click();

@@ -50,6 +50,8 @@ Thumbs.db
 *.keystore
 *.p12
 *.p8
+# Testin kendi ürettiği P-256 anahtarı (gerçek bir Apple anahtarı değil; PasskeyTest, Apple ile giriş testleri)
+!/kodmob-core/tests/fixtures/apple/test-key.p8
 *.mobileprovision
 google-services.json
 GoogleService-Info.plist
