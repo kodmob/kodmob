@@ -4,6 +4,14 @@ Kodmob'un sürümleri. Biçim: her sürümde **Eklendi**, **Değişti**, **Düze
 yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/package.json`, `kodmob-core/config/kodmob.php` ve
 `kodmob.json`'da aynıdır (`node build.mjs --bump minor` üçünü birlikte yükseltir).
 
+## Yayımlanmamış
+
+**Eklendi**
+- **Kaynak kodu bağlantısı** (AGPL md. 13, `LICENSE-EXCEPTION.md` Ek izin 2): sitenin alt bilgisinde "Kodmob Core ile
+  geliştirildi" rozetinin yanında (rozet kapatılsa da görünür) ve panelde menünün sürüm satırında. Varsayılan adres
+  kurulu sürümün resmî depodaki etiketi (`github.com/kodmob/kodmob/tree/v<sürüm>`); çatı dosyalarını değiştiren proje
+  kendi kaynağını verir: site için `site.config.js` `sourceUrl`, panel için `.env` `KODMOB_SOURCE_URL`.
+
 ## 3.7.0 — 2026-11-29
 
 Projelerde yazılıp her projeye yarayan parçalar çatıya alınıyor (docs/cekirdek-yol-haritasi-raporu.md).

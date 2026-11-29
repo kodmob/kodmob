@@ -12,6 +12,7 @@ use App\Core\Security\Capability;
 use App\Core\Security\Roles;
 use App\Core\Sites\SiteRegistry;
 use App\Core\Sites\Sites;
+use App\Core\SourceCode;
 use App\Core\Support\Clock;
 use App\Core\Support\SiteManifest;
 use App\Core\Support\Text;
@@ -74,6 +75,8 @@ final class ProfileController extends Controller
             'panel_language' => PanelLanguage::exists($pl = (string) UserPreferences::get($user, 'panel_language')) ? ($pl ?: 'tr') : 'tr',
             'panel_languages' => PanelLanguage::choices(),
             'version' => (string) config('kodmob.version'),
+            // Kaynak kodu bağlantısı (menünün sürüm satırı; AGPL md. 13).
+            'source' => SourceCode::url(),
             // Proje seçici (menünün üstü): bu proje; ana projede, projeleri yöneten kişiye diğerleri.
             'project' => ['key' => Sites::key(), 'name' => SiteManifest::siteName(), 'main' => Sites::isMain(), 'icon' => ($v = ProjectIcon::version()) !== null ? '/api/v1/icon/32.png?v='.$v : null],
             'projects' => self::projects($request, $user),

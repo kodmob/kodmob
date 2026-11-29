@@ -340,6 +340,8 @@
   .built-with-mark svg { @apply h-3.5 w-3.5; }
   .built-with:hover .built-with-mark { @apply rotate-[-8deg]; }
   .built-with-mark { @apply transition-transform; }
+  /* Kaynak kodu bağlantısı (AGPL; ui/site/built-with.njk): rozetin yanında sade bağlantı. */
+  .source-code { @apply w-max text-xs text-muted underline-offset-2 hover:text-primary hover:underline; }
   .social { @apply flex items-center gap-2; }
   .social a { @apply grid h-9 w-9 place-items-center rounded-full border border-line text-ink-2 transition-colors hover:border-primary hover:bg-primary hover:text-white; }
 }

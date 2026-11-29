@@ -1,6 +1,7 @@
 {# Uygulama başlatıcının içi (index.njk `aside.pn-launcher`): en üstte sürüm, proje seçici, bölümler. #}
 <div class="flex shrink-0 items-center justify-between gap-2 px-5 pt-3.5">
-  <p class="pn-launcher-ver" data-testid="panel-version">kodmob panel<span x-show="$store.session.me?.version" x-text="' · v' + $store.session.me?.version"></span></p>
+  {# Kaynak kodu (AGPL md. 13): kurulu sürümün kaynağı; adres sunucudan (App\Core\SourceCode, .env KODMOB_SOURCE_URL). #}
+  <p class="pn-launcher-ver" data-testid="panel-version">kodmob panel<span x-show="$store.session.me?.version" x-text="' · v' + $store.session.me?.version"></span><template x-if="$store.session.me?.source"><span> · <a class="pn-launcher-src" :href="$store.session.me.source" target="_blank" rel="noopener" data-testid="panel-source">kaynak kodu</a></span></template></p>
   <button type="button" class="btn-icon -mr-2 h-8 w-8 rounded-full" @click="navOpen = false" aria-label="Menüyü kapat">
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg>
   </button>

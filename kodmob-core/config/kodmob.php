@@ -13,6 +13,10 @@ return [
     // 1.x: WordPress (tv-core + eklentiler) · 2.0: Laravel, çok kullanıcılı panel, SEO.
     'version' => '3.7.0',
 
+    // Kaynak kodu bağlantısı (panelde menünün sürüm satırı; App\Core\SourceCode). Boş: bu sürümün resmî depodaki
+    // etiketi. Kodmob'un çatı dosyalarını değiştirdiyseniz kendi kaynağınızın adresini yazın (AGPL md. 13).
+    'source_url' => env('KODMOB_SOURCE_URL', ''),
+
     // Araç Pazarı › Keşfet'in topluluk kataloğu (github.com/kodmob/kodmob-explore; Core\Extensions\Marketplace). Birkaç
     // saatte bir okunur, okunamazsa son kopya ya da çatıyla gelen resources/marketplace/catalog.json. Boş: dışarı istek yok.
     'marketplace_url' => env('KODMOB_MARKETPLACE_URL', 'https://raw.githubusercontent.com/kodmob/kodmob-explore/main/catalog.json'),

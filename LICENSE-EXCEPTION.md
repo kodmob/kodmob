@@ -26,6 +26,9 @@ genişletir.
 - **Kodmob'un kendisini değiştirirseniz**, ör. `kodmob-core/app` ya da `kodmob-frontend/src` altındaki çatı dosyalarını,
   değiştirdiğiniz sürümü internet üzerinden kullananlara o sürümün kaynak kodunu sunmanız gerekir (AGPL md. 13). Bu,
   `kodmob.json`'un `project` listesine eklediğiniz çatı dosyaları için de geçerlidir.
+- **Kaynak kodu bağlantısı hazır gelir:** sitenin alt bilgisinde ve panelin menüsünde. Kodmob'u değiştirmediyseniz
+  bir şey yapmanız gerekmez. Değiştirdiyseniz bağlantıyı kendi kaynağınıza yönlendirin: site için `site.config.js`
+  `sourceUrl`, panel için `.env` `KODMOB_SOURCE_URL`.
 - Kodmob'u AGPL koşulları dışında kullanmak isteyenler için ticari lisans: kodmob.com.
 
 Bu özet bilgi içindir. Bağlayıcı olan, aşağıdaki İngilizce ek izin metni ile [LICENSE](LICENSE)'tır.

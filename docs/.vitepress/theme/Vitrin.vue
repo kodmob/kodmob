@@ -19,11 +19,13 @@ const ekranlar = [
 ];
 
 const surumler = [
+    ['3.7', 'Kasım 2026', 'Masaüstü, mobil ve AGPL', 'Başlangıç tarifleri, çevrim dışı masaüstü programı, Android ve iOS uygulama kabuğu; GNU AGPL-3.0 lisansı.'],
+    ['3.6', 'Kasım 2026', 'Şifresiz giriş', 'Geçiş anahtarı (passkey) ile giriş, panelde şifremi unuttum.'],
     ['3.5', 'Kasım 2026', 'Panelin yeni yüzü', 'Uygulama başlatıcı menü, temaya uyan menü, sade üst bar, telefonda yüzen alt menü.'],
     ['3.4', 'Kasım 2026', 'Güvenlik ve yapay zekâ ajanları', 'WebMCP ile sitenin araçları ajanlara; rol yükseltme koruması, sınırlı 404 önbelleği, paket kurma yalnızca Yönetici.'],
     ['3.3', 'Kasım 2026', 'Sitede üye deneyimi', 'Sağ üstte kullanıcı menüsü, telefonda yüzen alt menü, üye paneli.'],
     ['3.2', 'Kasım 2026', 'İş yönetimi ve harita', 'Görevler, Takvim, Onaylar; yeni Genel bakış ve grafik bileşenleri; dosya ekleri; harita ve koordinat dönüşümleri.'],
-    ['3.0', 'Ekim 2026', 'Açık kaynak', 'MIT lisansı, başlangıç profili, geliştirici belgeleri ve araç paketleri; 3.1 ile Keşfet kataloğu.'],
+    ['3.0', 'Ekim 2026', 'Açık kaynak', 'Başlangıç profili, geliştirici belgeleri ve araç paketleri; 3.1 ile Keşfet kataloğu.'],
 ];
 
 const yigin = ['Laravel 12', 'PHP 8.4', 'Vite 7', 'Alpine.js 3', 'Tailwind CSS 4', 'Nunjucks', 'SQLite', 'MySQL / MariaDB', 'PostgreSQL', 'Web Push', 'PWA'];

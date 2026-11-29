@@ -16,6 +16,8 @@
  *   kodmob-frontend/vite/site-nav.js), ör. `userMenu: { quick: ['messages', 'profile'] }`,
  *   `bottomNav: [{ route: 'home', label: '@nav.home', icon: 'home' }, { account: true, label: 'Hesabım' }]`.
  * - `builtWith`: alt bilgideki "Bu proje Kodmob Core ile geliştirildi" rozeti (varsayılan açık; `false` kapatır).
+ * - `sourceUrl`: alt bilgideki "Kaynak kodu" bağlantısı (kapatılamaz; Kodmob AGPL-3.0). Boşsa bu sürümün resmî
+ *   depodaki etiketi. Çatı dosyalarını değiştirdiyseniz kendi kaynağınızın adresi (panel için .env KODMOB_SOURCE_URL).
  * - `fonts.preload`: <head>'de önceden yüklenen yazı tipleri (kök-göreli .woff2; ör. temanın `public/tema/fonts/…`).
  *   Verilmezse çatının yazı tipi; kendi yazı tipi olan temada çatınınki boşuna inmesin. Panel her zaman çatınınki.
  * - `panel`: yönetim panelinin görünümü: `density: 'compact'` sık (masaüstü programı ölçüsü: küçük satır ve alanlar,

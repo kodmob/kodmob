@@ -648,7 +648,8 @@
   },
   "builtWith": {
     "before": "Built with",
-    "after": ""
+    "after": "",
+    "source": "Source code"
   },
   "listFilter": {
     "search": "Search",
