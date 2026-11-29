@@ -60,9 +60,11 @@ test('geçiş anahtarı: Profilim\'den ekle, çıkışta şifresiz gir, sil', as
     await page.getByRole('menuitem', { name: 'Çıkış yap' }).click();
     await expect(page.locator('#login-user')).toBeVisible();
 
-    // şifresiz giriş
-    await page.getByTestId('login-passkey').click();
-    await expect(page.getByTestId('launcher-toggle')).toBeVisible({ timeout: 20000 });
+    // şifresiz giriş (çıkıştan hemen sonra giriş ekranı henüz bağlanmamış olabilir: tık boşa giderse yeniden)
+    await expect(async () => {
+        if (await page.getByTestId('login-passkey').isVisible()) await page.getByTestId('login-passkey').click();
+        await expect(page.getByTestId('launcher-toggle')).toBeVisible({ timeout: 5000 });
+    }).toPass({ timeout: 30000 });
 
     // sil
     await page.goto(`${base}/panel/profilim`);
