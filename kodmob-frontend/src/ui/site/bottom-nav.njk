@@ -1,0 +1,32 @@
+{#
+  Mobil alt menü: ekranın altında yüzen yuvarlak çubuk (1024px altında). Temanın kabuğu içerir —
+  {% include "ui/site/bottom-nav.njk" %} (ör. shell/contact-dock.njk). Öğeleri profilin site.config.js `bottomNav`'ı
+  (vite/site-nav.js); ayar yoksa hiçbir şey çizmez. Davranış ui/site/bottom-nav.js (kmBottomNav), üye durumu
+  $store.member. Stil ui/site/site-nav.css.
+#}
+{% if bottomNav.length %}
+<nav class="bottom-nav" x-data="kmBottomNav" aria-label="{{ t('ui.bottomNav.label') }}" data-testid="bottom-nav">
+{% for item in bottomNav %}
+{% if item.fab %}
+  <a href="{{ item.href }}" class="bottom-nav-fab" aria-label="{{ item.label }}"><span class="bottom-nav-fab-btn"><svg class="icon" aria-hidden="true"><use href="#i-{{ item.icon or 'plus' }}"/></svg></span></a>
+{% elif item.account === true %}
+  <a href="{{ item.href }}" class="bottom-nav-item" :class="active('{{ item.match }}', true) && 'is-active'" :aria-current="active('{{ item.match }}', true) ? 'page' : null">
+    <template x-if="$store.member.signedIn && $store.member.avatar"><img class="bottom-nav-avatar" :src="$store.member.avatar" alt=""></template>
+    <template x-if="$store.member.signedIn && !$store.member.avatar"><span class="bottom-nav-avatar" x-text="$store.member.initials"></span></template>
+    <template x-if="!$store.member.signedIn"><svg class="icon" aria-hidden="true"><use href="#i-{{ item.icon or 'user' }}"/></svg></template>
+    <span>{{ item.label }}</span>
+  </a>
+{% else %}
+  <a href="{{ item.href }}" class="bottom-nav-item" :class="active('{{ item.match }}', {{ ("'" + item.account + "'") if item.account else 'null' }}) && 'is-active'"{% if item.badge %} data-badge="{{ item.badge }}"{% endif %}>
+    <span class="bottom-nav-icon">
+      {% if item.icon %}<svg class="icon" aria-hidden="true"><use href="#i-{{ item.icon }}"/></svg>{% endif %}
+{% if item.badge %}
+      <span class="bottom-nav-badge" x-show="badge('{{ item.badge }}')" x-cloak x-text="badge('{{ item.badge }}')"></span>
+{% endif %}
+    </span>
+    <span>{{ item.label }}</span>
+  </a>
+{% endif %}
+{% endfor %}
+</nav>
+{% endif %}

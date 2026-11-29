@@ -1,0 +1,8 @@
+{
+    "key": "eticaret",
+    "label": "E-ticaret",
+    "description": "Mağaza (ürünler, sepet, sipariş, kupon; havale ve kapıda ödeme, online ödeme araçları), müşteri üyeliği, bülten, blog, iletişim formu.",
+    "order": 2,
+    "modules": ["commerce", "members", "newsletter", "blog", "briefs"],
+    "desktop_note": "Çevrim dışı masaüstünde online ödeme ve bülten gönderimi çalışmaz; mağaza havale ve kapıda ödemeyle kullanılır."
+}

@@ -1,0 +1,13 @@
+/* Dosya ekleri (ui/attachments, kmAttachments): bırakma alanı ve dosya satırları. */
+@layer components {
+  .km-files { @apply flex flex-col gap-3; }
+  .km-files-drop {
+    @apply flex cursor-pointer flex-col items-center gap-1 rounded-control border border-dashed border-line-strong bg-surface-subtle px-4 py-4 text-center transition-colors hover:border-primary/50;
+  }
+  .km-files-drop:focus-within { @apply ring-2 ring-primary/30; }
+  .km-files-drop.is-over { @apply border-primary bg-primary-soft/60; }
+  .km-files-list { @apply flex flex-col divide-y divide-line rounded-control border border-line; }
+  .km-file { @apply flex items-center gap-2.5 px-3 py-2; }
+  .km-file.is-uploading { @apply bg-surface-subtle; }
+  .km-file-icon { @apply grid h-8 w-8 shrink-0 place-items-center rounded-control bg-primary-soft text-primary; }
+}

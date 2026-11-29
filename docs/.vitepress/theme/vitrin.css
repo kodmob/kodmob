@@ -1,0 +1,121 @@
+/*
+ * Ana sayfa vitrini ve marka rengi. Renkler VitePress değişkenlerinden: açık / koyu tema kendiliğinden.
+ * Marka mavisi panelinkiyle aynı (#2e63f5; koyuda #6f95ff).
+ */
+:root {
+  --vp-c-brand-1: #2e63f5;
+  --vp-c-brand-2: #4a78ff;
+  --vp-c-brand-3: #2e63f5;
+  --vp-c-brand-soft: rgb(46 99 245 / 0.12);
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #2e63f5 10%, #7c5cff 60%, #22b8cf);
+  --km-golge: 0 30px 60px -24px rgb(16 24 40 / 0.28), 0 10px 24px -12px rgb(16 24 40 / 0.18);
+  --km-cerceve: #e4e8f1;
+}
+.dark {
+  --vp-c-brand-1: #6f95ff;
+  --vp-c-brand-2: #8eacff;
+  --vp-c-brand-3: #4a78ff;
+  --vp-c-brand-soft: rgb(111 149 255 / 0.16);
+  --km-golge: 0 30px 60px -24px rgb(0 0 0 / 0.7), 0 10px 24px -12px rgb(0 0 0 / 0.5);
+  --km-cerceve: #2a3550;
+}
+
+/* ---------------------------------------------------------------- sahne: büyük panel görüntüsü */
+.km-sahne { position: relative; max-width: 1152px; margin: 8px auto 0; padding: 0 24px 24px; }
+.km-sahne-isik {
+  position: absolute; inset: -40px 10% auto; height: 70%; z-index: 0; filter: blur(70px); opacity: 0.55; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(46 99 245 / 0.45), transparent), radial-gradient(closest-side at 80% 40%, rgb(124 92 255 / 0.35), transparent);
+}
+.km-sahne-kare { position: relative; z-index: 1; }
+
+.km-tarayici {
+  margin: 0; overflow: hidden; border: 1px solid var(--km-cerceve); border-radius: 16px; background: var(--vp-c-bg);
+  box-shadow: var(--km-golge);
+}
+.km-tarayici-bar { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-bottom: 1px solid var(--km-cerceve); background: var(--vp-c-bg-soft); }
+.km-tarayici-bar span { width: 10px; height: 10px; border-radius: 50%; background: #f87171; }
+.km-tarayici-bar span:nth-child(2) { background: #fbbf24; }
+.km-tarayici-bar span:nth-child(3) { background: #34d399; }
+.km-tarayici-bar em { margin-left: 10px; font-size: 12px; font-style: normal; color: var(--vp-c-text-3); }
+.km-tarayici img { display: block; width: 100%; height: auto; }
+
+/* ---------------------------------------------------------------- vitrin bölümleri */
+.km-vitrin { max-width: 1152px; margin: 0 auto; padding: 24px 24px 8px; }
+.km-bolum { padding: 72px 0 24px; }
+.km-bolum h2 { margin: 6px 0 12px; font-size: clamp(26px, 3.4vw, 36px); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; border: 0; padding: 0; }
+.km-rozet {
+  display: inline-block; margin: 0; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--vp-c-brand-1); background: var(--vp-c-brand-soft);
+}
+.km-giris { margin: 0 0 20px; font-size: 17px; line-height: 1.6; color: var(--vp-c-text-2); }
+.km-orta { max-width: 720px; }
+.km-bolum > .km-rozet, .km-bolum > h2 { text-align: left; }
+
+.km-iki { display: grid; grid-template-columns: 1fr; gap: 40px; align-items: center; }
+@media (min-width: 960px) {
+  .km-iki { grid-template-columns: 0.9fr 1.1fr; gap: 56px; }
+  .km-ters { grid-template-columns: 1fr 1fr; }
+  .km-egik { transform: perspective(1600px) rotateY(-6deg) rotateX(2deg); transition: transform 0.4s ease; }
+  .km-egik:hover { transform: none; }
+}
+
+.km-liste { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.km-liste li { position: relative; padding: 14px 16px 14px 46px; border: 1px solid var(--vp-c-divider); border-radius: 14px; background: var(--vp-c-bg-soft); }
+.km-liste li::before {
+  content: ''; position: absolute; left: 16px; top: 18px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--vp-c-brand-1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 12px no-repeat;
+}
+.km-liste strong { display: block; font-size: 15px; color: var(--vp-c-text-1); }
+.km-liste span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.5; color: var(--vp-c-text-2); }
+
+/* ekran kartları */
+.km-izgara { display: grid; grid-template-columns: 1fr; gap: 20px; }
+@media (min-width: 768px) { .km-izgara { grid-template-columns: repeat(3, 1fr); } }
+.km-kart { margin: 0; overflow: hidden; border: 1px solid var(--vp-c-divider); border-radius: 16px; background: var(--vp-c-bg-soft); transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.km-kart:hover { transform: translateY(-4px); box-shadow: var(--km-golge); }
+.km-kart-gorsel { aspect-ratio: 16 / 10; overflow: hidden; border-bottom: 1px solid var(--vp-c-divider); }
+.km-kart-gorsel img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+.km-kart figcaption { padding: 14px 16px 16px; }
+.km-kart strong { display: block; font-size: 15px; }
+.km-kart span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.5; color: var(--vp-c-text-2); }
+
+/* telefonlar */
+.km-telefonlar { position: relative; display: flex; justify-content: center; gap: 0; min-height: 520px; }
+.km-telefon {
+  margin: 0; width: 230px; overflow: hidden; border: 8px solid #111827; border-radius: 34px; background: #111827;
+  box-shadow: var(--km-golge); position: relative; z-index: 2;
+}
+.km-telefon img { display: block; width: 100%; height: auto; border-radius: 26px; }
+.km-telefon-arka { z-index: 1; margin-left: -70px; margin-top: 48px; transform: rotate(6deg); }
+.dark .km-telefon { border-color: #2a3550; background: #2a3550; }
+
+/* sürüm çizelgesi */
+.km-cizelge { position: relative; margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.km-cizelge::before { content: ''; position: absolute; left: 23px; top: 8px; bottom: 8px; width: 2px; background: var(--vp-c-divider); }
+.km-cizelge li { position: relative; display: flex; gap: 18px; align-items: flex-start; }
+.km-surum {
+  position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px;
+  font-weight: 700; font-size: 15px; color: #fff; background: linear-gradient(135deg, #2e63f5, #7c5cff);
+}
+.km-cizelge li:not(:first-child) .km-surum { color: var(--vp-c-brand-1); background: var(--vp-c-bg-soft); border: 1px solid var(--vp-c-divider); }
+.km-cizelge li > div { flex: 1; padding: 12px 16px; border: 1px solid var(--vp-c-divider); border-radius: 14px; background: var(--vp-c-bg-soft); }
+.km-cizelge em { font-style: normal; font-size: 13px; color: var(--vp-c-text-3); margin-left: 6px; }
+.km-cizelge p { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: var(--vp-c-text-2); }
+
+/* teknoloji yığını */
+.km-yigin ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 18px; padding: 0; list-style: none; }
+.km-yigin li { padding: 8px 14px; border: 1px solid var(--vp-c-divider); border-radius: 999px; font-size: 14px; font-weight: 500; background: var(--vp-c-bg-soft); }
+
+/* özellik kartlarının simgesi biraz büyük ve markalı */
+.VPFeature .icon { background: var(--vp-c-brand-soft) !important; }
+
+@media (max-width: 640px) {
+  .km-bolum { padding-top: 52px; }
+  .km-telefonlar { min-height: 440px; }
+  .km-telefon { width: 180px; border-width: 6px; border-radius: 28px; }
+  .km-telefon-arka { margin-left: -60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .km-egik, .km-kart { transition: none; }
+}

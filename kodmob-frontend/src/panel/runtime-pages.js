@@ -1,0 +1,127 @@
+/**
+ * Modüllerin panel sayfaları (resmî ve topluluk; docs/modul-sozlesmesi-raporu.md, kodmob-core ExtensionAssetsController).
+ * Panel açılırken (giriş dosyası, Alpine'dan önce) `GET /api/v1/extensions` okunur; sayfalar projenin sayfaları gibi
+ * adres tablosuna, menüye, Tüm İşlemler'e ve tembel yüklemeye girer (project.js). Sayfa ilk açıldığında paketin hazır
+ * ES modülü (`script`; dışa açtığı işlevler Alpine bileşeni olur) ve HTML şablonu (`template`)
+ * indirilir; `style` varsa bir kez eklenir. Kabukta `x-km-runtime` (boot.js) yalnızca sayfa değişince çizer.
+ *
+ * Sayfa çatının iç dosyalarını değil panel SDK'sını içe aktarır (`/panel/sdk.js`; boot.js `window.kodmob`). Şablondaki
+ * `<!--km:grid-->` tablonun, `<!--km:calendar-->` ay takviminin (kmCalendar), `<!--km:attachments-->` dosya eklerinin
+ * (kmAttachments) işaretlemesiyle değişir; `uses: ["richtext"]` zengin metni (kmRichText) getirir; `tabs`
+ * sekmeli adresleri (`/panel/bulten/aboneler`) tanıtır.
+ * Okunamazsa (ağ, eski sunucu) panel paket sayfası olmadan açılır.
+ */
+let PAGES = [];
+const TEMPLATES = new Map();
+const STYLES = new Set();
+
+const TIMEOUT = 4000;
+
+/** Sayfa listesini doğrudan verir (Node testleri: resmî modüllerin tanımından; tarayıcıda sunucu verir). */
+export function useRuntimePages(pages) {
+    PAGES = pages;
+}
+
+/** Sunucunun listesi (bir kez; panelin giriş dosyası bekler). */
+export async function fetchRuntimePages() {
+    if (typeof window === 'undefined' || typeof fetch !== 'function') return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT);
+    try {
+        const res = await fetch('/api/v1/extensions', { headers: { Accept: 'application/json' }, signal: controller.signal });
+        if (res.ok) PAGES = (await res.json()).pages || [];
+    } catch {
+        PAGES = [];
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+/**
+ * Sayfalar, projenin sayfa biçiminde (extension.js `projectPages`): `load` modülü ve şablonu birlikte indirir.
+ * `known`: projenin (profilin panel.js'i) anahtarları; aynı anahtarlı modül sayfası alınmaz.
+ */
+export function runtimePages(known = new Set()) {
+    return PAGES.filter((p) => !known.has(p.key)).map((p) => ({
+        key: p.key, path: p.path, label: p.label, icon: p.icon || 'package', section: p.section || 'content', can: p.can,
+        guide: p.guide || '', hint: p.hint || '', tool: p.tool, group: 'project', runtime: true, tabs: p.tabs || null,
+        ...(p.menu === false ? { menu: false } : {}),
+        load: () => load(p),
+    }));
+}
+
+async function load(page) {
+    if (page.style && !STYLES.has(page.style)) {
+        STYLES.add(page.style);
+        document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: page.style }));
+    }
+    const uses = new Set(page.uses || []);
+    const [module, grid, html, gridHtml, richtext, calendarHtml, attachmentsHtml] = await Promise.all([
+        import(/* @vite-ignore */ page.script),
+        // Tablo (kmGrid) her sayfada hazır; işaretlemesi şablondaki `<!--km:grid-->` yerine.
+        import('../ui/grid/grid.js'),
+        fetch(page.template).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`Şablon indirilemedi: ${page.template}`)))),
+        import('../ui/grid/grid.html?raw').then((m) => m.default),
+        // Zengin metin düzenleyicisi büyük: yalnızca isteyen sayfaya (`uses: ["richtext"]`).
+        uses.has('richtext') ? import('./richtext.js') : Promise.resolve({}),
+        import('../ui/calendar/calendar.html?raw').then((m) => m.default),
+        import('../ui/attachments/attachments.html?raw').then((m) => m.default),
+    ]);
+    // Tablonun işaretlemesi Nunjucks yorumuyla başlar (derlemede silinir; içindeki örnek öğe burada çalışmasın).
+    const strip = (markup) => markup.replace(/\{#[\s\S]*?#\}/g, '');
+    const markup = html.replaceAll('<!--km:grid-->', strip(gridHtml)).replaceAll('<!--km:calendar-->', strip(calendarHtml))
+        .replaceAll('<!--km:attachments-->', strip(attachmentsHtml));
+    TEMPLATES.set(page.key, withIcons(markup));
+    return { ...grid, ...(richtext.kmRichText ? { kmRichText: richtext.kmRichText } : {}), ...module };
+}
+
+/**
+ * İkon başvuruları: derlemede ikon seti ayrı dosyadır (`<html data-icons>`; vite/plugins.js iconSprite) ve çatının
+ * şablonlarındaki `#i-…` oraya çevrilir. Modül şablonu çalışma anında gelir: aynı çeviri burada (Alpine ifadesindeki
+ * `'#i-' + …` dahil). Geliştirmede set sayfaya gömülü, adres boş: başvuru olduğu gibi kalır.
+ */
+export function withIcons(markup, base = typeof document !== 'undefined' ? document.documentElement.dataset.icons || '' : '') {
+    return base ? markup.replace(/(["'])#i-/g, `$1${base}#i-`) : markup;
+}
+
+/** Görünüm derlemesiz bir paket sayfası mı. */
+export const isRuntimeView = (view) => PAGES.some((p) => p.key === view);
+
+/** Sayfanın şablonu (görünüm yüklenince hazır; index.njk `x-html`). */
+export const runtimeTemplate = (view) => TEMPLATES.get(view) || '';
+
+const FLASH = 'km_flash';
+
+/**
+ * Sunucudaki modül sayfaları panelin açılışındakinden farklı mı (modül eklendi, kapandı, kuruldu, kaldırıldı): menü,
+ * adresler ve yetkiler açılışta kurulduğu için panel yeniden açılmalı (Araç Pazarı `done`).
+ */
+export async function runtimePagesChanged() {
+    const sign = (pages) => JSON.stringify(pages.map((p) => [p.key, p.script, p.template]).sort());
+    try {
+        const res = await fetch('/api/v1/extensions', { headers: { Accept: 'application/json' } });
+        return res.ok && sign((await res.json()).pages || []) !== sign(PAGES);
+    } catch {
+        return false;
+    }
+}
+
+/** Panel yeniden açıldıktan sonra gösterilecek başarı bildirimi (bir kez). */
+export function flashAfterReload(message) {
+    try {
+        sessionStorage.setItem(FLASH, message);
+    } catch {
+        // Depolama kapalı: bildirim gösterilmez, işlem yine yapıldı.
+    }
+}
+
+/** Açılışta bekleyen bildirim (boot.js gösterir). */
+export function takeFlash() {
+    try {
+        const message = sessionStorage.getItem(FLASH);
+        sessionStorage.removeItem(FLASH);
+        return message;
+    } catch {
+        return null;
+    }
+}

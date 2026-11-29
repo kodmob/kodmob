@@ -1,0 +1,123 @@
+/*
+ * Sık görünüm (<html data-density="compact">; ui/theme/density.js): masaüstü programı ölçüsü. Projenin varsayılanı
+ * profilin site.config.js `panel.density`'si, kişi kullanıcı menüsünden değiştirir.
+ *
+ * İki kaldıraç: (1) kök yazı boyutu 15px ve Tailwind'in boşluk birimi (`--spacing`, bütün p-/m-/gap-/h-/min-h-
+ * sınıfları ondan türer) 0.2rem: her ekran orantılı sıkılaşır; (2) aşağıdaki ayarlar: tek satırlı sık tablo, araç
+ * çubuğu gibi sayfa başlığı, başlık çubuklu pencereler, tam genişlik, sistem yazı tipi, küçük köşeler.
+ *
+ * Katmansızdır: Tailwind sınıflarının (katmanlı) üstüne yazar. Medya sorguları kök yazı boyutundan etkilenmez (rem
+ * orada tarayıcının 16px'idir): kırılma noktaları aynı kalır.
+ */
+:root[data-density="compact"] {
+  font-size: 15px;
+  --spacing: 0.2rem;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --radius-card: 6px;
+  --radius-tile: 5px;
+  --radius-control: 4px;
+  --shadow-card: none;
+
+  --spacing-control: 1.875rem;  /* 28px düğme */
+  --spacing-field: 1.875rem;    /* 28px form alanı */
+  --spacing-topbar: 2.75rem;    /* 41px üst bar (her genişlikte) */
+  --spacing-sidebar: 13.5rem;   /* 202px menü */
+
+  & body { line-height: 1.4; }
+  & * { scrollbar-width: thin; }
+
+  /* ------------------------------------------------------------ kabuk */
+  & .pn-topbar { height: var(--spacing-topbar); }
+  /* Geniş ekranda sayfanın adı araç çubuğunda (pn-bar, page-header) yazar: üst barda ikinci kez yazmaz, yer tutar. */
+  @media (width >= 64rem) {
+    & .pn-topbar > h1 { visibility: hidden; }
+  }
+  & .pn-content { max-width: none; padding: 0.75rem 1rem 1.5rem; }
+  & .pn-page { gap: 0.75rem; }
+
+  /* Sayfa başlığı: üst barın altında beyaz araç çubuğu (başlık solda, işlemler sağda). */
+  & .pn-bar {
+    top: var(--spacing-topbar);
+    margin-inline: -1rem;
+    padding: 0.375rem 1rem;
+    gap: 0.375rem 0.5rem;
+    background: var(--color-surface);
+    backdrop-filter: none;
+  }
+  & .pn-content .pn-bar:first-of-type { margin-top: -0.75rem; }
+  & .pn-bar-title { font-size: 1.0625rem; line-height: 1.3; }
+  & .pn-bar-meta { margin-top: 0; font-size: 0.75rem; }
+  & .page-title { font-size: 1.125rem; }
+
+  /* Menü (başlatıcı) */
+  & .pn-nav-group { margin-top: 0.5rem; }
+  & .pn-nav-head { min-height: 1.625rem; padding-inline: 0.625rem; }
+  & .pn-nav-link,
+  & .pn-nav-link.is-top { min-height: 1.875rem; gap: 0.625rem; padding-inline: 0.625rem; font-size: 0.875rem; }
+  & .pn-nav-link .icon { width: 1.0625rem; height: 1.0625rem; }
+  & .pn-nav-link.is-active { box-shadow: none; }
+
+  /* ------------------------------------------------------------ düğme ve form */
+  /* İç boşluk burada yazılmaz: katmansız kural sayfadaki `pl-10` gibi sınıfları ezer (arama simgesi yazının üstüne
+     biner); bileşenlerin boşluğu zaten `--spacing` ile küçülür. */
+  & .btn { gap: 0.375rem; font-size: 0.875rem; }
+  & .btn-sm { min-height: 1.5rem; font-size: 0.8125rem; }
+  & .btn-lg { min-height: 2.25rem; font-size: 0.9375rem; }
+  & .btn-icon { width: 1.875rem; height: 1.875rem; }
+  & .btn .icon { width: 1rem; height: 1rem; }
+
+  & .field { gap: 0.25rem; }
+  & .field-label { font-size: 0.8125rem; }
+  & .input { font-size: 0.875rem; }
+  & .input:focus { box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-primary) 20%, transparent); }
+  & textarea.input { line-height: 1.45; }
+  & select.input { background-position: right 0.375rem center; background-size: 14px; }
+
+  & .badge { padding: 0 0.375rem; font-size: 0.6875rem; line-height: 1.25rem; }
+
+  /* ------------------------------------------------------------ kart ve özet */
+  & .card-header { padding: 0.5rem 0.75rem; }
+  & .card-body { padding: 0.75rem; }
+  & .card-title, & .h3 { font-size: 0.9375rem; }
+  & .h2 { font-size: 1.125rem; }
+  & .pn-card-head { padding: 0.625rem 0.75rem 0.375rem; }
+
+  & .pn-stats { gap: 0.5rem; }
+  & .pn-stat { gap: 0.125rem; padding: 0.5rem 0.75rem; }
+  & .pn-stat-label { font-size: 0.75rem; }
+  & .pn-stat-value { font-size: clamp(0.9375rem, 9cqi, 1.375rem); }
+
+  & .pn-table th, & .pn-table td { padding: 0.25rem 0.5rem; }
+
+  /* ------------------------------------------------------------ tablo (dfGrid) */
+  & .km-grid .btn,
+  & .km-grid .input { min-height: var(--spacing-control); }
+  & .km-grid thead th { height: 1.875rem; padding-inline: 0.5rem; font-size: 0.75rem; font-weight: 600; }
+  /* Tek satır: alt bilgi (plaka, cins) aynı satırda soluk; taşan hücre üç noktayla kısalır (tam metin satırı açınca). */
+  & .km-grid tr[data-grid-row] { height: 1.75rem; }
+  & .km-grid tr[data-grid-row] > td {
+    max-width: 24rem;
+    overflow: hidden;
+    padding: 0.0625rem 0.5rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .km-grid tr[data-grid-row] > td > span.block { display: inline; margin: 0 0 0 0.5em; font-size: 0.75rem; color: var(--color-muted); }
+  /* Satırlar ayrı <tbody>'lerde: çizgili satır tbody sırasıyla. Üstüne gelinen, odaktaki ve seçili satır vurgulu. */
+  & .km-grid tbody:nth-of-type(even) > tr[data-grid-row] { background-color: color-mix(in oklab, var(--color-surface-subtle) 55%, var(--color-surface)); }
+  & .km-grid tr[data-grid-row]:hover { background-color: color-mix(in oklab, var(--color-primary-soft) 70%, var(--color-surface)); }
+  & .km-grid tr[data-grid-row]:focus { background-color: var(--color-primary-soft); box-shadow: inset 2px 0 0 var(--color-primary); }
+  & .km-grid tr[data-grid-row][class*="bg-primary-soft"] { background-color: var(--color-primary-soft); }
+  & .km-grid .grid-menu { padding: 0.25rem; }
+  & .km-grid .grid-menu [role="menuitem"] { min-height: 1.75rem; padding-inline: 0.625rem; }
+
+  /* ------------------------------------------------------------ pencere */
+  & .pn-modal-backdrop { backdrop-filter: none; }
+  & .pn-modal-head { padding: 0.375rem 0.5rem 0.375rem 0.875rem; background: var(--color-surface-subtle); }
+  & .pn-modal-head :is(h2, h3, .h3) { font-size: 0.9375rem; }
+  & .pn-modal-head .btn-icon { width: 1.75rem; height: 1.75rem; }
+  & .pn-modal-foot { gap: 0.375rem; padding: 0.5rem 0.75rem; background: var(--color-surface-subtle); }
+  & .pn-drawer-head, & .pn-drawer-body { padding: 0.75rem; }
+  & .pn-drawer-foot { padding: 0.5rem 0.75rem; }
+}

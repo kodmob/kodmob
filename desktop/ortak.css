@@ -1,0 +1,23 @@
+/* Açılış ve kurulum sayfaları (panelin renkleriyle uyumlu, dış kaynak yok). */
+:root { --bg: #f4f6fb; --kart: #fff; --yazi: #14213d; --soluk: #64708a; --cizgi: #dfe3ec; --ana: #2563eb; --ana-koyu: #1d4ed8; --hata: #c2410c; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--yazi); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+.orta { min-height: 100%; display: grid; place-items: center; padding: 24px; }
+.kart { width: min(560px, 100%); background: var(--kart); border: 1px solid var(--cizgi); border-radius: 16px; padding: 32px; box-shadow: 0 10px 40px rgba(20, 33, 61, .08); }
+h1 { margin: 0 0 4px; font-size: 22px; }
+p.alt { margin: 0 0 24px; color: var(--soluk); }
+fieldset { border: 1px solid var(--cizgi); border-radius: 12px; padding: 16px; margin: 0 0 16px; }
+legend { padding: 0 6px; font-weight: 600; }
+label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+input { width: 100%; padding: 10px 12px; border: 1px solid var(--cizgi); border-radius: 10px; font: inherit; }
+input:focus { outline: 2px solid var(--ana); outline-offset: 1px; }
+.iki { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.not { font-size: 13px; color: var(--soluk); margin: 6px 0 0; }
+button { width: 100%; margin-top: 8px; padding: 12px; border: 0; border-radius: 10px; background: var(--ana); color: #fff; font: 600 15px "Segoe UI", sans-serif; cursor: pointer; }
+button:hover { background: var(--ana-koyu); }
+button:disabled { opacity: .6; cursor: progress; }
+.hata { color: var(--hata); min-height: 1.5em; margin: 8px 0 0; }
+.yukleniyor { text-align: center; }
+.donen { width: 36px; height: 36px; margin: 20px auto 0; border: 4px solid var(--cizgi); border-top-color: var(--ana); border-radius: 50%; animation: don 0.9s linear infinite; }
+@keyframes don { to { transform: rotate(360deg); } }
+[hidden]{display:none!important}

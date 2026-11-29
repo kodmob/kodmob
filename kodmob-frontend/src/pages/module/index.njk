@@ -1,0 +1,19 @@
+{% extends "layouts/base.njk" %}
+
+{#
+  Modülün site sayfası kabuğu (docs/modul-sozlesmesi-raporu.md M3): temanın her dilde içi boş tek sayfası. Modül
+  kurulunca sayfası buraya yerleşir, sitenin derlemesi gerekmez. Sunucu (kodmob-core Site\Render\ModulePages):
+
+  - `<!--km:module-->…<!--/km:module-->`: modülün o dildeki HTML parçası (modülün `site/<sayfa>.<dil>.html`; modül
+    derlemesi `npm run module:build` Nunjucks kaynağından üretir); parçadaki bölgeler (`<!--km:zone x.y-->`) Sayfa
+    düzenleyiciden düzenlenir;
+  - `<!--km:module-head-->`: modülün stili ve betiği (yalnızca bu sayfada; betik sitenin betiğinden önce çalışır,
+    Alpine bileşenlerini site SDK'sıyla kaydeder: /sdk/site.js);
+  - <head>: başlık, açıklama, kanonik adres, diğer dillerdeki karşılıklar rotanın tanımından.
+
+  Sayfanın kendi üst / alt bölgeleri yok: modül bölgelerini parçasında açar.
+#}
+{% block head %}<!--km:module-head-->{% endblock %}
+{% block zoneTop %}{% endblock %}
+{% block content %}<!--km:module--><!--/km:module-->{% endblock %}
+{% block zoneBottom %}{% endblock %}

@@ -1,0 +1,121 @@
+{#
+  Kullanıcı menüsü (sağ üst): temanın üst barı içerir — {% include "ui/site/user-menu.njk" %}. Ayarı profilin
+  site.config.js `userMenu`'su (vite/site-nav.js); ayar yoksa ya da Site üyeliği kapalıysa hiçbir şey çizmez.
+  Davranış ui/site/user-menu.js (kmUserMenu), üye durumu $store.member (ui/site/member.js). Stil ui/site/site-nav.css.
+#}
+{% if userMenu %}
+<div class="user-menu" x-data="kmUserMenu" data-account="{{ userMenu.accountHref }}" data-member="{{ userMenu.memberHref or '' }}" data-quick='{{ userMenu.quick | json }}'{% if userMenu.registerHref %} data-register="1"{% endif %}
+  @keydown.escape.window="close()" @click.outside="close()" data-testid="user-menu">
+
+  <template x-if="!$store.member.signedIn">
+    <div>
+      <button type="button" class="user-menu-trigger" @click="toggle()" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="true" aria-label="{{ t('ui.userMenu.open') }}">
+        <span class="user-menu-avatar"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"/></svg></span>
+        <span class="user-menu-label">
+          <span class="user-menu-label-item" :class="labelIndex === 0 && 'is-on'">{{ t('ui.userMenu.login') }}</span>
+{% if userMenu.registerHref %}
+          <span class="user-menu-label-item" :class="labelIndex === 1 && 'is-on'" aria-hidden="true">{{ t('ui.userMenu.register') }}</span>
+{% endif %}
+        </span>
+        <svg class="icon icon-sm user-menu-caret" :class="open && 'is-open'" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+      </button>
+      <div class="user-menu-panel is-narrow" x-show="open" x-cloak x-transition:enter="user-menu-enter" x-transition:enter-start="user-menu-enter-start" x-transition:enter-end="user-menu-enter-end">
+        <div class="user-menu-section">
+          <a href="{{ userMenu.accountHref }}" class="user-menu-item" data-testid="user-menu-login"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg>{{ t('ui.userMenu.login') }}</a>
+{% if userMenu.registerHref %}
+          <a href="{{ userMenu.registerHref }}" class="user-menu-item"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>{{ t('ui.userMenu.register') }}</a>
+{% endif %}
+        </div>
+{% if userMenu.links.length %}
+        <div class="user-menu-section has-border">
+{% for item in userMenu.links %}
+          <a href="{{ item.href }}" class="user-menu-item is-muted">{% if item.icon %}<svg class="icon" aria-hidden="true"><use href="#i-{{ item.icon }}"/></svg>{% endif %}{{ item.label }}</a>
+{% endfor %}
+        </div>
+{% endif %}
+      </div>
+    </div>
+  </template>
+
+  <template x-if="$store.member.signedIn">
+    <div>
+      <button type="button" class="user-menu-trigger" @click="toggle()" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="true" aria-label="{{ t('ui.userMenu.open') }}">
+        <span class="user-menu-avatar">
+          <template x-if="$store.member.avatar"><img :src="$store.member.avatar" alt=""></template>
+          <template x-if="!$store.member.avatar"><span x-text="$store.member.initials"></span></template>
+        </span>
+        <span class="user-menu-name" x-text="$store.member.name || '{{ t('ui.userMenu.account') }}'"></span>
+        <span class="user-menu-dot" x-show="$store.member.unread" x-cloak :aria-label="$store.member.unread + ' {{ t('ui.userMenu.unread') }}'"></span>
+        <svg class="icon icon-sm user-menu-caret" :class="open && 'is-open'" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+      </button>
+      <div class="user-menu-panel" x-show="open" x-cloak x-transition:enter="user-menu-enter" x-transition:enter-start="user-menu-enter-start" x-transition:enter-end="user-menu-enter-end">
+
+        <div class="user-menu-card">
+          <span class="user-menu-card-avatar">
+            <template x-if="$store.member.avatar"><img :src="$store.member.avatar" alt=""></template>
+            <template x-if="!$store.member.avatar"><span x-text="$store.member.initials"></span></template>
+          </span>
+          <span class="user-menu-card-text">
+            <span class="user-menu-card-name" x-text="$store.member.name"></span>
+            <span class="user-menu-card-badge" x-show="$store.member.org || $store.member.username" x-text="$store.member.org ? $store.member.org.name : '@' + $store.member.username"></span>
+          </span>
+          <a class="user-menu-card-link" :href="profileHref()" x-show="profileHref()">{{ t('ui.userMenu.profile') }} <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+        </div>
+
+        <div class="user-menu-quick" x-show="quick.length">
+          <template x-for="p in quick" :key="p.key">
+            <a :href="pageHref(p.key)" class="user-menu-quick-item">
+              <svg class="icon" aria-hidden="true"><use :href="'#i-' + (p.icon || 'file')"/></svg>
+              <span x-text="p.label"></span>
+            </a>
+          </template>
+        </div>
+
+        <div class="user-menu-section has-border">
+          <p class="user-menu-loading" x-show="$store.member.pages === null">{{ t('ui.userMenu.loading') }}</p>
+          <template x-if="ownPages.length">
+            <div>
+              <button type="button" class="user-menu-group" :class="group === 'own' && 'is-open'" @click="toggleGroup('own')" :aria-expanded="group === 'own' ? 'true' : 'false'">
+                <span class="user-menu-group-icon"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span>
+                <span class="user-menu-group-text"><span>{{ t('ui.userMenu.account') }}</span><small>{{ t('ui.userMenu.accountHint') }}</small></span>
+                <svg class="icon icon-sm user-menu-caret" :class="group === 'own' && 'is-open'" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+              </button>
+              <div x-show="group === 'own'" x-collapse>
+                <template x-for="p in ownPages" :key="p.key">
+                  <a :href="pageHref(p.key)" class="user-menu-item is-sub"><svg class="icon icon-sm" aria-hidden="true"><use :href="'#i-' + (p.icon || 'file')"/></svg><span x-text="p.label"></span></a>
+                </template>
+              </div>
+            </div>
+          </template>
+          <template x-if="orgPages.length">
+            <div>
+              <button type="button" class="user-menu-group" :class="group === 'org' && 'is-open'" @click="toggleGroup('org')" :aria-expanded="group === 'org' ? 'true' : 'false'">
+                <span class="user-menu-group-icon"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"/></svg></span>
+                <span class="user-menu-group-text"><span x-text="$store.member.org ? $store.member.org.name : ''"></span><small>{{ t('ui.userMenu.orgHint') }}</small></span>
+                <svg class="icon icon-sm user-menu-caret" :class="group === 'org' && 'is-open'" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+              </button>
+              <div x-show="group === 'org'" x-collapse>
+                <template x-for="p in orgPages" :key="p.key">
+                  <a :href="pageHref(p.key)" class="user-menu-item is-sub"><svg class="icon icon-sm" aria-hidden="true"><use :href="'#i-' + (p.icon || 'file')"/></svg><span x-text="p.label"></span></a>
+                </template>
+              </div>
+            </div>
+          </template>
+        </div>
+
+{% if userMenu.links.length %}
+        <div class="user-menu-section has-border">
+{% for item in userMenu.links %}
+          <a href="{{ item.href }}" class="user-menu-item is-muted">{% if item.icon %}<svg class="icon" aria-hidden="true"><use href="#i-{{ item.icon }}"/></svg>{% endif %}{{ item.label }}</a>
+{% endfor %}
+        </div>
+{% endif %}
+
+        <div class="user-menu-section has-border">
+          <button type="button" class="user-menu-item is-danger" @click="$store.member.logout()" data-testid="user-menu-logout"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg>{{ t('ui.userMenu.logout') }}</button>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+{% endif %}

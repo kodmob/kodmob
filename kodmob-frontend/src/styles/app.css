@@ -1,0 +1,24 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css";
+@import "./components.css";
+@import "./sections.css";
+@import "./effects.css";
+@import "../ui/grid/grid.css";
+@import "../ui/site/site-nav.css";
+@import "../blocks/blocks.css";
+@import "./booking.css";
+/* Profilin stili en sonda (src/profiles/<ad>/site.css; vite.config.js `@profile-style`): belirteçleri ve bileşenleri ezer. */
+@import "@profile-style";
+
+@source "../";
+/* Panelin kaynakları sitenin stiline girmez (panelin kendi paketi var: styles/panel/index.css); site CSS'i küçük kalır. */
+@source not "../panel";
+@source not "../pages/panel";
+@source not "../pages/_ui-panel";
+@source not "../styles/panel";
+@source not "../profiles/*/panel/**";
+/* Resmî modüllerin site sayfaları ve blokları (kodmob-core/modules/<anahtar>; çatıyla gelir). Topluluk paketi derlemeye
+   girmez: çatıda olmayan sınıfı kendi stiliyle (site/<sayfa>.css, block.css) getirir. */
+@source "../../../kodmob-core/modules/*/site/**";
+@source "../../../kodmob-core/modules/*/blocks/**";

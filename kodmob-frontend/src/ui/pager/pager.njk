@@ -1,0 +1,6 @@
+{#
+  Sayfalı liste (rotanın `list`'i; routes.config.js): `{% include "ui/pager/pager.njk" %}` liste şablonunun altına.
+  Bağlantıları sunucu yazar (kodmob-core Site\Render\ListPage): düz <a>, JavaScript gerekmez, her sayfa önbellekte
+  ayrı. Tek sayfalık listede boş kalır (gizli). Sayfa bilgisi ayrıca `$store.km.list`'te (sayfa, toplam, kategori).
+#}
+<nav class="pager" aria-label="{{ t('pager.label') }}"><!--km:pager--></nav>

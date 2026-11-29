@@ -1,0 +1,8 @@
+{
+    "key": "rezervasyon",
+    "label": "Rezervasyon / otel",
+    "description": "Tur, etkinlik ve konaklama rezervasyonu (Mağaza'nın sepeti ve ödemesiyle), blog, iletişim formu.",
+    "order": 4,
+    "modules": ["commerce", "booking", "hotels", "blog", "briefs"],
+    "desktop_note": "Çevrim dışı masaüstünde online ödeme çalışmaz."
+}

@@ -1,0 +1,78 @@
+/**
+ * Kodmob site SDK'sı (sürüm 1; docs/arac-paketi.md "Site sayfaları"). Modülün site sayfası betiği çatının iç dosyalarını
+ * değil bunu içe aktarır; adres sabittir, derlemeyle değişmez:
+ *
+ *   import { component, http, t, toast } from '/sdk/site.js';
+ *   component('newsletterPage', () => ({ async init() { await http.post('/newsletter/confirm', { … }); } }));
+ *
+ * Modülün betiği sitenin betiğinden önce çalışır: `component()` bileşeni kuyruğa bırakır, sayfa Alpine'ı onunla
+ * başlatır (kodmob-frontend src/sdk/site-queue.js). Araçlar sayfa açıldıktan sonra hazırdır: bileşenin içinde (init,
+ * olaylar) kullanılır, betiğin en üstünde değil.
+ */
+const QUEUE = '__kodmobSiteComponents';
+
+export const VERSION = 1;
+
+/**
+ * Alpine bileşeni: şablonda `x-data="ad"`. Sayfa açılmadan önce kuyruğa bırakılır; sonradan yüklenen betikte (üye
+ * panelinin sayfası, `mount()`) hemen kaydedilir.
+ */
+export function component(name, factory) {
+    if (typeof name !== 'string' || typeof factory !== 'function') throw new TypeError('component(ad, işlev)');
+    if (typeof globalThis.kodmobSite?.define === 'function') globalThis.kodmobSite.define(name, factory);
+    else (globalThis[QUEUE] ||= []).push([name, factory]);
+}
+
+const tool = (key) => {
+    const value = globalThis.kodmobSite?.[key];
+    if (value === undefined) throw new Error(`Kodmob site SDK'sı: ${key} sayfa açılınca hazır olur (bileşenin içinde kullanın).`);
+    return value;
+};
+const lazy = (key) => new Proxy({}, {
+    get: (_, name) => {
+        const value = tool(key)[name];
+        return typeof value === 'function' ? value.bind(tool(key)) : value;
+    },
+});
+
+/** API istemcisi: `http.get('/x')`, `post`, `put`, `delete`; adresler /api/v1'e göre. */
+export const http = lazy('http');
+
+/** Bildirim: `toast.success('…')`, `toast.error(hata)`. */
+export const toast = lazy('toast');
+
+/** Biçimlendirme: `fmt.number`, `fmt.date`… */
+export const fmt = lazy('fmt');
+
+/** Anlık bildirim: `push.permission()`, `await push.subscribe(açıkAnahtar)`, `push.unsubscribe()`. */
+export const push = lazy('push');
+
+/**
+ * Yapay zekâ ajanlarına araç (WebMCP; destekleyen tarayıcıda): `webmcp.register({ name, description, inputSchema,
+ * execute })` → kaldıran işlev ya da null. `webmcp.supported()`. Ajana kişisel veri vermeyin.
+ */
+export const webmcp = lazy('webmcp');
+
+/** Sayfanın dili (`tr`, `en`…) ve Intl yerel ayarı (`tr-TR`). */
+export const lang = () => tool('lang')();
+export const intlLocale = () => tool('intlLocale')();
+
+/** Bu sayfanın diğer dillerdeki adresleri: dil → adres. */
+export const alternates = () => tool('alternates')();
+
+/** Metin: modülün sözlüğünden (`i18n/<dil>.json` `client`; sayfaya gelir), yoksa temanınkinden. `t('a.b', { n: 2 })`. */
+export const t = (key, params) => tool('t')(key, params);
+
+/** Sunucunun alan hataları (422): `fieldErrors(hata)` → { alan: 'mesaj' }. */
+export const fieldErrors = (error) => tool('fieldErrors')(error);
+
+/** Para: kuruş ↔ tutar (`fromMinor(12990)` → 129.9). */
+export const fromMinor = (minor) => tool('fromMinor')(minor);
+export const toMinor = (value) => tool('toMinor')(value);
+
+/**
+ * Sunucunun verdiği parçayı bir öğenin içine yerleştirir: metinleri, stili, betiği (bileşenleri kaydolur), sonra HTML
+ * (Alpine başlatır). Öğenin önceki içeriği kapatılır. `part`: { html, script?, style?, strings? } (ör. üye panelinin
+ * sayfası, GET /members/account/pages/{anahtar}).
+ */
+export const mount = (element, part) => tool('mount')(element, part);

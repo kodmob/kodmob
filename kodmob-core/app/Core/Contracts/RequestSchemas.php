@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Core\Contracts;
+
+use App\Core\Extensions\Extensions;
+use App\Core\Extensions\ToolManifest;
+use App\Core\Http\Schema;
+
+/**
+ * İstek şeması bildirimsel tanımlanan uçlar (Core\Http\Schema): "YÖNTEM /yol" → şemayı veren statik yöntem. Şemaya
+ * geçen uç buraya eklenir; OpenAPI istek gövdesini buradan alır (docs/done-sozlesme-raporu.md §4.2: dokunulan uç şemaya
+ * geçer, elle doğrulama bir anda kaldırılmaz).
+ */
+final class RequestSchemas
+{
+    private const ROUTES = [
+        'POST /v1/users' => 'App\Modules\Users\UserService::createSchema',
+        'PUT /v1/users/{id}' => 'App\Modules\Users\UserService::updateSchema',
+        'POST /v1/seo/redirects' => 'App\Modules\Seo\Services\Redirects::schema',
+        'PUT /v1/seo/redirects/{id}' => 'App\Modules\Seo\Services\Redirects::schema',
+        'POST /v1/push/subscribe' => 'App\Core\Push\PushSubscriptions::schema',
+        'POST /v1/admin/content/{type}/{id}/review' => 'App\Modules\Content\Http\AdminContentController::reviewSchema',
+        'POST /v1/auth/forgot' => 'App\Modules\Auth\Http\AuthController::forgotSchema',
+        'POST /v1/auth/reset' => 'App\Modules\Auth\Http\AuthController::resetSchema',
+        'POST /v1/auth/passkey' => 'App\Modules\Auth\Http\AuthController::passkeySchema',
+        'POST /v1/me/passkeys' => 'App\Modules\Auth\Http\PasskeysController::schema',
+    ];
+
+    /** @return array<string,array> "YÖNTEM /yol" → JSON Schema (çatınınkiler ve resmî modüllerinkiler: Module::schemas) */
+    public static function bodies(): array
+    {
+        $providers = self::ROUTES;
+        foreach (Extensions::modules() as $module) {
+            if ($module['source'] === ToolManifest::OFFICIAL) {
+                $providers += (new $module['class'])->schemas();
+            }
+        }
+        ksort($providers);
+        $out = [];
+        foreach ($providers as $route => $provider) {
+            /** @var Schema $schema */
+            $schema = call_user_func($provider);
+            $out[$route] = $schema->json();
+        }
+
+        return $out;
+    }
+}

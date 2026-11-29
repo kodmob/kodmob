@@ -1,0 +1,7 @@
+{
+    "key": "kurumsal",
+    "label": "Kurumsal site",
+    "description": "Tanıtım sitesi ve yönetim paneli: sayfa düzenleyici, blog, iletişim formu, görevler. Başlangıç profiliyle aynı.",
+    "order": 1,
+    "modules": ["blog", "briefs", "tasks"]
+}

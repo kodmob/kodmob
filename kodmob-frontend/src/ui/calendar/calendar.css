@@ -1,0 +1,29 @@
+/* Ay takvimi (ui/calendar, kmCalendar): masaüstünde 7 sütun ızgara, dar ekranda gün kutuları küçülür, olay noktaya döner. */
+@layer components {
+  .km-cal { @apply flex flex-col gap-3; }
+  .km-cal-head { @apply flex flex-wrap items-center gap-3; }
+  .km-cal-title { @apply text-lg font-semibold text-ink first-letter:uppercase; }
+  .km-cal-grid { @apply grid grid-cols-7 overflow-hidden rounded-card border border-line bg-line; gap: 1px; }
+  .km-cal-weekday { @apply bg-surface-subtle px-2 py-2 text-center text-xs font-semibold tracking-wide text-muted uppercase; }
+  .km-cal-day { @apply flex min-h-16 min-w-0 cursor-pointer flex-col gap-1 bg-surface p-1.5 outline-none sm:min-h-28 sm:p-2; }
+  .km-cal-day:hover { @apply bg-surface-subtle; }
+  .km-cal-day:focus-visible { @apply ring-2 ring-primary ring-inset; }
+  .km-cal-day.is-out { @apply bg-surface-subtle/60; }
+  .km-cal-day.is-out .km-cal-num { @apply text-muted/70; }
+  .km-cal-num { @apply grid h-7 w-7 place-items-center rounded-full text-sm font-medium text-ink-2 tabular-nums; }
+  .km-cal-day.is-today .km-cal-num { @apply bg-primary-strong font-semibold text-white; }
+  .km-cal-event {
+    @apply flex min-w-0 items-center gap-1 rounded-[6px] border-l-[3px] px-1.5 py-0.5 text-left text-xs font-medium text-ink;
+    border-left-color: var(--c, var(--color-primary));
+    background: color-mix(in oklab, var(--c, var(--color-primary)) 10%, var(--color-surface));
+  }
+  .km-cal-event:hover { background: color-mix(in oklab, var(--c, var(--color-primary)) 18%, var(--color-surface)); }
+  .km-cal-event.is-done { @apply text-muted line-through; }
+  .km-cal-time { @apply shrink-0 text-[0.6875rem] text-ink-2 tabular-nums; }
+  .km-cal-more { @apply px-1.5 text-left text-xs font-medium text-primary hover:underline; }
+  @media (width < 40rem) {
+    .km-cal-event { @apply h-1.5 w-1.5 overflow-hidden rounded-full border-0 p-0; background: var(--c, var(--color-primary)); }
+    .km-cal-event > * { @apply hidden; }
+    .km-cal-day { @apply items-center; }
+  }
+}

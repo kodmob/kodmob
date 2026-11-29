@@ -1,0 +1,15 @@
+{# Kart düzenleme araçları (Genel bakış; `w` kart, kmOverview kapsamında): taşı, boyut, gizle. #}
+<div class="pn-widget-tools" x-show="editing" x-cloak>
+  <svg class="icon icon-sm cursor-grab text-muted" aria-hidden="true"><use href="#i-grip"/></svg>
+  <button type="button" class="btn-icon h-8 w-8" @click="move(w.key, -1)" :disabled="shown[0]?.key === w.key" aria-label="Öne al" title="Öne al"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+  <button type="button" class="btn-icon h-8 w-8" @click="move(w.key, 1)" :disabled="shown.at(-1)?.key === w.key" aria-label="Arkaya al" title="Arkaya al"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+  <template x-if="w.type !== 'kpi'">
+    <span class="contents">
+      <label class="sr-only" :for="'size-' + w.key">Boyut</label>
+      <select class="input h-8 w-auto py-0 text-sm" :id="'size-' + w.key" @change="setSize(w.key, $event.target.value)" data-testid="widget-size">
+        <template x-for="s in sizes" :key="s.key"><option :value="s.key" x-text="s.label" :selected="s.key === w.size"></option></template>
+      </select>
+    </span>
+  </template>
+  <button type="button" class="btn-icon ms-auto h-8 w-8" @click="hide(w.key)" aria-label="Gizle" title="Gizle" data-testid="widget-hide"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-eye-off"/></svg></button>
+</div>

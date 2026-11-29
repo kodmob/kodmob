@@ -1,0 +1,16 @@
+/* Harita (ui/map, kmMap): kap yüksekliği sayfadan; Leaflet'in kendi stili ilk açılışta yüklenir. */
+@layer components {
+  .km-map { @apply relative z-0 h-[28rem] w-full overflow-hidden rounded-card border border-line bg-surface-subtle; }
+  .km-map.is-tall { height: calc(100dvh - 15rem); min-height: 24rem; }
+  .km-map.is-sm { height: 16rem; }
+  /* Leaflet'in stili katmansız (katmanlıyı ezer): ölçüm kuralları önemli. */
+  .km-map.is-measuring { cursor: crosshair !important; }
+  .km-map.is-measuring .leaflet-interactive { pointer-events: none !important; }
+  .km-map-props { @apply text-xs; }
+  .km-map-props th { @apply pr-2 text-left font-medium text-muted; }
+  .km-map-props td { @apply text-ink; }
+  .km-map-link { @apply mt-1.5 inline-block text-xs font-semibold text-primary hover:underline; }
+  .km-map-swatch { @apply inline-block h-3 w-3 shrink-0 rounded-full; background: var(--swatch); }
+  :root.theme-dark .km-map .leaflet-tile-pane { filter: brightness(0.82) contrast(1.05); }
+  @media (prefers-color-scheme: dark) { :root:not(.theme-light) .km-map .leaflet-tile-pane { filter: brightness(0.82) contrast(1.05); } }
+}

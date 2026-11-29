@@ -1,0 +1,75 @@
+{# Araç Pazarı. Mantık: panel/tools.js; araçlar kodmob-core Core\Modules'ten ve araç paketlerinden (GET /system/tools). Tablolar: ui/grid (kmGrid). #}
+<div class="pn-page" x-data="kmTools(r)" data-testid="tools">
+  <div class="pn-bar">
+    <div class="min-w-0 flex-1">
+      <p class="pn-bar-title">Araç Pazarı</p>
+      <p class="pn-bar-meta"><span>Sitenize özellik (araç) ve sayfalarınıza hazır bölüm (blok) ekleyin.</span></p>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto">
+    <div class="pn-tabs w-max" role="tablist" aria-label="Araç Pazarı">
+      <template x-for="t in tabs" :key="t.key">
+        <button type="button" role="tab" class="pn-tab" :aria-selected="tab === t.key" @click="show(t.key)" :data-tab="t.key">
+          <svg class="icon icon-sm" aria-hidden="true"><use :href="'#i-' + t.icon"/></svg> <span x-text="t.label"></span>
+          <span class="text-xs text-muted" x-text="'(' + count(t.key) + ')'" x-show="!loading"></span>
+        </button>
+      </template>
+    </div>
+  </div>
+
+  {# Sekmenin ne işe yaradığı: kullanıcının dilinde tek cümle. #}
+  <p class="pn-hint" data-testid="tools-hint">
+    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg>
+    <span x-text="hint"></span>
+  </p>
+
+  {# Klasörde olup yüklenemeyen paketler (tanım bozuk, sürüm uyumsuz, anahtar çakışıyor). #}
+  <template x-for="p in problems" :key="p.key">
+    <p class="pn-alert" role="alert" data-testid="tool-problem"><strong x-text="p.key"></strong>: <span x-text="p.message"></span></p>
+  </template>
+
+  <template x-if="loading">
+    <div class="flex flex-col gap-3"><div class="skeleton h-14"></div><div class="skeleton h-14"></div><div class="skeleton h-14"></div></div>
+  </template>
+
+  {# ============================================================ kurulu #}
+  <template x-if="installedGrid && tab === 'installed'">
+    <div x-data="kmGrid(installedGrid)" @grid-action="onAction($event.detail)" data-testid="tools-installed">
+      {% include "ui/grid/grid.html" %}
+    </div>
+  </template>
+
+  {# ============================================================ keşfet #}
+  <template x-if="discoverGrid && tab === 'discover'">
+    <div class="flex flex-col gap-3">
+      {# Topluluk kataloğu (github.com/kodmob/kodmob-explore; kodmob-core Core\Extensions\Marketplace). #}
+      <div class="flex flex-wrap items-center justify-end gap-2 text-xs text-muted">
+        <span x-show="catalogSource?.source === 'remote' && catalogSource?.fetched_at" x-text="'Topluluk kataloğu · ' + (catalogSource?.fetched_at || '').slice(0, 16)"></span>
+        <span x-show="catalogSource?.source === 'bundled'">Çatıyla gelen topluluk kataloğu</span>
+        <a href="https://github.com/kodmob/kodmob-explore" target="_blank" rel="noopener" class="text-primary hover:underline">Katalog deposu</a>
+        <label class="btn btn-secondary btn-sm" x-show="uploadable" :class="busy !== null && 'pointer-events-none opacity-60'" data-testid="package-upload">
+          <svg class="icon icon-sm" :class="busy === 'upload' && 'animate-spin'" aria-hidden="true"><use :href="busy === 'upload' ? '#i-loader' : '#i-upload'"/></svg> Zip'ten yükle
+          <input type="file" accept=".zip,application/zip" class="sr-only" @change="uploadPackage($event)" :disabled="busy !== null">
+        </label>
+        <button type="button" class="btn btn-ghost btn-sm" @click="refreshCatalog()" :disabled="refreshing || !catalogSource?.url" data-testid="catalog-refresh">
+          <svg class="icon icon-sm" :class="refreshing && 'animate-spin'" aria-hidden="true"><use href="#i-refresh"/></svg> Kataloğu yenile
+        </button>
+      </div>
+      <div x-data="kmGrid(discoverGrid)" @grid-action="onAction($event.detail)" data-testid="tools-discover">
+        {% include "ui/grid/grid.html" %}
+      </div>
+      <p class="pn-hint">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"/></svg>
+        <span>Geliştiriciler için: kendi aracınızı <span class="code">php artisan kodmob:tool new &lt;ad&gt;</span> ile başlatın; paket biçimi ve kataloğa ekleme kuralları <span class="code">docs/arac-paketi.md</span>'de.</span>
+      </p>
+    </div>
+  </template>
+
+  {# ============================================================ sayfa blokları #}
+  <template x-if="blocksGrid && tab === 'blocks'">
+    <div x-data="kmGrid(blocksGrid)" @grid-action="onAction($event.detail)" data-testid="tools-blocks">
+      {% include "ui/grid/grid.html" %}
+    </div>
+  </template>
+</div>

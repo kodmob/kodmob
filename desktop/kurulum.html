@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'">
+  <title>İlk kurulum</title>
+  <link rel="stylesheet" href="ortak.css">
+</head>
+<body>
+  <div class="orta">
+    <form class="kart" id="form" autocomplete="off">
+      <h1>İlk kurulum</h1>
+      <p class="alt">Program bu bilgisayarda ilk kez açılıyor. Bir kez doldurulur.</p>
+
+      <fieldset>
+        <legend>İşletme</legend>
+        <label for="isletme">İşletmenin adı</label>
+        <input id="isletme" required maxlength="120" placeholder="ör. Akdeniz Ticaret">
+      </fieldset>
+
+      <fieldset>
+        <legend>Yönetici (işletme sahibi)</legend>
+        <label for="ad">Ad soyad</label>
+        <input id="ad" required maxlength="120">
+        <div class="iki">
+          <div><label for="kullanici">Kullanıcı adı</label><input id="kullanici" required minlength="3" maxlength="40" placeholder="ör. ahmet"></div>
+          <div><label for="sifre">Şifre (en az 10)</label><input id="sifre" type="password" required minlength="10"></div>
+        </div>
+        <p class="not" id="yoneticiNot">Programın bütün ekranları, kullanıcılar ve ayarlar.</p>
+      </fieldset>
+
+      <fieldset id="gelistiriciAlani" hidden>
+        <legend>Geliştirici (kurulumu yapan)</legend>
+        <div class="iki">
+          <div><label for="gelistirici">Kullanıcı adı</label><input id="gelistirici" minlength="3" maxlength="40" value="gelistirici"></div>
+          <div><label for="gelistiriciSifre">Şifre (en az 10)</label><input id="gelistiriciSifre" type="password" minlength="10"></div>
+        </div>
+        <p class="not">Çekirdek (sistem) ayarları yalnızca bu hesapta. İşletmeye verilmez.</p>
+      </fieldset>
+
+      <p class="hata" id="hata" role="alert"></p>
+      <button type="submit" id="kaydet">Kurulumu tamamla</button>
+    </form>
+  </div>
+  <script src="kurulum.js"></script>
+</body>
+</html>

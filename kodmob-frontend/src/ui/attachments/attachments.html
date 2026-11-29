@@ -1,0 +1,27 @@
+{# Dosya ekleri işaretlemesi (ui/attachments/attachments.js, kmAttachments): modül sayfasında <!--km:attachments--> bunun yerine geçer. #}
+<div class="km-files" data-testid="attachments">
+  <label class="km-files-drop" x-show="canEdit" :class="dragging && 'is-over'" @dragover.prevent="dragging = true" @dragleave.self="dragging = false" @drop.prevent="add($event.dataTransfer.files)">
+    <svg class="icon text-primary" aria-hidden="true"><use href="#i-upload"/></svg>
+    <span class="text-sm"><span class="font-medium text-primary">Dosya seçin</span> ya da buraya bırakın</span>
+    <span class="text-xs text-muted" x-show="maxBytes" x-text="'En çok ' + formatBytes(maxBytes) + ' · ' + extensions.slice(0, 8).join(', ') + (extensions.length > 8 ? '…' : '')"></span>
+    <input type="file" class="sr-only" multiple :accept="accept" @change="add($event.target.files); $event.target.value = ''" data-testid="attachments-input">
+  </label>
+  <ul class="km-files-list" x-show="items.length || uploading.length">
+    <template x-for="job in uploading" :key="job.name">
+      <li class="km-file is-uploading"><svg class="icon icon-sm animate-spin text-primary" aria-hidden="true"><use href="#i-loader"/></svg><span class="min-w-0 flex-1 truncate text-sm" x-text="job.name"></span><span class="text-xs text-muted" x-text="formatBytes(job.size)"></span></li>
+    </template>
+    <template x-for="item in items" :key="item.id">
+      <li class="km-file">
+        <span class="km-file-icon"><svg class="icon icon-sm" aria-hidden="true"><use :href="'#i-' + fileIcon(item.ext)"/></svg></span>
+        <span class="min-w-0 flex-1">
+          <button type="button" class="block max-w-full truncate text-left text-sm font-medium text-ink hover:text-primary" @click="download(item)" x-text="item.name" :title="'İndir: ' + item.name"></button>
+          <span class="block truncate text-xs text-muted" x-text="formatBytes(item.size) + (item.user ? ' · ' + item.user : '')"></span>
+        </span>
+        <button type="button" class="btn-icon h-8 w-8" x-show="isGeo(item)" @click="showOnMap(item)" title="Haritada göster" :aria-label="item.name + ': haritada göster'" data-testid="attachment-map"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-map"/></svg></button>
+        <button type="button" class="btn-icon h-8 w-8" @click="download(item)" title="İndir" :aria-label="item.name + ': indir'"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"/></svg></button>
+        <button type="button" class="btn-icon h-8 w-8 hover:text-danger" x-show="canEdit" @click="remove(item)" title="Sil" :aria-label="item.name + ': sil'"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button>
+      </li>
+    </template>
+  </ul>
+  <p class="text-sm text-muted" x-show="!loading && !items.length && !canEdit">Dosya yok.</p>
+</div>

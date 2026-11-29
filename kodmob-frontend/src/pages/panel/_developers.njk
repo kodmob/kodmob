@@ -1,0 +1,55 @@
+{# Geliştiriciler. Mantık: panel/developers.js; adresler OpenAPI belgesinden (GET /system/openapi). Tablo: ui/grid (kmGrid). #}
+<div class="pn-page" x-data="kmDevelopers" data-testid="developers">
+  <div class="pn-bar">
+    <div class="min-w-0 flex-1">
+      <p class="pn-bar-title">Geliştiriciler</p>
+      <p class="pn-bar-meta"><span>Sitenize bağlanacak uygulama, entegrasyon ve araç paketleri için API adresleri ve komutlar.</span></p>
+    </div>
+  </div>
+
+  <template x-if="loading">
+    <div class="flex flex-col gap-3"><div class="skeleton h-28"></div><div class="skeleton h-64"></div></div>
+  </template>
+
+  <template x-if="doc">
+    <section class="card card-body flex flex-col gap-4 md:flex-row md:items-center" data-testid="developers-openapi">
+      <span class="icon-tile shrink-0"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg></span>
+      <div class="min-w-0 flex-1">
+        <h2 class="font-semibold text-ink">OpenAPI belgesi</h2>
+        <p class="mt-1 text-sm text-ink-2">
+          <span class="num" x-text="stats.total"></span> adresin (<span class="num" x-text="stats.public"></span>'i herkese açık, <span class="num" x-text="stats.modules"></span> modül) makinenin okuyacağı tanımı: Postman, Insomnia ya da Swagger'a içe aktarın, kod üreticisine verin.
+          Her adresin yetkisi, istek şeması ve hata yanıtları yazıldığı için uzundur; okumak için aşağıdaki liste aynı bilgiyi gösterir.
+        </p>
+      </div>
+      <button type="button" class="btn btn-secondary shrink-0" @click="download()" data-testid="openapi"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"/></svg> JSON indir</button>
+    </section>
+  </template>
+
+  <template x-if="grid">
+    <div class="flex flex-col gap-2">
+      <h2 class="pn-group-title">API adresleri</h2>
+      <div x-data="kmGrid(grid)" data-testid="developers-endpoints">
+        {% include "ui/grid/grid.html" %}
+      </div>
+      <p class="pn-hint"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg>
+        <span>Panel adresleri giriş jetonu (<span class="code">Authorization: Bearer …</span>) ve listedeki yetkilerden birini ister; hata yanıtı Türkçe mesaj ve kod taşır.</span></p>
+    </div>
+  </template>
+
+  <section class="flex flex-col gap-2" x-show="!loading">
+    <h2 class="pn-group-title">Komutlar</h2>
+    <div class="card divide-y divide-line">
+      <template x-for="c in commands" :key="c.command">
+        <div class="flex flex-col gap-2 p-4 sm:flex-row sm:items-center">
+          <div class="min-w-0 flex-1">
+            <p class="code break-all text-sm" x-text="c.command"></p>
+            <p class="mt-1 text-sm text-ink-2" x-text="c.text"></p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm self-start sm:self-center" @click="copy(c.command)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"/></svg> Kopyala</button>
+        </div>
+      </template>
+    </div>
+    <p class="pn-hint"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-book"/></svg>
+      <span>Ayrıntılar geliştirici belgelerinde: araç paketi <span class="code">docs/arac-paketi.md</span>, bloklar <span class="code">docs/gelistirici/08-bloklar.md</span>.</span></p>
+  </section>
+</div>

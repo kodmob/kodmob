@@ -1,0 +1,64 @@
+/*
+ * Grafik (ui/chart/chart.js, kmChart). Kategorik sıra doğrulanmış palettedir (renk körlüğü ve normal görme ayrımı,
+ * bitişik çiftler; açık ve koyu için ayrı adımlar): sırası değiştirilmez, 9. renk üretilmez ("Diğer"). Durum renkleri
+ * (tone-*) yalnızca durum anlatan veride. İşaretler ince, metin metin renginde, ızgara silik.
+ */
+@layer components {
+  :root {
+    --chart-1: #2a78d6; --chart-2: #eb6834; --chart-3: #1baf7a; --chart-4: #eda100;
+    --chart-5: #e87ba4; --chart-6: #008300; --chart-7: #6250d6; --chart-8: #e34948;
+  }
+  :root.theme-dark {
+    --chart-1: #3987e5; --chart-2: #d95926; --chart-3: #199e70; --chart-4: #c98500;
+    --chart-5: #d55181; --chart-6: #0ca30c; --chart-7: #9085e9; --chart-8: #e66767;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.theme-light) {
+      --chart-1: #3987e5; --chart-2: #d95926; --chart-3: #199e70; --chart-4: #c98500;
+      --chart-5: #d55181; --chart-6: #0ca30c; --chart-7: #9085e9; --chart-8: #e66767;
+    }
+  }
+
+  .km-chart { position: relative; }
+  .km-chart-svg { display: block; overflow: visible; }
+  .km-chart-svg.is-donut { margin-inline: auto; }
+
+  .km-chart-mark { transition: opacity 120ms; outline: none; }
+  .km-chart-svg:has(.km-chart-mark:hover) .km-chart-mark:not(:hover) { opacity: 0.55; }
+  .km-chart-mark:focus-visible { stroke: var(--color-ink); stroke-width: 2px; }
+  .is-donut .km-chart-mark { stroke: var(--color-surface); stroke-width: 2px; }
+
+  .km-slot-1 { --c: var(--chart-1); } .km-slot-2 { --c: var(--chart-2); } .km-slot-3 { --c: var(--chart-3); } .km-slot-4 { --c: var(--chart-4); }
+  .km-slot-5 { --c: var(--chart-5); } .km-slot-6 { --c: var(--chart-6); } .km-slot-7 { --c: var(--chart-7); } .km-slot-8 { --c: var(--chart-8); }
+  .km-tone-success { --c: var(--color-success); } .km-tone-primary { --c: var(--color-primary); } .km-tone-warning { --c: var(--color-warning); }
+  .km-tone-danger { --c: var(--color-danger); } .km-tone-info { --c: var(--color-info); } .km-tone-muted { --c: var(--color-line-strong); }
+
+  .km-chart-mark, .km-chart-dot { fill: var(--c); }
+  .km-chart-line { stroke: var(--c); stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; }
+  .km-chart-area { fill: var(--c); fill-opacity: 0.12; }
+  .km-chart-dot { stroke: var(--color-surface); stroke-width: 2px; }
+  .km-chart-track { stroke: var(--color-surface-subtle); }
+  .km-chart-track-fill { fill: var(--color-surface-subtle); }
+  .km-chart-grid { stroke: var(--color-line); stroke-width: 1px; shape-rendering: crispEdges; }
+  .km-chart-guide { stroke: var(--color-line-strong); stroke-width: 1px; stroke-dasharray: 3 3; }
+  .km-chart-axis { fill: var(--color-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .km-chart-center { fill: var(--color-ink); font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .km-chart-center-sub { fill: var(--color-muted); font-size: 12px; }
+
+  .km-chart-tip {
+    position: absolute; z-index: 10; pointer-events: none; transform: translate(-50%, calc(-100% - 10px));
+    white-space: nowrap; border-radius: 6px; background: var(--color-ink); color: var(--color-surface);
+    padding: 4px 8px; font-size: 12px; font-weight: 500; box-shadow: var(--shadow-pop);
+  }
+  .km-chart-tip[hidden] { display: none; }
+
+  /* Gösterge: renk noktası + ad + değer (kimlik renge kalmaz). */
+  .km-legend { @apply flex flex-col gap-2 text-sm; }
+  .km-legend-row { @apply flex items-center gap-2.5; }
+  .km-legend-dot { @apply h-2.5 w-2.5 shrink-0 rounded-full; background: var(--c); }
+  .km-legend-label { @apply min-w-0 flex-1 truncate text-ink-2; }
+  .km-legend-value { @apply font-semibold text-ink tabular-nums; }
+  .km-legend.is-inline { @apply flex-row flex-wrap gap-x-6 gap-y-2; }
+  .km-legend.is-inline .km-legend-row { @apply flex-col items-start gap-0.5; }
+  .km-legend.is-inline .km-legend-value { @apply text-lg; }
+}

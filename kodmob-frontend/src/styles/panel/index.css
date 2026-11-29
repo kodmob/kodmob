@@ -1,0 +1,36 @@
+/*
+ * Yönetim paneli (/panel/) stil paketi: panel tasarım dili.
+ * Sitenin stillerinden (styles/app.css) bağımsızdır: site görünümü değişmez,
+ * panel uygulama tipi açık/koyu tasarımı kullanır. Sınıf adları (btn, card,
+ * input, badge, field-*) site ile aynı: ortak bileşenler (toast, onay, sheet)
+ * her iki pakette de doğru görünür.
+ *
+ * Yalnızca panelin kullandığı klasörler taranır. (@import'lar her zaman önce.)
+ */
+@import "tailwindcss" source(none);
+@import "./tokens.css";
+@import "./base.css";
+@import "./components.css";
+@import "./screens.css";
+@import "./guide.css";
+@import "./builder.css";
+@import "./overview.css";
+@import "../../ui/grid/grid.css";
+@import "../../ui/chart/chart.css";
+@import "../../ui/calendar/calendar.css";
+@import "../../ui/attachments/attachments.css";
+@import "../../ui/map/map.css";
+/* Sık görünüm (masaüstü programı ölçüsü; <html data-density="compact">): en sonda, katmansız. */
+@import "./compact.css";
+
+@source "../../pages/panel";
+@source "../../pages/_ui-panel";
+@source "../../panel";
+@source "../../ui";
+@source "../../domain";
+/* Resmî modüllerin panel şablonları (kodmob-core/modules/<anahtar>/panel; çatıyla gelir). Topluluk paketi derlemeye
+   girmez: çatıda olmayan sınıfı kendi stiliyle (`style`) getirir. */
+@source "../../../../kodmob-core/modules/*/panel/**";
+/* Projelerin panel sayfaları (profilin panel.js `PAGES` şablonları, src/profiles/<ad>/panel). */
+@source "../../profiles/*/panel/**";
+@source "../../shell/icons.html";

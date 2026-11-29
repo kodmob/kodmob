@@ -1,0 +1,8 @@
+{
+    "key": "ofis",
+    "label": "Ofis / iç yönetim",
+    "description": "Panel öncelikli iş uygulaması: ekibin görevleri (atama, teslim tarihi, onay; liste, pano, takvim), talepler; sık panel görünümü. İşin kendi ekranları içerik türü ya da modül olarak eklenir.",
+    "order": 3,
+    "modules": ["tasks", "briefs"],
+    "panel": { "density": "compact" }
+}

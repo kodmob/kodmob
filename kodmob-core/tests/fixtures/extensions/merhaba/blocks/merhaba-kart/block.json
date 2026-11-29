@@ -1,0 +1,10 @@
+{
+    "label": "Merhaba kartı",
+    "description": "Merhaba modülünün örnek bloğu: başlık ve metin.",
+    "category": "content",
+    "icon": "sparkles",
+    "fields": [
+        { "name": "title", "type": "text", "label": "Başlık", "localized": true, "max": 120, "default": "@kart.title" },
+        { "name": "text", "type": "textarea", "label": "Metin", "localized": true, "max": 300, "default": "@kart.text" }
+    ]
+}

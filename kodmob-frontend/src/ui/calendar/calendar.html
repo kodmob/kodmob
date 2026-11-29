@@ -1,0 +1,28 @@
+{# Ay takvimi işaretlemesi (ui/calendar/calendar.js, kmCalendar): modül sayfasında <!--km:calendar--> bunun yerine geçer. #}
+<div class="km-cal" data-testid="calendar">
+  <div class="km-cal-head">
+    <h2 class="km-cal-title" x-text="title" aria-live="polite"></h2>
+    <span class="text-xs text-muted" x-show="loading" x-cloak>Yükleniyor…</span>
+    <div class="ms-auto flex items-center gap-1">
+      <button type="button" class="btn btn-ghost btn-sm" @click="goToday()">Bugün</button>
+      <button type="button" class="btn-icon" @click="shift(-1)" aria-label="Önceki ay"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+      <button type="button" class="btn-icon" @click="shift(1)" aria-label="Sonraki ay"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+    </div>
+  </div>
+  <div class="km-cal-grid" role="grid" :aria-label="title">
+    <template x-for="w in weekdays" :key="w"><div class="km-cal-weekday" role="columnheader" x-text="w"></div></template>
+    <template x-for="d in days" :key="d.date">
+      <div class="km-cal-day" role="gridcell" :data-date="d.date" :tabindex="d.date === focused ? 0 : -1"
+        :class="{ 'is-out': !d.inMonth, 'is-today': d.today, 'is-weekend': d.weekend }"
+        @click.self="day(d.date)" @keydown="key($event, d.date)" @focus="focused = d.date" :aria-label="d.date + (d.events.length ? ', ' + d.events.length + ' kayıt' : '')">
+        <span class="km-cal-num" x-text="d.day" @click="day(d.date)"></span>
+        <template x-for="ev in d.events.slice(0, 3)" :key="ev.id">
+          <button type="button" class="km-cal-event" :class="[ev.tone ? 'km-tone-' + ev.tone : 'km-tone-primary', ev.done && 'is-done']" @click.stop="select(ev)" :title="ev.title + (ev.meta ? ' · ' + ev.meta : '')">
+            <span class="km-cal-time" x-show="time(ev)" x-text="time(ev)"></span><span class="truncate" x-text="ev.title"></span>
+          </button>
+        </template>
+        <button type="button" class="km-cal-more" x-show="d.events.length > 3" @click.stop="day(d.date)" x-text="'+' + (d.events.length - 3) + ' daha'"></button>
+      </div>
+    </template>
+  </div>
+</div>

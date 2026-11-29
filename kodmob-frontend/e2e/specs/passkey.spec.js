@@ -1,0 +1,79 @@
+/**
+ * Giriş kurtarma ve geçiş anahtarı (docs/done-giris-kurtarma-raporu.md):
+ *   - Şifremi unuttum ekranı: yanıt kişiden bağımsız, yeni şifre formu, girişe dönüş.
+ *   - Geçiş anahtarı: Chrome'un sanal doğrulayıcısıyla (WebAuthn CDP) Profilim'den ekle, çık, şifresiz gir, sil.
+ *     WebAuthn IP adresinde çalışmaz: bu senaryo http://localhost:<port> ile açılır.
+ */
+import { test, expect } from '@playwright/test';
+import { PORT } from '../env.js';
+import { USER, consoleErrors, password } from '../helpers.js';
+
+test('şifremi unuttum: kayıtlı olmayan kullanıcıda da aynı yanıt, yeni şifre formu, girişe dönüş', async ({ page }) => {
+    const errors = consoleErrors(page);
+    await page.goto('/panel/');
+    await expect(page.locator('#login-user')).toBeVisible();
+    await page.screenshot({ path: '../.e2e/shots/giris.png' });
+    await page.getByTestId('login-forgot').click();
+    await expect(page.getByTestId('forgot-form')).toBeVisible();
+    await page.fill('#forgot-login', 'boyle-biri-yok');
+    await page.getByTestId('forgot-submit').click();
+    await expect(page.getByTestId('reset-form')).toBeVisible();
+    await expect(page.getByTestId('forgot-sent')).toContainText('Hesap kayıtlıysa');
+    await page.screenshot({ path: '../.e2e/shots/giris-yeni-sifre.png' });
+    // doğrulayıcı yolu: kod hatalı (kişi yok ya da iki adımlı doğrulaması kapalı) → ileti
+    await page.getByTestId('reset-authenticator').check();
+    await page.fill('#reset-code', '123456');
+    await page.fill('#reset-pass', 'yeni-guclu-sifre-42');
+    await page.fill('#reset-pass2', 'yeni-guclu-sifre-42');
+    await page.getByTestId('reset-submit').click();
+    await expect(page.getByTestId('reset-form').locator('.pn-alert')).toContainText('Kod hatalı');
+    await page.getByRole('button', { name: '← Girişe dön' }).last().click();
+    await expect(page.locator('#login-user')).toBeVisible();
+    expect(errors()).toEqual([]);
+});
+
+test('geçiş anahtarı: Profilim\'den ekle, çıkışta şifresiz gir, sil', async ({ page }) => {
+    const errors = consoleErrors(page);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('WebAuthn.enable');
+    await cdp.send('WebAuthn.addVirtualAuthenticator', {
+        options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+    });
+    const base = `http://localhost:${PORT}`;
+    await page.goto(`${base}/panel/`);
+    await page.fill('#login-user', USER);
+    await page.fill('#login-pass', password());
+    await page.click('button[type=submit]');
+    await expect(page.getByTestId('launcher-toggle')).toBeVisible({ timeout: 20000 });
+
+    await page.goto(`${base}/panel/profilim`);
+    const box = page.getByTestId('passkeys');
+    await expect(box).toBeVisible();
+    await expect(page.getByTestId('passkeys-unsupported')).toBeHidden();
+    await page.getByTestId('passkey-name').fill('Sanal doğrulayıcı');
+    await page.getByTestId('passkey-add').click();
+    await expect(page.getByTestId('passkeys-list')).toContainText('Sanal doğrulayıcı');
+    await expect(page.getByTestId('passkeys-count')).toHaveText('1 anahtar');
+
+    // çıkış: kullanıcı menüsünden
+    await page.getByRole('button', { name: 'Kullanıcı menüsü' }).click();
+    await page.getByRole('menuitem', { name: 'Çıkış yap' }).click();
+    await expect(page.locator('#login-user')).toBeVisible();
+
+    // şifresiz giriş
+    await page.getByTestId('login-passkey').click();
+    await expect(page.getByTestId('launcher-toggle')).toBeVisible({ timeout: 20000 });
+
+    // sil
+    await page.goto(`${base}/panel/profilim`);
+    await page.getByTestId('passkeys-list').getByRole('button', { name: /Sil/ }).click();
+    await page.getByRole('button', { name: 'Sil', exact: true }).last().click();
+    await expect(page.getByTestId('passkeys-count')).toHaveText('Yok');
+    expect(errors()).toEqual([]);
+});
+
+test('geçiş anahtarı IP adresinde: neden yazılır', async ({ page }) => {
+    await page.goto('/panel/');
+    await expect(page.getByTestId('login-passkey')).toBeVisible();
+    await expect(page.locator('.pn-login-card').first()).toContainText('IP adresinde çalışmaz');
+});

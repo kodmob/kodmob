@@ -1,0 +1,253 @@
+{#
+  Yönetim paneli (/panel/): giriş, genel bakış, içerik listeleri ve formları,
+  sayfa metinleri, teklif hesaplayıcı, talepler, Jarvis (asistan, domain
+  arama), ayarlar, işlem geçmişi, kullanıcılar, roller ve izinler, güvenlik,
+  profilim. Menü ve sayfalar role göre süzülür ($store.session). Tek sayfa; ekranlar adrese (/panel/…; rota tablosu panel/routes.js) göre çizilir. Mantık
+  src/panel/*.js'te, alan makrosu _fields.njk'de. Türkçe; arama motorlarına
+  kapalıdır (robots + .htaccess X-Robots-Tag).
+
+  Kabuk panel düzeni: üst barda logonun solunda uygulama başlatıcı (yüzen menü; sabit yan menü yok),
+  tarih/saat, bildirim zili, tema ve kullanıcı menüsü; mobilde yüzen oval alt menü.
+#}
+<!doctype html>
+<html lang="tr" data-density="{{ panelDensity or 'comfortable' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Panel · Kodmob</title>
+  <meta name="robots" content="noindex, nofollow">
+  {% set manifestApp = "panel" %}
+  {% include "shell/head.html" %}
+  <script type="application/json" id="km-i18n">{{ clientPayload | json }}</script>
+</head>
+<body class="pn-body" x-data="kmPanel" @signed-in="signedIn($event.detail)" @keydown.escape.window="navOpen = false">
+{% include "shell/icons.html" %}
+<a href="#main" class="sr-only z-[60] rounded-control bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">İçeriğe geç</a>
+
+<template x-if="!authed">
+{% include "pages/panel/_login.njk" %}
+</template>
+
+<template x-if="authed">
+<div class="min-h-dvh">
+
+  {# ============================================================ menü: uygulama başlatıcı #}
+  {# Sabit yan menü yok: üst barda logonun solundaki noktalı düğme açar (her genişlikte aynı). Dışına tıklama, Esc ya da
+     sayfa seçmek kapatır (app.js apply). Perde üst barın altında: üst bar açıkken de kullanılır. #}
+  <div class="pn-launcher-backdrop" x-show="navOpen" x-cloak x-transition.opacity.duration.150ms @click="navOpen = false"></div>
+  <aside class="pn-launcher" x-show="navOpen" x-cloak
+    x-transition:enter="transition duration-200 ease-[cubic-bezier(0.2,0.9,0.3,1.15)]" x-transition:enter-start="opacity-0 scale-90 -translate-y-2" x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+    x-transition:leave="transition duration-150 ease-in" x-transition:leave-start="opacity-100 scale-100 translate-y-0" x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
+    role="dialog" aria-label="Panel menüsü" id="km-launcher" data-testid="launcher" data-tour-drawer>
+    {% include "pages/panel/_nav.njk" %}
+  </aside>
+
+  {# ============================================================ üst bar #}
+  {# z-30: üst barın açılır pencereleri (arama, bildirimler, hesap) sayfanın yapışkan çubuğunun (.pn-bar, z-20) üstünde. #}
+  <header class="sticky top-0 z-30 border-b border-line bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur print:hidden">
+    <div class="pn-topbar flex h-topbar items-center gap-1 px-2 sm:gap-2 sm:px-4 lg:h-16 lg:gap-3 lg:px-5">
+      <button type="button" class="pn-launcher-btn" @click="navOpen = !navOpen" :aria-expanded="navOpen" aria-controls="km-launcher" aria-label="Menü" title="Menü" data-testid="launcher-toggle" data-tour="launcher">
+        <svg class="icon" aria-hidden="true"><use href="#i-apps"/></svg>
+      </button>
+      <a :href="homeUrl" class="flex min-w-0 shrink-0 items-center gap-2 rounded-full py-1 pr-2" :title="project.name" data-testid="brand">
+        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary-strong text-sm font-bold text-white" x-text="(project.name || 'k').charAt(0).toLocaleUpperCase('tr')">k</span>
+        <span class="hidden max-w-40 truncate text-[0.9375rem] font-semibold tracking-tight text-ink sm:inline" x-text="project.name"></span>
+      </a>
+      {# Sayfanın adı: geniş ekranda logonun sağında; daha darda görünmez (arama sıkışmasın; ekran okuyucu için durur). #}
+      <span class="hidden h-6 w-px shrink-0 bg-line 2xl:block" aria-hidden="true"></span>
+      <h1 class="sr-only 2xl:not-sr-only 2xl:max-w-72 2xl:shrink-0 2xl:truncate 2xl:pr-2 2xl:text-lg 2xl:font-semibold 2xl:text-ink" x-text="title"></h1>
+
+      <span class="flex-1 lg:hidden" aria-hidden="true"></span>
+      {# arama en çok max-w-3xl büyür; kalan boşluğu sağ kenar boşluğu alır (lg:mr-auto): sağdaki öğeler sağa yaslı #}
+      {% include "pages/panel/_search.njk" %}
+
+      {# Tarih ve saat tek satır (dar alanda alt alta düşmez); yer yoksa gizli. #}
+      <div class="hidden shrink-0 items-center gap-3 text-sm whitespace-nowrap text-ink-2 xl:flex">
+        <span class="flex items-center gap-1.5"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"/></svg><span x-text="fmt.longDate(now)"></span></span>
+        <span class="num flex items-center gap-1.5"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"/></svg><span x-text="fmt.time(now)"></span></span>
+      </div>
+
+      {# Tüm İşlemler: paneldeki bütün işler ve Hızlı İşlemler (menüde değil); dar ekranda simge, genişte "Hızlı işlem" düğmesi (tur görüneni seçer). #}
+      <a :href="$href('other')" class="btn-icon lg:hidden" title="Tüm İşlemler" aria-label="Tüm İşlemler" data-tour="all-ops" data-testid="all-ops">
+        <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>
+      </a>
+      <a :href="$href('other')" class="btn btn-secondary btn-sm hidden text-primary lg:inline-flex" data-tour="all-ops" data-testid="quick-ops">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> Hızlı işlem
+      </a>
+
+      {# Jarvis (yapay zekâ): yalnızca simge; yetki Jarvis modülüne bağlı (Capability::MODULE_OF), modül kapalıysa görünmez. #}
+      <a :href="$href('jarvis')" class="btn-icon hidden text-primary md:inline-flex" title="Jarvis'e sor" aria-label="Jarvis'e sor" x-show="$store.session.can('km_use_jarvis')" data-tour="jarvis" data-testid="jarvis-open">
+        <svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg>
+      </a>
+
+      {# Bildirimler #}
+      <div class="relative" x-data="kmNotifications" @click.outside="open = false" @keydown.escape.window="open = false" data-tour="notifications">
+        <button type="button" class="btn-icon relative" @click="toggle()" :aria-expanded="open" :aria-label="count ? count + ' okunmamış bildirim' : 'Bildirimler'">
+          <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+          <span class="num absolute top-1.5 right-1.5 min-w-4.5 rounded-full bg-danger px-1 text-center text-[0.625rem] leading-4.5 font-semibold text-white" x-show="count > 0" x-cloak x-text="count > 99 ? '99+' : count"></span>
+        </button>
+        <div class="fixed inset-x-2 top-[calc(var(--spacing-topbar)+env(safe-area-inset-top)+0.25rem)] z-50 rounded-card border border-line bg-surface shadow-pop sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96"
+          x-show="open" x-cloak x-transition.opacity.duration.100ms role="dialog" aria-label="Bildirimler">
+          <div class="flex items-center justify-between border-b border-line px-4 py-3">
+            <p class="font-semibold text-ink">Bildirimler</p>
+            <button type="button" class="text-sm font-medium text-primary hover:underline disabled:text-muted disabled:no-underline" @click="markAll()" :disabled="!count">Tümünü okundu say</button>
+          </div>
+          <div class="max-h-[60vh] overflow-y-auto">
+            <template x-if="loading && !loadedOnce">
+              <div class="space-y-3 p-4"><div class="skeleton h-10"></div><div class="skeleton h-10"></div></div>
+            </template>
+            <template x-if="loadedOnce && !items.length">
+              <p class="p-6 text-center text-sm text-ink-2">Yeni bildiriminiz yok.</p>
+            </template>
+            <template x-for="n in items" :key="n.id">
+              <button type="button" class="flex w-full gap-3 border-b border-line px-4 py-3 text-left last:border-b-0 hover:bg-surface-subtle" :class="!n.is_read && 'bg-primary-soft/60'" @click="openItem(n)">
+                <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" :class="n.is_read ? 'bg-transparent' : 'bg-primary'"></span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm font-medium text-ink" x-text="n.title"></span>
+                  <span class="mt-0.5 block text-sm text-ink-2" x-show="n.message" x-text="n.message"></span>
+                  <span class="mt-1 block text-xs text-muted" x-text="fmt.relative(n.created_at)"></span>
+                </span>
+                <svg class="icon icon-sm mt-1 shrink-0 text-muted" x-show="n.url" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+              </button>
+            </template>
+          </div>
+          <a :href="$href('notifications')" class="block border-t border-line px-4 py-2.5 text-center text-sm font-medium text-primary hover:bg-surface-subtle" @click="open = false" data-testid="notifications-all">Tümünü gör</a>
+        </div>
+      </div>
+
+      {# Kullanıcı #}
+      <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false" data-tour="user">
+        <button type="button" class="flex min-h-11 items-center gap-2 rounded-control px-1.5 hover:bg-surface-subtle" @click="open = !open" :aria-expanded="open" aria-label="Kullanıcı menüsü">
+          <span class="grid h-9 w-9 place-items-center rounded-full bg-primary-strong text-sm font-semibold text-white" x-text="initials"></span>
+          <span class="hidden min-w-0 flex-col text-left leading-tight lg:flex">
+            <span class="max-w-40 truncate text-sm font-semibold text-ink" x-text="$store.panel.user?.name || ''"></span>
+            <span class="max-w-40 truncate text-xs text-muted" x-text="$store.session.role.label || ''"></span>
+          </span>
+          <svg class="icon icon-sm hidden text-muted lg:block" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </button>
+        <div class="absolute top-full right-0 z-50 mt-2 w-64 rounded-card border border-line bg-surface p-1.5 shadow-pop" x-show="open" x-cloak x-transition.opacity.duration.100ms role="menu">
+          <div class="border-b border-line px-3 pt-1.5 pb-2.5">
+            <p class="truncate font-semibold text-ink" x-text="$store.panel.user?.name || ''"></p>
+            <p class="truncate text-xs text-muted" x-text="$store.panel.user?.email || ''"></p>
+            <p class="mt-1"><span class="badge badge-primary" x-text="$store.session.role.label" x-show="$store.session.role.label"></span></p>
+          </div>
+          <a :href="$href('profile')" class="menu-item mt-1 min-h-11" role="menuitem" @click="open = false"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Profilim</a>
+          <a :href="$href('notifications')" class="menu-item min-h-11" role="menuitem" @click="open = false"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg> Bildirimler</a>
+          <a :href="$href('history')" class="menu-item min-h-11" role="menuitem" @click="open = false"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg> İşlemlerim</a>
+          <a :href="$href('guide')" class="menu-item min-h-11" role="menuitem" @click="open = false"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> Kullanım Kılavuzu</a>
+          <a href="/" target="_blank" rel="noopener" class="menu-item min-h-11" role="menuitem"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg> Siteyi aç</a>
+          <button type="button" class="menu-item min-h-11" role="menuitem" x-data="kmTheme" @click="cycle()" data-system="Tema: sistem" data-light="Tema: açık" data-dark="Tema: koyu">
+            <svg class="icon" aria-hidden="true"><use :href="icon" href="#i-monitor"/></svg>
+            <span x-text="$el.closest('button').dataset[mode]">Tema</span>
+          </button>
+          {# Yoğunluk: sık (masaüstü programı ölçüsü) ↔ rahat; projenin varsayılanı site.config.js panel.density. #}
+          <button type="button" class="menu-item min-h-11" role="menuitem" x-data="kmDensity" @click="toggle()" data-testid="density-toggle">
+            <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
+            <span x-text="label">Görünüm</span>
+          </button>
+          <button type="button" class="menu-item min-h-11 text-danger hover:bg-danger-soft" role="menuitem" @click="logout()">
+            <svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Çıkış yap
+          </button>
+        </div>
+      </div>
+    </div>
+    {# Bölümün sayfaları (yan menüde yalnızca bölümler var): sekmeler; adres sayfanın kendi adresi. #}
+    <nav class="pn-section-tabs" x-show="sectionTabs.length" x-cloak :aria-label="currentSection?.label" data-testid="section-tabs">
+      <template x-for="tab in sectionTabs" :key="tab.key">
+        <a :href="tab.href" class="pn-section-tab" :aria-current="tab.key === currentPage?.key ? 'page' : null" :data-tab-page="tab.key">
+          <span x-text="tab.tab"></span>
+          <span class="pn-nav-badge" x-show="badgeFor(tab)" x-text="badgeFor(tab)" x-cloak></span>
+        </a>
+      </template>
+    </nav>
+  </header>
+
+  {# ============================================================ içerik #}
+  <main class="pn-content pb-[calc(var(--spacing-bottomnav)+env(safe-area-inset-bottom)+1rem)] outline-none lg:pb-8" id="main" tabindex="-1">
+    {# Yetkiler yüklenene kadar iskelet; yetkisi olmayan sayfa adresle açılırsa uyarı. #}
+    <template x-if="!$store.session.me">
+      <div class="pn-page"><span class="skeleton h-24"></span><span class="skeleton h-64"></span></div>
+    </template>
+    <template x-if="$store.session.me && !allowed">
+      <div class="card pn-empty" data-testid="forbidden">
+        <span class="icon-tile icon-tile-round"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-lock"/></svg></span>
+        <p class="font-semibold text-ink">Bu sayfayı görme yetkiniz yok.</p>
+        <p class="max-w-md text-sm text-ink-2">Rolünüz (<span x-text="$store.session.role.label"></span>) bu sayfayı açmıyor. Gerekirse Yönetici'den yetki isteyin.</p>
+        <a :href="homeUrl" class="btn btn-primary btn-sm">Ana sayfaya dön</a>
+      </div>
+    </template>
+    <template x-if="$store.session.me && allowed && !viewReady">
+      <div class="space-y-3" aria-busy="true"><div class="skeleton h-10 w-64"></div><div class="skeleton h-64"></div></div>
+    </template>
+    <template x-for="r in ($store.session.me && allowed && viewReady ? [route] : [])" :key="r.key">
+      <div>
+        <template x-if="r.view === 'overview'">{% include "pages/panel/_overview.njk" %}</template>
+        <template x-if="r.view === 'other'">{% include "pages/panel/_other.njk" %}</template>
+        <template x-if="r.view === 'list'">{% include "pages/panel/_list.njk" %}</template>
+        <template x-if="r.view === 'editor'">{% include "pages/panel/_editor.njk" %}</template>
+        <template x-if="r.view === 'texts'">{% include "pages/panel/_texts.njk" %}</template>
+        <template x-if="r.view === 'languages'">{% include "pages/panel/_languages.njk" %}</template>
+        <template x-if="r.view === 'builder'">{% include "pages/panel/_builder.njk" %}</template>
+        <template x-if="r.view === 'estimate'">{% include "pages/panel/_estimate.njk" %}</template>
+        <template x-if="r.view === 'orders'">{% include "pages/panel/_orders.njk" %}</template>
+        <template x-if="r.view === 'coupons'">{% include "pages/panel/_coupons.njk" %}</template>
+        <template x-if="r.view === 'legal'">{% include "pages/panel/_legal.njk" %}</template>
+        <template x-if="r.view === 'bookings'">{% include "pages/panel/_bookings.njk" %}</template>
+        <template x-if="r.view === 'jarvis'">{% include "pages/panel/_jarvis.njk" %}</template>
+        <template x-if="r.view === 'domains'">{% include "pages/panel/_domains.njk" %}</template>
+        <template x-if="r.view === 'projectSettings'">{% include "pages/panel/_project-settings.njk" %}</template>
+        <template x-if="r.view === 'settings'">{% include "pages/panel/_settings.njk" %}</template>
+        <template x-if="r.view === 'seo'">{% include "pages/panel/_seo.njk" %}</template>
+        <template x-if="r.view === 'history'">{% include "pages/panel/_history.njk" %}</template>
+        <template x-if="r.view === 'users'">{% include "pages/panel/_users.njk" %}</template>
+        <template x-if="r.view === 'roles'">{% include "pages/panel/_roles.njk" %}</template>
+        <template x-if="r.view === 'sites'">{% include "pages/panel/_sites.njk" %}</template>
+        <template x-if="r.view === 'health'">{% include "pages/panel/_health.njk" %}</template>
+        <template x-if="r.view === 'tools'">{% include "pages/panel/_tools.njk" %}</template>
+        <template x-if="r.view === 'developers'">{% include "pages/panel/_developers.njk" %}</template>
+        <template x-if="r.view === 'security'">{% include "pages/panel/_security.njk" %}</template>
+        <template x-if="r.view === 'profile'">{% include "pages/panel/_profile.njk" %}</template>
+        <template x-if="r.view === 'guide'">{% include "pages/panel/_guide.njk" %}</template>
+        <template x-if="r.view === 'notifications'">{% include "pages/panel/_notifications.njk" %}</template>
+        <template x-if="r.view === 'media'">{% include "pages/panel/_media-library.njk" %}</template>
+        <template x-if="r.view === 'notFound'">{% include "pages/panel/_not-found.njk" %}</template>
+        {# Projenin özel sayfaları (profilin panel.js PAGES; şablon profil klasöründen). #}
+        {% for p in panelPages %}
+        <template x-if="r.view === '{{ p.key }}'">{% include p.template %}</template>
+        {% endfor %}
+        {# Derlemesiz paketlerin sayfaları (panel/runtime-pages.js): şablon paketten, x-html bileşenleri başlatır. #}
+        <template x-if="$runtimeView(r.view)"><div x-km-runtime="r.view"></div></template>
+      </div>
+    </template>
+  </main>
+
+  {# ============================================================ mobil alt menü #}
+  <nav class="pn-dock" aria-label="Alt menü">
+    <ul class="grid h-14 grid-cols-5 px-1">
+      <template x-for="item in bottomNav" :key="item.label">
+        <li class="flex">
+          <template x-if="item.href">
+            <a :href="item.href" class="pn-dock-item" :class="isActive(item) && 'is-active'" :aria-current="isActive(item) ? 'page' : null">
+              <svg class="icon" aria-hidden="true"><use :href="'#i-' + item.icon"/></svg>
+              <span x-text="item.label"></span>
+              <span class="absolute top-1.5 left-1/2 ml-2 h-2 w-2 rounded-full bg-danger" x-show="badgeFor(item)" x-cloak></span>
+            </a>
+          </template>
+          <template x-if="!item.href">
+            <button type="button" class="pn-dock-item" :class="navOpen && 'is-active'" @click="runBottom(item)" :aria-expanded="navOpen" aria-controls="km-launcher">
+              <svg class="icon" aria-hidden="true"><use :href="'#i-' + item.icon"/></svg>
+              <span x-text="item.label"></span>
+            </button>
+          </template>
+        </li>
+      </template>
+    </ul>
+  </nav>
+</div>
+</template>
+
+{% include "pages/panel/_media.njk" %}
+{% include "shell/overlays.html" %}
+<script type="module" src="{{ page.script }}"></script>
+</body>
+</html>

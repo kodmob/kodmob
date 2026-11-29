@@ -1,0 +1,7 @@
+{
+    "key": "mini",
+    "label": "Mini (en hafif)",
+    "description": "İsteğe bağlı modüllerin hepsi kapalı, yalnızca iletişim formu: en az kod, en az tablo, en hızlı açılış. Gerekeni sonra Araç Pazarı'ndan açarsınız.",
+    "order": 5,
+    "modules": ["briefs"]
+}

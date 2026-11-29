@@ -1,0 +1,55 @@
+# Kodmob tek depo. Alt klasörlerin kendi .gitignore'ları da geçerli (kodmob-core/, kodmob-frontend/).
+
+# Paketler: release/ilk-kurulum/.env canlı anahtarlar içerir; asla git'e girmez.
+/release/
+# Yerel deneme sitesi (npm run deploy:local) ve uçtan uca test ortamı (npm run e2e)
+/.local/
+/.e2e/
+# Testler için yerel PostgreSQL (npm run test:db)
+/.pg/
+/.agents/
+/.claude/
+
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+
+# Belgeler sitesi (VitePress) önbelleği ve çıktısı
+/docs/.vitepress/cache/
+/docs/.vitepress/dist/
+
+# Bu bilgisayara / kodmob.com'a özgü yapay zekâ notları (CLAUDE.md'nin yanında okunur)
+/CLAUDE.local.md
+
+# Masaüstü (desktop/build.mjs üretir): taşınabilir PHP, uygulama kopyası, kurulum dosyası, projeden gelenler
+/desktop/node_modules/
+/desktop/build/
+/desktop/dist/
+/desktop/.cache/
+/desktop/lib/
+/desktop/masaustu.json
+/desktop/icon.png
+/desktop/proje.mjs
+
+# Mobil (mobile/kodmob.mjs üretir; projenin ayarı profilin mobile/ klasöründe): yerel projeler, görseller, çıktılar,
+# imza anahtarı ve şifreleri, Firebase dosyaları
+/mobile/node_modules/
+/mobile/android/
+/mobile/ios/
+/mobile/www/
+/mobile/dist/
+/mobile/.assets-tmp/
+/mobile/test/cikti/
+/mobile/app.config.json
+/mobile/capacitor.config.json
+/mobile/resources/*
+!/mobile/resources/README.md
+/mobile/keystore.properties
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist

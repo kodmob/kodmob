@@ -1,0 +1,54 @@
+{#
+  Sayfalı listenin süzme arayüzü (rotanın `list`'i: `terms` kategori alanı, `facets` filtre alanları; routes.config.js):
+  `{% include "ui/list-filter/list-filter.njk" %}` listenin üstüne, sayfalayıcı (ui/pager) altına. Davranış
+  ui/list-filter/list-filter.js; veri `$store.km.list` (sunucu). Kategori hapları düz bağlantı; süzme adreste kalır.
+#}
+<div class="list-filter" x-data="kmListFilter" x-show="list()" x-cloak data-testid="list-filter"
+  data-min="{{ t('listFilter.min') }}" data-max="{{ t('listFilter.max') }}" data-asc="{{ t('listFilter.asc') }}" data-desc="{{ t('listFilter.desc') }}" data-total="{{ t('listFilter.total') }}">
+  <form class="list-filter-bar" role="search" @submit.prevent="apply()">
+    <label class="list-filter-search">
+      <span class="sr-only">{{ t('listFilter.search') }}</span>
+      <input type="search" class="input" x-model="q" maxlength="200" placeholder="{{ t('listFilter.search') }}" name="q">
+    </label>
+    <template x-for="r in ranges()" :key="r.name">
+      <fieldset class="list-filter-range">
+        <legend class="sr-only" x-text="r.label"></legend>
+        <input class="input" inputmode="numeric" x-model="range[r.name].min" :placeholder="r.label + ' ' + word('min') + (r.min !== '' ? ' (' + r.min + ')' : '')" :aria-label="r.label + ' ' + word('min')">
+        <input class="input" inputmode="numeric" x-model="range[r.name].max" :placeholder="word('max') + (r.max !== '' ? ' (' + r.max + ')' : '')" :aria-label="r.label + ' ' + word('max')">
+      </fieldset>
+    </template>
+    <select class="input list-filter-sort" x-model="sort" @change="apply()" x-show="sorts().length" aria-label="{{ t('listFilter.sort') }}">
+      <option value="">{{ t('listFilter.default') }}</option>
+      <template x-for="r in ranges()" :key="r.name">
+        <optgroup :label="r.label">
+          <option :value="r.name" x-text="r.label + ' · ' + word('asc')" :selected="sort === r.name"></option>
+          <option :value="'-' + r.name" x-text="r.label + ' · ' + word('desc')" :selected="sort === '-' + r.name"></option>
+        </optgroup>
+      </template>
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">{{ t('listFilter.apply') }}</button>
+    <button type="button" class="btn btn-ghost btn-sm" @click="clear()" x-show="filtered()">{{ t('listFilter.clear') }}</button>
+  </form>
+
+  {# Kategoriler: düz bağlantı (kategori sayfası önbellekte ve site haritasında) #}
+  <nav class="pills" aria-label="{{ t('listFilter.categories') }}" x-show="terms().length">
+    <a class="pill" :href="termUrl(null)" :aria-current="activeTerm() ? null : 'page'">{{ t('listFilter.all') }}</a>
+    <template x-for="term in terms()" :key="term.id">
+      <a class="pill" :class="term.parent && 'pill-child'" :href="termUrl(term)" :aria-current="activeTerm() === term.id ? 'page' : null">
+        <span x-text="term.title"></span> <span class="pill-count" x-text="term.count"></span>
+      </a>
+    </template>
+  </nav>
+
+  <template x-for="c in choices()" :key="c.name">
+    <div class="pills" role="group" :aria-label="c.label" x-show="c.values.length">
+      <template x-for="v in c.values" :key="v.value">
+        <button type="button" class="pill" :aria-pressed="picked(c.name, v.value)" @click="toggle(c.name, v.value)">
+          <span x-text="v.label"></span> <span class="pill-count" x-text="v.count"></span>
+        </button>
+      </template>
+    </div>
+  </template>
+
+  <p class="text-sm text-muted" role="status" x-text="word('total').replace('{total}', list()?.total ?? 0)"></p>
+</div>

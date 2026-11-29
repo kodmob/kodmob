@@ -1,0 +1,5 @@
+<meta name="theme-color" content="#0B1733">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="/assets/favicon/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/api/v1/manifest.webmanifest{% if manifestApp %}?app={{ manifestApp }}{% endif %}">
+{% for font in fontPreload %}<link rel="preload" href="{{ font }}" as="font" type="font/woff2" crossorigin>{% endfor %}

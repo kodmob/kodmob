@@ -1,0 +1,37 @@
+{
+    "key": "merhaba",
+    "label": "Merhaba",
+    "description": "Merhaba aracı: ne işe yaradığını bir cümleyle yazın.",
+    "version": "0.1.0",
+    "kodmob": ">=3.1 <4",
+    "author": "Kodmob",
+    "license": "MIT",
+    "homepage": "",
+    "namespace": "KodmobTools\\Merhaba",
+    "module": "MerhabaModule",
+    "panel": [
+        {
+            "key": "merhaba",
+            "path": "merhaba",
+            "label": "Merhaba",
+            "icon": "sparkles",
+            "section": "content",
+            "can": "km_use_merhaba",
+            "guide": "Merhaba: aracın kısa tanıtımı (Kullanım Kılavuzu turu).",
+            "script": "panel/merhaba.js",
+            "template": "panel/merhaba.html"
+        }
+    ],
+    "site": {
+        "routes": [
+            {
+                "name": "merhaba",
+                "page": "merhaba",
+                "paths": { "tr": "/merhaba/", "en": "/merhaba/" },
+                "title": { "tr": "Merhaba", "en": "Merhaba" },
+                "description": { "tr": "Merhaba sayfası.", "en": "Merhaba page." },
+                "zones": { "merhaba.main": { "label": "Merhaba sayfası", "blocks": [{ "type": "merhaba-kart" }] } }
+            }
+        ]
+    }
+}

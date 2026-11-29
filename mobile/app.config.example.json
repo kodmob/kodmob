@@ -1,0 +1,73 @@
+{
+  "appId": "com.kodmob.ornek",
+  "appName": "Örnek",
+  "url": "https://ornek.com",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "description": "Örnek uygulama",
+  "author": "Örnek",
+  "theme": {
+    "primaryColor": "#2563EB",
+    "backgroundColor": "#FFFFFF",
+    "darkBackgroundColor": "#0F172A",
+    "statusBarColor": "#FFFFFF",
+    "statusBarStyle": "dark",
+    "navigationBarColor": "#FFFFFF"
+  },
+  "display": {
+    "orientation": "portrait",
+    "fullscreen": false,
+    "splashShowDuration": 2000,
+    "splashAutoHide": true,
+    "splashBackgroundColor": "#FFFFFF"
+  },
+  "onboarding": {
+    "enabled": false,
+    "platforms": ["android"],
+    "nextButtonText": "İleri",
+    "startButtonText": "Başla",
+    "slides": []
+  },
+  "permissions": {
+    "camera": false,
+    "cameraDescription": "Fotoğraf yükleyebilmeniz için kameraya erişim gerekir.",
+    "microphone": false,
+    "microphoneDescription": "Bu özellik için mikrofona erişim gerekir.",
+    "geolocation": false,
+    "geolocationDescription": "Yakınınızdaki içerikleri göstermek için konumunuza erişim gerekir.",
+    "notifications": false,
+    "notificationsDescription": "Siparişleriniz ve mesajlarınızla ilgili bildirim gönderebilmemiz için izin gerekir."
+  },
+  "pushNotifications": {
+    "enabled": false
+  },
+  "admob": {
+    "androidAppId": "",
+    "iosAppId": ""
+  },
+  "android": {
+    "minSdk": 24,
+    "targetSdk": 36,
+    "compileSdk": 36,
+    "allowCleartext": false,
+    "certFingerprints": []
+  },
+  "ios": {
+    "deploymentTarget": "15.0",
+    "teamId": "",
+    "buildNumber": 1
+  },
+  "navigation": {
+    "allowedDomains": ["ornek.com", "www.ornek.com"],
+    "externalBrowser": false,
+    "pullToRefresh": true,
+    "overscroll": true
+  },
+  "advanced": {
+    "userAgent": "",
+    "appendUserAgent": "KodmobApp/1.0",
+    "allowFileAccess": true,
+    "allowMixedContent": false,
+    "zoomEnabled": false
+  }
+}

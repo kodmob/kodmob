@@ -1,0 +1,91 @@
+{# İçerik › Medya: kitaplığın tamamı. Mantık: panel/media-page.js (görsel seçme penceresi ayrı: _media.njk). #}
+<div class="pn-page" x-data="kmMediaPage" data-testid="media-library"
+  @dragover.prevent @drop.prevent="uploadFiles($event.dataTransfer.files)">
+  <div class="pn-toolbar">
+    <label class="sr-only" for="media-search">Ara</label>
+    <input id="media-search" class="input md:max-w-xs" type="search" placeholder="Dosya adı ya da alt metin ara" x-model="search" @input="find()">
+    <div class="segmented" role="group" aria-label="Görseller">
+      <button type="button" :aria-pressed="!unused" @click="filter(false)">Bütün görseller</button>
+      <button type="button" :aria-pressed="unused" @click="filter(true)" data-testid="media-unused">Kullanılmayanlar</button>
+    </div>
+    <span class="text-sm text-muted md:ms-auto" x-text="total + ' görsel'"></span>
+    <button type="button" class="btn btn-ghost btn-sm text-danger" x-show="unused && total" x-cloak @click="purge()" :disabled="purging" data-testid="media-purge">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg> <span x-text="purging ? 'Siliniyor…' : 'Hepsini sil'"></span>
+    </button>
+    <label class="btn btn-primary btn-sm">
+      <svg class="icon icon-sm" aria-hidden="true" x-show="!uploading"><use href="#i-upload"/></svg>
+      <svg class="icon icon-sm animate-spin" aria-hidden="true" x-show="uploading" x-cloak><use href="#i-loader"/></svg>
+      <span x-text="uploading ? 'Yükleniyor…' : 'Yükle'"></span>
+      <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" multiple @change="uploadFiles($event.target.files); $event.target.value = ''">
+    </label>
+  </div>
+
+  <p class="mb-3 text-sm text-ink-2" x-show="unused" x-cloak>Hiçbir kayıtta, blok sayfasında, SEO'da ya da ayarda kullanılmayan görseller. Çöpteki kayıtların görselleri kullanılıyor sayılır; son bir günde yüklenenler toplu silmede kalır.</p>
+
+  <div class="pn-library">
+    <div class="card p-3 sm:p-4">
+      <div class="pn-media-grid">
+        <template x-for="item in items" :key="item.id">
+          <button type="button" class="pn-media-item" :class="current?.id === item.id && 'is-selected'" @click="open(item)" :title="item.filename" :data-media="item.id">
+            <img :src="item.thumb" alt="" loading="lazy">
+            <span class="pn-gallery-warn" x-show="missingAlt(item)" title="Alt metni eksik"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert-circle"/></svg></span>
+            <span class="pn-media-tag" x-show="!unused && item.used === false">Kullanılmıyor</span>
+            <span class="pn-media-tag pn-media-tag-end" x-show="item.member" title="Site üyesi yükledi">Üye</span>
+          </button>
+        </template>
+        <template x-if="loading && !items.length">
+          <span class="contents"><span class="skeleton aspect-square"></span><span class="skeleton aspect-square"></span><span class="skeleton aspect-square"></span><span class="skeleton aspect-square"></span></span>
+        </template>
+        <p class="col-span-full py-10 text-center text-sm text-muted" x-show="!loading && !items.length" x-cloak x-text="unused ? 'Kullanılmayan görsel yok.' : 'Görsel yok. Yükleyin ya da buraya sürükleyin.'"></p>
+      </div>
+      {% include "pages/panel/_pager.njk" %}
+    </div>
+
+    <aside class="pn-media-side card">
+      <template x-if="!current">
+        <div class="pn-empty py-10">
+          <span class="icon-tile icon-tile-round"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-image"/></svg></span>
+          <p class="text-sm text-ink-2">Bir görsel seçin: alt metni, nerede kullanıldığı ve silme burada.</p>
+        </div>
+      </template>
+      <template x-if="current">
+        <div class="flex flex-col gap-4" data-testid="media-detail">
+          <img class="pn-media-preview" :src="current.src" alt="">
+          <p class="truncate text-xs text-muted" x-text="current.filename + ' · ' + current.width + '×' + current.height + ' · ' + (current.date || '').slice(0, 10)"></p>
+          <form class="flex flex-col gap-3" @submit.prevent="saveAlts()">
+            <template x-for="l in altLanguages" :key="l.code">
+              <div class="field">
+                <label class="field-label" :for="'lib-alt-' + l.code" x-text="'Alt metin · ' + l.name"></label>
+                <input :id="'lib-alt-' + l.code" class="input" x-model="alts[l.code]" maxlength="200">
+              </div>
+            </template>
+            <button type="submit" class="btn btn-secondary btn-sm self-start" :disabled="saving" x-text="saving ? 'Kaydediliyor…' : 'Alt metni kaydet'"></button>
+          </form>
+
+          <div>
+            <h3 class="mb-2 text-sm font-semibold text-ink">Nerede kullanılıyor</h3>
+            <p class="text-sm text-muted" x-show="places === null">Bakılıyor…</p>
+            <p class="text-sm text-ink-2" x-show="places && !places.length" data-testid="media-unused-note">Hiçbir yerde kullanılmıyor.</p>
+            <ul class="space-y-1.5 text-sm" x-show="places?.length" data-testid="media-places">
+              <template x-for="(p, i) in places || []" :key="i">
+                <li class="flex flex-wrap items-baseline gap-x-1.5">
+                  <span class="text-muted" x-text="p.source + ':'"></span>
+                  <template x-if="p.url"><a class="font-medium text-primary hover:underline" :href="p.url" x-text="p.title"></a></template>
+                  <template x-if="!p.url"><span x-text="p.title"></span></template>
+                  <span class="badge badge-neutral" x-show="p.trashed">Çöpte</span>
+                </li>
+              </template>
+            </ul>
+          </div>
+
+          <div class="border-t border-line pt-3">
+            <button type="button" class="btn btn-ghost btn-sm text-danger" @click="remove()" :disabled="places === null" data-testid="media-delete">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg> Görseli sil
+            </button>
+            <p class="mt-1 text-xs text-muted" x-show="places?.length">Silinirse kullanıldığı yerlerde "resim yok" görseli görünür.</p>
+          </div>
+        </div>
+      </template>
+    </aside>
+  </div>
+</div>

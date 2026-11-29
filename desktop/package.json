@@ -1,0 +1,17 @@
+{
+  "name": "kodmob-masaustu",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "version": "0.0.0",
+  "description": "Kodmob masaüstü kabuğu (Electron + taşınabilir PHP). Derleme: kök dizinde node desktop/build.mjs",
+  "main": "main.mjs",
+  "scripts": {
+    "hazirla": "node build.mjs --hazirla",
+    "start": "electron .",
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "26.18.0"
+  }
+}

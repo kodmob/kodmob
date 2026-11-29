@@ -1,0 +1,104 @@
+/*
+ * Genel bakış (pages/panel/_overview.njk, panel/overview.js): selamlama bandı, sayı kartları (kpi) şeridi, kart ızgarası
+ * ve kart türlerinin parçaları (kısayol, işaret listesi, tarih kutusu, onay düğmeleri, grafik, hızlı taslak, Jarvis,
+ * modüller). Renkler belirteçten: tema (açık / koyu) ve proje rengi kendiliğinden uyar.
+ */
+@layer components {
+  /* ------------------------------------------------------------ selamlama bandı */
+  .pn-hero {
+    /* Taşma kesilmez: "İçerik ekle" menüsü bandın dışına açılır (z-10: altındaki kartların üstünde). */
+    @apply relative z-10 flex flex-col justify-between gap-4 rounded-card border border-line px-5 py-6 sm:px-7 lg:flex-row lg:items-center;
+    background:
+      radial-gradient(120% 140% at 100% 0%, color-mix(in oklab, var(--color-primary) 16%, transparent) 0%, transparent 55%),
+      linear-gradient(180deg, var(--color-surface) 0%, color-mix(in oklab, var(--color-primary) 5%, var(--color-surface)) 100%);
+  }
+  .pn-hero-title { @apply text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]; }
+  .pn-hero-text { @apply mt-1.5 max-w-xl text-[0.9375rem] text-ink-2; }
+  .pn-menu-item { @apply flex min-h-10 items-center gap-2.5 rounded-control px-3 text-sm font-medium text-ink hover:bg-surface-subtle; }
+  .pn-hero .pn-menu { @apply top-full right-0 w-56; }
+
+  /* ------------------------------------------------------------ ikon kutusu (kart, kısayol, satır) */
+  .pn-icon-tile {
+    @apply grid h-11 w-11 shrink-0 place-items-center rounded-tile text-primary;
+    background: color-mix(in oklab, var(--color-primary) 10%, var(--color-surface));
+  }
+  .pn-icon-tile.is-sm { @apply h-8 w-8 rounded-control; }
+
+  /* ------------------------------------------------------------ sayı kartları */
+  .pn-kpis { @apply grid gap-4 sm:grid-cols-2; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+  .pn-kpis.is-editing .pn-kpi { @apply outline-2 outline-offset-2 outline-dashed outline-line; }
+  .pn-kpi { @apply flex min-w-0 flex-col overflow-hidden transition-shadow hover:shadow-lift; }
+  .pn-kpi.is-dragging { @apply opacity-40; }
+  .pn-kpi.is-over { @apply outline-primary; }
+  .pn-kpi-body { @apply flex flex-1 items-start gap-3.5 p-4 sm:p-5; }
+  .pn-kpi-label { @apply block truncate text-sm font-semibold text-ink-2; }
+  /* Tek satır; uzun değer (tutar, yüzde) kartın genişliğine göre küçülür (kap sorgusu). */
+  .pn-kpi { container-type: inline-size; }
+  .pn-kpi-value { @apply mt-1 leading-none font-bold tracking-tight whitespace-nowrap text-ink tabular-nums; font-size: clamp(1.25rem, 11cqi, 1.875rem); }
+  .pn-kpi-sub { @apply mt-1.5 block truncate text-xs text-muted; }
+  .pn-delta { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold; }
+  .pn-delta.is-up { @apply bg-success-soft text-success-ink; }
+  .pn-delta.is-down { @apply bg-danger-soft text-danger-ink; }
+  .pn-delta.is-warn { @apply bg-warning-soft text-warning-ink; }
+  .pn-progress { @apply block h-2 overflow-hidden rounded-full bg-surface-subtle ring-1 ring-line ring-inset; }
+  .pn-progress > span { @apply block h-full rounded-full bg-primary-strong transition-[width] duration-500; }
+
+  /* ------------------------------------------------------------ kart ortak */
+  .pn-widget { @apply overflow-hidden transition-shadow; }
+  .pn-widget-title { @apply flex min-w-0 items-center gap-2 text-base font-semibold text-ink; }
+
+  /* İçerik kısayolları: türler yan yana ikonlu kartlar */
+  .pn-widget[data-type='shortcuts'] { @apply border-0 bg-transparent shadow-none; }
+  .pn-shortcuts { @apply grid gap-4 sm:grid-cols-2; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+  .pn-shortcut { @apply flex items-center gap-3.5 rounded-card border border-line bg-surface p-4 shadow-card transition-colors hover:border-primary/40 hover:shadow-lift; }
+
+  /* İşaret listesi (Görevlerim) */
+  .pn-check { @apply flex items-center gap-3 px-5 py-2.5; }
+  .pn-check + .pn-check { @apply border-t border-line; }
+  .pn-check-title { @apply block truncate text-sm font-medium text-ink; }
+  .pn-check.is-done .pn-check-title { @apply text-muted line-through; }
+
+  /* Tarih kutusu (Yaklaşan teslimler) */
+  .pn-date-tile { @apply flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-tile bg-surface-subtle ring-1 ring-line ring-inset; }
+  .pn-date-day { @apply text-base leading-none font-bold text-ink tabular-nums; }
+  .pn-date-month { @apply mt-0.5 text-[0.6875rem] font-medium text-muted capitalize; }
+  .pn-date-tile.is-late { @apply bg-danger-soft ring-danger/20; }
+  .pn-date-tile.is-late .pn-date-day { @apply text-danger-ink; }
+
+  /* Onay düğmeleri */
+  .pn-decide { @apply grid h-8 w-8 shrink-0 place-items-center rounded-control border transition-colors; }
+  .pn-decide.is-yes { @apply border-success/25 bg-success-soft text-success-ink hover:bg-success hover:text-white; }
+  .pn-decide.is-no { @apply border-danger/20 bg-danger-soft text-danger-ink hover:bg-danger hover:text-white; }
+
+  /* Grafik kartı: halka + gösterge yan yana; oran çubuğu tam genişlik, gösterge altta */
+  .pn-chart-card { @apply flex flex-col items-center gap-5 px-5 pb-5 sm:flex-row; }
+  .pn-chart-card .km-legend { @apply w-full flex-1; }
+  .pn-chart-card .km-legend-row { @apply justify-between; }
+  .pn-chart-card.is-meter { @apply flex-col items-stretch; }
+  .pn-chart-plot { @apply shrink-0; }
+  .pn-widget[data-size='sm'] .pn-chart-card { @apply flex-col items-stretch; }
+  .pn-widget[data-size='sm'] .pn-chart-plot { @apply self-center; }
+  .pn-chart-card.is-meter .pn-chart-plot { @apply w-full; }
+
+  /* Hızlı taslak: tür seçimi */
+  .pn-chip[role='radio'][aria-checked='true'] { @apply border-primary/40 bg-primary-soft text-primary-ink; }
+  .pn-chip[role='radio'] .icon { @apply block; }
+
+  /* Jarvis kartı */
+  .pn-widget[data-type='jarvis'] {
+    background:
+      radial-gradient(90% 120% at 100% 100%, color-mix(in oklab, var(--color-primary) 22%, transparent) 0%, transparent 60%),
+      color-mix(in oklab, var(--color-primary) 6%, var(--color-surface));
+  }
+  .pn-jarvis-card { @apply flex h-full flex-col p-5; }
+
+  /* Proje modülleri */
+  .pn-modules { @apply grid grid-cols-3 gap-3 px-5 pb-5 sm:grid-cols-4 xl:grid-cols-6; }
+  .pn-widget[data-size='sm'] .pn-modules { @apply grid-cols-3; }
+  .pn-module {
+    @apply flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-tile border border-line bg-surface px-2 py-3 text-center text-xs font-medium text-ink-2 transition-colors hover:border-primary/40 hover:text-primary;
+  }
+  .pn-module .icon { @apply h-6 w-6 text-primary; }
+  .pn-module.is-add { @apply border-dashed text-muted; }
+  .pn-module.is-add .icon { @apply text-muted; }
+}

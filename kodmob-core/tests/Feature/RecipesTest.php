@@ -1,0 +1,126 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Core\Exceptions\ValidationException;
+use App\Core\Setup\Installer;
+use App\Core\Setup\Recipes;
+use Illuminate\Support\Facades\File;
+use Tests\TestCase;
+
+/**
+ * Başlangıç tarifleri (kodmob:install --tarif, npm run yeni): çatıyla gelen tarifler geçerli; tarif yeni profilin
+ * site.config.js'ine modülleri, panel görünümünü ve masaüstü ayarını yazar (geçici depo kökünde).
+ */
+class RecipesTest extends TestCase
+{
+    private function repo(): string
+    {
+        return dirname(base_path());
+    }
+
+    /** Geçici kök: gerçek başlangıç profilinin site.config.js'i, tarifler ve modül tanımları. */
+    private function root(): string
+    {
+        $root = $this->storage.'/recipes-'.uniqid();
+        $repo = $this->repo();
+        File::ensureDirectoryExists($root.'/kodmob-frontend/src/profiles/starter');
+        copy($repo.'/kodmob-frontend/src/profiles/starter/site.config.js', $root.'/kodmob-frontend/src/profiles/starter/site.config.js');
+        file_put_contents($root.'/kodmob-frontend/profile.js', "export const PROFILE = process.env.KM_PROFILE || 'starter';\n");
+        File::copyDirectory($repo.'/kodmob-core/resources/recipes', $root.'/kodmob-core/resources/recipes');
+        File::ensureDirectoryExists($root.'/mobile');
+        copy($repo.'/mobile/app.config.example.json', $root.'/mobile/app.config.example.json');
+        foreach (glob($repo.'/kodmob-core/modules/*/kodmob-tool.json') as $file) {
+            $dir = $root.'/kodmob-core/modules/'.basename(dirname($file));
+            File::ensureDirectoryExists($dir);
+            copy($file, $dir.'/kodmob-tool.json');
+        }
+
+        return $root;
+    }
+
+    public function test_bundled_recipes_are_valid(): void
+    {
+        $recipes = new Recipes($this->repo());
+        $all = $recipes->all();
+        $this->assertSame(['kurumsal', 'eticaret', 'ofis', 'rezervasyon', 'mini'], array_column($all, 'key'));
+        foreach ($all as $recipe) {
+            $this->assertSame([], $recipes->problems($recipe), $recipe['key']);
+            $this->assertNotSame('', $recipe['description'], $recipe['key']);
+        }
+    }
+
+    public function test_problems_report_unknown_modules_and_missing_requirements(): void
+    {
+        $recipes = new Recipes($this->repo());
+        $problems = $recipes->problems(['key' => 'x', 'modules' => ['hotels', 'yok-boyle'], 'panel' => []]);
+        $this->assertContains('x: bilinmeyen modül yok-boyle', $problems);
+        $this->assertContains('x: hotels için booking de gerekli', $problems);
+    }
+
+    public function test_web_recipe_writes_modules_and_panel_density(): void
+    {
+        $root = $this->root();
+        $done = (new Installer($root))->profile('ofisim', 'ofis', 'web');
+        $config = file_get_contents($root.'/kodmob-frontend/src/profiles/ofisim/site.config.js');
+        $this->assertStringContainsString("modules: ['tasks', 'briefs'],", $config);
+        $this->assertStringContainsString("panel: { density: 'compact' },", $config);
+        $this->assertStringContainsString('// Tarif: ofis', $config);
+        $this->assertStringNotContainsString('desktop:', $config);
+        $this->assertContains('tarif: Ofis / iç yönetim → modüller: tasks, briefs', $done);
+    }
+
+    public function test_desktop_target_adds_desktop_settings_and_icon(): void
+    {
+        $root = $this->root();
+        (new Installer($root))->profile('hal-defteri', 'mini', 'masaustu', "Hal'in Defteri");
+        $dir = $root.'/kodmob-frontend/src/profiles/hal-defteri';
+        $config = file_get_contents($dir.'/site.config.js');
+        $this->assertStringContainsString("desktop: { name: 'Hal\\'in Defteri', appId: 'com.kodmob.haldefteri', port: 8765, icon: 'desktop/icon.svg' },", $config);
+        $this->assertStringContainsString("panel: { density: 'compact' },", $config, 'masaüstünde panel sık');
+        $this->assertStringContainsString("modules: ['briefs'],", $config);
+        $this->assertStringContainsString('>H</text>', file_get_contents($dir.'/desktop/icon.svg'));
+    }
+
+    public function test_mobile_app_settings_are_written_to_the_profile(): void
+    {
+        $root = $this->root();
+        $done = (new Installer($root))->profile('magazam', 'eticaret', 'web', 'Mağazam', true);
+        $dir = $root.'/kodmob-frontend/src/profiles/magazam/mobile';
+        $config = json_decode(file_get_contents($dir.'/app.config.json'), true);
+        $this->assertSame(['com.kodmob.magazam', 'Mağazam', 'https://ornek.com'], [$config['appId'], $config['appName'], $config['url']]);
+        $this->assertSame(['ornek.com', 'www.ornek.com'], $config['navigation']['allowedDomains']);
+        $this->assertSame('', $config['ios']['teamId'], 'Apple ekip kimliği projeye özgüdür, boş gelir');
+        $this->assertFileExists($dir.'/logo.svg');
+        $this->assertStringContainsString('npm run mobil', implode("\n", $done));
+        $this->assertStringContainsString('canlı adresi', implode("\n", $done), 'örnek adres uyarılır');
+    }
+
+    public function test_mobile_needs_the_web_target(): void
+    {
+        $this->expectException(ValidationException::class);
+        (new Installer($this->root()))->profile('masaustum', 'mini', 'masaustu', null, true);
+    }
+
+    public function test_recipe_is_only_applied_to_a_new_profile(): void
+    {
+        $root = $this->root();
+        $installer = new Installer($root);
+        $installer->profile('benim-site');
+        $this->expectException(ValidationException::class);
+        $installer->profile('benim-site', 'eticaret');
+    }
+
+    public function test_unknown_recipe_and_target_are_rejected(): void
+    {
+        $root = $this->root();
+        try {
+            (new Installer($root))->profile('a-site', 'yok');
+            $this->fail('bilinmeyen tarif geçmemeli');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('Tarifler: kurumsal', $e->getMessage());
+        }
+        $this->expectException(ValidationException::class);
+        (new Installer($root))->profile('b-site', 'mini', 'telefon');
+    }
+}
