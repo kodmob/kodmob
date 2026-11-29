@@ -10,7 +10,7 @@ use App\Modules\Security\SecurityModule;
  * Yeni şifre kuralları: en az `security.password_min_length` karakter, harf ve
  * rakam içerir, kullanıcı adını içermez, çok bilinen şifrelerden değildir.
  *
- * Zayıf şifre (`$weak`): yöneticinin bilerek verdiği izin (Kullanıcılar › yeni / düzenle, `kodmob:admin --zayif`);
+ * Zayıf şifre (`$weak`): yöneticinin bilerek verdiği izin (Kullanıcılar › yeni / düzenle, `kodmob:admin --weak`);
  * çoğunlukla çevrim dışı çalışan kurulum içindir. Yalnızca `WEAK_MIN` karakter aranır.
  */
 final class PasswordPolicy

@@ -30,7 +30,7 @@ import { confirmAction } from '../ui/confirm/confirm.js';
 import { fmt } from '../domain/format.js';
 import { TYPES, BOTTOM_CANDIDATES, PAGES, buildSections, pageByView } from './meta.js';
 import { MENU } from './project.js';
-import { match, isPanelPath, toPanelUrl, href } from './routes.js';
+import { match, isPanelPath, toPanelUrl, href, setPanelLocale } from './routes.js';
 import { api } from './api.js';
 import { isLazyView, loadView, preloadViews } from './views.js';
 import { toast } from '../ui/toast.js';
@@ -182,6 +182,16 @@ export function kmPanel() {
                 panel.user = { name: this.$store.session.me.display_name, email: this.$store.session.me.email };
                 // Kişinin panel dili (Profilim; Türkçe dışındaysa sözlük iner, ekran çevrilir).
                 usePanelLanguage(this.$store.session.me.panel_language);
+                // Adres slug'ları da panel diline göredir (routes.js; tr → Türkçe, diğer → İngilizce). Açılıştaki adres
+                // oturum yüklenmeden (varsayılan dil) çözülmüştü; dil Türkçe değilse ve eşleşmediyse yeniden çözülür.
+                setPanelLocale(this.$store.session.me.panel_language);
+                if (this.route.view === 'notFound') {
+                    const re = parse(window.location.pathname + window.location.search);
+                    if (re.view !== 'notFound') {
+                        this.route = re;
+                        this.ensureView(re.view);
+                    }
+                }
                 // Proje ikonu (Proje Ayarları › Kimlik) sekme simgesi olur.
                 const icon = this.$store.session.me.project?.icon;
                 if (icon) document.querySelector('link[rel="icon"]')?.setAttribute('href', icon);

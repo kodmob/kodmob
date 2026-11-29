@@ -576,7 +576,7 @@ function generateAssetLinksJson(config) {
   const upload = wellKnown.uploadKeyFingerprint(path.join(ROOT, 'android'));
   const assetLinks = wellKnown.assetLinks(config, upload ? [upload] : []);
   if (!assetLinks) {
-    console.log('    [BILGI] assetlinks.json uretilemedi: parmak izi yok (npm run mobil:imza ya da app.config.json android.certFingerprints)');
+    console.log('    [BILGI] assetlinks.json uretilemedi: parmak izi yok (npm run mobile:sign ya da app.config.json android.certFingerprints)');
     return;
   }
   const outPath = path.join(ROOT, 'dist', 'assetlinks.json');

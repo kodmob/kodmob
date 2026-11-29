@@ -23,11 +23,12 @@ final class PanelUrl
     /** @var array<string, array> site kökü → panel tablosu */
     private static array $config = [];
 
-    public static function to(string $name, array $params = [], array $query = []): string
+    public static function to(string $name, array $params = [], array $query = [], ?string $locale = null): string
     {
         $config = self::config();
+        $en = $locale !== null && $locale !== '' && $locale !== 'tr';
         $base = (string) ($config['base'] ?? '/panel');
-        $pattern = $config['routes'][$name] ?? null;
+        $pattern = $en ? ($config['routesEn'][$name] ?? null) : ($config['routes'][$name] ?? null);
         if (! is_string($pattern)) {
             return $base.'/';
         }
@@ -40,7 +41,7 @@ final class PanelUrl
 
                 continue;
             }
-            $value = self::segment($token, $params, $name, $config);
+            $value = self::segment($token, $params, $name, $config, $en);
             if ($value !== null) {
                 $parts[] = $value;
             } elseif (! $optional) {
@@ -51,9 +52,9 @@ final class PanelUrl
         return $base.'/'.implode('/', $parts).self::query($query);
     }
 
-    public static function absolute(string $name, array $params = [], array $query = []): string
+    public static function absolute(string $name, array $params = [], array $query = [], ?string $locale = null): string
     {
-        return rtrim((string) config('app.url'), '/').self::to($name, $params, $query);
+        return rtrim((string) config('app.url'), '/').self::to($name, $params, $query, $locale);
     }
 
     /**
@@ -109,18 +110,30 @@ final class PanelUrl
         self::$config = [];
     }
 
-    private static function segment(string $token, array $params, string $name, array $config): ?string
+    private static function segment(string $token, array $params, string $name, array $config, bool $en = false): ?string
     {
         $key = $token === ':idOrNew' ? 'id' : substr($token, 1);
         $value = $params[$key] ?? null;
         $isId = static fn ($v): bool => is_numeric($v) && (int) $v > 0 && (string) (int) $v === (string) $v;
 
+        // İngilizcede slug anahtarın kendisidir (tür → tür anahtarı, sekme → sekme anahtarı, yeni kayıt → new).
         return match ($token) {
-            ':type' => isset($config['types'][$value]) ? (string) $config['types'][$value] : null,
-            ':tab' => $value !== null && isset($config['tabs'][$name][(string) $value]) ? (string) $config['tabs'][$name][(string) $value] : null,
-            ':idOrNew' => $value === 0 || $value === '0' || $value === 'new' ? 'yeni' : ($isId($value) ? (string) (int) $value : null),
+            ':type' => isset($config['types'][$value]) ? ($en ? (string) $value : (string) $config['types'][$value]) : null,
+            ':tab' => $value !== null && isset($config['tabs'][$name][(string) $value]) ? ($en ? (string) $value : (string) $config['tabs'][$name][(string) $value]) : null,
+            ':idOrNew' => $value === 0 || $value === '0' || $value === 'new' ? ($en ? 'new' : 'yeni') : ($isId($value) ? (string) (int) $value : null),
             default => $isId($value) ? (string) (int) $value : null,
         };
+    }
+
+    /** İngilizce slug deseni: sabit ön ek yerine rotanın adı (kebab), sonra parametreler (ön yüz enSegmentsOf ile aynı). */
+    private static function enPattern(string $name, string $path): string
+    {
+        $segs = array_values(array_filter(explode('/', $path), static fn ($s) => $s !== ''));
+        $params = array_values(array_filter($segs, static fn ($s) => str_starts_with($s, ':')));
+        $hasFixed = (bool) array_filter($segs, static fn ($s) => ! str_starts_with($s, ':'));
+        $kebab = strtolower((string) preg_replace('/([a-z0-9])([A-Z])/', '$1-$2', $name));
+
+        return implode('/', $hasFixed ? array_merge([$kebab], $params) : $params);
     }
 
     private static function query(array $query): string
@@ -148,6 +161,7 @@ final class PanelUrl
             foreach (Extensions::loaded() as $tool) {
                 foreach ($tool->panelPages as $page) {
                     $config['routes'][$page['key']] ??= $page['path'];
+                    $config['routesEn'][$page['key']] ??= self::enPattern($page['key'], (string) $page['path']);
                     if (! empty($page['tabs'])) {
                         $config['tabs'][$page['key']] ??= $page['tabs'];
                     }

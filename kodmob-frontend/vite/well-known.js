@@ -2,7 +2,7 @@
  * Mobil uygulamanın site tarafı doğrulama dosyaları (Android App Links, iOS Universal Links): profilin
  * mobile/app.config.json'u varsa derleme dist/.well-known/'a yazar, site yüklenince kendiliğinden yayımlanır.
  *
- *   .well-known/assetlinks.json               android.certFingerprints doluysa (npm run mobil:imza ekler; Play App
+ *   .well-known/assetlinks.json               android.certFingerprints doluysa (npm run mobile:sign ekler; Play App
  *                                             Signing'in SHA-256'sı Play Console'dan elle eklenir)
  *   .well-known/apple-app-site-association    ios.teamId doluysa (uzantısız; .htaccess ve dev/router.php JSON verir)
  *
@@ -35,7 +35,7 @@ export function wellKnown({ profileDir, repoRoot, siteUrl = '' }) {
             if (invalid.length) this.warn(`mobile/app.config.json android.certFingerprints: geçersiz parmak izi (64 onaltılık hane): ${invalid.join(', ')}`);
             const links = wk.assetLinks(config);
             if (links) files['assetlinks.json'] = JSON.stringify(links, null, 2) + '\n';
-            else notes.push('assetlinks.json yok (android.certFingerprints boş: npm run mobil:imza)');
+            else notes.push('assetlinks.json yok (android.certFingerprints boş: npm run mobile:sign)');
             const aasa = wk.appleAppSiteAssociation(config);
             if (aasa) files['apple-app-site-association'] = JSON.stringify(aasa, null, 2) + '\n';
             else notes.push('apple-app-site-association yok (ios.teamId boş)');

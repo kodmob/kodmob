@@ -3,7 +3,7 @@
     "label": "Talepler",
     "description": "Siteden gelen talep ve iletişim formları, bildirim ve yanıt e-postaları.",
     "version": "1.0.0",
-    "kodmob": ">=3.1 <4",
+    "kodmob": ">=4.0 <5",
     "author": "Kodmob",
     "license": "AGPL-3.0-only",
     "homepage": "https://kodmob.com",

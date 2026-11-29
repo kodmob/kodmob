@@ -6,7 +6,7 @@ use App\Core\Exceptions\ValidationException;
 use App\Core\Modules;
 
 /**
- * Başlangıç tarifleri (`kodmob:install --tarif=<anahtar> --hedef=web|masaustu|ikisi`, `npm run yeni`): yeni projenin
+ * Başlangıç tarifleri (`kodmob:install --recipe=<anahtar> --target=web|desktop|both`, `npm run new`): yeni projenin
  * hangi isteğe bağlı modüllerle ve hangi görünümle başlayacağı. Tarif yalnızca veridir
  * (`kodmob-core/resources/recipes/<anahtar>.json`); kurulum onu yeni profilin `site.config.js`'ine yazar, sonrası
  * projenin dosyasıdır (Araç Pazarı'ndan açıp kapatmak her zamanki gibi).
@@ -19,7 +19,7 @@ use App\Core\Modules;
  */
 final class Recipes
 {
-    public const TARGETS = ['web', 'masaustu', 'ikisi'];
+    public const TARGETS = ['web', 'desktop', 'both'];
 
     public function __construct(private readonly string $root) {}
 
@@ -117,10 +117,10 @@ final class Recipes
     public function apply(string $profileDir, array $recipe, string $target, string $appName, bool $mobile = false): array
     {
         if (! in_array($target, self::TARGETS, true)) {
-            throw ValidationException::field('hedef', 'Hedef web, masaustu ya da ikisi olmalı.');
+            throw ValidationException::field('hedef', 'Hedef web, desktop ya da both olmalı.');
         }
-        if ($mobile && $target === 'masaustu') {
-            throw ValidationException::field('mobil', 'Mobil uygulama canlı siteyi açar: hedef web ya da ikisi olmalı.');
+        if ($mobile && $target === 'desktop') {
+            throw ValidationException::field('mobil', 'Mobil uygulama canlı siteyi açar: hedef web ya da both olmalı.');
         }
         if ($problems = $this->problems($recipe)) {
             throw ValidationException::field('tarif', implode('; ', $problems));
@@ -155,7 +155,7 @@ final class Recipes
             if (! is_file($profileDir.'/desktop/icon.svg')) {
                 file_put_contents($profileDir.'/desktop/icon.svg', self::icon($appName));
             }
-            $done[] = "masaüstü: {$appName} (site.config.js desktop, desktop/icon.svg); paket: npm run masaustu:paket";
+            $done[] = "masaüstü: {$appName} (site.config.js desktop, desktop/icon.svg); paket: npm run desktop:pack";
             if ($recipe['desktop_note'] !== '') {
                 $done[] = 'not: '.$recipe['desktop_note'];
             }
@@ -193,7 +193,7 @@ final class Recipes
             file_put_contents($profileDir.'/mobile/logo.svg', self::icon($appName));
         }
 
-        return "mobil: {$appName} ({$config['appId']}, {$url}; mobile/app.config.json, mobile/logo.svg); kurulum: npm run mobil"
+        return "mobil: {$appName} ({$config['appId']}, {$url}; mobile/app.config.json, mobile/logo.svg); kurulum: npm run mobile"
             .($url === 'https://ornek.com' ? " · canlı adresi site.config.js url'sine ve mobile/app.config.json'a yazın" : '');
     }
 

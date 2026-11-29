@@ -36,7 +36,7 @@ cd kodmob-frontend && npm run e2e -- --starter          # başlangıç profiliyl
 cd kodmob-frontend && npm run e2e -- --shop | --tools   # başlangıç profili + Mağaza / Jarvis, Domain, SMS, Siteler (CI'de ayrı adım)
 cd kodmob-frontend && npm run deploy:local && npm run serve:local   # yerel site http://127.0.0.1:8090 (.local/)
 cd kodmob-core && php artisan kodmob:install --profile=<ad>   # yeni projenin yerel kurulumu (SQLite; MAMP gerekmez; yönetici ~/.kodmob/yerel.json)
-cd kodmob-core && php artisan kodmob:giris                    # panele şifresiz giriş (tek kullanımlık bağlantı tarayıcıyı açar; canlıda kapalı)
+cd kodmob-core && php artisan kodmob:login                    # panele şifresiz giriş (tek kullanımlık bağlantı tarayıcıyı açar; canlıda kapalı)
 cd kodmob-core && php artisan kodmob:pack | kodmob:lock | kodmob:upgrade --from=<zip> --dry-run   # çatı paketi ve güncelleme
 cd kodmob-core && php artisan kodmob:tool new <ad> | kodmob:tool check <ad> | kodmob:add <klasör|zip|anahtar>   # araç paketi
 cd kodmob-core && php artisan kodmob:contracts        # sözleşme + OpenAPI → docs/contracts (uç, yetki, ayar değişince; ContractsTest)

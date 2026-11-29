@@ -3,7 +3,7 @@
     "label": "Harita",
     "description": "Harita altlığı (harita, uydu) ve Harita araçları: ölçüm dosyası aç (NCN, CSV, KML, GPX, GeoJSON), koordinat dönüştür (TUREF/ITRF96 TM, UTM, ED50), uzunluk ve alan ölç.",
     "version": "1.0.0",
-    "kodmob": ">=3.1 <4",
+    "kodmob": ">=4.0 <5",
     "author": "Kodmob",
     "license": "AGPL-3.0-only",
     "homepage": "https://kodmob.com",

@@ -40,10 +40,10 @@ Paylaşımlı hostinge sunucuda derleme gerekmeden kurulur. [kodmob.com](https:/
 Node.js 20+, PHP 8.4 (`pdo_sqlite`, `mbstring`, `openssl`, `zip`, `gd`) ve Composer. Yerelde veritabanı SQLite
 dosyasıdır: MySQL ya da Apache gerekmez. PHP PATH'te değilse `KM_PHP` ortam değişkeniyle gösterilir.
 
-**Sihirbazla:** `git clone https://github.com/kodmob/kodmob.git benim-projem && cd benim-projem/kodmob-frontend && npm run yeni`
-(Windows: kök dizinde `yeni.cmd`). Uygulamanın nerede çalışacağını (web, masaüstü programı ya da ikisi; web'e Android +
+**Sihirbazla:** `git clone https://github.com/kodmob/kodmob.git benim-projem && cd benim-projem/kodmob-frontend && npm run new`
+(Windows: kök dizinde `new.cmd`). Uygulamanın nerede çalışacağını (web, masaüstü programı ya da ikisi; web'e Android +
 iOS mobil uygulaması da eklenebilir) ve türünü
-(kurumsal, e-ticaret, ofis, rezervasyon, mini) sorar, gerisini kurar; sonra `npm run baslat`. Ayrıntı:
+(kurumsal, e-ticaret, ofis, rezervasyon, mini) sorar, gerisini kurar; sonra `npm run start`. Ayrıntı:
 [01 Kurulum](docs/gelistirici/01-kurulum.md). Elle:
 
 ```bash
@@ -152,7 +152,7 @@ Kodmob [GNU AGPL-3.0](LICENSE) ile lisanslıdır ve [ek izinleri](LICENSE-EXCEPT
 "Kodmob" adı ve logosu sahibinin markasıdır, lisansa dahil değildir: neyin izinsiz
 yapılabileceği (ör. "Kodmob ile yapıldı", "<Adınız> — Kodmob modülü", Kodmob kurulum hizmeti) ve neyin izin
 gerektirdiği [TRADEMARK.md](TRADEMARK.md)'de. Kullanılan açık kaynak yazılımlar ve lisansları:
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (`npm run lisanslar`). Belgelerde ve
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (`npm run licenses`). Belgelerde ve
 kodda geçen Stripe, PayTR, Claude, OpenAI, Gemini, NetGSM, Hostinger ve benzeri adlar sahiplerinin ticari
 markalarıdır; yalnızca uyumluluğu anlatmak için kullanılır. Kodmob bu şirketlerle bağlantılı değildir ve onlar
 tarafından onaylanmamıştır. Tümleştirmeler herkese açık API belgelerine göre yazılmıştır. Yazı tipi Google Sans

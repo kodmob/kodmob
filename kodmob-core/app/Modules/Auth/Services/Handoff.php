@@ -50,7 +50,7 @@ final class Handoff
     }
 
     /**
-     * Bu projenin bir yöneticisi için tek kullanımlık anahtar (komut satırından giriş: `php artisan kodmob:giris`).
+     * Bu projenin bir yöneticisi için tek kullanımlık anahtar (komut satırından giriş: `php artisan kodmob:login`).
      * Komutu çalıştırabilen kişi kurulumun dosyalarına zaten erişebilir; anahtar şifre yerine geçer, bir kez ve
      * `$ttl` saniye içinde kullanılır.
      */

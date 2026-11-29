@@ -1,5 +1,5 @@
 {
-    "key": "rezervasyon",
+    "key": "reservation",
     "label": "Rezervasyon / otel",
     "description": "Tur, etkinlik ve konaklama rezervasyonu (Mağaza'nın sepeti ve ödemesiyle), blog, iletişim formu.",
     "order": 4,

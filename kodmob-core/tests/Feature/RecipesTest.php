@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 /**
- * Başlangıç tarifleri (kodmob:install --tarif, npm run yeni): çatıyla gelen tarifler geçerli; tarif yeni profilin
+ * Başlangıç tarifleri (kodmob:install --recipe, npm run new): çatıyla gelen tarifler geçerli; tarif yeni profilin
  * site.config.js'ine modülleri, panel görünümünü ve masaüstü ayarını yazar (geçici depo kökünde).
  */
 class RecipesTest extends TestCase
@@ -43,7 +43,7 @@ class RecipesTest extends TestCase
     {
         $recipes = new Recipes($this->repo());
         $all = $recipes->all();
-        $this->assertSame(['kurumsal', 'eticaret', 'ofis', 'rezervasyon', 'mini'], array_column($all, 'key'));
+        $this->assertSame(['corporate', 'ecommerce', 'office', 'reservation', 'mini'], array_column($all, 'key'));
         foreach ($all as $recipe) {
             $this->assertSame([], $recipes->problems($recipe), $recipe['key']);
             $this->assertNotSame('', $recipe['description'], $recipe['key']);
@@ -61,11 +61,11 @@ class RecipesTest extends TestCase
     public function test_web_recipe_writes_modules_and_panel_density(): void
     {
         $root = $this->root();
-        $done = (new Installer($root))->profile('ofisim', 'ofis', 'web');
+        $done = (new Installer($root))->profile('ofisim', 'office', 'web');
         $config = file_get_contents($root.'/kodmob-frontend/src/profiles/ofisim/site.config.js');
         $this->assertStringContainsString("modules: ['tasks', 'briefs'],", $config);
         $this->assertStringContainsString("panel: { density: 'compact' },", $config);
-        $this->assertStringContainsString('// Tarif: ofis', $config);
+        $this->assertStringContainsString('// Tarif: office', $config);
         $this->assertStringNotContainsString('desktop:', $config);
         $this->assertContains('tarif: Ofis / iç yönetim → modüller: tasks, briefs', $done);
     }
@@ -73,7 +73,7 @@ class RecipesTest extends TestCase
     public function test_desktop_target_adds_desktop_settings_and_icon(): void
     {
         $root = $this->root();
-        (new Installer($root))->profile('hal-defteri', 'mini', 'masaustu', "Hal'in Defteri");
+        (new Installer($root))->profile('hal-defteri', 'mini', 'desktop', "Hal'in Defteri");
         $dir = $root.'/kodmob-frontend/src/profiles/hal-defteri';
         $config = file_get_contents($dir.'/site.config.js');
         $this->assertStringContainsString("desktop: { name: 'Hal\\'in Defteri', appId: 'com.kodmob.haldefteri', port: 8765, icon: 'desktop/icon.svg' },", $config);
@@ -85,21 +85,21 @@ class RecipesTest extends TestCase
     public function test_mobile_app_settings_are_written_to_the_profile(): void
     {
         $root = $this->root();
-        $done = (new Installer($root))->profile('magazam', 'eticaret', 'web', 'Mağazam', true);
+        $done = (new Installer($root))->profile('magazam', 'ecommerce', 'web', 'Mağazam', true);
         $dir = $root.'/kodmob-frontend/src/profiles/magazam/mobile';
         $config = json_decode(file_get_contents($dir.'/app.config.json'), true);
         $this->assertSame(['com.kodmob.magazam', 'Mağazam', 'https://ornek.com'], [$config['appId'], $config['appName'], $config['url']]);
         $this->assertSame(['ornek.com', 'www.ornek.com'], $config['navigation']['allowedDomains']);
         $this->assertSame('', $config['ios']['teamId'], 'Apple ekip kimliği projeye özgüdür, boş gelir');
         $this->assertFileExists($dir.'/logo.svg');
-        $this->assertStringContainsString('npm run mobil', implode("\n", $done));
+        $this->assertStringContainsString('npm run mobile', implode("\n", $done));
         $this->assertStringContainsString('canlı adresi', implode("\n", $done), 'örnek adres uyarılır');
     }
 
     public function test_mobile_needs_the_web_target(): void
     {
         $this->expectException(ValidationException::class);
-        (new Installer($this->root()))->profile('masaustum', 'mini', 'masaustu', null, true);
+        (new Installer($this->root()))->profile('masaustum', 'mini', 'desktop', null, true);
     }
 
     public function test_recipe_is_only_applied_to_a_new_profile(): void
@@ -108,7 +108,7 @@ class RecipesTest extends TestCase
         $installer = new Installer($root);
         $installer->profile('benim-site');
         $this->expectException(ValidationException::class);
-        $installer->profile('benim-site', 'eticaret');
+        $installer->profile('benim-site', 'ecommerce');
     }
 
     public function test_unknown_recipe_and_target_are_rejected(): void
@@ -118,7 +118,7 @@ class RecipesTest extends TestCase
             (new Installer($root))->profile('a-site', 'yok');
             $this->fail('bilinmeyen tarif geçmemeli');
         } catch (ValidationException $e) {
-            $this->assertStringContainsString('Tarifler: kurumsal', $e->getMessage());
+            $this->assertStringContainsString('Tarifler: corporate', $e->getMessage());
         }
         $this->expectException(ValidationException::class);
         (new Installer($root))->profile('b-site', 'mini', 'telefon');

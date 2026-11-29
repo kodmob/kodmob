@@ -24,6 +24,17 @@
 export const BASE = '/panel';
 
 /**
+ * Panelin dili (slug'lar buna göre): varsayılan 'tr' → Türkçe slug'lar (`bildirimler`), diğer diller → İngilizce
+ * (`notifications`). İngilizce slug rotanın `name`'idir (kebab) + parametreler; sekme/tür için anahtarın kendisi,
+ * yeni kayıt için `new`. app.js oturum yüklenince ve dil değişince `setPanelLocale` çağırır.
+ */
+const DEFAULT_LOCALE = 'tr';
+let LOCALE = DEFAULT_LOCALE;
+export function setPanelLocale(locale) { LOCALE = locale || DEFAULT_LOCALE; }
+export const panelLocale = () => LOCALE;
+const kebab = (s) => String(s).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+
+/**
  * İçerik türü (API adı) → adresteki parça. Türleri types.js verir (`useTypes`; projeninkiler profilin
  * panel.js'inde); bu modül türleri kendisi yüklemez: Node (derleme, testler) de onu açabilsin.
  */
@@ -95,7 +106,17 @@ export const ROUTES = [
     { name: 'list', path: ':type', key: (p) => `list-${p.type}` },
 ];
 
-const withSegments = (r) => ({ ...r, segments: r.path.split('/').filter(Boolean) });
+/** İngilizce slug parçaları: sabit ön ek yerine rotanın adı (kebab), sonra parametreler; sabit yoksa (editor, list) olduğu gibi. */
+function enSegmentsOf(segments, name) {
+    const params = segments.filter((s) => s.startsWith(':'));
+    return segments.some((s) => !s.startsWith(':')) ? [kebab(name), ...params] : [...params];
+}
+const withSegments = (r) => {
+    const segments = r.path.split('/').filter(Boolean);
+    return { ...r, segments, enSegments: enSegmentsOf(segments, r.name) };
+};
+/** Rotanın geçerli dildeki slug şablonu. */
+const template = (route) => (LOCALE === DEFAULT_LOCALE ? route.segments : route.enSegments);
 const BY_NAME = Object.fromEntries(ROUTES.map((r) => [r.name, withSegments(r)]));
 
 /**
@@ -129,25 +150,28 @@ const isId = (v) => Number.isInteger(v) && v > 0;
 
 /** Adresteki parça → değer; uymuyorsa undefined. */
 function readSegment(token, segment, name) {
+    const en = LOCALE !== DEFAULT_LOCALE;
     if (!token.startsWith(':')) return segment === token ? true : undefined;
-    if (token === ':type') return TYPE_BY_SLUG[segment];
-    if (token === ':tab') return TAB_BY_SLUG[name]?.[segment];
-    if (token === ':idOrNew' && segment === 'yeni') return 0;
+    if (token === ':type') return en ? (TYPE_SLUGS[segment] !== undefined ? segment : undefined) : TYPE_BY_SLUG[segment];
+    if (token === ':tab') return en ? (TAB_SLUGS[name] && segment in TAB_SLUGS[name] ? segment : undefined) : TAB_BY_SLUG[name]?.[segment];
+    if (token === ':idOrNew' && segment === (en ? 'new' : 'yeni')) return 0;
     return /^[1-9]\d{0,9}$/.test(segment) ? Number(segment) : undefined;
 }
 
 /** Değer → adresteki parça; yoksa ya da geçersizse null. */
 function writeSegment(token, params, name) {
+    const en = LOCALE !== DEFAULT_LOCALE;
     const value = params[paramName(token)];
-    if (token === ':type') return TYPE_SLUGS[value] ?? null;
-    if (token === ':tab') return TAB_SLUGS[name]?.[value] ?? null;
-    if (token === ':idOrNew') return value === 0 || value === 'new' ? 'yeni' : isId(Number(value)) ? String(Number(value)) : null;
+    if (token === ':type') return en ? (TYPE_SLUGS[value] !== undefined ? value : null) : (TYPE_SLUGS[value] ?? null);
+    if (token === ':tab') return en ? (TAB_SLUGS[name] && value in TAB_SLUGS[name] ? value : null) : (TAB_SLUGS[name]?.[value] ?? null);
+    if (token === ':idOrNew') return value === 0 || value === 'new' ? (en ? 'new' : 'yeni') : isId(Number(value)) ? String(Number(value)) : null;
     return value !== null && value !== undefined && value !== '' && isId(Number(value)) ? String(Number(value)) : null;
 }
 
 function walk(route, segs, i, j, params) {
-    if (i === route.segments.length) return j === segs.length ? params : null;
-    const part = route.segments[i];
+    const tpl = template(route);
+    if (i === tpl.length) return j === segs.length ? params : null;
+    const part = tpl[i];
     const optional = part.endsWith('?');
     const token = optional ? part.slice(0, -1) : part;
     if (j < segs.length) {
@@ -182,7 +206,7 @@ export function href(name, params = {}, query = {}) {
         return `${BASE}/`;
     }
     const parts = [];
-    for (const part of route.segments) {
+    for (const part of template(route)) {
         const optional = part.endsWith('?');
         const token = optional ? part.slice(0, -1) : part;
         if (!token.startsWith(':')) {
@@ -285,5 +309,11 @@ export function replaceUrl(url) {
 export function panelManifest() {
     const built = ROUTES.filter((r) => !r.runtime);
     const names = new Set(built.map((r) => r.name));
-    return { base: BASE, types: TYPE_SLUGS, tabs: Object.fromEntries(Object.entries(TAB_SLUGS).filter(([view]) => names.has(view))), routes: Object.fromEntries(built.map((r) => [r.name, r.path])) };
+    return {
+        base: BASE, types: TYPE_SLUGS,
+        tabs: Object.fromEntries(Object.entries(TAB_SLUGS).filter(([view]) => names.has(view))),
+        routes: Object.fromEntries(built.map((r) => [r.name, r.path])),
+        // İngilizce (ve tr dışı diller) slug şablonları: PanelUrl dile göre bundan üretir.
+        routesEn: Object.fromEntries(built.map((r) => [r.name, enSegmentsOf(r.path.split('/').filter(Boolean), r.name).join('/')])),
+    };
 }

@@ -7,14 +7,14 @@ use Illuminate\Support\Facades\Artisan;
 use Tests\TestCase;
 
 /**
- * Yerel kurulumda şifresiz giriş (`kodmob:giris`: tek kullanımlık geçiş anahtarı, panel `?gecis=`) ve geliştiricinin
+ * Yerel kurulumda şifresiz giriş (`kodmob:login`: tek kullanımlık geçiş anahtarı, panel `?gecis=`) ve geliştiricinin
  * kişisel yerel ayarı (`LocalDefaults`: ~/.kodmob/yerel.json, kodmob:install'ın yöneticisi).
  */
 class LocalLoginTest extends TestCase
 {
     private function link(string ...$args): string
     {
-        $this->assertSame(0, Artisan::call('kodmob:giris', [...$args, '--yazdir' => true]));
+        $this->assertSame(0, Artisan::call('kodmob:login', [...$args, '--print' => true]));
 
         return trim(Artisan::output());
     }
@@ -33,9 +33,9 @@ class LocalLoginTest extends TestCase
     public function test_belirli_yonetici_yoksa_ve_canlida_calismaz(): void
     {
         $this->admin('ayse');
-        $this->assertSame(1, Artisan::call('kodmob:giris', ['username' => 'yok', '--yazdir' => true]));
+        $this->assertSame(1, Artisan::call('kodmob:login', ['username' => 'yok', '--print' => true]));
         $this->app['env'] = 'production';
-        $this->assertSame(1, Artisan::call('kodmob:giris', ['--yazdir' => true]));
+        $this->assertSame(1, Artisan::call('kodmob:login', ['--print' => true]));
         $this->assertStringContainsString('canlı', Artisan::output());
     }
 

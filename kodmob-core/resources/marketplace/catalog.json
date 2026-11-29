@@ -9,7 +9,7 @@
             "author": "Kodmob",
             "license": "MIT",
             "version": "0.1.0",
-            "kodmob": ">=3.0 <4",
+            "kodmob": ">=4.0 <5",
             "requires": [],
             "homepage": "https://github.com/kodmob/kodmob-explore/tree/main/tools/merhaba",
             "repository": "https://github.com/kodmob/kodmob-explore/tree/main/tools/merhaba",
@@ -24,7 +24,7 @@
             "author": "Kodmob",
             "license": "MIT",
             "version": "1.0.0",
-            "kodmob": ">=3.1 <4",
+            "kodmob": ">=4.0 <5",
             "requires": [
                 "sms"
             ],

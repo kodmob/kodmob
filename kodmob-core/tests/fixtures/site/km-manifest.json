@@ -20,21 +20,75 @@
         }
     },
     "profile": {
-        "modules": ["blog", "briefs", "estimate", "jarvis", "domains", "sms", "sites"],
-        "needs": ["services"]
+        "modules": [
+            "blog",
+            "briefs",
+            "estimate",
+            "jarvis",
+            "domains",
+            "sms",
+            "sites"
+        ],
+        "needs": [
+            "services"
+        ]
     },
     "vocab": {
         "projectCategories": {
-            "tr": { "web": "Web Sitesi", "mobile": "Mobil", "ecommerce": "E-Ticaret", "ai": "Yapay Zeka", "custom": "Özel Yazılım", "corporate": "Kurumsal" },
-            "en": { "web": "Website", "mobile": "Mobile", "ecommerce": "E-Commerce", "ai": "AI", "custom": "Custom Software", "corporate": "Corporate" }
+            "tr": {
+                "web": "Web Sitesi",
+                "mobile": "Mobil",
+                "ecommerce": "E-Ticaret",
+                "ai": "Yapay Zeka",
+                "custom": "Özel Yazılım",
+                "corporate": "Kurumsal"
+            },
+            "en": {
+                "web": "Website",
+                "mobile": "Mobile",
+                "ecommerce": "E-Commerce",
+                "ai": "AI",
+                "custom": "Custom Software",
+                "corporate": "Corporate"
+            }
         },
         "blogCategories": {
-            "tr": { "ai": "Yapay Zeka", "web": "Web", "mobile": "Mobil", "ecommerce": "E-Ticaret", "design": "Tasarım", "business": "Dijital Dönüşüm" },
-            "en": { "ai": "AI", "web": "Web", "mobile": "Mobile", "ecommerce": "E-Commerce", "design": "Design", "business": "Digital Transformation" }
+            "tr": {
+                "ai": "Yapay Zeka",
+                "web": "Web",
+                "mobile": "Mobil",
+                "ecommerce": "E-Ticaret",
+                "design": "Tasarım",
+                "business": "Dijital Dönüşüm"
+            },
+            "en": {
+                "ai": "AI",
+                "web": "Web",
+                "mobile": "Mobile",
+                "ecommerce": "E-Commerce",
+                "design": "Design",
+                "business": "Digital Transformation"
+            }
         },
         "briefServices": {
-            "tr": { "web": "Web Sitesi", "mobile": "Mobil Uygulama", "ecommerce": "E-Ticaret", "ai": "Yapay Zeka", "custom": "Özel Yazılım", "consulting": "Danışmanlık", "other": "Genel soru" },
-            "en": { "web": "Website", "mobile": "Mobile App", "ecommerce": "E-Commerce", "ai": "AI", "custom": "Custom Software", "consulting": "Consulting", "other": "General question" }
+            "tr": {
+                "web": "Web Sitesi",
+                "mobile": "Mobil Uygulama",
+                "ecommerce": "E-Ticaret",
+                "ai": "Yapay Zeka",
+                "custom": "Özel Yazılım",
+                "consulting": "Danışmanlık",
+                "other": "Genel soru"
+            },
+            "en": {
+                "web": "Website",
+                "mobile": "Mobile App",
+                "ecommerce": "E-Commerce",
+                "ai": "AI",
+                "custom": "Custom Software",
+                "consulting": "Consulting",
+                "other": "General question"
+            }
         }
     },
     "strings": {
@@ -69,7 +123,10 @@
             "briefReplyBody": "Hi {name},\n\nYour request has reached us."
         }
     },
-    "moduleShells": { "tr": "tr/_module/index.html", "en": "tr/_module/index.html" },
+    "moduleShells": {
+        "tr": "tr/_module/index.html",
+        "en": "tr/_module/index.html"
+    },
     "routes": [
         {
             "testOnly": true,
@@ -78,7 +135,16 @@
             "path": "/notlar/",
             "shell": "tr/index.html",
             "needs": [],
-            "list": { "type": "notes", "perPage": 2, "terms": "topics", "facets": ["city", "price"], "page": "sayfa" },
+            "list": {
+                "type": "notes",
+                "perPage": 2,
+                "terms": "topics",
+                "facets": [
+                    "city",
+                    "price"
+                ],
+                "page": "sayfa"
+            },
             "sitemap": true
         },
         {
@@ -152,11 +218,52 @@
             "sitemap": false,
             "fallback": "blog"
         },
-        {"name": "legal", "locale": "tr", "path": "/yasal/", "shell": "tr/yasal/index.html", "needs": [], "sitemap": true},
-        {"name": "privacy", "locale": "tr", "path": "/yasal/gizlilik-politikasi/", "shell": "tr/yasal/index.html", "needs": [], "legal": "privacy", "sitemap": true},
-        {"name": "privacy", "locale": "en", "path": "/en/legal/privacy-policy/", "shell": "tr/yasal/index.html", "needs": [], "legal": "privacy", "sitemap": true},
-        {"name": "newsletterConsent", "locale": "tr", "path": "/yasal/bulten-aydinlatma-ve-onay/", "shell": "tr/yasal/index.html", "needs": [], "module": "newsletter", "legal": "newsletterConsent", "sitemap": true},
-        {"name": "shopTerms", "locale": "tr", "path": "/yasal/mesafeli-satis-sozlesmesi/", "shell": "tr/yasal/index.html", "needs": [], "module": "commerce", "legal": "shopTerms", "sitemap": true},
+        {
+            "name": "legal",
+            "locale": "tr",
+            "path": "/yasal/",
+            "shell": "tr/yasal/index.html",
+            "needs": [],
+            "sitemap": true
+        },
+        {
+            "name": "privacy",
+            "locale": "tr",
+            "path": "/yasal/gizlilik-politikasi/",
+            "shell": "tr/yasal/index.html",
+            "needs": [],
+            "legal": "privacy",
+            "sitemap": true
+        },
+        {
+            "name": "privacy",
+            "locale": "en",
+            "path": "/en/legal/privacy-policy/",
+            "shell": "tr/yasal/index.html",
+            "needs": [],
+            "legal": "privacy",
+            "sitemap": true
+        },
+        {
+            "name": "newsletterConsent",
+            "locale": "tr",
+            "path": "/yasal/bulten-aydinlatma-ve-onay/",
+            "shell": "tr/yasal/index.html",
+            "needs": [],
+            "module": "newsletter",
+            "legal": "newsletterConsent",
+            "sitemap": true
+        },
+        {
+            "name": "shopTerms",
+            "locale": "tr",
+            "path": "/yasal/mesafeli-satis-sozlesmesi/",
+            "shell": "tr/yasal/index.html",
+            "needs": [],
+            "module": "commerce",
+            "legal": "shopTerms",
+            "sitemap": true
+        },
         {
             "name": "notFound",
             "locale": "tr",
@@ -352,6 +459,37 @@
             "profile": "profilim",
             "guide": "kilavuz",
             "notifications": "bildirimler",
+            "editor": ":type/:idOrNew",
+            "list": ":type"
+        },
+        "routesEn": {
+            "overview": "",
+            "other": "other",
+            "domains": "domains/:job?",
+            "jarvis": "jarvis/:id?",
+            "texts": "texts",
+            "languages": "languages/:tab?",
+            "builder": "builder",
+            "media": "media",
+            "legal": "legal",
+            "estimate": "estimate",
+            "orders": "orders/:id?",
+            "coupons": "coupons",
+            "bookings": "bookings",
+            "seo": "seo/:tab?",
+            "projectSettings": "project-settings/:tab?",
+            "settings": "settings/:tab?",
+            "history": "history/:tab?/:id?",
+            "users": "users/:id?",
+            "roles": "roles",
+            "security": "security/:tab?",
+            "sites": "sites",
+            "tools": "tools/:tab?",
+            "health": "health",
+            "developers": "developers",
+            "profile": "profile",
+            "guide": "guide",
+            "notifications": "notifications",
             "editor": ":type/:idOrNew",
             "list": ":type"
         }

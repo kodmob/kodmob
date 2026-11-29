@@ -2,7 +2,7 @@
  * Masaüstü kurulum dosyası (Windows, NSIS): kök dizinde `node desktop/build.mjs` (docs/masaustu-raporu.md).
  *
  *   node desktop/build.mjs                 canlı paket (npm run release --no-content) + PHP + Electron → desktop/dist/<Ad>-Kurulum-<sürüm>.exe
- *   node desktop/build.mjs --hazirla       yalnızca desktop/build/ (PHP + uygulama) ve lib/; `npm start` ile denenir
+ *   node desktop/build.mjs --prepare       yalnızca desktop/build/ (PHP + uygulama) ve lib/; `npm start` ile denenir
  *   node desktop/build.mjs --paketi-kullan release/ yeniden üretilmez (önceki paket)
  *
  * Ayarlar profilin site.config.js `desktop`'undan: { name, appId, port, icon }. Sürüm kodmob-frontend/package.json.
@@ -83,7 +83,7 @@ function kopyala(kaynak, hedef) {
     fs.cpSync(kaynak, hedef, { recursive: true, dereference: true });
 }
 
-async function hazirla() {
+async function prepare() {
     await phpIndir();
     const app = path.join(BUILD, 'app');
     log('uygulama → build/app');
@@ -119,8 +119,8 @@ async function simge() {
     log('simge → icon.png (512 px)');
 }
 
-await hazirla();
-if (args.has('--hazirla')) {
+await prepare();
+if (args.has('--prepare')) {
     log('hazır: cd desktop && npm start');
     process.exit(0);
 }

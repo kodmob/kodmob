@@ -65,8 +65,8 @@ Artisan::command('kodmob:csp', function () {
     });
 })->purpose('İçerik Güvenliği Politikasını modüllerin dış kaynaklarıyla eşitler');
 
-Artisan::command('kodmob:admin {username} {email} {--password=} {--name=} {--yonetici : Müşterinin Yönetici hesabı (çekirdek ayarları görmez); varsayılan Geliştirici} {--zayif : Zayıf şifreye izin (çevrim dışı kurulum): en az '.PasswordPolicy::WEAK_MIN.' karakter yeter}', function (string $username, string $email) {
-    $min = $this->option('zayif') ? PasswordPolicy::WEAK_MIN : 10;
+Artisan::command('kodmob:admin {username} {email} {--password=} {--name=} {--manager : Müşterinin Yönetici hesabı (çekirdek ayarları görmez); varsayılan Geliştirici} {--weak : Zayıf şifreye izin (çevrim dışı kurulum): en az '.PasswordPolicy::WEAK_MIN.' karakter yeter}', function (string $username, string $email) {
+    $min = $this->option('weak') ? PasswordPolicy::WEAK_MIN : 10;
     $password = (string) $this->option('password');
     if ($password === '') {
         $password = (string) $this->secret("Şifre (en az {$min} karakter)");
@@ -84,7 +84,7 @@ Artisan::command('kodmob:admin {username} {email} {--password=} {--name=} {--yon
         }
     }
     if (mb_strlen($password) < $min) {
-        $this->error("Şifre en az {$min} karakter olmalı.".($min > PasswordPolicy::WEAK_MIN ? ' Çevrim dışı kurulumda kısa şifre için --zayif.' : ''));
+        $this->error("Şifre en az {$min} karakter olmalı.".($min > PasswordPolicy::WEAK_MIN ? ' Çevrim dışı kurulumda kısa şifre için --weak.' : ''));
 
         return 1;
     }
@@ -93,23 +93,23 @@ Artisan::command('kodmob:admin {username} {email} {--password=} {--name=} {--yon
         'email' => mb_strtolower($email),
         'display_name' => (string) ($this->option('name') ?: $user->display_name ?: $username),
         'password' => $password,
-        'role' => $this->option('yonetici') ? User::ADMIN : User::DEVELOPER,
+        'role' => $this->option('manager') ? User::ADMIN : User::DEVELOPER,
         'status' => User::ACTIVE,
         'password_changed_at' => Clock::now(),
     ])->save();
-    $rol = $this->option('yonetici') ? 'Yönetici' : 'Geliştirici';
+    $rol = $this->option('manager') ? 'Yönetici' : 'Geliştirici';
     $this->info($rol.($user->wasRecentlyCreated ? ' oluşturuldu: ' : ' güncellendi: ').$user->username);
 
     return 0;
-})->purpose('Geliştirici (varsayılan) ya da --yonetici ile müşterinin Yönetici hesabını oluşturur, şifresini / e-postasını günceller');
+})->purpose('Geliştirici (varsayılan) ya da --manager ile müşterinin Yönetici hesabını oluşturur, şifresini / e-postasını günceller');
 
 /*
  * Şifresiz giriş (yerel ve masaüstü kurulum): tek kullanımlık, kısa süreli geçiş anahtarıyla paneli tarayıcıda açar
  * (Auth\Services\Handoff; panel `?gecis=` ile oturum açar). Canlıda (APP_ENV=production) çalışmaz.
- *   php artisan kodmob:giris              ilk etkin Geliştirici (yoksa Yönetici), varsayılan tarayıcıda
- *   php artisan kodmob:giris ayse --yazdir    bağlantıyı yazar (tarayıcı açmaz)
+ *   php artisan kodmob:login              ilk etkin Geliştirici (yoksa Yönetici), varsayılan tarayıcıda
+ *   php artisan kodmob:login ayse --print    bağlantıyı yazar (tarayıcı açmaz)
  */
-Artisan::command('kodmob:giris {username? : Yöneticinin kullanıcı adı (boşsa ilk etkin yönetici)} {--yazdir : Bağlantıyı yaz, tarayıcıyı açma} {--sure=120 : Bağlantının geçerlilik süresi (saniye)}', function () {
+Artisan::command('kodmob:login {username? : Yöneticinin kullanıcı adı (boşsa ilk etkin yönetici)} {--print : Bağlantıyı yaz, tarayıcıyı açma} {--ttl=120 : Bağlantının geçerlilik süresi (saniye)}', function () {
     // Masaüstü kurulum (KODMOB_MASAUSTU=1, desktop/main.mjs) canlı ayarlarla çalışır ama bilgisayarın başındakinindir: açık.
     if (app()->environment('production') && (string) env('KODMOB_MASAUSTU') !== '1') {
         $this->error('Şifresiz giriş canlı kurulumda kapalı (APP_ENV=production).');
@@ -126,9 +126,9 @@ Artisan::command('kodmob:giris {username? : Yöneticinin kullanıcı adı (boşs
 
         return 1;
     }
-    $ttl = max(10, min(900, (int) $this->option('sure')));
+    $ttl = max(10, min(900, (int) $this->option('ttl')));
     $url = rtrim((string) config('app.url'), '/').'/panel/?gecis='.Handoff::forUser($user, 'komut satırı', $ttl);
-    if ($this->option('yazdir')) {
+    if ($this->option('print')) {
         $this->line($url);
 
         return 0;
@@ -141,24 +141,24 @@ Artisan::command('kodmob:giris {username? : Yöneticinin kullanıcı adı (boşs
     $ok = Process::run($open)->successful();
     $this->info($ok
         ? "Panel tarayıcıda açılıyor: {$user->username} (bağlantı tek kullanımlık, {$ttl} sn geçerli)."
-        : 'Tarayıcı açılamadı; bağlantı için: php artisan kodmob:giris --yazdir');
+        : 'Tarayıcı açılamadı; bağlantı için: php artisan kodmob:login --print');
 
     return $ok ? 0 : 1;
 })->purpose('Panele şifresiz giriş: tek kullanımlık bağlantıyla tarayıcıyı açar (yerel kurulum)');
 
 /*
  * Ayar yazma (kurulum betikleri, masaüstü kurulum sihirbazı): paneldeki ayarla aynı doğrulama (SettingDefinition).
- *   php artisan kodmob:ayar site.name "Örnek Ltd."
+ *   php artisan kodmob:setting site.name "Örnek Ltd."
  */
-Artisan::command('kodmob:ayar {anahtar : Ayarın anahtarı (ör. site.name)} {deger : Yeni değer}', function (string $anahtar, string $deger) {
+Artisan::command('kodmob:setting {key : Ayarın anahtarı (ör. site.name)} {value : Yeni değer}', function (string $key, string $value) {
     try {
-        SettingsService::instance()->set($anahtar, $deger);
+        SettingsService::instance()->set($key, $value);
     } catch (Throwable $e) {
-        $this->error("{$anahtar}: ".$e->getMessage());
+        $this->error("{$key}: ".$e->getMessage());
 
         return 1;
     }
-    $this->info("{$anahtar} kaydedildi.");
+    $this->info("{$key} kaydedildi.");
 
     return 0;
 })->purpose('Bir ayarı komut satırından yazar (paneldeki doğrulamayla)');
@@ -385,7 +385,7 @@ Artisan::command('kodmob:upgrade {--from= : Çatı paketi (zip ya da açılmış
     }
     $labels = [
         'update' => 'güncellenir', 'add' => 'eklenir', 'delete' => 'silinir',
-        'conflict' => 'çakışma: projede değişmiş, yenisi yanına (.kodmob-yeni)',
+        'conflict' => 'çakışma: projede değişmiş, yenisi yanına (.kodmob-new)',
         'keep' => 'projede değişmiş, çatıda aynı (dokunulmaz)',
         'orphan' => 'çatıdan kalktı ama projede değişmiş (elle silin)',
         'removed' => 'projede silinmiş (eklenmez)',
@@ -417,7 +417,7 @@ Artisan::command('kodmob:upgrade {--from= : Çatı paketi (zip ya da açılmış
     $this->info("Çatı {$package['lock']['version']} sürümüne güncellendi.");
     $this->line('Sıradakiler: kodmob-core\'de composer install ve php artisan migrate, kodmob-frontend\'de npm ci ve npm run build; testler.');
     if (! empty($counts['conflict'])) {
-        $this->warn('Çakışmalar: *.kodmob-yeni dosyalarını kendi dosyanızla birleştirip silin.');
+        $this->warn('Çakışmalar: *.kodmob-new dosyalarını kendi dosyanızla birleştirip silin.');
     }
 
     return 0;
@@ -429,7 +429,7 @@ Artisan::command('kodmob:upgrade {--from= : Çatı paketi (zip ya da açılmış
  *   php artisan kodmob:install --profile=benim-sitem
  *   php artisan kodmob:install --admin=ayse --email=ayse@ornek.com --password=… --no-interaction
  */
-Artisan::command('kodmob:install {--profile= : Projenin profili (başlangıçtan kopyalanır), ör. benim-sitem} {--tarif= : Başlangıç tarifi (yeni profile): kurumsal, eticaret, ofis, rezervasyon, mini} {--hedef=web : web, masaustu ya da ikisi} {--mobil : Mobil uygulama da (Android + iOS; web hedefiyle)} {--ad= : Uygulamanın görünen adı (masaüstü penceresi, mobil uygulama, kurulum)} {--admin= : İlk yöneticinin kullanıcı adı} {--email= : İlk yöneticinin e-postası} {--password= : İlk yöneticinin şifresi (boşsa rastgele)} {--url=http://127.0.0.1:8090 : Yerel adres} {--local : Var olan .env\'e de yerel değerleri yaz} {--no-database : Tabloları ve yöneticiyi kurma} {--root= : Deponun kökü}', function () use ($frameworkRoot) {
+Artisan::command('kodmob:install {--profile= : Projenin profili (başlangıçtan kopyalanır), ör. benim-sitem} {--recipe= : Başlangıç tarifi (yeni profile): corporate, ecommerce, office, reservation, mini} {--target=web : web, desktop ya da both} {--mobile : Mobil uygulama da (Android + iOS; web hedefiyle)} {--name= : Uygulamanın görünen adı (masaüstü penceresi, mobil uygulama, kurulum)} {--admin= : İlk yöneticinin kullanıcı adı} {--email= : İlk yöneticinin e-postası} {--password= : İlk yöneticinin şifresi (boşsa rastgele)} {--url=http://127.0.0.1:8090 : Yerel adres} {--local : Var olan .env\'e de yerel değerleri yaz} {--no-database : Tabloları ve yöneticiyi kurma} {--root= : Deponun kökü}', function () use ($frameworkRoot) {
     $root = $frameworkRoot($this);
     $installer = new Installer($root);
     $step = fn (array $lines) => array_map(fn ($line) => $this->line("  ✓ {$line}"), $lines);
@@ -437,8 +437,8 @@ Artisan::command('kodmob:install {--profile= : Projenin profili (başlangıçtan
         $this->info('Kodmob kurulumu');
         $step($installer->env((string) $this->option('url'), (bool) $this->option('local')));
         if ($profile = (string) $this->option('profile')) {
-            $step($installer->profile($profile, (string) $this->option('tarif') ?: null, (string) $this->option('hedef') ?: 'web', (string) $this->option('ad') ?: null, (bool) $this->option('mobil')));
-        } elseif ($this->option('tarif')) {
+            $step($installer->profile($profile, (string) $this->option('recipe') ?: null, (string) $this->option('target') ?: 'web', (string) $this->option('name') ?: null, (bool) $this->option('mobile')));
+        } elseif ($this->option('recipe')) {
             throw ValidationException::field('tarif', 'Tarif yeni bir profile uygulanır: --profile=<ad> de verin.');
         }
     } catch (ValidationException $e) {
@@ -478,7 +478,7 @@ Artisan::command('kodmob:install {--profile= : Projenin profili (başlangıçtan
         $this->line("  ✓ yönetici: {$username}");
         if ($generated) {
             // Şifre ekrana basılmaz (günlüğe, ekran kaydına düşmesin): panele şifresiz giriş komutla.
-            $this->warn('    Şifre rastgele üretildi ve gösterilmedi. Panele giriş: php artisan kodmob:giris');
+            $this->warn('    Şifre rastgele üretildi ve gösterilmedi. Panele giriş: php artisan kodmob:login');
             $this->line('    Her projede aynı yerel yönetici için bir kez: '.(LocalDefaults::path() ?? '~/.kodmob/yerel.json')
                 .' → {"admin": "…", "email": "…", "password": "…"}');
         }
@@ -487,12 +487,12 @@ Artisan::command('kodmob:install {--profile= : Projenin profili (başlangıçtan
         $this->line("  ✓ {$lock}");
     }
     $this->newLine();
-    $this->info('Sıradakiler: cd ../kodmob-frontend && npm ci && npm run baslat');
-    if (in_array((string) $this->option('hedef'), ['masaustu', 'ikisi'], true)) {
-        $this->line('Masaüstü: cd ../kodmob-frontend && npm run masaustu (pencerede dene) · npm run masaustu:paket (Kurulum.exe)');
+    $this->info('Sıradakiler: cd ../kodmob-frontend && npm ci && npm run start');
+    if (in_array((string) $this->option('target'), ['desktop', 'both'], true)) {
+        $this->line('Masaüstü: cd ../kodmob-frontend && npm run desktop (pencerede dene) · npm run desktop:pack (Kurulum.exe)');
     }
-    if ($this->option('mobil')) {
-        $this->line('Mobil: cd ../kodmob-frontend && npm run mobil (ilk kurulum) · npm run mobil:android (APK) · npm run mobil:android:paket (mağaza)');
+    if ($this->option('mobile')) {
+        $this->line('Mobil: cd ../kodmob-frontend && npm run mobile (ilk kurulum) · npm run mobile:android (APK) · npm run mobile:android:pack (mağaza)');
     }
     $this->line('Panel: '.rtrim((string) $this->option('url'), '/').'/panel/ · Site: '.rtrim((string) $this->option('url'), '/').'/');
 
@@ -500,11 +500,11 @@ Artisan::command('kodmob:install {--profile= : Projenin profili (başlangıçtan
 })->purpose('Yeni projenin yerel kurulumu: .env, anahtarlar, SQLite, tablolar, ilk yönetici, profil, kilit');
 
 /*
- * Başlangıç tarifleri (App\Core\Setup\Recipes; resources/recipes/*.json): liste ve denetim. Sihirbaz (`npm run yeni`)
+ * Başlangıç tarifleri (App\Core\Setup\Recipes; resources/recipes/*.json): liste ve denetim. Sihirbaz (`npm run new`)
  * dosyaları kendisi okur; bu komut tariflerin çatının modülleriyle uyumunu denetler.
- *   php artisan kodmob:tarifler            php artisan kodmob:tarifler --json
+ *   php artisan kodmob:recipes            php artisan kodmob:recipes --json
  */
-Artisan::command('kodmob:tarifler {--json : Listeyi JSON olarak yaz} {--root= : Deponun kökü}', function () use ($frameworkRoot) {
+Artisan::command('kodmob:recipes {--json : Listeyi JSON olarak yaz} {--root= : Deponun kökü}', function () use ($frameworkRoot) {
     $recipes = new Recipes($frameworkRoot($this));
     $all = $recipes->all();
     if ($this->option('json')) {

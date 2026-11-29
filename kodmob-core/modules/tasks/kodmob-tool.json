@@ -3,7 +3,7 @@
     "label": "Görevler",
     "description": "Ekibin işleri: görev atama, teslim tarihi, öncelik, etiket, yorum ve onay; liste, pano ve takvim görünümleri, Genel bakış kartları.",
     "version": "1.0.0",
-    "kodmob": ">=3.1 <4",
+    "kodmob": ">=4.0 <5",
     "author": "Kodmob",
     "license": "AGPL-3.0-only",
     "homepage": "https://kodmob.com",

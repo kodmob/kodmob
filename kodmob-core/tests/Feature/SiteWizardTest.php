@@ -19,7 +19,7 @@ class SiteWizardTest extends TestCase
 {
     private function business(array $over = []): array
     {
-        return $over + ['name' => 'Gülümse Diş Kliniği', 'sector' => 'diş kliniği', 'city' => 'Adana', 'about' => 'Seyhan\'da implant, ortodonti ve çocuk diş hekimliği; yurt dışından gelen hastalara da hizmet veriyoruz.', 'facts' => '2012\'den beri, 3 hekim', 'tone' => 'samimi', 'languages' => ['tr']];
+        return $over + ['name' => 'Gülümse Diş Kliniği', 'sector' => 'diş kliniği', 'city' => 'Adana', 'about' => 'Seyhan\'da implant, ortodonti ve çocuk diş hekimliği; yurt dışından gelen hastalara da hizmet veriyoruz.', 'facts' => '2012\'den beri, 3 hekim', 'tone' => 'friendly', 'languages' => ['tr']];
     }
 
     private function site(array $plan): array

@@ -9,7 +9,7 @@ use App\Core\Exceptions\ValidationException;
  * kilidi (kurulu sürümde dosyanın özeti), projedeki dosya, yeni sürümdeki dosya.
  *
  *   projede değişmemiş            → yeni sürümle değişir (yoksa eklenir)
- *   projede değişmiş, çatıda da   → dokunulmaz; yenisi yanına `<dosya>.kodmob-yeni` (elle birleştirilir)
+ *   projede değişmiş, çatıda da   → dokunulmaz; yenisi yanına `<dosya>.kodmob-new` (elle birleştirilir)
  *   projede değişmiş, çatıda değil → dokunulmaz
  *   yeni sürümden kalkmış         → projede değişmemişse silinir, değişmişse bırakılır (uyarı)
  *   projenin dosyası (kodmob.json `project`) → hiç dokunulmaz
@@ -19,7 +19,7 @@ use App\Core\Exceptions\ValidationException;
  */
 final class Upgrader
 {
-    public const NEW_SUFFIX = '.kodmob-yeni';
+    public const NEW_SUFFIX = '.kodmob-new';
 
     /** @param array{dir:string,lock:array{name:string,version:string,files:array<string,string>}} $package */
     public function __construct(private readonly FrameworkFiles $project, private readonly array $package) {}

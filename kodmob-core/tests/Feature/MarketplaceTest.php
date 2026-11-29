@@ -18,7 +18,7 @@ class MarketplaceTest extends TestCase
 
     private function tool(string $key, string $version = '1.0.0'): array
     {
-        return ['key' => $key, 'label' => ucfirst($key), 'description' => 'Açıklama', 'author' => 'Kodmob', 'license' => 'MIT', 'version' => $version, 'kodmob' => '>=3.0 <4',
+        return ['key' => $key, 'label' => ucfirst($key), 'description' => 'Açıklama', 'author' => 'Kodmob', 'license' => 'MIT', 'version' => $version, 'kodmob' => '>=4.0 <5',
             'repository' => 'https://github.com/kodmob/kodmob-explore/tree/main/tools/'.$key, 'download' => "https://raw.githubusercontent.com/kodmob/kodmob-explore/main/dist/{$key}-{$version}.zip",
             'sha256' => str_repeat('a', 64), 'verified' => false];
     }

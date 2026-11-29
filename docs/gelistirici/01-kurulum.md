@@ -14,21 +14,21 @@
 
 ```bash
 git clone https://github.com/kodmob/kodmob.git benim-projem && cd benim-projem
-cd kodmob-frontend && npm run yeni          # Windows: kök dizinde yeni.cmd'ye çift tıklayın
-npm run baslat                              # deploy:local + serve:local
+cd kodmob-frontend && npm run new          # Windows: kök dizinde new.cmd'ye çift tıklayın
+npm run start                              # deploy:local + serve:local
 ```
 
 1. **Nerede çalışacak?** Web (hosting) · Masaüstü (çevrim dışı Windows programı) · İkisi de. Web hedefinde ayrıca:
    **Mobil uygulama da olsun mu?** (Android + iOS, [Mobil uygulama](#mobil-uygulama)).
-2. **Ne tür uygulama?** Başlangıç tarifi (`kodmob-core/resources/recipes/*.json`; liste `npm run yeni -- --tarifler`
-   ya da `php artisan kodmob:tarifler`):
+2. **Ne tür uygulama?** Başlangıç tarifi (`kodmob-core/resources/recipes/*.json`; liste `npm run new -- --recipes`
+   ya da `php artisan kodmob:recipes`):
 
 | Tarif | Açılan modüller | Ayrıca |
 |---|---|---|
-| `kurumsal` | blog, briefs, tasks | başlangıç profiliyle aynı |
-| `eticaret` | commerce, members, newsletter, blog, briefs | |
-| `ofis` | tasks, briefs | sık panel |
-| `rezervasyon` | commerce, booking, hotels, blog, briefs | |
+| `corporate` | blog, briefs, tasks | başlangıç profiliyle aynı |
+| `ecommerce` | commerce, members, newsletter, blog, briefs | |
+| `office` | tasks, briefs | sık panel |
+| `reservation` | commerce, booking, hotels, blog, briefs | |
 | `mini` | briefs | isteğe bağlı her şey kapalı; gerekeni sonra Araç Pazarı'ndan açın |
 
 Tarif yalnızca **yeni** profile yazılır (`site.config.js`: `profile.modules`, `panel.density`); sonrası projenin
@@ -36,18 +36,18 @@ dosyasıdır. Masaüstü hedefi her tarife eklenir: profile `desktop: { name, ap
 `desktop/icon.svg` üretilir ([Masaüstü](#masaustu-programi)). Soru sormadan:
 
 ```bash
-npm run yeni -- --profil=benim-ofisim --tarif=ofis --hedef=masaustu --ad="Benim Ofisim" --evet
+npm run new -- --profile=benim-ofisim --recipe=ofis --target=desktop --name="Benim Ofisim" --yes
 ```
 
 Tarif eklemek: `resources/recipes/<anahtar>.json` (`key`, `label`, `description`, `order`, `modules`, isteğe bağlı
-`panel.density`, `desktop_note`); `php artisan kodmob:tarifler` modüllerin çatıda olduğunu ve bağımlılıklarını
+`panel.density`, `desktop_note`); `php artisan kodmob:recipes` modüllerin çatıda olduğunu ve bağımlılıklarını
 (`requires`) denetler.
 
 **Elle (adım adım):**
 
 ```bash
 cd kodmob-core && composer install
-php artisan kodmob:install --profile=benim-sitem [--tarif=eticaret --hedef=web --ad="Benim Sitem"]
+php artisan kodmob:install --profile=benim-sitem [--recipe=ecommerce --target=web --name="Benim Sitem"]
 cd ../kodmob-frontend && npm ci && npm run deploy:local && npm run serve:local
 ```
 
@@ -59,9 +59,9 @@ değerleri yazar). Yönetici bilgisi verilmezse geliştiricinin kişisel yerel a
 bir kez yazılır, her projede aynı yerel yönetici kurulur, hiçbir projenin içinde değildir, depoya girmez. O da yoksa
 şifre rastgele üretilir ve gösterilmez.
 
-**Şifresiz giriş:** `php artisan kodmob:giris` paneli tarayıcıda oturum açık açar (tek kullanımlık, 2 dakika geçerli
-bağlantı; canlıda kapalı). `--yazdir` bağlantıyı yazar, `--sure=<sn>` süreyi değiştirir. Ayarı komut satırından yazmak:
-`php artisan kodmob:ayar <anahtar> <değer>` (paneldeki doğrulamayla).
+**Şifresiz giriş:** `php artisan kodmob:login` paneli tarayıcıda oturum açık açar (tek kullanımlık, 2 dakika geçerli
+bağlantı; canlıda kapalı). `--print` bağlantıyı yazar, `--ttl=<sn>` süreyi değiştirir. Ayarı komut satırından yazmak:
+`php artisan kodmob:setting <anahtar> <değer>` (paneldeki doğrulamayla).
 
 Sonra:
 
@@ -114,9 +114,9 @@ SQLite; ayrıntı ). Profilin `site.config.js`'inde
 
 ```bash
 cd kodmob-frontend
-npm run masaustu           # desktop/build/ hazırlanır (PHP ilk seferde indirilir, sha256 denetlenir), pencerede açılır
-npm run masaustu:test      # gerçek pencerede uçtan uca: ilk kurulum sihirbazı → panel → kapanışta yedek → yeniden açılış
-npm run masaustu:paket     # desktop/dist/<ad>-kurulum-<sürüm>.exe
+npm run desktop           # desktop/build/ hazırlanır (PHP ilk seferde indirilir, sha256 denetlenir), pencerede açılır
+npm run desktop:test      # gerçek pencerede uçtan uca: ilk kurulum sihirbazı → panel → kapanışta yedek → yeniden açılış
+npm run desktop:pack     # desktop/dist/<ad>-kurulum-<sürüm>.exe
 ```
 
 - Veri kullanıcının klasöründe (`%APPDATA%\<ad>`): veritabanı, medya, günlük, otomatik yedekler (günlük ve kapanışta,
@@ -137,18 +137,18 @@ açılış ekranı, isteğe bağlı tanıtım ekranları, anlık bildirim (FCM; 
   `logo-yazi.png`, tanıtım görselleri `resources/common/onboarding/`, Firebase dosyaları
   `resources/android/google-services.json` ve `resources/ios/GoogleService-Info.plist` (depoya girmez), elle yönetilen
   yerel dosyalar `native/` (dosyada `km:elle-yonetilir` işareti; her kurulumda kopyalanır).
-- Sihirbazda web hedefinde "Mobil uygulama da olsun mu?" ya da `kodmob:install … --mobil` profile bunları yazar.
+- Sihirbazda web hedefinde "Mobil uygulama da olsun mu?" ya da `kodmob:install … --mobile` profile bunları yazar.
   Var olan projede `mobile/app.config.example.json`'ı `src/profiles/<ad>/mobile/app.config.json` olarak kopyalayın.
 
 ```bash
 cd kodmob-frontend
-npm run mobil                  # ilk kurulum: bağımlılıklar, mobile/android ve mobile/ios sıfırdan, simge ve açılış
-npm run mobil:android          # hata ayıklama APK'sı → mobile/dist/
-npm run mobil:imza             # bir kez: Play imza anahtarı (mobile/release-key.jks; YEDEKLEYİN, depoya girmez)
-npm run mobil:android:paket    # mağaza: AAB + APK
-npm run mobil:ios:paket        # yalnızca macOS
-npm run mobil:ayarla           # profil değişince (sürüm, renk, izin, logo)
-npm run mobil:ac -- android    # Android Studio (ios: Xcode)
+npm run mobile                  # ilk kurulum: bağımlılıklar, mobile/android ve mobile/ios sıfırdan, simge ve açılış
+npm run mobile:android          # hata ayıklama APK'sı → mobile/dist/
+npm run mobile:sign             # bir kez: Play imza anahtarı (mobile/release-key.jks; YEDEKLEYİN, depoya girmez)
+npm run mobile:android:pack    # mağaza: AAB + APK
+npm run mobile:ios:pack        # yalnızca macOS
+npm run mobile:setup           # profil değişince (sürüm, renk, izin, logo)
+npm run mobile:open -- android    # Android Studio (ios: Xcode)
 ```
 
 - `mobile/android`, `mobile/ios`, görseller ve çıktılar üretilir, depoya girmez; her şey profilden yeniden kurulur.
@@ -156,7 +156,7 @@ npm run mobil:ac -- android    # Android Studio (ios: Xcode)
 - **App Links / Universal Links** (sitenin bağlantıları tarayıcı yerine uygulamada açılır): site derlemesi
   (`npm run build`, `deploy:local`, `release`) profilin `mobile/app.config.json`'undan `/.well-known/assetlinks.json`
   ve `/.well-known/apple-app-site-association`'ı kendisi üretir; site yüklenince yayımlanır, elle bir şey konmaz.
-  - Android: `android.certFingerprints` dolu olmalı. `npm run mobil:imza` yükleme anahtarınınkini kendiliğinden ekler;
+  - Android: `android.certFingerprints` dolu olmalı. `npm run mobile:sign` yükleme anahtarınınkini kendiliğinden ekler;
     Play'den dağıtımda (Play App Signing) Play Console › Uygulama bütünlüğü › Uygulama imzalama anahtarı sertifikası
     SHA-256'sını da listeye ekleyip siteyi yeniden derleyin (yoksa Play'den kurulan uygulamada bağlantılar tarayıcıda açılır).
   - iOS: `ios.teamId` dolu olmalı (Apple Developer › Membership). Dosya uzantısızdır; `.htaccess` JSON olarak verir.
@@ -181,11 +181,11 @@ npm run mobil:ac -- android    # Android Studio (ios: Xcode)
 
 | Komut | Ne yapar |
 |---|---|
-| `npm run yeni` | yeni proje sihirbazı |
-| `npm run baslat` | `deploy:local` + `serve:local` |
+| `npm run new` | yeni proje sihirbazı |
+| `npm run start` | `deploy:local` + `serve:local` |
 | `npm run artisan -- <komut>` | `php artisan` doğru PHP ile (`KM_PHP`) |
-| `npm run kontrol` | ön yüz testleri + backend testleri + `kodmob:health` |
-| `npm run masaustu` · `masaustu:test` · `masaustu:paket` | masaüstü programı |
-| `npm run mobil` · `mobil:android` · `mobil:android:paket` · `mobil:ios:paket` · `mobil:ayarla` | mobil uygulama |
+| `npm run check` | ön yüz testleri + backend testleri + `kodmob:health` |
+| `npm run desktop` · `masaustu:test` · `masaustu:paket` | masaüstü programı |
+| `npm run mobile` · `mobil:android` · `mobil:android:paket` · `mobil:ios:paket` · `mobil:ayarla` | mobil uygulama |
 
 Eski adlar (`deploy:local`, `serve:local`, `test`, `e2e`, …) aynen çalışır.

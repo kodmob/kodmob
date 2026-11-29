@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "license": "MIT",
-  "description": "Kodmob mobil kabuğu (Capacitor WebView, Android + iOS). Projenin ayarı profilin mobile/ klasöründen: npm run mobil (kodmob-frontend)",
+  "description": "Kodmob mobil kabuğu (Capacitor WebView, Android + iOS). Projenin ayarı profilin mobile/ klasöründen: npm run mobile (kodmob-frontend)",
   "scripts": {
     "setup": "node scripts/setup.js",
     "setup:config": "node scripts/setup.js --config",

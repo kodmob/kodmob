@@ -1,9 +1,9 @@
 # WebView App Generator
 
 > **Kodmob'da:** bu klasör çatının mobil kabuğudur. Projenin ayarı `app.config.json` olarak burada değil, profilde
-> durur (`kodmob-frontend/src/profiles/<ad>/mobile/`); komutlar `kodmob-frontend`'den: `npm run mobil` (= setup),
-> `npm run mobil:ayarla` (= configure + brand + icons), `npm run mobil:android[:paket]`, `npm run mobil:ios:paket`,
-> `npm run mobil:imza`. Aşağıdaki `npm run setup / configure / brand / icons` bu klasörün kendi komutlarıdır
+> durur (`kodmob-frontend/src/profiles/<ad>/mobile/`); komutlar `kodmob-frontend`'den: `npm run mobile` (= setup),
+> `npm run mobile:setup` (= configure + brand + icons), `npm run mobile:android[:paket]`, `npm run mobile:ios:pack`,
+> `npm run mobile:sign`. Aşağıdaki `npm run setup / configure / brand / icons` bu klasörün kendi komutlarıdır
 > (`mobile/kodmob.mjs` onları çağırır). Sitenin `/.well-known/assetlinks.json` ve `apple-app-site-association`
 > dosyalarını Kodmob'un site derlemesi profilden kendisi üretir (`mobile/dist/` kopyası başka sunucular içindir). Özet: [docs/gelistirici/01-kurulum.md](../../docs/gelistirici/01-kurulum.md#mobil-uygulama).
 

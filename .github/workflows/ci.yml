@@ -84,7 +84,7 @@ jobs:
         working-directory: kodmob-frontend
       - name: Üçüncü taraf lisansları (izin listesi; THIRD-PARTY-NOTICES.md güncel mi)
         working-directory: kodmob-frontend
-        run: npm run lisanslar -- --check
+        run: npm run licenses -- --check
       - name: Uçtan uca testler (Chrome runner'da kurulu)
         working-directory: kodmob-frontend
         run: npm run e2e

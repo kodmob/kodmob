@@ -8,7 +8,7 @@
  *
  * Kullananlar: configure.js (mobile/dist/'e kopya) ve Kodmob'un site derlemesi (kodmob-frontend/vite/well-known.js;
  * dosyalar dist/.well-known/'a, yani sitenin kendisine). Parmak izleri app.config.json `android.certFingerprints`:
- * yükleme anahtarınınki (npm run mobil:imza sonrası kendiliğinden eklenir) ve Play App Signing kullanılıyorsa
+ * yükleme anahtarınınki (npm run mobile:sign sonrası kendiliğinden eklenir) ve Play App Signing kullanılıyorsa
  * Google'ın uygulama imzalama anahtarınınki (Play Console › Uygulama bütünlüğü › Uygulama imzalama › SHA-256).
  */
 const fs = require('fs');

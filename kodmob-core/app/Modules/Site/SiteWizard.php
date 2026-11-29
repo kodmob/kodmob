@@ -37,7 +37,7 @@ use Throwable;
  */
 final class SiteWizard
 {
-    public const TONES = ['kurumsal' => 'professional and trustworthy', 'samimi' => 'warm and friendly', 'premium' => 'refined and premium', 'teknik' => 'precise and technical'];
+    public const TONES = ['corporate' => 'professional and trustworthy', 'friendly' => 'warm and friendly', 'premium' => 'refined and premium', 'technical' => 'precise and technical'];
 
     /** Erişilebilir (beyaz yazıyla okunur) ana renkler ve koyu bant eşleri; anahtar yoksa sektöre göre biri. */
     public const PALETTE = [
@@ -90,7 +90,7 @@ final class SiteWizard
         if ($errors) {
             throw ValidationException::fields($errors);
         }
-        $tone = isset(self::TONES[$input['tone'] ?? '']) ? (string) $input['tone'] : 'kurumsal';
+        $tone = isset(self::TONES[$input['tone'] ?? '']) ? (string) $input['tone'] : 'corporate';
         $default = Locales::default();
         $languages = array_values(array_unique([$default, ...array_intersect(array_map('strval', (array) ($input['languages'] ?? [])), Locales::active())]));
         $facts = ['name' => $name, 'sector' => $sector, 'city' => trim((string) ($input['city'] ?? '')), 'about' => mb_substr($about, 0, 1200), 'facts' => mb_substr(trim((string) ($input['facts'] ?? '')), 0, 800)];

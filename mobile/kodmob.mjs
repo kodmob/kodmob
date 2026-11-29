@@ -2,12 +2,12 @@
  * Kodmob mobil uygulaması (Capacitor WebView kabuğu, Android + iOS): projenin ayarı etkin profilin mobile/ klasöründe,
  * kabuk çatıda (mobile/scripts: setup, configure, build, brand, assets, sign). kodmob-frontend'den:
  *
- *   npm run mobil                 ilk kurulum: bağımlılıklar, android/ ve ios/ üretilir, simge ve açılış görselleri
- *   npm run mobil:ayarla          profil değişince (sürüm, renk, izinler, logo): yeniden uygular
- *   npm run mobil:android         hata ayıklama APK'sı → mobile/dist/
- *   npm run mobil:android:paket   mağaza için AAB + APK (önce bir kez: npm run mobil:imza)
- *   npm run mobil:ios:paket       yalnızca macOS (Xcode)
- *   npm run mobil:ac -- android   Android Studio'da aç (ios: Xcode)
+ *   npm run mobile                 ilk kurulum: bağımlılıklar, android/ ve ios/ üretilir, simge ve açılış görselleri
+ *   npm run mobile:setup          profil değişince (sürüm, renk, izinler, logo): yeniden uygular
+ *   npm run mobile:android         hata ayıklama APK'sı → mobile/dist/
+ *   npm run mobile:android:pack   mağaza için AAB + APK (önce bir kez: npm run mobile:sign)
+ *   npm run mobile:ios:pack       yalnızca macOS (Xcode)
+ *   npm run mobile:open -- android   Android Studio'da aç (ios: Xcode)
  *
  * Profil (kodmob-frontend/src/profiles/<ad>/mobile/; çatı güncellemesi dokunmaz):
  *   app.config.json               uygulamanın kimliği, adresi, renkleri, izinleri (biçim: mobile/app.config.example.json)
@@ -60,7 +60,7 @@ function copyDir(from, to) {
 function sync() {
     const src = path.join(PM, 'app.config.json');
     if (!fs.existsSync(src)) {
-        fail(`Profilde mobil ayar yok: ${path.relative(ROOT, src)}\n  Yeni projede: npm run yeni -- … --mobil\n  Var olan projede: mobile/app.config.example.json'ı oraya kopyalayıp doldurun.`);
+        fail(`Profilde mobil ayar yok: ${path.relative(ROOT, src)}\n  Yeni projede: npm run new -- … --mobil\n  Var olan projede: mobile/app.config.example.json'ı oraya kopyalayıp doldurun.`);
     }
     const config = JSON.parse(fs.readFileSync(src, 'utf-8'));
     fs.copyFileSync(src, path.join(HERE, 'app.config.json'));
@@ -73,7 +73,7 @@ function sync() {
 function overlay() {
     const n = copyDir(path.join(PM, 'native'), HERE);
     if (n) log(`profilin yerel dosyaları: ${n} (native/)`);
-    // İmza ayarı (npm run mobil:imza; şifre içerir, depoya girmez): android/ her kurulumda yeniden üretildiği için
+    // İmza ayarı (npm run mobile:sign; şifre içerir, depoya girmez): android/ her kurulumda yeniden üretildiği için
     // mobile/keystore.properties'te saklanır ve geri konur.
     const props = path.join(HERE, 'keystore.properties');
     if (fs.existsSync(props) && fs.existsSync(path.join(HERE, 'android'))) fs.copyFileSync(props, path.join(HERE, 'android', 'keystore.properties'));
@@ -111,7 +111,7 @@ async function brandSources(config) {
     try {
         sharp = createRequire(path.join(HERE, 'package.json'))('sharp');
     } catch {
-        fail('sharp yok: önce npm run mobil (bağımlılıkları kurar).');
+        fail('sharp yok: önce npm run mobile (bağımlılıkları kurar).');
     }
     fs.mkdirSync(marka, { recursive: true });
     if (!fs.existsSync(logo)) {
@@ -138,18 +138,18 @@ async function brand(config) {
 
 const [cmd = 'yardim', ...rest] = process.argv.slice(2);
 switch (cmd) {
-    case 'kur': {
+    case 'install': {
         const config = sync();
         node('setup.js');                       // npm install, android/ + ios/ sıfırdan, configure
         overlay();
         await brand(config);
         node('configure.js');                   // onboarding görselleri, Android 12 açılış simgesi, cap sync
-        log(`hazır. Hata ayıklama APK'sı: npm run mobil:android · Android Studio: npm run mobil:ac -- android`);
+        log(`hazır. Hata ayıklama APK'sı: npm run mobile:android · Android Studio: npm run mobile:open -- android`);
         break;
     }
-    case 'ayarla': {
+    case 'setup': {
         const config = sync();
-        if (!fs.existsSync(path.join(HERE, 'android')) && !fs.existsSync(path.join(HERE, 'ios'))) fail('Önce: npm run mobil (ilk kurulum).');
+        if (!fs.existsSync(path.join(HERE, 'android')) && !fs.existsSync(path.join(HERE, 'ios'))) fail('Önce: npm run mobile (ilk kurulum).');
         overlay();
         await brand(config);
         node('configure.js');
@@ -158,20 +158,20 @@ switch (cmd) {
     case 'android':
     case 'ios': {
         sync();
-        if (!fs.existsSync(path.join(HERE, cmd))) fail(`${cmd}/ yok: önce npm run mobil.`);
+        if (!fs.existsSync(path.join(HERE, cmd))) fail(`${cmd}/ yok: önce npm run mobile.`);
         overlay();
         node('configure.js');
         node('build.js', cmd, rest[0] === 'release' ? 'release' : 'debug');
         break;
     }
-    case 'imza':
-        if (!fs.existsSync(path.join(HERE, 'android'))) fail('Önce: npm run mobil (ilk kurulum).');
+    case 'sign':
+        if (!fs.existsSync(path.join(HERE, 'android'))) fail('Önce: npm run mobile (ilk kurulum).');
         node('sign.js', rest[0] || 'create');
         if (fs.existsSync(path.join(HERE, 'android', 'keystore.properties'))) fs.copyFileSync(path.join(HERE, 'android', 'keystore.properties'), path.join(HERE, 'keystore.properties'));
         rememberFingerprint();
         log('Anahtar mobile/release-key.jks (depoya girmez). Kaybolursa Play\'de güncelleme yayımlanamaz: güvenli bir yere yedekleyin.');
         break;
-    case 'ac':
+    case 'open':
         npx('cap', 'open', rest[0] === 'ios' ? 'ios' : 'android');
         break;
     default:

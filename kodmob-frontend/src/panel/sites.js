@@ -25,10 +25,10 @@ export const DRIVERS = [
     { key: 'pgsql', label: 'PostgreSQL', help: 'VPS ya da bulut. Bütün siteler tek veritabanında ayrı şemalarda durabilir.' },
 ];
 
-export const TONES = { kurumsal: 'Kurumsal', samimi: 'Samimi', premium: 'Premium', teknik: 'Teknik' };
+export const TONES = { corporate: 'Kurumsal', friendly: 'Samimi', premium: 'Premium', technical: 'Teknik' };
 
 const blankWizard = (languages) => ({
-    on: true, sector: '', city: '', about: '', facts: '', tone: 'kurumsal', color: '',
+    on: true, sector: '', city: '', about: '', facts: '', tone: 'corporate', color: '',
     languages: languages.filter((l) => l.default).map((l) => l.code),
 });
 

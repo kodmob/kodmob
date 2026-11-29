@@ -139,7 +139,7 @@
 - **"Zayıf şifreye izin ver" kuralları kapatır** (yalnızca 4 karakter aranır): çevrim dışı kurulum için. İnternete açık
   kurulumda kullanılmamalı; işlem geçmişinde "zayıf şifreye izinle" diye görünür. Kişinin kendi şifresini Profilim'den
   değiştirmesi yine tam kurala bağlı.
-- **`kodmob:giris` şifresiz giriş bağlantısı üretir; canlıda (`APP_ENV=production`) kapalı.** Yerel `.env`'i canlıya
+- **`kodmob:login` şifresiz giriş bağlantısı üretir; canlıda (`APP_ENV=production`) kapalı.** Yerel `.env`'i canlıya
   kopyalanan (APP_ENV=local kalmış) kurulumda komut satırına erişen herkes panele girebilir.
   → Canlıda `APP_ENV=production` olduğunu Sistem Sağlığı'ndan denetleyin.
 

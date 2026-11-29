@@ -20,7 +20,7 @@ use App\Core\Exceptions\ValidationException;
  *                      (`site/<page>.<dil>.html`), ad, ikon, koşul (`can`: ACCOUNT_CAN), sıra
  *   tests/             PHP testleri · README.md · LICENSE
  *
- * Anahtar klasörün adıdır; çatının modül anahtarlarıyla çakışamaz. Uyum: `"kodmob": ">=3.0 <4"` (boşlukla
+ * Anahtar klasörün adıdır; çatının modül anahtarlarıyla çakışamaz. Uyum: `"kodmob": ">=4.0 <5"` (boşlukla
  * ayrılmış koşullar: >=, >, <=, <, =, ^). İsteğe bağlı `"requires": ["commerce"]`: paket o modüle takılır,
  * o açık değilken kapalıdır.
  */
@@ -182,7 +182,7 @@ final class ToolManifest
             $errors['version'] = 'Sürüm x.y.z biçiminde olmalı (ör. 0.1.0).';
         }
         if (self::constraint($data['kodmob']) === null) {
-            $errors['kodmob'] = 'Uyumlu çatı sürümü yazılmalı, ör. ">=3.0 <4".';
+            $errors['kodmob'] = 'Uyumlu çatı sürümü yazılmalı, ör. ">=4.0 <5".';
         }
         if (! preg_match(self::NAMESPACE_PATTERN, $data['namespace']) || in_array(explode('\\', $data['namespace'])[0], self::RESERVED, true)) {
             $errors['namespace'] = 'Ad alanı kendi adınızla başlamalı, ör. "KodmobTools\\StokTakibi" (App, Tests, Illuminate… olamaz).';

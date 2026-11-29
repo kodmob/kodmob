@@ -1,16 +1,16 @@
 /**
- * Yeni proje sihirbazı (`npm run yeni`, kök dizinde `yeni.cmd`): gereksinimleri denetler, uygulamanın nerede
+ * Yeni proje sihirbazı (`npm run new`, kök dizinde `yeni.cmd`): gereksinimleri denetler, uygulamanın nerede
  * çalışacağını ve türünü (başlangıç tarifi: kodmob-core/resources/recipes/*.json) sorar, sonra kurar:
- * composer install → php artisan kodmob:install --profile --tarif --hedef --ad → npm ci → deploy:local.
+ * composer install → php artisan kodmob:install --profile --recipe --target --name → npm ci → deploy:local.
  * Bağımlılığı yoktur (npm ci'den önce çalışır).
  *
- *   npm run yeni
- *   npm run yeni -- --profil=benim-ofisim --tarif=ofis --hedef=masaustu --ad="Benim Ofisim" --evet
- *   npm run yeni -- --profil=magazam --tarif=eticaret --hedef=web --mobil --ad="Mağazam" --evet
- *   npm run yeni -- --tarifler          tarifleri listeler
+ *   npm run new
+ *   npm run new -- --profile=benim-ofisim --recipe=office --target=masaustu --name="Benim Ofisim" --yes
+ *   npm run new -- --profile=magazam --recipe=ecommerce --target=web --mobile --name="Mağazam" --yes
+ *   npm run new -- --recipes          tarifleri listeler
  *
- * Seçenekler: --profil, --ad, --hedef (web | masaustu | ikisi), --mobil (Android + iOS uygulaması; web hedefiyle), --tarif, --admin, --email, --password (kodmob:install'a
- * geçer), --evet (onay sorma), --baslat (sonunda yerel sunucuyu aç). Soru sorulmaması için hepsini verin.
+ * Seçenekler: --profile, --name, --target (web | masaustu | ikisi), --mobile (Android + iOS uygulaması; web hedefiyle), --recipe, --admin, --email, --password (kodmob:install'a
+ * geçer), --yes (onay sorma), --start (sonunda yerel sunucuyu aç). Soru sorulmaması için hepsini verin.
  * PHP: KM_PHP (varsayılan C:/MAMP/bin/php/php8.4.1/php.exe, yoksa PATH'teki php). Composer: KM_COMPOSER.
  */
 import { spawnSync } from 'node:child_process';
@@ -45,8 +45,8 @@ for (const a of process.argv.slice(2)) {
 }
 const TARGETS = [
     { key: 'web', label: 'Web', description: 'Hostingde çalışan site ve panel (paylaşımlı hosting, VPS, bulut).' },
-    { key: 'masaustu', label: 'Masaüstü (çevrim dışı)', description: 'Windows\'a kurulan, internetsiz çalışan program: kendi penceresi, SQLite, otomatik yedek. Kurulum.exe üretilir.' },
-    { key: 'ikisi', label: 'İkisi de', description: 'Aynı proje hem hostingde hem masaüstü programı olarak.' },
+    { key: 'desktop', label: 'Masaüstü (çevrim dışı)', description: 'Windows\'a kurulan, internetsiz çalışan program: kendi penceresi, SQLite, otomatik yedek. Kurulum.exe üretilir.' },
+    { key: 'both', label: 'İkisi de', description: 'Aynı proje hem hostingde hem masaüstü programı olarak.' },
 ];
 
 function recipes() {
@@ -56,7 +56,7 @@ function recipes() {
         .sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.key.localeCompare(b.key));
 }
 
-if (opts.tarifler) {
+if (opts.recipes) {
     for (const r of recipes()) say(`${bold(r.key.padEnd(12))} ${r.label}\n${' '.repeat(13)}${dim(r.description)}\n${' '.repeat(13)}modüller: ${(r.modules || []).join(', ') || '—'}`);
     process.exit(0);
 }
@@ -179,35 +179,35 @@ const all = recipes();
 say('');
 const folder = path.basename(ROOT).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
 const defProfile = /^[a-z][a-z0-9-]{1,30}$/.test(folder) && !['kodmob', 'starter'].includes(folder) ? folder : 'benim-projem';
-const profile = String(opts.profil || await ask('Profil adı (klasör; küçük harf, rakam, tire)', defProfile));
+const profile = String(opts.profile || await ask('Profil adı (klasör; küçük harf, rakam, tire)', defProfile));
 if (!/^[a-z][a-z0-9-]{1,30}$/.test(profile)) fail('Profil adı küçük harf, rakam ve tireden oluşmalı (ör. benim-ofisim).');
 if (fs.existsSync(path.join(FRONT, 'src', 'profiles', profile))) fail(`Profil zaten var: kodmob-frontend/src/profiles/${profile}. Tarif yalnızca yeni profile uygulanır; başka ad seçin.`);
-const name = String(opts.ad || await ask('Uygulamanın görünen adı', profile.split('-').map((w) => w[0].toLocaleUpperCase('tr') + w.slice(1)).join(' ')));
+const name = String(opts.name || await ask('Uygulamanın görünen adı', profile.split('-').map((w) => w[0].toLocaleUpperCase('tr') + w.slice(1)).join(' ')));
 
-const target = opts.hedef ? TARGETS.find((t) => t.key === opts.hedef) : await choose('Nerede çalışacak?', TARGETS, 'web');
-if (!target) fail(`Hedef web, masaustu ya da ikisi olmalı (verilen: ${opts.hedef}).`);
+const target = opts.target ? TARGETS.find((t) => t.key === opts.target) : await choose('Nerede çalışacak?', TARGETS, 'web');
+if (!target) fail(`Hedef web, desktop ya da both olmalı (verilen: ${opts.target}).`);
 // Mobil uygulama canlı siteyi açar: yalnızca web hedefiyle.
 const MOBILE = [
-    { key: 'hayir', label: 'Hayır' },
-    { key: 'evet', label: 'Evet: Android ve iOS uygulaması', description: 'Canlı siteyi açan mağaza uygulaması (Capacitor): simge, açılış ekranı, bildirim, paylaşım. Kurulum: npm run mobil; Android için Java 21 ve Android SDK, iOS için macOS + Xcode.' },
+    { key: 'no', label: 'Hayır' },
+    { key: 'yes', label: 'Evet: Android ve iOS uygulaması', description: 'Canlı siteyi açan mağaza uygulaması (Capacitor): simge, açılış ekranı, bildirim, paylaşım. Kurulum: npm run mobile; Android için Java 21 ve Android SDK, iOS için macOS + Xcode.' },
 ];
 let mobile = false;
-if (target.key !== 'masaustu') mobile = opts.mobil ? true : opts.hedef ? false : (await choose('Mobil uygulama da olsun mu?', MOBILE, 'hayir')).key === 'evet';
-else if (opts.mobil) fail('Mobil uygulama canlı siteyi açar: hedef web ya da ikisi olmalı.');
-const recipe = opts.tarif ? all.find((r) => r.key === opts.tarif) : await choose('Ne tür bir uygulama?', all, 'kurumsal');
-if (!recipe) fail(`Tarif yok: ${opts.tarif}. Tarifler: ${all.map((r) => r.key).join(', ')}`);
+if (target.key !== 'desktop') mobile = opts.mobile ? true : opts.target ? false : (await choose('Mobil uygulama da olsun mu?', MOBILE, 'no')).key === 'yes';
+else if (opts.mobile) fail('Mobil uygulama canlı siteyi açar: hedef web ya da ikisi olmalı.');
+const recipe = opts.recipe ? all.find((r) => r.key === opts.recipe) : await choose('Ne tür bir uygulama?', all, 'corporate');
+if (!recipe) fail(`Tarif yok: ${opts.recipe}. Tarifler: ${all.map((r) => r.key).join(', ')}`);
 
 say(bold('\nÖzet'));
 say(`  profil     ${profile}  ${dim(`(kodmob-frontend/src/profiles/${profile})`)}`);
 say(`  ad         ${name}`);
 say(`  hedef      ${target.label}`);
 say(`  tarif      ${recipe.label}  ${dim(`modüller: ${(recipe.modules || []).join(', ') || '—'}`)}`);
-if (mobile) say(`  mobil      Android + iOS  ${dim('(profilin mobile/app.config.json; kurulum: npm run mobil)')}`);
+if (mobile) say(`  mobil      Android + iOS  ${dim('(profilin mobile/app.config.json; kurulum: npm run mobile)')}`);
 if (target.key !== 'web') {
-    say(`  masaüstü   ${dim('panel sık görünüm, simge desktop/icon.svg; Kurulum.exe: npm run masaustu:paket')}`);
+    say(`  masaüstü   ${dim('panel sık görünüm, simge desktop/icon.svg; Kurulum.exe: npm run desktop:pack')}`);
     if (recipe.desktop_note) say(`  ${yellow('not')}        ${recipe.desktop_note}`);
 }
-if (!opts.evet && interactive) {
+if (!opts.yes && interactive) {
     const ok = await ask('Kurulsun mu? (E/h)', 'E');
     if (!/^(e|evet|y|yes)$/i.test(ok)) fail('Vazgeçildi; hiçbir şey değişmedi.');
 }
@@ -221,7 +221,7 @@ if (!fs.existsSync(path.join(CORE, 'vendor', 'autoload.php'))) {
 // 2. Kurulum (.env, anahtarlar, SQLite, tablolar, ilk yönetici, profil + tarif)
 say(bold('\n2/4 php artisan kodmob:install'));
 const pass = ['admin', 'email', 'password'].filter((k) => opts[k]).map((k) => `--${k}=${opts[k]}`);
-const install = run(PHP, ['artisan', 'kodmob:install', `--profile=${profile}`, `--tarif=${recipe.key}`, `--hedef=${target.key}`, `--ad=${name}`, ...(mobile ? ['--mobil'] : []), ...pass, ...(interactive ? [] : ['--no-interaction'])], { cwd: CORE, inherit: true });
+const install = run(PHP, ['artisan', 'kodmob:install', `--profile=${profile}`, `--recipe=${recipe.key}`, `--target=${target.key}`, `--name=${name}`, ...(mobile ? ['--mobile'] : []), ...pass, ...(interactive ? [] : ['--no-interaction'])], { cwd: CORE, inherit: true });
 if (!install.ok) fail('kodmob:install başarısız (yukarıdaki iletiye bakın).');
 
 // 3. Ön yüz bağımlılıkları
@@ -235,9 +235,9 @@ say(bold('\n4/4 npm run deploy:local'));
 if (!run(WIN ? 'npm.cmd' : 'npm', ['run', 'deploy:local'], { cwd: FRONT, inherit: true, shell: WIN }).ok) fail('deploy:local başarısız.');
 
 say(green(bold(`\n✔ ${name} hazır.`)));
-say(`  Başlat:      ${bold('cd kodmob-frontend && npm run baslat')}   ${dim('site http://127.0.0.1:8090/ · panel /panel/')}`);
-if (target.key !== 'web') say(`  Masaüstü:    ${bold('npm run masaustu')} ${dim('(pencerede dene)')} · ${bold('npm run masaustu:paket')} ${dim('(Kurulum.exe)')}`);
-if (mobile) say(`  Mobil:       ${bold('npm run mobil')} ${dim('(ilk kurulum)')} · ${bold('npm run mobil:android')} ${dim('(APK)')} · ayar: src/profiles/${profile}/mobile/app.config.json`);
+say(`  Başlat:      ${bold('cd kodmob-frontend && npm run start')}   ${dim('site http://127.0.0.1:8090/ · panel /panel/')}`);
+if (target.key !== 'web') say(`  Masaüstü:    ${bold('npm run desktop')} ${dim('(pencerede dene)')} · ${bold('npm run desktop:pack')} ${dim('(Kurulum.exe)')}`);
+if (mobile) say(`  Mobil:       ${bold('npm run mobile')} ${dim('(ilk kurulum)')} · ${bold('npm run mobile:android')} ${dim('(APK)')} · ayar: src/profiles/${profile}/mobile/app.config.json`);
 say(`  Profil:      kodmob-frontend/src/profiles/${profile}/site.config.js ${dim('(modüller, panel, masaüstü)')}`);
 say(`  Sonrası:     ${dim('php artisan kodmob:module … (içerik türü) · Araç Pazarı\'ndan modül aç/kapat')}`);
-if (opts.baslat) run(WIN ? 'npm.cmd' : 'npm', ['run', 'serve:local'], { cwd: FRONT, inherit: true, shell: WIN });
+if (opts.start) run(WIN ? 'npm.cmd' : 'npm', ['run', 'serve:local'], { cwd: FRONT, inherit: true, shell: WIN });

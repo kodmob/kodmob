@@ -1,5 +1,5 @@
 /**
- * `php artisan …` doğru PHP ile (npm run artisan -- <komut>; npm run kontrol): PATH'teki php eski olabilir.
+ * `php artisan …` doğru PHP ile (npm run artisan -- <komut>; npm run check): PATH'teki php eski olabilir.
  * PHP: KM_PHP (varsayılan C:/MAMP/bin/php/php8.4.1/php.exe, yoksa PATH'teki php).
  *
  *   npm run artisan -- kodmob:module courses --label=Kurslar --singular=Kurs

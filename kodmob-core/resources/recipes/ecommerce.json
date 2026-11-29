@@ -1,5 +1,5 @@
 {
-    "key": "eticaret",
+    "key": "ecommerce",
     "label": "E-ticaret",
     "description": "Mağaza (ürünler, sepet, sipariş, kupon; havale ve kapıda ödeme, online ödeme araçları), müşteri üyeliği, bülten, blog, iletişim formu.",
     "order": 2,

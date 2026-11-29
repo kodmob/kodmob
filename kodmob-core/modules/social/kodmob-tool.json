@@ -3,7 +3,7 @@
     "label": "Sosyal",
     "description": "Üyeler Akış'ta paylaşır (metin + görsel), beğenir, yorum yapar; takip yok. Profilde \"Gönderileri\", panelde İçerik › Gönderiler; şikâyet ve engelleme. Site üyeliği'ne takılı.",
     "version": "1.0.0",
-    "kodmob": ">=3.1 <4",
+    "kodmob": ">=4.0 <5",
     "author": "Kodmob",
     "license": "AGPL-3.0-only",
     "homepage": "https://kodmob.com",

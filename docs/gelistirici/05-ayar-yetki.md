@@ -29,7 +29,7 @@ değer `Secret::seal()` ile saklanır ve panele geri gönderilmez (`password_set
   dışında hepsine. İkisi de kilitlidir. Çekirdek ekranı ve ucu `km_manage_system` ister; sistem kapsamlı ayar
   (`SettingDefinition` `scope: 'system'`) yalnızca Geliştirici'de görünür ve yazılır. Modülün yetkisi kendiliğinden
   Yönetici'ye de gelir. İlk hesap Geliştirici'dir (`kodmob:install`, kurulum adresi, alt site); müşterinin Yönetici'si
-  `kodmob:admin <kullanıcı> <e-posta> --yonetici` ya da panelden. Diğer roller panelde Kullanıcılar ve Roller'den düzenlenir. Hazır rollerdeki
+  `kodmob:admin <kullanıcı> <e-posta> --manager` ya da panelden. Diğer roller panelde Kullanıcılar ve Roller'den düzenlenir. Hazır rollerdeki
   yeri çatının yetkileri için `Roles::DEFAULTS`.
 - Kapalı modülün yetkisi yoktur: yönetici dahil kimse göremez, menü ve sayfalar kendiliğinden gizlenir.
 - Yalnızca ana projede olan özellik: yetkisini `Sites::isMain()` ile süzün.

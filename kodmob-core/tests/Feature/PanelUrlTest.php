@@ -29,6 +29,13 @@ class PanelUrlTest extends TestCase
         }
     }
 
+    public function test_english_locale_slugs(): void
+    {
+        foreach ($this->vectors['urlsEn'] as $v) {
+            $this->assertSame($v['url'], PanelUrl::to($v['name'], $v['params'] ?? [], $v['query'] ?? [], 'en'), 'en '.$v['name'].' '.json_encode($v['params'] ?? []));
+        }
+    }
+
     public function test_legacy_hashes_match_shared_vectors(): void
     {
         foreach ($this->vectors['legacy'] as $v) {

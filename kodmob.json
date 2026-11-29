@@ -1,11 +1,11 @@
 {
     "name": "kodmob",
-    "version": "3.7.0",
+    "version": "4.0.0",
     "description": "Çatının dosyaları: kodmob:upgrade yalnızca `framework` desenlerindeki (ve `project` / `exclude` dışındaki) dosyaları yeniler. Proje, bilerek değiştirdiği bir çatı dosyasını `project` listesine ekleyebilir (güncelleme korur). Araç paketleri (kodmob-core/extensions/<anahtar>/) üçüncü sahiptir: çatı deseninde değildir, kodmob:upgrade dokunmaz; kodmob:add kurar.",
     "framework": [
         "build.mjs",
         "build.cmd",
-        "yeni.cmd",
+        "new.cmd",
         "desktop/main.mjs",
         "desktop/preload.cjs",
         "desktop/build.mjs",
@@ -80,7 +80,7 @@
         "**/*.log",
         "**/.DS_Store",
         "**/Thumbs.db",
-        "**/*.kodmob-yeni",
+        "**/*.kodmob-new",
         "**/*.sqlite",
         "**/*.sqlite-journal"
     ]

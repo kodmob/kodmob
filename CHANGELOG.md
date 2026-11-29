@@ -4,13 +4,41 @@ Kodmob'un sürümleri. Biçim: her sürümde **Eklendi**, **Değişti**, **Düze
 yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/package.json`, `kodmob-core/config/kodmob.php` ve
 `kodmob.json`'da aynıdır (`node build.mjs --bump minor` üçünü birlikte yükseltir).
 
-## Yayımlanmamış
+## 4.0.0 — 2026-11-29
+
+Büyük sürüm: **geliştirici arayüzü İngilizceleştirildi** (komutlar, npm scriptleri, bayraklar, tarif anahtarları) ve
+**panel adresleri dile göre yerelleşti**. Kod iç tanımlayıcıları İngilizce; arayüz metinleri ve belgeler Türkçe kalır.
+Kırıcı değişiklikler için **Yükseltme**'ye bakın.
 
 **Eklendi**
+- **Panel adresleri dile göre:** rota adları İngilizce ve sabit; adreste görünen slug panel diline göre gelir
+  (Türkçe → `/panel/bildirimler`, İngilizce → `/panel/notifications`). İngilizce slug rotanın adıdır; sekme ve türde
+  anahtarın kendisi, yeni kayıtta `new`. Modüller otomatik kapsanır. `routes.js` + `PanelUrl` + km-manifest (`routesEn`).
 - **Kaynak kodu bağlantısı** (AGPL md. 13, `LICENSE-EXCEPTION.md` Ek izin 2): sitenin alt bilgisinde "Kodmob Core ile
   geliştirildi" rozetinin yanında (rozet kapatılsa da görünür) ve panelde menünün sürüm satırında. Varsayılan adres
   kurulu sürümün resmî depodaki etiketi (`github.com/kodmob/kodmob/tree/v<sürüm>`); çatı dosyalarını değiştiren proje
   kendi kaynağını verir: site için `site.config.js` `sourceUrl`, panel için `.env` `KODMOB_SOURCE_URL`.
+
+**Değişti (İngilizceleştirme)**
+- **Artisan komutları:** `kodmob:giris → kodmob:login`, `kodmob:ayar → kodmob:setting`, `kodmob:tarifler → kodmob:recipes`.
+- **Komut bayrakları/argümanları:** `--tarif → --recipe`, `--hedef → --target`, `--mobil → --mobile`, `--ad → --name`,
+  `--yazdir → --print`, `--sure → --ttl`, `--yonetici → --manager`, `--zayif → --weak`, `--profil → --profile`,
+  `--evet → --yes`, `--baslat → --start`; `{anahtar}/{deger} → {key}/{value}`.
+- **Hedef değerleri:** `masaustu → desktop`, `ikisi → both` (`--target`).
+- **npm scriptleri:** `yeni → new`, `baslat → start`, `kontrol → check`, `lisanslar → licenses`,
+  `masaustu* → desktop*`, `mobil* → mobile*` (`mobil:ayarla → mobile:setup`, `mobil:imza → mobile:sign`,
+  `mobil:ac → mobile:open`).
+- **Mobil `kodmob.mjs` alt komutları:** `kur/ayarla/imza/ac → install/setup/sign/open`. **Desktop:** `--hazirla → --prepare`.
+- **Tarif anahtarları:** `kurumsal/eticaret/ofis/rezervasyon → corporate/ecommerce/office/reservation` (`mini` aynı).
+- **İçerik tonu anahtarları:** `kurumsal/samimi/teknik → corporate/friendly/technical` (`premium` aynı).
+- **Dosya adları:** `yeni.mjs → new.mjs`, `yeni.cmd → new.cmd`. **Upgrade çakışma son eki:** `.kodmob-yeni → .kodmob-new`.
+
+**Yükseltme**
+- **Komut/script/bayrak adları değişti.** Kendi scriptlerinizde, cron'larda ve CI'da eski adları yenisiyle değiştirin
+  (ör. `npm run yeni` → `npm run new`, `php artisan kodmob:giris` → `kodmob:login`, `--tarif=` → `--recipe=`).
+- **Panel adresleri:** Türkçe slug'lar varsayılan dilde aynıdır; başka dilde İngilizce gelir. Kayıtlı eski `#/…` ve
+  Türkçe `/panel/…` bağlantıları çalışmaya devam eder (göç ve `fromLegacyHash` korunur).
+- **Tarif anahtarı** kullanan otomasyon (`--recipe=eticaret` gibi) yeni anahtarı kullanmalı (`--recipe=ecommerce`).
 
 ## 3.7.0 — 2026-11-29
 
@@ -19,7 +47,7 @@ Projelerde yazılıp her projeye yarayan parçalar çatıya alınıyor (docs/cek
 **Eklendi**
 - **Lisans ve marka düzeni:** `TRADEMARK.md` (Kodmob adı ve logosu: izinsiz kullanımlar — "Kodmob ile yapıldı",
   "<Ad> — Kodmob modülü", kurulum ve bakım hizmeti — ve izin gerektirenler), `THIRD-PARTY-NOTICES.md` (dağıtılan
-  parçaların bağımlılıkları ve lisansları; `npm run lisanslar`, CI'da `--check`: izin listesi dışı lisans ya da
+  parçaların bağımlılıkları ve lisansları; `npm run licenses`, CI'da `--check`: izin listesi dışı lisans ya da
   güncel olmayan döküm hata verir). Ücretli modül: `kodmob:tool new <anahtar> --ticari` MIT yerine ticari LICENSE ve
   sözleşme şablonu yazar (`docs/sablonlar/TICARI-LISANS.md`). README'de destek, kurulum ve ücretli modüller.
   Katkılar `CLA.md` ile kabul edilir (karşılıksız; telif, gelir ya da patent payı yok; herkes için aynı; ücretli iş
@@ -28,10 +56,10 @@ Projelerde yazılıp her projeye yarayan parçalar çatıya alınıyor (docs/cek
   tek JSON'dan yerel projeler, simge ve açılış ekranı, tanıtım ekranları, FCM anlık bildirim, App Links / Universal
   Links, uygulama içi güncelleme ve değerlendirme, imza. Projenin ayarı profilde (`src/profiles/<ad>/mobile/`:
   `app.config.json`, logo, görseller, elle yönetilen yerel dosyalar `native/`); `mobile/android`, `mobile/ios` üretilir,
-  depoya girmez. `npm run mobil`, `mobil:android`, `mobil:android:paket`, `mobil:ios:paket`, `mobil:ayarla`,
-  `mobil:imza`, `mobil:ac`. Sihirbazda web hedefinde "Mobil uygulama da olsun mu?", `kodmob:install --mobil`.
+  depoya girmez. `npm run mobile`, `mobil:android`, `mobil:android:paket`, `mobil:ios:paket`, `mobil:ayarla`,
+  `mobil:imza`, `mobil:ac`. Sihirbazda web hedefinde "Mobil uygulama da olsun mu?", `kodmob:install --mobile`.
 - **Mobil uygulamanın site tarafı kendiliğinden:** site derlemesi profilin `mobile/app.config.json`'undan
-  `/.well-known/assetlinks.json` (Android App Links; `android.certFingerprints`, `npm run mobil:imza` yükleme anahtarınınkini
+  `/.well-known/assetlinks.json` (Android App Links; `android.certFingerprints`, `npm run mobile:sign` yükleme anahtarınınkini
   ekler) ve `/.well-known/apple-app-site-association`'ı (iOS Universal Links; `ios.teamId`) üretir (`vite/well-known.js`;
   `.htaccess` ve `dev/router.php` uzantısız dosyayı JSON verir). FCM bildirimleri `click_action` = `kodmob.BILDIRIM_AC`
   yollar: dokununca tanıtım ekranları açıkken de uygulama bildirimin adresine gider.
@@ -42,18 +70,18 @@ Projelerde yazılıp her projeye yarayan parçalar çatıya alınıyor (docs/cek
   yapay zekâ, yedek, SMS, sistem sağlığı, siteler, roller, güvenlik) dışında her şeyi yapar: Sistem Ayarları, Araç
   Pazarı, Geliştiriciler, e-posta sunucusu, arka plan işleri, panel dili ve sistem kapsamlı ayarlar (`scope: system`)
   yalnızca Geliştirici'de; sunucu da reddeder. İlk hesap Geliştirici (`kodmob:install`, kurulum adresi, alt site);
-  `kodmob:admin --yonetici` müşterinin Yönetici'si; kurulum ekranında müşterinin Yönetici hesabı isteğe bağlı.
-  `kodmob:giris` önce Geliştirici'yi açar. İş bildirimleri (sipariş, talep) önce Yönetici'nin e-postasına gider.
+  `kodmob:admin --manager` müşterinin Yönetici'si; kurulum ekranında müşterinin Yönetici hesabı isteğe bağlı.
+  `kodmob:login` önce Geliştirici'yi açar. İş bildirimleri (sipariş, talep) önce Yönetici'nin e-postasına gider.
   Masaüstü kurulum sihirbazı iki hesap açar (geliştirici + işletmenin yöneticisi).
-- **Yeni proje sihirbazı ve başlangıç tarifleri:** `npm run yeni` (kök dizinde `yeni.cmd`) gereksinimleri (Node 20+,
+- **Yeni proje sihirbazı ve başlangıç tarifleri:** `npm run new` (kök dizinde `new.cmd`) gereksinimleri (Node 20+,
   PHP 8.4 ve eklentileri, Composer) denetler, uygulamanın nerede çalışacağını (web · masaüstü · ikisi) ve türünü sorar,
   sonra composer install → `kodmob:install` → npm ci → deploy:local. Tarifler veridir
   (`kodmob-core/resources/recipes/*.json`: kurumsal, eticaret, ofis, rezervasyon, mini); `kodmob:install
-  --tarif=<anahtar> --hedef=web|masaustu|ikisi --ad=…` yeni profilin `site.config.js`'ine modülleri, panel görünümünü
-  ve masaüstü ayarını yazar (`App\Core\Setup\Recipes`). `php artisan kodmob:tarifler` tarifleri listeler ve
+  --recipe=<anahtar> --target=web|masaustu|ikisi --name=…` yeni profilin `site.config.js`'ine modülleri, panel görünümünü
+  ve masaüstü ayarını yazar (`App\Core\Setup\Recipes`). `php artisan kodmob:recipes` tarifleri listeler ve
   modüllerin çatıda olduğunu, bağımlılıklarını (`requires`) denetler.
 - **Masaüstü programı (çatıda):** `desktop/` (Electron ana süreci, ilk kurulum sihirbazı, otomatik yedek, yedekten geri
-  yükleme, tek örnek, projenin kancası `desktop/proje.mjs`) bir projeden çatıya alındı. `npm run masaustu`,
+  yükleme, tek örnek, projenin kancası `desktop/proje.mjs`) bir projeden çatıya alındı. `npm run desktop`,
   `masaustu:test`, `masaustu:paket`. Kurulum sihirbazı çekirdekte Geliştirici rolü varsa iki hesap (geliştirici +
   işletmenin yöneticisi), yoksa tek yönetici açar. `dev/router.php` medya kökü site kökü dışındaysa (`MEDIA_ROOT`)
   `/media/`'yı oradan verir; Windows'ta sürücü harfli önbellek yolları mutlak sayılır (`bootstrap/app.php`).
@@ -65,17 +93,17 @@ Projelerde yazılıp her projeye yarayan parçalar çatıya alınıyor (docs/cek
 - **E-postaya dosya eki:** `SiteMail`'e `files: [['data' => …, 'name' => 'x.pdf', 'mime' => 'application/pdf']]`.
 - CSP: `frame-src` `blob:` kabul eder (yalnızca o; `data:` değil): panelin ürettiği PDF çerçevede açılıp yazdırılır
   (modül `csp()`'de `['frame-src' => ['blob:']]`).
-- **Şifresiz yerel giriş:** `php artisan kodmob:giris [kullanıcı]` tek kullanımlık, kısa süreli (varsayılan 120 sn)
-  geçiş bağlantısıyla paneli tarayıcıda oturum açık açar (`--yazdir`: bağlantıyı yazar). Projeler arası geçişin
+- **Şifresiz yerel giriş:** `php artisan kodmob:login [kullanıcı]` tek kullanımlık, kısa süreli (varsayılan 120 sn)
+  geçiş bağlantısıyla paneli tarayıcıda oturum açık açar (`--print`: bağlantıyı yazar). Projeler arası geçişin
   anahtarını kullanır (`Handoff::forUser`); canlıda (`APP_ENV=production`) çalışmaz.
 - **Kişisel yerel ayar:** `~/.kodmob/yerel.json` (Windows `%USERPROFILE%\.kodmob\yerel.json`; başka yer
   `KODMOB_YEREL`) `{ "admin", "email", "password" }`: `kodmob:install` her yeni projede bu yöneticiyi kurar. Dosya
   hiçbir projenin içinde değil, depoya girmez (`App\Core\Setup\LocalDefaults`).
-- `php artisan kodmob:ayar <anahtar> <değer>`: ayarı panelin doğrulamasıyla yazar.
+- `php artisan kodmob:setting <anahtar> <değer>`: ayarı panelin doğrulamasıyla yazar.
 - **Zayıf şifreye izin ve şifre gücü göstergesi** (Kullanıcılar › yeni / düzenle): "Zayıf şifreye izin ver"
   işaretliyse (`weak_password`) yalnızca `PasswordPolicy::WEAK_MIN` (4) karakter aranır; sızıntı, yaygın şifre,
   harf + rakam ve kullanıcı adı denetimi yapılmaz (çoğunlukla çevrim dışı kurulum için). İşlem geçmişine "zayıf şifreye
-  izinle" yazılır. `kodmob:admin --zayif` aynısı. Şifre alanının altında dört dilimli güç göstergesi
+  izinle" yazılır. `kodmob:admin --weak` aynısı. Şifre alanının altında dört dilimli güç göstergesi
   (`domain/password-strength.js`; tahmin, kural sunucuda). Seçenek ucu `password_weak_min` verir; `PUT /users/{id}`
   şeması `UserService::updateSchema` (şifre isteğe bağlı).
 - **Projenin hazır rollere adı ve açıklaması:** `config/project.php` `roles` (ör. `'editor' => ['label' => 'Personel',
@@ -109,7 +137,7 @@ Projelerde yazılıp her projeye yarayan parçalar çatıya alınıyor (docs/cek
   platform SDK'ları). Çatıyla gelen modüller `AGPL-3.0-only`. 3.6.0 ve önceki sürümler MIT olarak kalır. AGPL
   dışında kullanım için ticari lisans; README'de Kodmob Bulut.
 - `kodmob:install` rastgele ürettiği şifreyi artık ekrana basmaz (günlüğe, ekran kaydına düşmesin); giriş
-  `kodmob:giris` ile, kalıcı yerel şifre kişisel yerel ayarla.
+  `kodmob:login` ile, kalıcı yerel şifre kişisel yerel ayarla.
 - Tek kullanımlık anahtar ve kodların ortak parçası `App\Core\Security\OneTimeCode` (anahtar, özet, sayı kodu, kişiye
   bağlı HMAC, saatlik gönderim sınırı): panelde şifre yenileme, geçiş anahtarı, projeler arası geçiş, üye bağlantıları
   ve üyenin telefon kodu bunu kullanır. Saklanan özetlerin biçimi aynı: yükseltmeden önce gönderilen bağlantı ve kodlar

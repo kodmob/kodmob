@@ -282,12 +282,12 @@ async function projeKancasi() {
 // ------------------------------------------------------------------ ilk kurulum sihirbazı (kurulum.html)
 
 /**
- * Çekirdekte Geliştirici rolü var mı (`kodmob:admin --yonetici`; docs/gelistirici-rolu-raporu.md)? Varsa sihirbaz iki
+ * Çekirdekte Geliştirici rolü var mı (`kodmob:admin --manager`; docs/gelistirici-rolu-raporu.md)? Varsa sihirbaz iki
  * hesap açar (çekirdek ayarları geliştiricide), yoksa tek yönetici.
  */
 let gelistiriciRolu = null;
 async function gelistiriciRoluVar() {
-    if (gelistiriciRolu === null) gelistiriciRolu = (await artisan(['kodmob:admin', '--help']).catch(() => '')).includes('--yonetici');
+    if (gelistiriciRolu === null) gelistiriciRolu = (await artisan(['kodmob:admin', '--help']).catch(() => '')).includes('--manager');
     return gelistiriciRolu;
 }
 
@@ -304,13 +304,13 @@ ipcMain.handle('kurulum', async (_e, v) => {
     try {
         if (ikiHesap) {
             await artisan(['kodmob:admin', gelistirici, `${gelistirici}@masaustu.local`, `--password=${temiz(v.gelistiriciSifre)}`, '--name=Geliştirici'], { gizli: true });
-            await artisan(['kodmob:admin', kullanici, `${kullanici}@masaustu.local`, `--password=${temiz(v.sifre)}`, `--name=${temiz(v.ad)}`, '--yonetici'], { gizli: true });
+            await artisan(['kodmob:admin', kullanici, `${kullanici}@masaustu.local`, `--password=${temiz(v.sifre)}`, `--name=${temiz(v.ad)}`, '--manager'], { gizli: true });
         } else {
             await artisan(['kodmob:admin', kullanici, `${kullanici}@masaustu.local`, `--password=${temiz(v.sifre)}`, `--name=${temiz(v.ad)}`], { gizli: true });
         }
-        await artisan(['kodmob:ayar', 'site.name', temiz(v.isletme)]);
+        await artisan(['kodmob:setting', 'site.name', temiz(v.isletme)]);
         // Müşterinin yöneticisiyle oturum açık gelsin (tek kullanımlık bağlantı).
-        const link = await artisan(['kodmob:giris', kullanici, '--yazdir', '--sure=60'], { gizli: true });
+        const link = await artisan(['kodmob:login', kullanici, '--print', '--ttl=60'], { gizli: true });
         pencere.loadURL(link.split('\n').pop().trim().replace(/^https?:\/\/[^/]+/, `http://127.0.0.1:${port}`));
         return { tamam: true };
     } catch (e) {

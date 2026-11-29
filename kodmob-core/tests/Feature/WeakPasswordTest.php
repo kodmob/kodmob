@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
- * Zayıf şifreye izin (Kullanıcılar › yeni / düzenle, `weak_password`; `kodmob:admin --zayif`): çoğunlukla çevrim dışı
+ * Zayıf şifreye izin (Kullanıcılar › yeni / düzenle, `weak_password`; `kodmob:admin --weak`): çoğunlukla çevrim dışı
  * kullanılan kurulumda yönetici kurallardan (sızıntı, yaygın şifre, harf + rakam, kullanıcı adı, en az uzunluk)
  * vazgeçebilir; yalnızca `PasswordPolicy::WEAK_MIN` karakter aranır. İşlem geçmişine "zayıf" diye yazılır.
  */
@@ -54,7 +54,7 @@ class WeakPasswordTest extends TestCase
     public function test_admin_command_accepts_weak_password_with_flag(): void
     {
         $this->artisan('kodmob:admin', ['username' => 'kasa', 'email' => 'kasa@kodmob.test', '--password' => 'kas1'])->assertExitCode(1);
-        $this->artisan('kodmob:admin', ['username' => 'kasa', 'email' => 'kasa@kodmob.test', '--password' => 'kas1', '--zayif' => true])->assertExitCode(0);
+        $this->artisan('kodmob:admin', ['username' => 'kasa', 'email' => 'kasa@kodmob.test', '--password' => 'kas1', '--weak' => true])->assertExitCode(0);
         $this->assertTrue(Hash::check('kas1', (string) User::query()->where('username', 'kasa')->value('password')));
     }
 }

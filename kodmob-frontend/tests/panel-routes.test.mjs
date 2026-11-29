@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { href, match, fromLegacyHash, toPanelUrl, panelManifest, ROUTES } from '../src/panel/routes.js';
+import { href, match, fromLegacyHash, toPanelUrl, panelManifest, ROUTES, setPanelLocale } from '../src/panel/routes.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const API_TESTS = path.resolve(HERE, '../../kodmob-core/tests');
@@ -23,6 +23,21 @@ console.error = () => {};
 test('href: rota + parametre → adres', () => {
     for (const v of [...vectors.urls, ...vectors.fallbacks]) {
         assert.equal(href(v.name, v.params, v.query), v.url, `${v.name} ${JSON.stringify(v.params)}`);
+    }
+});
+
+test('İngilizce dil: slug rotanın adı (href + gidiş-dönüş)', () => {
+    setPanelLocale('en');
+    try {
+        for (const v of vectors.urlsEn) {
+            assert.equal(href(v.name, v.params, v.query), v.url, `en ${v.name} ${JSON.stringify(v.params)}`);
+            const [pathname, search = ''] = v.url.split('?');
+            const route = match(pathname, search);
+            assert.equal(route.name, v.name, `en match ${v.url}`);
+            assert.equal(route.canonical.split('?')[0], pathname, `en kanonik ${v.url}`);
+        }
+    } finally {
+        setPanelLocale('tr');
     }
 });
 
