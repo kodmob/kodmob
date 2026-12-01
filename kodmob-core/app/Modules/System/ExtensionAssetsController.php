@@ -13,7 +13,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  * Derlemesiz paketlerin panel ve site dosyaları (docs/modul-sozlesmesi-raporu.md):
  *
  *   GET /extensions                    bu projede açık paketlerin panel sayfaları (panel açılırken; giriş öncesi de:
- *                                      yalnızca ad, adres, yetki adı ve dosya adresleri)
+ *                                      yalnızca ad, adres, yetki adı ve dosya adresleri) ve her sayfadaki parçaları
+ *                                      (`shell`: `panel_shell`, girişten sonra yüklenir)
  *   GET /extensions/{key}/{path}       paketin `panel/` ya da `public/` klasöründeki dosyası (js, html, css, json,
  *                                      svg, png, webp, jpg, woff2) ya da bloğunun stili, betiği, önizlemesi
  *                                      (`blocks/<ad>/block.css|block.js|preview.*`), site sayfasının stili ve betiği
@@ -32,8 +33,12 @@ final class ExtensionAssetsController extends Controller
     public function index(): JsonResponse
     {
         $pages = [];
+        $shell = [];
         foreach (self::enabled() as $key => $tool) {
             $url = static fn (string $file) => self::url($key, $file, $tool->data['version']);
+            if ($tool->panelShell !== []) {
+                $shell[] = ['tool' => $key] + array_map($url, $tool->panelShell);
+            }
             foreach ($tool->panelPages as $page) {
                 $pages[] = [
                     'key' => $page['key'], 'path' => $page['path'], 'label' => $page['label'], 'icon' => $page['icon'] ?? 'package',
@@ -46,7 +51,7 @@ final class ExtensionAssetsController extends Controller
             }
         }
 
-        return $this->noStore(['pages' => $pages]);
+        return $this->noStore(['pages' => $pages, 'shell' => $shell]);
     }
 
     public function file(string $key, string $path): BinaryFileResponse|JsonResponse

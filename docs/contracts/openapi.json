@@ -28,6 +28,10 @@
             "description": "Talepler"
         },
         {
+            "name": "collab",
+            "description": "Birlikte çalışma"
+        },
+        {
             "name": "commerce",
             "description": "Mağaza"
         },
@@ -10506,6 +10510,130 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/presence": {
+            "post": {
+                "operationId": "post_v1_presence",
+                "tags": [
+                    "collab"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "room",
+                                    "tab"
+                                ],
+                                "properties": {
+                                    "room": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9:_.-]{1,120}$",
+                                        "description": "Panel adresinin anahtarı (ör. editor:projects:12). Oda adı geçersiz."
+                                    },
+                                    "tab": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9]{4,24}$",
+                                        "description": "Tarayıcı sekmesinin rastgele kimliği (aynı kişinin sekmeleri ayrı). Sekme kimliği geçersiz."
+                                    },
+                                    "field": {
+                                        "type": "string",
+                                        "maxLength": 80,
+                                        "default": "",
+                                        "description": "Odaklanılan alanın kimliği (düzenleyicide); yoksa boş."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "240/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/presence/leave": {
+            "post": {
+                "operationId": "post_v1_presence_leave",
+                "tags": [
+                    "collab"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "room",
+                                    "tab"
+                                ],
+                                "properties": {
+                                    "room": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9:_.-]{1,120}$",
+                                        "description": "Panel adresinin anahtarı (ör. editor:projects:12). Oda adı geçersiz."
+                                    },
+                                    "tab": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9]{4,24}$",
+                                        "description": "Tarayıcı sekmesinin rastgele kimliği (aynı kişinin sekmeleri ayrı). Sekme kimliği geçersiz."
+                                    },
+                                    "field": {
+                                        "type": "string",
+                                        "maxLength": 80,
+                                        "default": "",
+                                        "description": "Odaklanılan alanın kimliği (düzenleyicide); yoksa boş."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "240/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
                         "$ref": "#/components/responses/Error"
                     }
                 }

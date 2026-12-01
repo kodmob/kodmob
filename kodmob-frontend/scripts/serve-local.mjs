@@ -8,9 +8,13 @@
  *
  * PHP: KM_PHP (varsayılan C:/MAMP/bin/php/php8.4.1/php.exe, yoksa PATH'teki php).
  * Kök: LOCAL_ROOT (varsayılan <proje>/.local). Port: KM_PORT (varsayılan 8090).
+ * Adres: KM_HOST (varsayılan 127.0.0.1: yalnızca bu bilgisayar). `KM_HOST=0.0.0.0` aynı ağdaki cihazlara açar (telefon,
+ * tablet; adresler başlangıçta yazılır). Yalnızca önteki vekil açılır, PHP süreçleri 127.0.0.1'de kalır. Ağdaki
+ * herkes paneli görür, bağlantı şifresizdir (HTTP): yalnızca güvenilen ağda; geçiş anahtarı IP adresinde çalışmaz.
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startPool } from './php-pool.mjs';
@@ -23,6 +27,7 @@ const ROUTER = path.join(PROJECT, 'kodmob-core', 'dev', 'router.php');
 const MAMP_PHP = 'C:/MAMP/bin/php/php8.4.1/php.exe';
 const PHP = process.env.KM_PHP || (fs.existsSync(MAMP_PHP) ? MAMP_PHP : 'php');
 const PORT = process.env.KM_PORT || '8090';
+const HOST = process.env.KM_HOST || '127.0.0.1';
 const WORKERS = Math.max(1, Number(process.env.KM_WORKERS || 4));
 
 if (!fs.existsSync(path.join(SITE, 'api', 'index.php'))) {
@@ -32,15 +37,24 @@ if (!fs.existsSync(path.join(SITE, 'api', 'index.php'))) {
 
 if (WORKERS === 1) {
     console.log(`[serve] http://127.0.0.1:${PORT}/  (kök: ${SITE}, tek süreç)`);
-    const child = spawn(PHP, ['-S', `127.0.0.1:${PORT}`, '-t', SITE, ROUTER], { stdio: 'inherit' });
+    lanAddresses();
+    const child = spawn(PHP, ['-S', `${HOST}:${PORT}`, '-t', SITE, ROUTER], { stdio: 'inherit' });
     child.on('exit', (code) => process.exit(code ?? 0));
 } else {
-    const pool = await startPool({ php: PHP, port: PORT, root: SITE, router: ROUTER, workers: WORKERS, stdio: 'inherit' });
+    const pool = await startPool({ php: PHP, port: PORT, host: HOST, root: SITE, router: ROUTER, workers: WORKERS, stdio: 'inherit' });
     console.log(`[serve] http://127.0.0.1:${PORT}/  (kök: ${SITE}, ${WORKERS} PHP süreci)`);
+    lanAddresses();
     const stop = () => {
         pool.close();
         process.exit(0);
     };
     process.on('SIGINT', stop);
     process.on('SIGTERM', stop);
+}
+
+/** Ağa açıkken (KM_HOST=0.0.0.0) aynı ağdaki cihazların kullanacağı adresler. */
+function lanAddresses() {
+    if (HOST === '127.0.0.1' || HOST === 'localhost') return;
+    const ips = Object.values(os.networkInterfaces()).flat().filter((a) => a && a.family === 'IPv4' && !a.internal).map((a) => a.address);
+    for (const ip of HOST === '0.0.0.0' ? ips : [HOST]) console.log(`[serve] ağdan: http://${ip}:${PORT}/  (panel: /panel/)`);
 }

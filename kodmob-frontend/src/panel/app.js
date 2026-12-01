@@ -27,6 +27,7 @@ import { usePanelLanguage } from './i18n.js';
 import { storage } from '../services/storage.js';
 import { STORAGE_KEYS } from '../services/config.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
+import { loadShellParts } from './runtime-pages.js';
 import { fmt } from '../domain/format.js';
 import { TYPES, BOTTOM_CANDIDATES, PAGES, buildSections, pageByView } from './meta.js';
 import { MENU } from './project.js';
@@ -125,12 +126,19 @@ export function kmPanel() {
         fmt,
         /** İndirilmiş görünümler (views.js): görünüm bileşenleri kaydedilmeden açılmaz. */
         loadedViews: {},
+        /** Modüllerin üst bar parçaları (`panel_shell.topbar`): [{ tool, html }]. */
+        shellTopbar: [],
 
         init() {
             window.addEventListener('popstate', () => this.onPop());
             window.addEventListener('km-navigate', (event) => this.go(event.detail.url, { replace: event.detail.replace }));
             // Görünüm adresi kendisi değiştirdi (sekme, sohbet, süzgeç): yalnızca hatırlanır.
-            window.addEventListener('km-url-replaced', (event) => (this.lastUrl = event.detail));
+            window.addEventListener('km-url-replaced', (event) => {
+                this.lastUrl = event.detail;
+                // Görünüm yeniden kurulmadan adres değişti (ör. yeni kayıt kaydedildi: /yeni → /12): her sayfadaki
+                // parçalar (km-page) yeni adresi öğrensin; görünümün kendi rotası değişmez.
+                window.dispatchEvent(new CustomEvent('km-page', { detail: parse(event.detail) }));
+            });
             window.addEventListener('km-signed-out', () => this.signedOut());
             // Kılavuz turu (panel/tour.js): menü adımlarında başlatıcı açılır.
             window.addEventListener('km-tour-nav', (event) => {
@@ -208,6 +216,8 @@ export function kmPanel() {
             }
             await panel.refreshBadges();
             this.$store.pulse.start();
+            // Modüllerin her sayfadaki parçaları (kodmob-tool.json `panel_shell`; ör. Birlikte çalışma).
+            this.loadShell();
             // Web uygulaması ve anlık bildirimler (public/sw.js).
             registerServiceWorker();
             listenNativeTaps();
@@ -275,6 +285,18 @@ export function kmPanel() {
                 window.scrollTo({ top: 0 });
             }
             this.navOpen = false;
+            // Her sayfa değişiminde (modüllerin her sayfadaki parçaları dinler: hangi kayıt / sayfa).
+            window.dispatchEvent(new CustomEvent('km-page', { detail: this.route }));
+        },
+
+        /** Modüllerin her sayfadaki parçaları: bileşenler kaydedilir, üst bar parçası yuvaya girer (index.njk). */
+        async loadShell() {
+            for (const part of await loadShellParts()) {
+                for (const [name, factory] of Object.entries(part.components)) window.Alpine.data(name, factory);
+                if (part.topbar) this.shellTopbar = [...this.shellTopbar, { tool: part.tool, html: part.topbar }];
+            }
+            // Şimdiki adresten (görünümün rotası değil: kayıt arada /yeni → /12 olmuş olabilir).
+            window.dispatchEvent(new CustomEvent('km-page', { detail: parse(here()) }));
         },
 
         // ------------------------------------------------------------ yetki

@@ -54,7 +54,7 @@ async function waitForBackend(backend, token, timeout = 15000) {
  * @param {{ php: string, port: number|string, root: string, router: string, env?: object, workers?: number, firstPort?: number, stdio?: any, logFile?: string|null }} options
  * @returns {Promise<{ close: () => void, port: number }>}
  */
-export async function startPool({ php, port, root, router, env = process.env, workers = 4, firstPort, stdio = 'ignore', logFile = null }) {
+export async function startPool({ php, port, host = '127.0.0.1', root, router, env = process.env, workers = 4, firstPort, stdio = 'ignore', logFile = null }) {
     if (logFile) fs.writeFileSync(logFile, '');
     const token = crypto.randomBytes(8).toString('hex');
     const backends = [];
@@ -110,7 +110,8 @@ export async function startPool({ php, port, root, router, env = process.env, wo
     });
     server.keepAliveTimeout = 5000;
     try {
-        await new Promise((resolve, reject) => server.listen(Number(port), '127.0.0.1', resolve).on('error', reject));
+        // Yalnızca öndeki vekil `host`'u dinler (KM_HOST=0.0.0.0: aynı ağ); PHP süreçleri hep 127.0.0.1'de.
+        await new Promise((resolve, reject) => server.listen(Number(port), host, resolve).on('error', reject));
     } catch (error) {
         // Port doluysa başlatılan PHP süreçleri sahipsiz kalmasın.
         for (const b of backends) b.proc?.kill();

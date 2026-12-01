@@ -29,7 +29,8 @@ export const api = {
     blank: (type) => http.get(`/admin/content/${type}/new`),
     get: (type, id) => http.get(`/admin/content/${type}/${id}`),
     create: (type, body) => http.post(`/admin/content/${type}`, body),
-    update: (type, id, body) => http.put(`/admin/content/${type}/${id}`, body),
+    /** `version`: kaydın açıldığı sürüm (`modified`); arada başkası kaydettiyse 412 `km_edit_conflict`. */
+    update: (type, id, body, version = null) => http.put(`/admin/content/${type}/${id}`, body, version ? { headers: { 'If-Match': `"${version}"` } } : {}),
     remove: (type, id) => http.delete(`/admin/content/${type}/${id}`),
     /** Üye kaydının onayı: { decision: approve | reject, note }. */
     review: (type, id, body) => http.post(`/admin/content/${type}/${id}/review`, body),

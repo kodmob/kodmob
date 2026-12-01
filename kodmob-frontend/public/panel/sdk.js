@@ -13,7 +13,10 @@ if (!sdk || sdk.VERSION !== 1) throw new Error('Kodmob panel SDK\'sı yalnızca 
 
 export const VERSION = sdk.VERSION;
 
-/** API istemcisi: `http.get('/tools/x')`, `post`, `put`, `delete`; adresler /api/v1'e göre, oturum ve hata kodları hazır. */
+/**
+ * API istemcisi: `http.get('/tools/x')`, `post`, `put`, `delete`; adresler /api/v1'e göre, oturum ve hata kodları hazır.
+ * `http.beacon('/x', body)`: sayfa kapanırken (`pagehide`) beklemeden giden POST.
+ */
 export const http = sdk.http;
 
 /** Bildirim: `toast.success('…')`, `toast.error(hata)`. */

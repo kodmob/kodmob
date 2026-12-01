@@ -50,6 +50,7 @@ stok-takibi/
 | `kind` | (isteğe bağlı) `tool` (varsayılan; Araç Pazarı'nda açılıp kapanır). `base` (temel yapı) yalnızca resmî modülde. |
 | `requires` | (isteğe bağlı) takıldığı modüller, ör. `["commerce"]`: o modül açık değilken paket çalışmaz. |
 | `panel` | (isteğe bağlı) derlemesiz panel sayfaları: `key`, `path`, `label`, `icon`, `section` (content, inbox, growth, settings), `can`, `guide`, `hint`, `menu`, `script` (`panel/*.js`), `template` (`panel/*.html`), `style` (`panel/*.css`). §3 Panel. |
+| `panel_shell` | (isteğe bağlı) panelin her sayfasındaki parça: `script` (`panel/*.js`; girişten sonra bir kez yüklenir, dışa açtığı işlevler Alpine bileşeni olur), `topbar` (`panel/*.html`; üst bardaki yuvaya girer), `style` (`panel/*.css`). Parça sayfa değişimini `km-page` olayından öğrenir (`detail.key`: adresin anahtarı). Örnek: resmî modül `collab`. |
 | `public` | (isteğe bağlı) herkese açık uçlar gerekçesiyle, ör. `{"POST v1/shop/payments/stripe": "imzalı bildirim"}`. Mimari testi bu listede olmayan yetkisiz ucu reddeder. |
 
 Composer gerekmez: ad alanı çalışma anında `php/`'ye bağlanır (paylaşımlı hostingde sunucuda komut çalışmayabilir).

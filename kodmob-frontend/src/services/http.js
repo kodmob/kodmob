@@ -88,10 +88,11 @@ async function parseError(response) {
     });
 }
 
-async function request(method, path, { query, body, timeout = DEFAULT_TIMEOUT, prefix = API.app, raw = false, retried = false } = {}) {
+async function request(method, path, { query, body, headers: extra = {}, timeout = DEFAULT_TIMEOUT, prefix = API.app, raw = false, retried = false } = {}) {
     const token = await auth.validToken().catch(() => null);
 
-    const headers = { Accept: 'application/json' };
+    // `headers`: çağıranın ek başlıkları (ör. çakışma koruması `If-Match`; kodmob-core Core\Http\EditGuard).
+    const headers = { Accept: 'application/json', ...extra };
     if (token) headers.Authorization = `Bearer ${token}`;
     let payload;
     if (body instanceof FormData) {
@@ -120,7 +121,7 @@ async function request(method, path, { query, body, timeout = DEFAULT_TIMEOUT, p
     if (response.status === 401 && !retried && auth.hasSession()) {
         try {
             await auth.refresh();
-            return request(method, path, { query, body, timeout, prefix, raw, retried: true });
+            return request(method, path, { query, body, headers: extra, timeout, prefix, raw, retried: true });
         } catch {
             auth.clear();
             redirectToLogin();
@@ -149,6 +150,24 @@ export const http = {
     put: (path, body = {}, options = {}) => request('PUT', path, { ...options, body }),
     patch: (path, body = {}, options = {}) => request('PATCH', path, { ...options, body }),
     delete: (path, options = {}) => request('DELETE', path, options),
+
+    /**
+     * Sayfa kapanırken (`pagehide`) giden POST: beklemeden, `keepalive` ile; bellekteki jetonla (yenilenmez), yanıtı
+     * okunmaz. Ör. Birlikte çalışma'nın "odadan çıktım" sinyali.
+     */
+    beacon(path, body = {}) {
+        const token = auth.token();
+        try {
+            fetch(`${API.base}${API.app}${path}`, {
+                method: 'POST',
+                keepalive: true,
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+                body: JSON.stringify(body),
+            }).catch(() => {});
+        } catch {
+            // Tarayıcı izin vermedi: kayıt süresi dolunca düşer.
+        }
+    },
 
     /** CSV gibi ham yanıtlar: `Response` döner. */
     download: (path, query, options = {}) => request('GET', path, { ...options, query, raw: true }),

@@ -285,16 +285,21 @@ export function kmEditor(type, id) {
         },
 
         // ------------------------------------------------------------ kayıt
-        async save() {
+        /**
+         * Kaydet. Çakışma koruması: kaydın açıldığı sürüm gönderilir; arada başkası (ya da kişinin öteki sekmesi)
+         * kaydettiyse sunucu durdurur, pencere kimin ne zaman kaydettiğini söyler (`force`: bilerek üstüne yaz).
+         */
+        async save({ force = false } = {}) {
             if (this.saving || !this.item) return;
             this.saving = true;
             this.errors = {};
+            let conflict = null;
             try {
                 for (const [mediaId, alts] of Object.entries(this.pendingAlts)) {
                     await api.saveAlts(mediaId, alts);
                 }
                 this.pendingAlts = {};
-                const saved = id ? await api.update(type, id, this.payload()) : await api.create(type, this.payload());
+                const saved = id ? await api.update(type, id, this.payload(), force ? null : this.item.modified) : await api.create(type, this.payload());
                 this.item = this.normalize(saved);
                 if (this.hasLanguages() && !this.item.locales[this.tab]) this.tab = this.sourceLocale();
                 this.snapshot = this.serialize();
@@ -307,6 +312,10 @@ export function kmEditor(type, id) {
                 // SEO kutusu kendi bilgilerini aynı anda kaydeder (panel/seo-box.js).
                 window.dispatchEvent(new CustomEvent('km-editor-saved', { detail: { type, id } }));
             } catch (error) {
+                if (error.code === 'km_edit_conflict') {
+                    conflict = error.details || {};
+                    return;
+                }
                 this.errors = fieldErrors(error);
                 const paths = Object.keys(this.errors);
                 if (paths.length) {
@@ -320,7 +329,23 @@ export function kmEditor(type, id) {
                 }
             } finally {
                 this.saving = false;
+                if (conflict) this.$nextTick(() => this.resolveConflict(conflict));
             }
+        },
+
+        /** Kayıt açıldıktan sonra değişmiş: kim, ne zaman; "Yine de kaydet" üstüne yazar, "Vazgeç" formu bırakır. */
+        async resolveConflict(details) {
+            const who = details.self ? 'Siz (başka bir sekmede ya da pencerede)' : details.by || 'Başka biri';
+            const at = details.modified ? new Date(details.modified).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '';
+            const ok = await confirmAction({
+                title: 'Bu kayıt siz açtıktan sonra değişti',
+                message: `${who} bu kaydı${at ? ` ${at}'de` : ''} kaydetti. Şimdi kaydederseniz o değişiklikler sizinkilerle değişir. Vazgeçerseniz değişiklikleriniz formda kalır; gerekirse metni kopyalayıp sayfayı yenileyerek güncel hâli görün.`,
+                confirmText: 'Yine de kaydet',
+                cancelText: 'Vazgeç',
+                tone: 'danger',
+            });
+            if (ok) await this.save({ force: true });
+            else toast.info('Kaydedilmedi; değişiklikleriniz formda duruyor.');
         },
 
         /**

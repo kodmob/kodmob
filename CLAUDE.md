@@ -34,7 +34,7 @@ cd kodmob-frontend && npm run test:db                   # backend: SQLite + MySQ
 cd kodmob-frontend && npm run e2e                       # uçtan uca (Playwright, .e2e/ ayrı ortam, ~6 dk)
 cd kodmob-frontend && npm run e2e -- --starter          # başlangıç profiliyle (KM_PROFILE=starter) derleyip starter.spec
 cd kodmob-frontend && npm run e2e -- --shop | --tools   # başlangıç profili + Mağaza / Jarvis, Domain, SMS, Siteler (CI'de ayrı adım)
-cd kodmob-frontend && npm run deploy:local && npm run serve:local   # yerel site http://127.0.0.1:8090 (.local/)
+cd kodmob-frontend && npm run deploy:local && npm run serve:local   # yerel site http://127.0.0.1:8090 (.local/; KM_HOST=0.0.0.0 aynı ağa açar)
 cd kodmob-core && php artisan kodmob:install --profile=<ad>   # yeni projenin yerel kurulumu (SQLite; MAMP gerekmez; yönetici ~/.kodmob/yerel.json)
 cd kodmob-core && php artisan kodmob:login                    # panele şifresiz giriş (tek kullanımlık bağlantı tarayıcıyı açar; canlıda kapalı)
 cd kodmob-core && php artisan kodmob:pack | kodmob:lock | kodmob:upgrade --from=<zip> --dry-run   # çatı paketi ve güncelleme
@@ -139,6 +139,10 @@ alanlar (ör. yayın durumu) `transferKeeps()` / `transferDefaults()`.
 - Dış kaynak (harita altlığı, video, API): `Module::csp()` (`img-src`, `connect-src`, `font-src`, `media-src`, `frame-src`,
   `worker-src`; yalnızca `https://` ve uygun yerde `blob:`/`data:`) ya da `Csp::allow()`; politika `Core\Security\Csp`
   (render.php `storage/framework/csp.json`, site kökü `.htaccess` satırı; `kodmob:csp`). Betik / stil genişlemez
+- Çakışma koruması: kayıt formu açtığı sürümü (`modified`) `If-Match` ile gönderir, uç kaydetmeden önce
+  `Core\Http\EditGuard::assertFresh($request, $şimdiki, $konu, $id)` (412 `km_edit_conflict`; içerik düzenleyicisi
+  kullanır). Birlikte çalışma (kim burada): resmî modül `collab` (`Kodmob\Collab\Presence`; panelin her sayfasında
+  `panel_shell`, oda = adresin anahtarı, `km-page` olayı; aralıklar Sistem Ayarları'nda)
 - Görevler: resmî modül `tasks` (`Kodmob\Tasks\Tasks`; görünürlük, durum `todo|doing|review|done`, onay, yorum);
   projenin ek alanları `config/project.php` `task_fields` (`type: location` konum: haritadan seçilir, Harita araçlarında katman); panelde İş yönetimi (bölüm `work`): Görevler (liste + pano),
   Takvim, Onaylar

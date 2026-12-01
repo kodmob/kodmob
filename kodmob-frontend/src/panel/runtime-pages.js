@@ -10,8 +10,13 @@
  * (kmAttachments) işaretlemesiyle değişir; `uses: ["richtext"]` zengin metni (kmRichText) getirir; `tabs`
  * sekmeli adresleri (`/panel/bulten/aboneler`) tanıtır.
  * Okunamazsa (ağ, eski sunucu) panel paket sayfası olmadan açılır.
+ *
+ * Panelin her sayfasındaki parçalar (`shell`; kodmob-tool.json `panel_shell`): girişten sonra bir kez `loadShellParts()`
+ * betiği (dışa açtığı işlevler Alpine bileşeni olur), üst bar parçasını (`topbar`) ve stili indirir; kök bileşen
+ * (app.js) parçayı üst bardaki yuvaya koyar. Parça hangi sayfada olduğunu `km-page` olayından öğrenir.
  */
 let PAGES = [];
+let SHELL = [];
 const TEMPLATES = new Map();
 const STYLES = new Set();
 
@@ -29,9 +34,14 @@ export async function fetchRuntimePages() {
     const timer = setTimeout(() => controller.abort(), TIMEOUT);
     try {
         const res = await fetch('/api/v1/extensions', { headers: { Accept: 'application/json' }, signal: controller.signal });
-        if (res.ok) PAGES = (await res.json()).pages || [];
+        if (res.ok) {
+            const body = await res.json();
+            PAGES = body.pages || [];
+            SHELL = body.shell || [];
+        }
     } catch {
         PAGES = [];
+        SHELL = [];
     } finally {
         clearTimeout(timer);
     }
@@ -82,6 +92,30 @@ async function load(page) {
  */
 export function withIcons(markup, base = typeof document !== 'undefined' ? document.documentElement.dataset.icons || '' : '') {
     return base ? markup.replace(/(["'])#i-/g, `$1${base}#i-`) : markup;
+}
+
+/**
+ * Panelin her sayfasındaki parçalar: `[{ tool, components, topbar }]`. Biri indirilemezse (ağ, bozuk paket) atlanır,
+ * panel onsuz çalışır.
+ */
+export async function loadShellParts() {
+    const parts = await Promise.all(SHELL.map(async (part) => {
+        try {
+            if (part.style && !STYLES.has(part.style)) {
+                STYLES.add(part.style);
+                document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: part.style }));
+            }
+            const [module, topbar] = await Promise.all([
+                import(/* @vite-ignore */ part.script),
+                part.topbar ? fetch(part.topbar).then((r) => (r.ok ? r.text() : '')) : Promise.resolve(''),
+            ]);
+            const components = Object.fromEntries(Object.entries(module).filter(([, value]) => typeof value === 'function'));
+            return { tool: part.tool, components, topbar: topbar ? withIcons(topbar) : '' };
+        } catch {
+            return null;
+        }
+    }));
+    return parts.filter(Boolean);
 }
 
 /** Görünüm derlemesiz bir paket sayfası mı. */

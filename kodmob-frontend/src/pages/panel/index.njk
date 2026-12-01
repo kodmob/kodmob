@@ -75,6 +75,11 @@
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> Hızlı işlem
       </a>
 
+      {# Modüllerin üst bar parçaları (kodmob-tool.json `panel_shell.topbar`; ör. Birlikte çalışma'nın avatarları). #}
+      <template x-for="part in shellTopbar" :key="part.tool">
+        <div class="flex items-center" :data-km-shell="part.tool" x-html="part.html"></div>
+      </template>
+
       {# Jarvis (yapay zekâ): yalnızca simge; yetki Jarvis modülüne bağlı (Capability::MODULE_OF), modül kapalıysa görünmez. #}
       <a :href="$href('jarvis')" class="btn-icon hidden text-primary md:inline-flex" title="Jarvis'e sor" aria-label="Jarvis'e sor" x-show="$store.session.can('km_use_jarvis')" data-tour="jarvis" data-testid="jarvis-open">
         <svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg>

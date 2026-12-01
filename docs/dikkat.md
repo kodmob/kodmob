@@ -129,6 +129,15 @@
   → Canlıda rapor alıcısını yazın; müşteri kurulumunda `.env` `HEALTH_REPORT_TO` ile önceden verilebilir.
 - **Jarvis sohbeti çalışıyor, ama bilinen son durumda (11 Ekim) yalnızca sahte bağlantıyla denendi.**
   → Gerçek API anahtarıyla bir kez uçtan uca deneyin. Talep sahiplerinin kişisel verileri yapay zekâ sağlayıcısına gönderilmez; bu kural korunmalı.
+- **Çakışma koruması yalnızca içerik düzenleyicisinde** (sayfalar, blog, içerik türleri). Görev, kullanıcı ve projenin
+  kendi kart formları henüz korumasız: aynı anda kaydedilirse son kaydeden geçerli. Sürüm saniye duyarlı: aynı saniyede
+  iki kayıt ayırt edilmez. "Yine de kaydet" ötekinin değişikliğini siler (alan alan birleştirme yok).
+  → Diğer formlara `EditGuard::assertFresh` + `If-Match` eklenmeli (docs/birlikte-calisma-raporu.md).
+- **Birlikte çalışma (modül `collab`) personelin hangi ekranda ve alanda olduğunu gösterir: bir tür izleme.** Kayıt
+  tutulmaz, ama açmadan önce personel bilgilendirilmeli (KVKK). Oda adını bilen panel kullanıcısı, yetkisi olmayan bir
+  kaydı açanların adını görebilir (kaydın içeriğini değil). Sekme kapanınca çıkış `keepalive` ile gider; gidemezse kişi
+  en çok iki denetim aralığı + 15 sn "burada" görünür.
+  → Yalnızca güvenilen ekipte açın; aralıklar Sistem Ayarları › Birlikte çalışma.
 - **Sık görünüm (`panel.density: 'compact'`) iş ekranlarında (liste, detay, pencere, rapor, genel bakış) denendi, ama
   sayfa düzenleyici, medya kitaplığı, ayar sayfaları ve Jarvis gözle denetlenmedi.** Ölçüleri `rem` / sınıfla verilen
   her şey orantılı küçülür; `px`'le sabit verilmiş yerde hizasızlık olabilir. Hedefler fare için küçük (28px düğme ve

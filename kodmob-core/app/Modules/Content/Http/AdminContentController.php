@@ -9,6 +9,7 @@ use App\Core\Content\Types;
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Http\Controller;
+use App\Core\Http\EditGuard;
 use App\Core\Http\Field;
 use App\Core\Http\Schema;
 use App\Core\Modules;
@@ -79,6 +80,10 @@ final class AdminContentController extends Controller
     public function update(Request $request, string $type, int $id): array
     {
         $content = $this->type($type, $request);
+        // Çakışma koruması: panel açtığı sürümü If-Match ile gönderir; arada başkası kaydettiyse 412 (Core\Http\EditGuard).
+        if ($request->hasHeader('If-Match')) {
+            EditGuard::assertFresh($request, $content->adminItem($id)['modified'] ?? null, $content->recordKind(), $id);
+        }
         $input = $this->publishGuard($request, $type, $id, $this->input($request));
         $id = $content->save($id, $input);
         $item = $content->adminItem($id);

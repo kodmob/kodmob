@@ -4,6 +4,25 @@ Kodmob'un sürümleri. Biçim: her sürümde **Eklendi**, **Değişti**, **Düze
 yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/package.json`, `kodmob-core/config/kodmob.php` ve
 `kodmob.json`'da aynıdır (`node build.mjs --bump minor` üçünü birlikte yükseltir).
 
+## 4.1.0 — 2026-11-30
+
+Birlikte çalışma (isteğe bağlı modül `collab`) ve çekirdekte çakışma koruması; yerel siteyi aynı ağa açma.
+
+**Eklendi**
+- **Çakışma koruması** (çekirdek, docs/birlikte-calisma-raporu.md): iki kişi aynı içeriği açıp ikisi de kaydedince
+  ikinci kayıt durur; pencere kimin ne zaman kaydettiğini söyler ("Yine de kaydet" / "Vazgeç": değişiklikler formda
+  kalır). Önceden son kaydeden ötekinin değişikliğini sessizce siliyordu. Panel açtığı sürümü `If-Match` ile gönderir
+  (`Core\Http\EditGuard`); başlıksız istek (API, Jarvis) eskisi gibi, uyuşmazsa 412 `km_edit_conflict`.
+- **Birlikte çalışma** (resmî modül `collab`, isteğe bağlı araç; Araç Pazarı): aynı ekranı açan personel üst barda
+  birbirini görür, düzenleyicide kimin hangi alanda olduğu alanın kenarında yazar. WebSocket yok: yalnızken seyrek
+  sinyal, odaya biri girince nabız dosyası haber verir, birlikteyken sık; iki aralık Sistem Ayarları › Birlikte çalışma
+  (`collab.check` 30 sn, `collab.live` 5 sn). Hareket ya da geçmiş kaydı tutulmaz. `mini` kurulumda yok.
+- Paket tanımında `panel_shell` (`script`, `topbar`, `style`): modül panelin her sayfasında çalışan bir parça ve üst
+  barda bir yuva ekler (`GET /extensions` → `shell`). Panel her sayfa değişiminde `km-page` olayını yayımlar; SDK'da
+  `http.beacon()` (sayfa kapanırken beklemeden giden POST).
+- Yerel siteyi aynı ağa açmak: `KM_HOST=0.0.0.0 npm run serve:local` (telefon, tablet; ağdaki adresler başlangıçta
+  yazılır). Varsayılan yine `127.0.0.1`; yalnızca öndeki vekil açılır, PHP süreçleri bilgisayarın içinde kalır.
+
 ## 4.0.0 — 2026-11-29
 
 Büyük sürüm: **geliştirici arayüzü İngilizceleştirildi** (komutlar, npm scriptleri, bayraklar, tarif anahtarları) ve

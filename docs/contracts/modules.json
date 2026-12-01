@@ -329,6 +329,47 @@
                 "briefs:purge": "10 3 * * *"
             }
         },
+        "collab": {
+            "label": "Birlikte çalışma",
+            "kind": "tool",
+            "scope": "each",
+            "routes": [
+                {
+                    "method": "POST",
+                    "path": "/v1/presence",
+                    "auth": true,
+                    "throttle": "240/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/presence/leave",
+                    "auth": true,
+                    "throttle": "240/1"
+                }
+            ],
+            "settings": [
+                {
+                    "key": "collab.check",
+                    "type": "int",
+                    "default": 30,
+                    "label": "Sayfada kim var denetimi",
+                    "group": "Birlikte çalışma",
+                    "scope": "system",
+                    "min": 10,
+                    "max": 300
+                },
+                {
+                    "key": "collab.live",
+                    "type": "int",
+                    "default": 5,
+                    "label": "Diğerlerinin hareketlerini alma aralığı",
+                    "group": "Birlikte çalışma",
+                    "scope": "system",
+                    "min": 2,
+                    "max": 60
+                }
+            ]
+        },
         "commerce": {
             "label": "Mağaza",
             "kind": "tool",

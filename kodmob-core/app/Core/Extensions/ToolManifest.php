@@ -16,6 +16,9 @@ use App\Core\Exceptions\ValidationException;
  *   "site": {"routes": [...]}  (isteğe bağlı) site sayfaları: ad, dil başına adres, başlık, açıklama, bölgeler; dil
  *                      başına HTML parçası `site/<sayfa>.<dil>.html` (kaynak `site/src/<sayfa>.njk`, module:build),
  *                      isteğe bağlı `site/<sayfa>.js` ve `.css` (Site\Render\ModulePages)
+ *   "panel_shell": {"script", "topbar"?, "style"?}  (isteğe bağlı) panelin her sayfasında: girişten sonra bir kez
+ *                      yüklenen ES modülü (dışa açtığı işlevler Alpine bileşeni olur) ve üst bardaki yuvaya giren HTML
+ *                      parçası (`topbar`); ör. Birlikte çalışma'nın avatarları. Dosyalar `panel/` altında
  *   "account": [...]   (isteğe bağlı) üye paneli sayfaları (Hesabım; Site üyeliği modülü sunar): anahtar, parça
  *                      (`site/<page>.<dil>.html`), ad, ikon, koşul (`can`: ACCOUNT_CAN), sıra
  *   tests/             PHP testleri · README.md · LICENSE
@@ -69,8 +72,9 @@ final class ToolManifest
      * @param  array<string,string>  $siteSlots  yuva → parça (`site.slots`)
      * @param  list<array{key:string,page:string,label:array<string,string>,icon:string,can:string,order:int}>  $accountPages
      *                                                                                                                         üye paneli sayfaları (`account`; denetlenmiş)
+     * @param  array{script?:string,topbar?:string,style?:string}  $panelShell  panelin her sayfasındaki parça (`panel_shell`)
      */
-    public function __construct(public readonly string $dir, public readonly array $data, public readonly array $requires = [], public readonly array $publicRoutes = [], public readonly array $panelPages = [], public readonly string $source = self::COMMUNITY, public readonly array $sitePages = [], public readonly array $siteSlots = [], public readonly array $accountPages = []) {}
+    public function __construct(public readonly string $dir, public readonly array $data, public readonly array $requires = [], public readonly array $publicRoutes = [], public readonly array $panelPages = [], public readonly string $source = self::COMMUNITY, public readonly array $sitePages = [], public readonly array $siteSlots = [], public readonly array $accountPages = [], public readonly array $panelShell = []) {}
 
     /**
      * Klasördeki tanımı okur ve denetler; hata: alan → Türkçe ileti. `$folder`: klasörün adı anahtarla aynı
@@ -89,6 +93,7 @@ final class ToolManifest
         $panel = $data['panel'] ?? [];
         $site = $data['site'] ?? [];
         $account = $data['account'] ?? [];
+        $shell = $data['panel_shell'] ?? [];
         $data = array_map(static fn ($v) => is_scalar($v) ? trim((string) $v) : '', array_intersect_key($data, array_flip(['key', 'label', 'description', 'version', 'kodmob', 'author', 'license', 'namespace', 'module', 'homepage', 'icon', 'kind'])))
             + ['key' => '', 'label' => '', 'description' => '', 'version' => '', 'kodmob' => '', 'author' => '', 'license' => '', 'namespace' => '', 'module' => '', 'homepage' => '', 'icon' => '', 'kind' => ''];
         $errors = [];
@@ -164,6 +169,22 @@ final class ToolManifest
                 ];
             }
         }
+        // Panelin her sayfasındaki parça: betik zorunlu, üst bar parçası ve stil isteğe bağlı; hepsi panel/ altında.
+        $panelShell = [];
+        if ($shell !== []) {
+            $files = ['script' => 'js', 'topbar' => 'html', 'style' => 'css'];
+            $bad = ! is_array($shell) || array_is_list($shell) || ! isset($shell['script']) || array_diff_key($shell, $files) !== [];
+            foreach (is_array($shell) && ! $bad ? $shell : [] as $field => $file) {
+                if (! is_string($file) || ! preg_match('#^panel/[a-z0-9_./-]+\.'.$files[$field].'$#', $file) || str_contains($file, '..') || ! is_file($dir.'/'.$file)) {
+                    $bad = true;
+                }
+            }
+            if ($bad) {
+                $errors['panel_shell'] = 'panel_shell, {"script": "panel/x.js", "topbar": "panel/x.html", "style": "panel/x.css"} olmalı (script zorunlu, dosyalar var).';
+            } else {
+                $panelShell = $shell;
+            }
+        }
         if ($data['kind'] !== '' && ! in_array($data['kind'], self::KINDS, true)) {
             $errors['kind'] = 'kind, "base" (temel yapı) ya da "tool" (araç) olmalı.';
         }
@@ -204,7 +225,7 @@ final class ToolManifest
             throw ValidationException::fields($errors, 'Araç tanımı geçersiz ('.self::FILE.'): '.implode(' ', $errors));
         }
 
-        return new self($dir, $data, array_values(array_unique($requires)), $public, $pages, $source, $sitePages, $siteSlots, $accountPages);
+        return new self($dir, $data, array_values(array_unique($requires)), $public, $pages, $source, $sitePages, $siteSlots, $accountPages, $panelShell);
     }
 
     /**

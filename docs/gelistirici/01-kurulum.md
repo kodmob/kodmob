@@ -63,6 +63,12 @@ bir kez yazılır, her projede aynı yerel yönetici kurulur, hiçbir projenin i
 bağlantı; canlıda kapalı). `--print` bağlantıyı yazar, `--ttl=<sn>` süreyi değiştirir. Ayarı komut satırından yazmak:
 `php artisan kodmob:setting <anahtar> <değer>` (paneldeki doğrulamayla).
 
+**Aynı ağdaki cihazlardan (telefon, tablet):** `KM_HOST=0.0.0.0 npm run serve:local` (Windows PowerShell'de önce
+`$env:KM_HOST = '0.0.0.0'`). Başlangıçta `ağdan: http://192.168.x.x:8090/` adresleri yazılır. Windows ilk açılışta
+Node için güvenlik duvarı izni sorar. Ağdaki herkes siteyi ve panelin giriş ekranını görür, bağlantı HTTP'dir (şifre
+ağda şifresiz gider): yalnızca güvenilen ağda kullanın. IP adresinde geçiş anahtarı ve anlık bildirim çalışmaz (güvenli
+bağlam ister).
+
 Sonra:
 
 - Site: http://127.0.0.1:8090/ · Panel: http://127.0.0.1:8090/panel/
