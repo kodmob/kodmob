@@ -6,6 +6,19 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 4.3.1 — 2026-12-01
+
+**Değişti**
+- **Başvuru belgeleri ve rehberler çatının dosyası** (`kodmob.json` `framework`: `docs/gelistirici/**`,
+  `docs/rehber/**`, `docs/sablonlar/rehber.md`): güncellemeyle projeye gelir. Önceden projedeki kopyalar ilk kurulumda
+  kalıyor, eski komut adlarını taşıyordu.
+- Belge komut testi projede (kilidi olan depoda) yalnızca çatının belgelerini tarar; projenin kendi notları (`dikkat.md`,
+  raporlar) geçmişi anlatabilir, denetlenmez. 4.3.0'a yükseltilen projelerde `npm test` bu yüzden düşüyordu.
+
+**Yükseltme**
+- Projede `docs/gelistirici/` ya da `docs/rehber/` dosyası çatınınkinden farklıysa bu sürüm onu `.kodmob-new` olarak
+  bırakır (dosya ilk kez çatıya geçiyor). Projeye özgü bir ek yoksa yeni sürümü alın.
+
 ## 4.3.0 — 2026-12-01
 
 Kullanılabilirlik: tek giriş sihirbazı ve görev odaklı belgeler (docs/kullanilabilirlik-raporu.md).

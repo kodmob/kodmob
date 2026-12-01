@@ -3,8 +3,9 @@
  * her `kodmob:<ad>` Artisan komutu çatıda, her `--recipe=<anahtar>` tariflerde olmalı. Komut adı değişince (4.0'daki
  * İngilizceleştirme gibi) eski adı taşıyan belge burada düşer.
  *
- * Taranan: kök README.md ve CLAUDE.md, docs/ (raporlar ve geçmiş hariç: done-, old-, *-raporu.md, CHANGELOG),
- * mobile/docs. Komut kaynakları: kodmob-frontend, mobile, desktop, docs package.json'ları; Artisan komutları
+ * Taranan: çatıda kök README.md ve CLAUDE.md, docs/ (raporlar ve geçmiş hariç: done-, old-, *-raporu.md, CHANGELOG),
+ * mobile/docs; projede (kodmob.lock.json var) yalnızca çatının belgeleri (docs/gelistirici, docs/rehber, mobile/docs:
+ * güncellemeyle gelirler). Komut kaynakları: kodmob-frontend, mobile, desktop, docs package.json'ları; Artisan komutları
  * kodmob-core'da `Artisan::command('kodmob:…` ve `signature = 'kodmob:…`.
  */
 import { test } from 'node:test';
@@ -27,8 +28,13 @@ function walk(dir, out = []) {
     return out;
 }
 
-const docs = [path.join(ROOT, 'README.md'), path.join(ROOT, 'CLAUDE.md'), ...walk(path.join(ROOT, 'docs')), ...walk(path.join(ROOT, 'mobile', 'docs'))]
-    .filter((f) => fs.existsSync(f));
+// Projede (kodmob.lock.json var) yalnızca çatının belgeleri: başvuru, rehberler, mobil kabuk. Projenin kendi notları
+// (dikkat.md, raporlar, CLAUDE.md) geçmişi anlatabilir; onlar projenindir, burada denetlenmez.
+const PROJECT = fs.existsSync(path.join(ROOT, 'kodmob.lock.json'));
+const docs = (PROJECT
+    ? [...walk(path.join(ROOT, 'docs', 'gelistirici')), ...walk(path.join(ROOT, 'docs', 'rehber')), path.join(ROOT, 'docs', 'sablonlar', 'rehber.md'), ...walk(path.join(ROOT, 'mobile', 'docs'))]
+    : [path.join(ROOT, 'README.md'), path.join(ROOT, 'CLAUDE.md'), ...walk(path.join(ROOT, 'docs')), ...walk(path.join(ROOT, 'mobile', 'docs'))]
+).filter((f) => fs.existsSync(f));
 
 const scripts = new Set(['kodmob-frontend', 'mobile', 'desktop', 'docs']
     .map((d) => path.join(ROOT, d, 'package.json'))
@@ -59,7 +65,7 @@ function find(pattern, ok) {
 }
 
 test('belgeler taranıyor ve komut kaynakları bulunuyor', () => {
-    assert.ok(docs.length > 20, `belge sayısı ${docs.length}`);
+    assert.ok(docs.length > (PROJECT ? 10 : 20), `belge sayısı ${docs.length}`);
     assert.ok(scripts.has('new') && scripts.has('mobile'));
     assert.ok(artisan.has('kodmob:upgrade') && artisan.has('kodmob:target'));
     assert.ok(recipes.has('corporate'));

@@ -11,7 +11,7 @@
 return [
     // Uygulama sürümü (kodmob-frontend/package.json ile aynı olmalı; paketleme betiği denetler).
     // 1.x: WordPress (tv-core + eklentiler) · 2.0: Laravel, çok kullanıcılı panel, SEO.
-    'version' => '4.3.0',
+    'version' => '4.3.1',
 
     // Kaynak kodu bağlantısı (panelde menünün sürüm satırı; App\Core\SourceCode). Boş: bu sürümün resmî depodaki
     // etiketi. Kodmob'un çatı dosyalarını değiştirdiyseniz kendi kaynağınızın adresini yazın (AGPL md. 13).

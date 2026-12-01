@@ -3,6 +3,13 @@
 "Yapıldı, **ama**…" listesi. Her madde: durum → risk → ne yapmalı.
 Çatının bilinen sınırları; projenin kendi "yapıldı, ama…" notları da buraya yazılır.
 
+## Açık depo CI (1 Aralık)
+
+- **Uçtan uca `collab.spec.js` ("kim burada") GitHub'ın makinesinde kararsız.** 4.2.0 ve 4.3.0 etiketlerinin koşusunda
+  iki denemede de düştü (`toBeHidden`: öteki kişinin işareti beklenen sürede kalkmıyor), aynı commit `main`'de ve
+  yeniden çalıştırınca geçti. Nabız aralığına bağlı bir bekleme; kod hatası değil.
+  → Düşerse `gh run rerun <id> --failed`. Kalıcı çözüm: testte sabit süre yerine nabız aralığını kısaltan ayar.
+
 ## Projeleri 4.1.0'a yükseltirken çıkanlar (1 Aralık)
 
 Dört proje (3.4 / 3.6 / 3.7 → 4.1.0) yükseltilirken bulunan üç çatı hatası düzeltildi; sonraki sürümle projelere gelir.
