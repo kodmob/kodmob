@@ -1,6 +1,6 @@
 {
     "name": "kodmob",
-    "version": "4.1.0",
+    "version": "4.2.0",
     "description": "Çatının dosyaları: kodmob:upgrade yalnızca `framework` desenlerindeki (ve `project` / `exclude` dışındaki) dosyaları yeniler. Proje, bilerek değiştirdiği bir çatı dosyasını `project` listesine ekleyebilir (güncelleme korur). Araç paketleri (kodmob-core/extensions/<anahtar>/) üçüncü sahiptir: çatı deseninde değildir, kodmob:upgrade dokunmaz; kodmob:add kurar.",
     "framework": [
         "build.mjs",
@@ -83,5 +83,23 @@
         "**/*.kodmob-new",
         "**/*.sqlite",
         "**/*.sqlite-journal"
+    ],
+    "merge": [
+        ".gitignore",
+        "kodmob-core/.gitignore",
+        "kodmob-core/bootstrap/cache/.gitignore",
+        "kodmob-core/storage/app/.gitignore",
+        "kodmob-core/storage/app/private/.gitignore",
+        "kodmob-core/storage/app/public/.gitignore",
+        "kodmob-core/storage/framework/.gitignore",
+        "kodmob-core/storage/framework/cache/.gitignore",
+        "kodmob-core/storage/framework/cache/data/.gitignore",
+        "kodmob-core/storage/framework/i18n/.gitignore",
+        "kodmob-core/storage/framework/seo/.gitignore",
+        "kodmob-core/storage/framework/sessions/.gitignore",
+        "kodmob-core/storage/framework/testing/.gitignore",
+        "kodmob-core/storage/framework/views/.gitignore",
+        "kodmob-core/storage/logs/.gitignore",
+        "kodmob-frontend/.gitignore"
     ]
 }

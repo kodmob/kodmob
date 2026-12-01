@@ -13,6 +13,7 @@ use App\Core\Exceptions\ValidationException;
  *   projede değişmiş, çatıda değil → dokunulmaz
  *   yeni sürümden kalkmış         → projede değişmemişse silinir, değişmişse bırakılır (uyarı)
  *   projenin dosyası (kodmob.json `project`) → hiç dokunulmaz
+ *   birleştirilen dosya (kodmob.json `merge`, .gitignore) → çatının eksik satırları sona eklenir (yoksa eklenir)
  *
  * Sonunda kilit ve kodmob.json yeni sürüme yazılır (projenin eklediği `project` desenleri kalır; çatının
  * bir dosyasını bilerek değiştiren proje onu oraya ekleyebilir). `plan()` yazmadan gösterir (--dry-run).
@@ -25,7 +26,7 @@ final class Upgrader
     public function __construct(private readonly FrameworkFiles $project, private readonly array $package) {}
 
     /**
-     * @return list<array{path:string,action:string}> action: add | update | conflict | keep | delete | orphan | removed
+     * @return list<array{path:string,action:string}> action: add | update | merge | conflict | keep | delete | orphan | removed
      */
     public function plan(): array
     {
@@ -57,8 +58,21 @@ final class Upgrader
                 $plan[] = ['path' => $path, 'action' => $action];
             }
         }
+        $merge = array_values(array_map('strval', (array) ($newManifest['merge'] ?? [])));
+        foreach ($merge as $path) {
+            $source = $this->package['dir'].'/'.$path;
+            if (! is_file($source) || FrameworkFiles::matches($path, $projectPatterns)) {
+                continue;
+            }
+            $local = $this->project->root.'/'.$path;
+            if (! is_file($local)) {
+                $plan[] = ['path' => $path, 'action' => 'add'];
+            } elseif (self::mergeLines((string) file_get_contents($local), (string) file_get_contents($source)) !== null) {
+                $plan[] = ['path' => $path, 'action' => 'merge'];
+            }
+        }
         foreach ($oldFiles as $path => $before) {
-            if (isset($newFiles[$path]) || FrameworkFiles::matches($path, $projectPatterns)) {
+            if (isset($newFiles[$path]) || in_array($path, $merge, true) || FrameworkFiles::matches($path, $projectPatterns)) {
                 continue;
             }
             $local = $this->localHash($path);
@@ -93,6 +107,12 @@ final class Upgrader
                     @mkdir(dirname($target), 0755, true);
                     copy($source, $target.self::NEW_SUFFIX);
                     break;
+                case 'merge':
+                    $merged = self::mergeLines((string) file_get_contents($target), (string) file_get_contents($source));
+                    if ($merged !== null) {
+                        file_put_contents($target, $merged);
+                    }
+                    break;
                 case 'delete':
                     @unlink($target);
                     break;
@@ -105,6 +125,47 @@ final class Upgrader
             file_put_contents($root.'/'.FrameworkFiles::MANIFEST, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n");
         }
         $this->project->writeLock($this->package['lock']['files'], $this->package['lock']['version']);
+    }
+
+    /**
+     * Birleştirilen dosya (.gitignore): çatının projede olmayan satırları, bölüm bölüm (boş satırla ayrılan blok ve
+     * yorumlarıyla) projenin dosyasının sonuna. Projenin satırları ve sırası kalır; satır sonu projenin dosyasınınki.
+     *
+     * @return string|null yeni içerik; eklenecek satır yoksa null
+     */
+    public static function mergeLines(string $project, string $framework): ?string
+    {
+        $eol = str_contains($project, "\r\n") ? "\r\n" : "\n";
+        $have = [];
+        foreach (preg_split('/\R/', $project) ?: [] as $line) {
+            if (trim($line) !== '') {
+                $have[trim($line)] = true;
+            }
+        }
+        $blocks = [];
+        foreach (preg_split('/\n[ \t]*\n/', trim(str_replace("\r\n", "\n", $framework))) ?: [] as $block) {
+            $lines = [];
+            $added = false;
+            foreach (explode("\n", $block) as $line) {
+                $rule = trim($line);
+                if (str_starts_with($rule, '#')) {
+                    $lines[] = rtrim($line);
+                } elseif ($rule !== '' && ! isset($have[$rule])) {
+                    $have[$rule] = true;
+                    $lines[] = $rule;
+                    $added = true;
+                }
+            }
+            if ($added) {
+                $blocks[] = implode($eol, $lines);
+            }
+        }
+        if ($blocks === []) {
+            return null;
+        }
+        $head = rtrim($project, "\r\n");
+
+        return ($head === '' ? '' : $head.$eol.$eol).implode($eol.$eol, $blocks).$eol;
     }
 
     private function localHash(string $path): ?string

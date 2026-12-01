@@ -387,6 +387,7 @@ Artisan::command('kodmob:upgrade {--from= : Çatı paketi (zip ya da açılmış
         'update' => 'güncellenir', 'add' => 'eklenir', 'delete' => 'silinir',
         'conflict' => 'çakışma: projede değişmiş, yenisi yanına (.kodmob-new)',
         'keep' => 'projede değişmiş, çatıda aynı (dokunulmaz)',
+        'merge' => 'birleştirilir: çatının yeni satırları sona eklenir (.gitignore; projenin satırları kalır)',
         'orphan' => 'çatıdan kalktı ama projede değişmiş (elle silin)',
         'removed' => 'projede silinmiş (eklenmez)',
     ];

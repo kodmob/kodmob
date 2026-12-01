@@ -4,6 +4,29 @@ Kodmob'un sürümleri. Biçim: her sürümde **Eklendi**, **Değişti**, **Düze
 yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/package.json`, `kodmob-core/config/kodmob.php` ve
 `kodmob.json`'da aynıdır (`node build.mjs --bump minor` üçünü birlikte yükseltir).
 
+## Yayımlanmamış
+
+## 4.2.0 — 2026-12-01
+
+Form belleği; güncelleme `.gitignore`'ları da getirir; projeleri 4.1.0'a yükseltirken bulunan hatalar.
+
+**Eklendi**
+- **Form belleği** (kişiye özel, her cihazda aynı; `Auth\Services\FormMemory`, `GET|PUT|DELETE /me/form-memory/{form}`):
+  panelin formları kişinin daha önce yazdıklarını hatırlar. Varsayılan sayılan alanların (büro, mühendis…) son değeri
+  yeni kayıtta kendiliğinden dolar, her alanın son 8 değeri öneri listesi olur. Ön yüzde `formMemory(form)`
+  (`services/form-memory.js`; panel SDK'sında da). Kaydın kendi bilgisi kayıtta kalır; gizli değer gönderilmez.
+- **Güncelleme `.gitignore`'ları da getirir** (`kodmob.json` `merge`): çatının yeni satırları bölümüyle (yorumlarıyla)
+  projenin dosyasının sonuna eklenir; projenin kendi satırları ve sırası kalır, satır sonu projenin dosyasınınki.
+  `kodmob:upgrade` bunu `merge` olarak gösterir. Önceden paket `.gitignore` taşımıyordu: yeni gelen `mobile/`,
+  `desktop/` kuralları (imza anahtarları, Firebase dosyaları) projeye ulaşmıyordu.
+- `Field::enum(…)->documented(fn () => …)`: seçeneği veriden gelen alanın sözleşmede (OpenAPI) yazılacak değerleri.
+
+**Düzeltildi**
+- **Sözleşme yerel veriye bağlıydı:** `kodmob:contracts` veritabanındaki özel rolleri de `POST /users` rol listesine
+  yazıyor, `ContractsTest` (boş veritabanı) düşüyordu. Sözleşmede hazır roller; uç panelden eklenen rolü yine kabul eder.
+- **Tarif CRLF'li `site.config.js`'te yazmıyordu** (Windows, `core.autocrlf=true`): tarif notu, masaüstü ve panel ayarı
+  sessizce atlanıyordu. Eklenenler dosyanın satır sonuyla yazılır.
+
 ## 4.1.0 — 2026-11-30
 
 Birlikte çalışma (isteğe bağlı modül `collab`) ve çekirdekte çakışma koruması; yerel siteyi aynı ağa açma.

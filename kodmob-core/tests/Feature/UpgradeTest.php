@@ -74,6 +74,47 @@ class UpgradeTest extends TestCase
         $this->assertSame(['app/b.php' => 'keep', 'app/c.php' => 'keep', 'app/d.php' => 'removed'], $again);
     }
 
+    /**
+     * Birleştirilen dosyalar (kodmob.json `merge`, .gitignore): çatının yeni satırları bölümüyle (yorumlarıyla) projenin
+     * dosyasının sonuna eklenir; projenin kendi satırları kalır, var olan satır yinelenmez, satır sonu projeninki.
+     */
+    public function test_upgrade_merges_ignore_files_and_keeps_project_lines(): void
+    {
+        $base = $this->storage.'/upgrade-'.uniqid();
+        $manifest = static fn (string $dir) => file_put_contents($dir.'/kodmob.json', json_encode(
+            ['version' => basename($dir) === 'v2' ? '2.0.0' : '1.0.0', 'merge' => ['.gitignore', 'sub/.gitignore']] + self::MANIFEST
+        ));
+        $one = $this->tree($base.'/project', '1.0.0', [
+            'app/a.php' => 'a1',
+            '.gitignore' => "/release/\r\nnode_modules/\r\n\r\n# Projenin: kişisel veri\r\n/incele/\r\n",
+        ]);
+        $manifest($base.'/project');
+        $one->writeLock(['app/a.php' => FrameworkFiles::hash($base.'/project/app/a.php')], '1.0.0');
+
+        $this->tree($base.'/v2', '2.0.0', [
+            'app/a.php' => 'a1',
+            '.gitignore' => "/release/\nnode_modules/\n\n# Mobil: imza anahtarları\n/mobile/android/\n*.jks\nnode_modules/\n",
+            'sub/.gitignore' => "*\n!.gitignore\n",
+        ]);
+        $manifest($base.'/v2');
+        $package = FrameworkPackage::build(FrameworkFiles::load($base.'/v2'), $base.'/out');
+        $this->assertSame(1, $package['count'], 'birleştirilen dosyalar kilitte sayılmaz');
+
+        $upgrader = new Upgrader(FrameworkFiles::load($base.'/project'), FrameworkPackage::open($package['file'], $base.'/tmp'));
+        $this->assertSame(['.gitignore' => 'merge', 'sub/.gitignore' => 'add'], array_column($upgrader->plan(), 'action', 'path'));
+        $upgrader->apply($upgrader->plan());
+
+        $this->assertSame(
+            "/release/\r\nnode_modules/\r\n\r\n# Projenin: kişisel veri\r\n/incele/\r\n\r\n# Mobil: imza anahtarları\r\n/mobile/android/\r\n*.jks\r\n",
+            file_get_contents($base.'/project/.gitignore')
+        );
+        $this->assertSame("*\n!.gitignore\n", file_get_contents($base.'/project/sub/.gitignore'));
+        $this->assertArrayNotHasKey('.gitignore', FrameworkFiles::load($base.'/project')->lock()['files']);
+
+        $again = new Upgrader(FrameworkFiles::load($base.'/project'), FrameworkPackage::open($package['file'], $base.'/tmp'));
+        $this->assertSame([], $again->plan(), 'ikinci kez: eklenecek satır yok');
+    }
+
     /** Komutlar: paket, kilit, deneme (yazmadan), güncelleme; --root ile başka bir depoda. */
     public function test_commands_pack_lock_and_upgrade(): void
     {
@@ -109,6 +150,18 @@ class UpgradeTest extends TestCase
         $this->assertFalse($framework->owns('kodmob-frontend/public/.htaccess'), 'kök .htaccess projenindir (yönlendirmeleri projeye göre)');
         $this->assertFalse($framework->owns('kodmob-core/database/database.sqlite'), 'yerel veritabanı pakete girmez');
         $this->assertFalse($framework->owns('kodmob-core/app/Project/Ornek.php'), 'projenin dosyası çatının değil');
+        // .gitignore'lar birleştirilerek gelir (yeni klasörün kuralı projeye ulaşsın; projenin satırları kalsın).
+        $root = dirname(base_path());
+        $this->assertContains('.gitignore', $framework->manifest['merge']);
+        foreach ($framework->manifest['merge'] as $path) {
+            $this->assertFileExists($root.'/'.$path);
+            $this->assertFalse($framework->owns($path), "{$path} birleştirilir, kilitte değil");
+        }
+        $ignores = array_merge(glob($root.'/.gitignore') ?: [], glob($root.'/kodmob-{core,frontend}/.gitignore', GLOB_BRACE) ?: [], glob($root.'/kodmob-core/storage/{,*/,*/*/,*/*/*/}.gitignore', GLOB_BRACE) ?: []);
+        foreach ($ignores as $file) {
+            $path = str_replace('\\', '/', substr($file, strlen($root) + 1));
+            $this->assertTrue(in_array($path, $framework->manifest['merge'], true) || $framework->owns($path), "{$path} güncellemeyle projeye ulaşmalı (kodmob.json merge)");
+        }
     }
 
     public function test_upgrade_needs_a_lock_and_a_safe_package(): void

@@ -127,6 +127,8 @@ final class Recipes
         }
         $file = $profileDir.'/site.config.js';
         $source = (string) @file_get_contents($file);
+        // Windows'ta git dosyayı CRLF'ye çevirmiş olabilir (core.autocrlf): eklenenler dosyanın satır sonuyla yazılır.
+        $eol = str_contains($source, "\r\n") ? "\r\n" : "\n";
         $modules = '['.implode(', ', array_map(static fn ($m) => "'{$m}'", $recipe['modules'])).']';
         $updated = preg_replace('/(profile:\s*\{\s*modules:\s*)\[[^\]]*\]/', '${1}'.$modules, $source, 1, $count);
         if (! $count || ! str_contains((string) $updated, 'export const SITE = {')) {
@@ -137,13 +139,13 @@ final class Recipes
         $insert = '';
         if ($desktop) {
             $slug = preg_replace('/[^a-z0-9]/', '', strtolower(basename($profileDir))) ?: 'uygulama';
-            $insert .= "    desktop: { name: '".addcslashes($appName, "'\\")."', appId: 'com.kodmob.{$slug}', port: 8765, icon: 'desktop/icon.svg' },\n";
+            $insert .= "    desktop: { name: '".addcslashes($appName, "'\\")."', appId: 'com.kodmob.{$slug}', port: 8765, icon: 'desktop/icon.svg' },".$eol;
         }
         if ($density) {
-            $insert .= "    panel: { density: '{$density}' },\n";
+            $insert .= "    panel: { density: '{$density}' },".$eol;
         }
-        $note = "// Tarif: {$recipe['key']} ({$recipe['label']}) · hedef: {$target} · kodmob:install ile yazıldı; sonrası bu projenin dosyası.\n";
-        $updated = str_replace('export const SITE = {'."\n", $note.'export const SITE = {'."\n".$insert, (string) $updated);
+        $note = "// Tarif: {$recipe['key']} ({$recipe['label']}) · hedef: {$target} · kodmob:install ile yazıldı; sonrası bu projenin dosyası.".$eol;
+        $updated = str_replace('export const SITE = {'.$eol, $note.'export const SITE = {'.$eol.$insert, (string) $updated);
         file_put_contents($file, $updated);
 
         $done = ["tarif: {$recipe['label']} → modüller: ".($recipe['modules'] ? implode(', ', $recipe['modules']) : 'yok')];

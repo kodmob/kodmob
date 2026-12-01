@@ -3,6 +3,26 @@
 "Yapıldı, **ama**…" listesi. Her madde: durum → risk → ne yapmalı.
 Çatının bilinen sınırları; projenin kendi "yapıldı, ama…" notları da buraya yazılır.
 
+## Projeleri 4.1.0'a yükseltirken çıkanlar (1 Aralık)
+
+Dört proje (3.4 / 3.6 / 3.7 → 4.1.0) yükseltilirken bulunan üç çatı hatası düzeltildi; sonraki sürümle projelere gelir.
+
+- **`.gitignore` dosyaları artık güncellemeyle gelir, ama yalnızca 4.1.0'dan sonraki paketle.** `kodmob.json` `merge`:
+  çatının eksik satırları bölümüyle projenin dosyasının sonuna eklenir, projenin satırları kalır (`Upgrader::mergeLines`).
+  4.1.0 ve öncesi paketle yükseltilen projede masaüstü / mobil kuralları (imza anahtarı, `google-services.json`) ve
+  `storage/framework` çalışma anı dosyaları (`csp.json`, `module-routes.json`, `edge.json`) eksik kalmış olabilir.
+  → 4.1.0'a elle yükseltilmiş projelerde satırlar elle eklendi.
+  Kural silinmez: çatıdan kalkan satır projede kalır.
+- **Sözleşmede (docs/contracts) rol listesi yalnızca hazır roller.** Önceden `kodmob:contracts` yerel veritabanındaki
+  özel rolleri de yazıyordu, `ContractsTest` boş veritabanıyla ürettiği için düşüyordu (panelden
+  rol eklenmiş projede). Seçeneği veriden gelen alan sözleşmeye `Field::enum(…)->documented(…)` ile ne yazılacağını söyler;
+  doğrulama yine bütün rolleri kabul eder. Projenin kendi şemasında veriden gelen başka seçenek varsa aynısı gerekir.
+- **Tarif, CRLF satır sonlu `site.config.js`'e de yazar.** Windows'ta git dosyayı CRLF'ye çevirmişse
+  (`core.autocrlf=true`) tarif notu, masaüstü ve panel ayarı sessizce yazılmıyordu; artık dosyanın satır sonuyla
+  eklenir. Başka yerde `"\n"` arayan metin değiştirici de aynı tuzağa düşer.
+- **Araç paketlerinin uyum aralığı sürümle birlikte güncellenmeli.** `"kodmob": ">=3.7 <4"` yazan paket 4.x'te sessizce
+  yüklenmez; testleri "sınıf bulunamadı" ile düşer. Projelerin kendi paketlerinde aralık `<5` yapıldı.
+
 ## Güvenlik sıkılaştırması (26 Kasım)
 
 - **2000'den fazla farklı 404 adresi önbelleğe girmez:** sınırdan sonra bulunamayan adres her seferinde üretilir

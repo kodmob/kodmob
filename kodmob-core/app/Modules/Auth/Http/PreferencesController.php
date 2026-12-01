@@ -4,6 +4,7 @@ namespace App\Modules\Auth\Http;
 
 use App\Core\Exceptions\ValidationException;
 use App\Core\Http\Controller;
+use App\Modules\Auth\Services\FormMemory;
 use App\Modules\Auth\Services\UserPreferences;
 use Illuminate\Http\Request;
 
@@ -13,6 +14,9 @@ use Illuminate\Http\Request;
  *   GET    /me/quick-actions     { keys: [...] | null }   null: hiç düzenlemedi (panel varsayılanı gösterir)
  *   PUT    /me/quick-actions     { keys: [...] }          Diğer İşlemler > Hızlı İşlemler, sırasıyla, en fazla 12
  *   DELETE /me/quick-actions                              varsayılana dön
+ *   GET    /me/form-memory/{form}  { values, history }   form belleği (FormMemory: son değerler, öneri geçmişi)
+ *   PUT    /me/form-memory/{form}  { values: {alan: metin}, defaults?: [alan] }   hatırla
+ *   DELETE /me/form-memory/{form}                         unut
  *
  * Anahtarlar panelin işlem kataloğundadır (kodmob-frontend/src/panel/operations.js); sunucu yalnızca biçimi
  * denetler. Katalogdan kalkan ya da yetkisi olmayan anahtarı panel göstermez.
@@ -62,5 +66,47 @@ final class PreferencesController extends Controller
         $keys = UserPreferences::get($request->user(), self::QUICK_ACTIONS);
 
         return is_array($keys) ? array_values(array_filter($keys, 'is_string')) : null;
+    }
+
+    // ------------------------------------------------------------ form belleği
+    public function formMemory(Request $request, string $form): array
+    {
+        return FormMemory::get($request->user(), $this->form($form));
+    }
+
+    public function rememberForm(Request $request, string $form): array
+    {
+        $input = $this->input($request);
+        $values = $input['values'] ?? null;
+        $defaults = $input['defaults'] ?? [];
+        if (! is_array($values) || ($values !== [] && array_is_list($values)) || count($values) > FormMemory::FIELDS) {
+            throw ValidationException::field('values', 'Alan → değer listesi gönderin (en çok '.FormMemory::FIELDS.' alan).');
+        }
+        foreach ($values as $field => $value) {
+            if (! is_string($field) || ! preg_match(FormMemory::FIELD, $field) || ! (is_string($value) || is_numeric($value) || $value === null)) {
+                throw ValidationException::field('values', 'Geçersiz alan ya da değer.');
+            }
+        }
+        if (! is_array($defaults) || ! array_is_list($defaults) || array_filter($defaults, static fn ($d) => ! is_string($d) || ! preg_match(FormMemory::FIELD, $d))) {
+            throw ValidationException::field('defaults', 'Varsayılan alanların listesini gönderin.');
+        }
+
+        return FormMemory::remember($request->user(), $this->form($form), array_map(static fn ($v) => (string) ($v ?? ''), $values), $defaults);
+    }
+
+    public function forgetForm(Request $request, string $form): array
+    {
+        FormMemory::forget($request->user(), $this->form($form));
+
+        return ['values' => [], 'history' => []];
+    }
+
+    private function form(string $form): string
+    {
+        if (! preg_match(FormMemory::FORM, $form)) {
+            throw ValidationException::field('form', 'Geçersiz form adı.');
+        }
+
+        return $form;
     }
 }

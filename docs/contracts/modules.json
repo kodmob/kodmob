@@ -64,6 +64,22 @@
                     "auth": true
                 },
                 {
+                    "method": "DELETE",
+                    "path": "/v1/me/form-memory/{form}",
+                    "auth": true
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/me/form-memory/{form}",
+                    "auth": true
+                },
+                {
+                    "method": "PUT",
+                    "path": "/v1/me/form-memory/{form}",
+                    "auth": true,
+                    "throttle": "120/1"
+                },
+                {
                     "method": "GET",
                     "path": "/v1/me/passkeys",
                     "auth": true

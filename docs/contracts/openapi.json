@@ -7508,6 +7508,123 @@
                 }
             }
         },
+        "/v1/me/form-memory/{form}": {
+            "delete": {
+                "operationId": "delete_v1_me_form_memory_form",
+                "tags": [
+                    "auth"
+                ],
+                "parameters": [
+                    {
+                        "name": "form",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "get_v1_me_form_memory_form",
+                "tags": [
+                    "auth"
+                ],
+                "parameters": [
+                    {
+                        "name": "form",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "put_v1_me_form_memory_form",
+                "tags": [
+                    "auth"
+                ],
+                "parameters": [
+                    {
+                        "name": "form",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "120/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
         "/v1/me/panel-language": {
             "put": {
                 "operationId": "put_v1_me_panel_language",
@@ -14611,7 +14728,7 @@
                                             "author",
                                             "sales"
                                         ],
-                                        "description": "Rol seçin."
+                                        "description": "Hazır roller ya da panelden eklenen rolün anahtarı. Rol seçin."
                                     },
                                     "password": {
                                         "type": "string",
@@ -14858,7 +14975,7 @@
                                             "author",
                                             "sales"
                                         ],
-                                        "description": "Rol seçin."
+                                        "description": "Hazır roller ya da panelden eklenen rolün anahtarı. Rol seçin."
                                     },
                                     "password": {
                                         "type": "string",

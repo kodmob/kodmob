@@ -135,6 +135,10 @@ Route::prefix('v1')->group(function () use ($content) {
         Route::get('me/quick-actions', [PreferencesController::class, 'quickActions']);
         Route::put('me/quick-actions', [PreferencesController::class, 'saveQuickActions'])->middleware('throttle:60,1')->defaults('activity', false);
         Route::delete('me/quick-actions', [PreferencesController::class, 'resetQuickActions'])->defaults('activity', false);
+        // Form belleği (kişiye özel son değerler ve öneri geçmişi; Auth\Services\FormMemory)
+        Route::get('me/form-memory/{form}', [PreferencesController::class, 'formMemory'])->where('form', '[a-z0-9][a-z0-9._-]{0,59}');
+        Route::put('me/form-memory/{form}', [PreferencesController::class, 'rememberForm'])->where('form', '[a-z0-9][a-z0-9._-]{0,59}')->middleware('throttle:120,1')->defaults('activity', false);
+        Route::delete('me/form-memory/{form}', [PreferencesController::class, 'forgetForm'])->where('form', '[a-z0-9][a-z0-9._-]{0,59}')->defaults('activity', false);
         Route::put('me/dashboard', [DashboardController::class, 'save'])->middleware('throttle:60,1')->defaults('activity', false);
         Route::delete('me/dashboard', [DashboardController::class, 'reset'])->defaults('activity', false);
         // Panel menüsünün rozetleri (modüllerin badges()'i; yeni talep, süren iş…).

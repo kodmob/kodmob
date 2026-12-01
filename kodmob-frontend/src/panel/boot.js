@@ -22,6 +22,7 @@ import { kmLogin } from '@/panel/login.js';
 import { kmSearch } from '@/panel/search.js';
 import { isRuntimeView, runtimeTemplate, takeFlash } from '@/panel/runtime-pages.js';
 import { http } from '@/services/http.js';
+import { formMemory } from '@/services/form-memory.js';
 import { toast } from '@/ui/toast.js';
 import { confirmAction } from '@/ui/confirm/confirm.js';
 import { fmt } from '@/domain/format.js';
@@ -69,7 +70,7 @@ Object.entries({ kmPanel, kmNotifications, kmLogin, kmSearch, kmChart, kmCalenda
 // kaldırma ya da imza değişikliği VERSION'u artırır.
 window.kodmob = Object.freeze({
     VERSION: 1, http, toast, confirmAction, href, hasRoute, navigate, replaceUrl, fmt, pt, localSource,
-    activeLocales: activeLocaleCodes, localeLabels, status, statusOptions, defineStatus, relative, deleteRecord, formatValue, geo,
+    activeLocales: activeLocaleCodes, localeLabels, status, statusOptions, defineStatus, relative, deleteRecord, formatValue, geo, formMemory,
 });
 window.Alpine = Alpine;
 Alpine.start();

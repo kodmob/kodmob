@@ -81,3 +81,9 @@ export const formatValue = sdk.formatValue;
  * `x-data="kmMap({ onReady, onPick })"` harita (Harita modülü açıkken; Leaflet ilk açılışta yüklenir).
  */
 export const geo = sdk.geo;
+
+/**
+ * Form belleği (kişiye özel, her cihazda aynı): `const b = formMemory('modul.form'); await b.load();` → `b.values`
+ * (varsayılan alanların son değeri), `b.history('alan')` (öneri listesi), `b.remember({ alan: değer }, ['alan'])`.
+ */
+export const formMemory = sdk.formMemory;

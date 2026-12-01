@@ -9,11 +9,14 @@ use App\Core\Exceptions\ValidationException;
  * projeye (hiç dokunulmaz). Projede `kodmob.lock.json` kurulu çatı sürümünü ve her çatı dosyasının
  * özetini tutar; `kodmob:upgrade` projede değişmiş dosyayı bununla anlar.
  *
- *   kodmob.json       { name, version, framework: [desen…], project: [desen…], exclude: [desen…] }
+ *   kodmob.json       { name, version, framework: [desen…], project: [desen…], exclude: [desen…], merge: [yol…] }
  *   kodmob.lock.json  { name, version, files: { "kodmob-frontend/src/panel/app.js": "<sha256>", … } }
  *
  * Desenler: `**` (klasörler dahil her şey), `*` (bir parça içinde), gerisi harfi harfine; yollar kökten,
  * `/` ile. Özet satır sonundan bağımsızdır (metin dosyasında CRLF → LF), Windows ile Linux aynı sayar.
+ *
+ * `merge`: birleştirilen dosyalar (.gitignore): pakete girer ama kilitte özetlenmez; güncelleme çatının eksik
+ * satırlarını projenin dosyasına ekler, projenin satırlarına dokunmaz (Upgrader::mergeLines). Yollar harfi harfine.
  */
 final class FrameworkFiles
 {
@@ -24,7 +27,7 @@ final class FrameworkFiles
     /** Hiç gezilmeyen klasörler (bağımlılık, derleme, çalışma verisi). */
     private const SKIP_DIRS = ['.git', 'node_modules', 'vendor', '.local', '.e2e', '.pg', 'release'];
 
-    /** @param array{name:string,version:string,framework:list<string>,project:list<string>,exclude:list<string>} $manifest */
+    /** @param array{name:string,version:string,framework:list<string>,project:list<string>,exclude:list<string>,merge:list<string>} $manifest */
     public function __construct(public readonly string $root, public readonly array $manifest) {}
 
     public static function load(string $root): self
@@ -41,13 +44,15 @@ final class FrameworkFiles
             'framework' => array_values(array_map('strval', (array) $data['framework'])),
             'project' => array_values(array_map('strval', (array) ($data['project'] ?? []))),
             'exclude' => array_values(array_map('strval', (array) ($data['exclude'] ?? []))),
+            'merge' => array_values(array_map('strval', (array) ($data['merge'] ?? []))),
         ]);
     }
 
-    /** Yol çatıya mı ait (çatı deseninde, proje ve hariç desenlerinde değil). */
+    /** Yol çatıya mı ait (çatı deseninde, proje ve hariç desenlerinde değil; birleştirilen dosya kilitte değil). */
     public function owns(string $path): bool
     {
-        return self::matches($path, $this->manifest['framework'])
+        return ! in_array($path, $this->manifest['merge'], true)
+            && self::matches($path, $this->manifest['framework'])
             && ! self::matches($path, $this->manifest['project'])
             && ! self::matches($path, $this->manifest['exclude']);
     }

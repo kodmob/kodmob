@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Core\Contracts\Contracts;
 use App\Core\Http\Field;
 use App\Core\Http\Schema;
+use App\Core\Security\Capability;
+use App\Core\Security\Roles;
+use App\Modules\Users\UserService;
 use Tests\TestCase;
 
 /**
@@ -27,6 +30,20 @@ class ContractsTest extends TestCase
                 "docs/contracts/{$name} güncel değil: `php artisan kodmob:contracts` ile üretip commit edin."
             );
         }
+    }
+
+    public function test_contract_does_not_depend_on_installation_data(): void
+    {
+        // Panelden eklenen rol kuruluma özgü veridir: sözleşmeye girmez (docs/contracts her makinede aynı üretilir,
+        // yerel veritabanında özel rolü olan projede kilit testi düşmez). Uç o rolü yine kabul eder.
+        $before = Contracts::files();
+        $role = Roles::create(['label' => 'Oda Yöneticisi', 'caps' => [Capability::ACCESS_PANEL]]);
+        $this->assertSame($before, Contracts::files());
+        $this->assertNotContains($role['slug'], UserService::schema()->json()['properties']['role']['enum']);
+
+        $this->postJson('/v1/users', [
+            'username' => 'oda', 'email' => 'oda@ornek.test', 'display_name' => 'Oda', 'role' => $role['slug'], 'password' => 'Gizli-sifre-12345',
+        ], $this->admin())->assertCreated();
     }
 
     public function test_contract_describes_modules_routes_and_capabilities(): void

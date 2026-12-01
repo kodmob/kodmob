@@ -31,6 +31,12 @@ final class FrameworkPackage
         foreach (array_keys($files) as $path) {
             $zip->addFile($framework->root.'/'.$path, $path);
         }
+        // Birleştirilen dosyalar (.gitignore) da gider; kilitte değil: güncelleme eksik satırlarını ekler.
+        foreach ($framework->manifest['merge'] as $path) {
+            if (is_file($framework->root.'/'.$path)) {
+                $zip->addFile($framework->root.'/'.$path, $path);
+            }
+        }
         // Çatının tanımı da gider (güncelleme yeni desenleri alır; kilitte değil, projenin desenleri birleşir).
         $zip->addFile($framework->root.'/'.FrameworkFiles::MANIFEST, FrameworkFiles::MANIFEST);
         ksort($files);

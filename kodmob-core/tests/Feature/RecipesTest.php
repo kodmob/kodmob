@@ -82,6 +82,20 @@ class RecipesTest extends TestCase
         $this->assertStringContainsString('>H</text>', file_get_contents($dir.'/desktop/icon.svg'));
     }
 
+    public function test_windows_line_endings_in_site_config_are_kept(): void
+    {
+        // Windows'ta git CRLF'ye çevirebilir (core.autocrlf): tarif ayarları yine yazılır, satır sonu korunur.
+        $root = $this->root();
+        $file = $root.'/kodmob-frontend/src/profiles/starter/site.config.js';
+        file_put_contents($file, str_replace("\n", "\r\n", str_replace("\r\n", "\n", (string) file_get_contents($file))));
+        (new Installer($root))->profile('hal-defteri', 'mini', 'desktop', 'Hal Defteri');
+        $config = (string) file_get_contents($root.'/kodmob-frontend/src/profiles/hal-defteri/site.config.js');
+        $this->assertStringContainsString('// Tarif: mini (', $config);
+        $this->assertStringContainsString("export const SITE = {\r\n    desktop: { name: 'Hal Defteri'", $config);
+        $this->assertStringContainsString("    panel: { density: 'compact' },\r\n", $config);
+        $this->assertSame(0, preg_match("/(?<!\r)\n/", $config), 'yalnızca CRLF');
+    }
+
     public function test_mobile_app_settings_are_written_to_the_profile(): void
     {
         $root = $this->root();

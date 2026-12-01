@@ -35,6 +35,9 @@ final class Field
 
     private string $description = '';
 
+    /** Sözleşmede (JSON Schema) yazılan seçenekler; null = izinli değerlerin kendisi. */
+    private ?Closure $documented = null;
+
     private function __construct(private readonly string $type, private readonly string $message, private readonly ?Closure $options = null) {}
 
     public static function string(string $message = ''): self
@@ -67,6 +70,19 @@ final class Field
     public static function enum(Closure $options, string $message = ''): self
     {
         return new self('enum', $message, $options);
+    }
+
+    /**
+     * Seçenekleri veriden gelen alanda (panelden eklenen rol) sözleşmeye yazılacak değerler: kuruluma özgü değer
+     * docs/contracts'a girmez, sözleşme her makinede aynı üretilir. Doğrulama yine bütün izinli değerlerle yapılır.
+     *
+     * @param  Closure(): list<string|int>  $values
+     */
+    public function documented(Closure $values): self
+    {
+        $this->documented = $values;
+
+        return $this;
     }
 
     public function optional(): self
@@ -212,7 +228,7 @@ final class Field
         $schema = match ($this->type) {
             'boolean' => ['type' => 'boolean'],
             'integer' => array_filter(['type' => 'integer', 'minimum' => $this->min, 'maximum' => $this->max], static fn ($v) => $v !== null),
-            'enum' => ['enum' => array_values(($this->options)())],
+            'enum' => ['enum' => array_values(($this->documented ?? $this->options)())],
             'integers' => array_filter(['type' => 'array', 'items' => ['type' => 'integer', 'minimum' => 1], 'maxItems' => $this->max], static fn ($v) => $v !== null),
             'email' => array_filter(['type' => 'string', 'format' => 'email', 'maxLength' => $this->max], static fn ($v) => $v !== null),
             default => array_filter([

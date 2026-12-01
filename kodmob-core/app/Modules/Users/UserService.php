@@ -155,7 +155,10 @@ final class UserService
             'email' => Field::email('Geçerli bir e-posta adresi yazın.'),
             'display_name' => Field::string('Ad en az 2 karakter olmalı.')->cut(120)->min(2),
             'phone' => Field::string()->optional()->strip('/[^\d+() \-]/')->cut(30),
-            'role' => Field::enum(static fn () => array_keys(Roles::all()), 'Rol seçin.'),
+            // Sözleşmede hazır roller; panelden eklenen roller de kabul edilir (kuruluma özgü, docs/contracts'a girmez).
+            'role' => Field::enum(static fn () => array_keys(Roles::all()), 'Rol seçin.')
+                ->documented(static fn () => array_keys(Roles::defaults()))
+                ->describe('Hazır roller ya da panelden eklenen rolün anahtarı.'),
         ]);
     }
 

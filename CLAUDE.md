@@ -143,6 +143,9 @@ alanlar (ör. yayın durumu) `transferKeeps()` / `transferDefaults()`.
   `Core\Http\EditGuard::assertFresh($request, $şimdiki, $konu, $id)` (412 `km_edit_conflict`; içerik düzenleyicisi
   kullanır). Birlikte çalışma (kim burada): resmî modül `collab` (`Kodmob\Collab\Presence`; panelin her sayfasında
   `panel_shell`, oda = adresin anahtarı, `km-page` olayı; aralıklar Sistem Ayarları'nda)
+- Form belleği (kişinin önceki değerleri): `formMemory('<modül>.<form>')` (`services/form-memory.js`, SDK'da da) →
+  `values` (varsayılan alanların son değeri: yeni kayıtta doldur), `history(alan)` (öneri listesi: `<datalist>`),
+  `remember(değerler, varsayılanAlanlar)`; sunucu `Auth\Services\FormMemory` (`users.preferences`)
 - Görevler: resmî modül `tasks` (`Kodmob\Tasks\Tasks`; görünürlük, durum `todo|doing|review|done`, onay, yorum);
   projenin ek alanları `config/project.php` `task_fields` (`type: location` konum: haritadan seçilir, Harita araçlarında katman); panelde İş yönetimi (bölüm `work`): Görevler (liste + pano),
   Takvim, Onaylar
