@@ -1,10 +1,19 @@
 /**
- * Yeni proje sihirbazı (`npm run new`, kök dizinde `yeni.cmd`): gereksinimleri denetler, uygulamanın nerede
- * çalışacağını ve türünü (başlangıç tarifi: kodmob-core/resources/recipes/*.json) sorar, sonra kurar:
- * composer install → php artisan kodmob:install --profile --recipe --target --name → npm ci → deploy:local.
+ * Kodmob'un tek girişi (`npm run new`, kök dizinde `new.cmd`).
+ *
+ * Yeni klasörde: gereksinimleri denetler, uygulamanın nerede çalışacağını ve türünü (başlangıç tarifi:
+ * kodmob-core/resources/recipes/*.json) sorar, sonra kurar: composer install → php artisan kodmob:install
+ * --profile --recipe --target --name → npm ci → deploy:local.
+ *
+ * Kurulu projede (etkin profil başlangıç profili değil, kodmob-core/.env var): durumu gösterir (masaüstü, mobil) ve
+ * menü açar: mobil uygulama ekle, masaüstü programı ekle (php artisan kodmob:target), sıradaki adımlar, yerel site,
+ * yeni proje. Terminal değilse yalnızca durumu yazar; eklemek için --add.
  * Bağımlılığı yoktur (npm ci'den önce çalışır).
  *
- *   npm run new
+ *   npm run new                       yeni klasörde sihirbaz, kurulu projede menü
+ *   npm run new -- --add=mobile --name="Mağazam"     kurulu projeye mobil uygulama (soru sormadan)
+ *   npm run new -- --add=desktop                     kurulu projeye masaüstü programı
+ *   npm run new -- --new              kurulu projede de yeni proje sihirbazı
  *   npm run new -- --profile=benim-ofisim --recipe=office --target=masaustu --name="Benim Ofisim" --yes
  *   npm run new -- --profile=magazam --recipe=ecommerce --target=web --mobile --name="Mağazam" --yes
  *   npm run new -- --recipes          tarifleri listeler
@@ -170,7 +179,94 @@ function checkRequirements() {
     return comp;
 }
 
+// ------------------------------------------------------------------ var olan proje: durum ve ekleme menüsü
+/** Kurulu proje: etkin profil başlangıç profili değil, klasörü ve kodmob-core/.env var. */
+function existingProject() {
+    const m = fs.existsSync(path.join(FRONT, 'profile.js')) && fs.readFileSync(path.join(FRONT, 'profile.js'), 'utf-8').match(/KM_PROFILE \|\| '([a-z0-9_-]+)'/);
+    if (!m || m[1] === 'starter') return null;
+    const dir = path.join(FRONT, 'src', 'profiles', m[1]);
+    if (!fs.existsSync(dir) || !fs.existsSync(path.join(CORE, '.env'))) return null;
+    const config = fs.existsSync(path.join(dir, 'site.config.js')) ? fs.readFileSync(path.join(dir, 'site.config.js'), 'utf-8') : '';
+    const desktop = config.match(/^\s*desktop:\s*\{[^}]*name:\s*'((?:[^'\\]|\\.)*)'/m);
+    const version = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'kodmob.json'), 'utf-8')).version; } catch { return ''; } })();
+    return { profile: m[1], dir, version, desktop: desktop ? desktop[1].replace(/\\'/g, "'") : null, mobile: fs.existsSync(path.join(dir, 'mobile', 'app.config.json')) };
+}
+
+/** Mobil derlemenin gereksinimleri: eksik olan neyin kurulacağıyla. */
+function mobileRequirements() {
+    const rows = [];
+    const node = Number(process.versions.node.split('.')[0]);
+    rows.push([node >= 22, `Node.js 22+ ${dim(`(şu an ${process.versions.node})`)}`, 'nodejs.org\'dan 22 LTS']);
+    const java = run('java', ['-version']);
+    const jv = Number((java.out.match(/version "(\d+)/) || [])[1] || 0);
+    rows.push([jv >= 21, `Java 21 ${dim(jv ? `(şu an ${jv})` : '(yok)')}`, 'Android Studio ile gelir; JAVA_HOME onun jbr klasörünü göstermeli']);
+    const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || (WIN && process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk') : path.join(process.env.HOME || '', 'Library', 'Android', 'sdk'));
+    rows.push([fs.existsSync(sdk), `Android SDK ${dim(sdk)}`, 'Android Studio › SDK Manager; başka yerdeyse ANDROID_HOME']);
+    if (process.platform === 'darwin') rows.push([run('xcodebuild', ['-version']).ok, 'Xcode (iOS)', 'App Store\'dan Xcode; sonra sudo gem install cocoapods']);
+    else rows.push([null, `iOS ${dim('yalnızca macOS + Xcode ile derlenir')}`, '']);
+    say(bold('\nMobil için gerekenler'));
+    for (const [ok, label, fix] of rows) say(`  ${ok === null ? dim('–') : ok ? green('✔') : red('✗')} ${label}${ok === false ? `\n      ${yellow('→')} ${fix}` : ''}`);
+    return rows.every(([ok]) => ok !== false);
+}
+
+const npmRun = (script) => run(WIN ? 'npm.cmd' : 'npm', ['run', script], { cwd: FRONT, inherit: true, shell: WIN });
+
+async function existingMenu(p) {
+    say(bold(cyan(`\nKodmob ${p.version} · ${p.profile}`)));
+    say(`  ${green('✔')} Web sitesi ve panel   ${dim('npm run start → http://127.0.0.1:8090/panel/')}`);
+    say(`  ${p.desktop ? green('✔') : dim('○')} Masaüstü programı     ${p.desktop ? p.desktop : dim('eklenmedi')}`);
+    say(`  ${p.mobile ? green('✔') : dim('○')} Mobil uygulama        ${p.mobile ? `src/profiles/${p.profile}/mobile/app.config.json` : dim('eklenmedi')}`);
+    const items = [
+        p.mobile
+            ? { key: 'mobile-help', label: 'Mobil uygulama: sıradaki adımlar', description: 'Gereksinimleri denetler ve derleme komutlarını gösterir.' }
+            : { key: 'mobile', label: 'Mobil uygulama ekle (Android + iOS)', description: 'Canlı siteyi açan mağaza uygulaması: simge, açılış ekranı, bildirim, paylaşım. Profilde mobile/app.config.json ve logo oluşur; derleme bu bilgisayarda.' },
+        p.desktop
+            ? { key: 'desktop-help', label: 'Masaüstü programı: sıradaki adımlar', description: 'Pencerede deneme ve Kurulum.exe komutları.' }
+            : { key: 'desktop', label: 'Masaüstü programı ekle (Windows, çevrim dışı)', description: 'İnternetsiz çalışan program: kendi penceresi, SQLite, otomatik yedek. Profile desktop ayarı ve simge yazılır, panel sık görünüme geçer.' },
+        { key: 'start', label: 'Yerel siteyi aç', description: 'npm run start: derler ve http://127.0.0.1:8090/ adresinde açar.' },
+        { key: 'new', label: 'Yeni bir proje başlat', description: 'Bu klasörde yeni profil (tarif sorulur); var olan profil yerinde kalır.' },
+        { key: 'quit', label: 'Çık' },
+    ];
+    const add = opts.add ? items.find((x) => x.key === opts.add) : null;
+    if (opts.add && !add) fail(`--add mobile ya da desktop olmalı (verilen: ${opts.add}; zaten ekliyse menüde "sıradaki adımlar" var).`);
+    // Terminal değilse (betik, CI) yalnızca durum: kendiliğinden bir şey eklenmez.
+    if (!add && !interactive) {
+        say(dim('\nEklemek için: npm run new -- --add=mobile | --add=desktop [--name="…"]'));
+        process.exit(0);
+    }
+    const pick = add || await choose('Ne yapmak istiyorsun?', items, items[0].key);
+    if (pick.key === 'quit') process.exit(0);
+    if (pick.key === 'new') return false;
+    if (pick.key === 'start') {
+        npmRun('start');
+        process.exit(0);
+    }
+    if (pick.key === 'mobile' || pick.key === 'desktop') {
+        const appName = String(opts.name || await ask('Uygulamanın görünen adı', p.desktop || p.profile.split('-').map((w) => w[0].toLocaleUpperCase('tr') + w.slice(1)).join(' ')));
+        const r = run(PHP, ['artisan', 'kodmob:target', pick.key, `--name=${appName}`], { cwd: CORE, inherit: true });
+        if (!r.ok) fail(`kodmob:target ${pick.key} başarısız (yukarıdaki iletiye bakın).`);
+    }
+    if (pick.key.startsWith('mobile')) {
+        const ready = mobileRequirements();
+        say(bold('\nSıradaki adımlar'));
+        say(`  1. Ayarı doldur     ${bold(`src/profiles/${p.profile}/mobile/app.config.json`)} ${dim('(url: canlı adres, renkler, sürüm)')}`);
+        say(`  2. İlk kurulum      ${bold('npm run mobile')} ${dim('(Android ve iOS projeleri, simge, açılış)')}`);
+        say(`  3. Telefonda dene   ${bold('npm run mobile:android')} ${dim('→ mobile/dist/*.apk')}`);
+        say(`  4. Mağaza           ${bold('npm run mobile:sign')} ${dim('(bir kez; anahtarı yedekleyin)')} · ${bold('npm run mobile:android:pack')}`);
+        say(dim(`  Rehber: docs/rehber/mobil-uygulama.md${ready ? '' : ' · önce eksikleri kurun'}`));
+    } else if (pick.key.startsWith('desktop')) {
+        say(bold('\nSıradaki adımlar'));
+        say(`  1. Pencerede dene   ${bold('npm run desktop')} ${dim('(ilk seferde taşınabilir PHP indirilir)')}`);
+        say(`  2. Kurulum dosyası  ${bold('npm run desktop:pack')} ${dim('→ desktop/dist/<ad>-kurulum-<sürüm>.exe')}`);
+        say(dim('  Rehber: docs/rehber/masaustu-programi.md'));
+    }
+    process.exit(0);
+}
+
 // ------------------------------------------------------------------ akış
+const existing = opts.profile || opts.new ? null : existingProject();
+if (existing && !(await existingMenu(existing))) opts.new = true;
+if (opts.add && !existing) fail('--add var olan projede çalışır (etkin profil ve kodmob-core/.env yok). Önce: npm run new');
 say(bold(cyan('\nKodmob · yeni proje')));
 say(dim('Uygulamanın nerede çalışacağını ve türünü seçin; seçilen tarif yeni profile yazılır, sonrası projenin dosyasıdır.'));
 const comp = checkRequirements();

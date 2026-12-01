@@ -122,6 +122,17 @@ final class Installer
         return $done;
     }
 
+    /** Etkin profil (kodmob-frontend/profile.js `KM_PROFILE || '…'`); klasörü yoksa null. */
+    public function activeProfile(): ?string
+    {
+        $source = (string) @file_get_contents($this->root.'/kodmob-frontend/profile.js');
+        if (! preg_match("/KM_PROFILE \\|\\| '([a-z0-9_-]+)'/", $source, $m)) {
+            return null;
+        }
+
+        return is_dir($this->root.'/kodmob-frontend/src/profiles/'.$m[1]) ? $m[1] : null;
+    }
+
     /** Kurulu çatı sürümünü işaretler (kilit yoksa). */
     public function lock(): ?string
     {

@@ -138,8 +138,7 @@ final class Recipes
         $density = $desktop ? 'compact' : ($recipe['panel']['density'] ?? null);
         $insert = '';
         if ($desktop) {
-            $slug = preg_replace('/[^a-z0-9]/', '', strtolower(basename($profileDir))) ?: 'uygulama';
-            $insert .= "    desktop: { name: '".addcslashes($appName, "'\\")."', appId: 'com.kodmob.{$slug}', port: 8765, icon: 'desktop/icon.svg' },".$eol;
+            $insert .= self::desktopLine($profileDir, $appName).$eol;
         }
         if ($density) {
             $insert .= "    panel: { density: '{$density}' },".$eol;
@@ -153,11 +152,7 @@ final class Recipes
             $done[] = "panel görünümü: {$density}";
         }
         if ($desktop) {
-            @mkdir($profileDir.'/desktop', 0755, true);
-            if (! is_file($profileDir.'/desktop/icon.svg')) {
-                file_put_contents($profileDir.'/desktop/icon.svg', self::icon($appName));
-            }
-            $done[] = "masaüstü: {$appName} (site.config.js desktop, desktop/icon.svg); paket: npm run desktop:pack";
+            $done[] = self::desktopIcon($profileDir, $appName);
             if ($recipe['desktop_note'] !== '') {
                 $done[] = 'not: '.$recipe['desktop_note'];
             }
@@ -167,6 +162,77 @@ final class Recipes
         }
 
         return $done;
+    }
+
+    /**
+     * Profilde hangi hedefler var: masaüstü (site.config.js `desktop`), mobil (mobile/app.config.json).
+     *
+     * @return array{desktop:bool,mobile:bool}
+     */
+    public function targets(string $profileDir): array
+    {
+        return [
+            'desktop' => (bool) preg_match('/^\s*desktop:\s*\{/m', (string) @file_get_contents($profileDir.'/site.config.js')),
+            'mobile' => is_file($profileDir.'/mobile/app.config.json'),
+        ];
+    }
+
+    /**
+     * Var olan profile masaüstü programı (proje ortasında; `kodmob:target desktop`): site.config.js'e `desktop` ve
+     * panelde görünüm yazılı değilse sık panel, simge. Var olan ayar ezilmez.
+     *
+     * @return list<string> yapılanlar
+     */
+    public function addDesktop(string $profileDir, string $appName): array
+    {
+        if ($this->targets($profileDir)['desktop']) {
+            throw ValidationException::field('hedef', 'Masaüstü programı zaten ekli (site.config.js desktop).');
+        }
+        $file = $profileDir.'/site.config.js';
+        $source = (string) @file_get_contents($file);
+        $eol = str_contains($source, "\r\n") ? "\r\n" : "\n";
+        $insert = self::desktopLine($profileDir, $appName).$eol;
+        $compact = ! preg_match('/^\s*panel:\s*\{/m', $source);
+        if ($compact) {
+            $insert .= "    panel: { density: 'compact' },".$eol;
+        }
+        $updated = str_replace('export const SITE = {'.$eol, 'export const SITE = {'.$eol.$insert, $source, $count);
+        if ($count !== 1) {
+            throw ValidationException::field('hedef', 'site.config.js beklenen biçimde değil (export const SITE = { …).');
+        }
+        file_put_contents($file, $updated);
+
+        return array_values(array_filter([self::desktopIcon($profileDir, $appName), $compact ? 'panel görünümü: compact' : null]));
+    }
+
+    /**
+     * Var olan profile mobil uygulama (proje ortasında; `kodmob:target mobile`): mobile/app.config.json ve logo.
+     * Var olan ayar ezilmez.
+     */
+    public function addMobile(string $profileDir, string $appName): string
+    {
+        if ($this->targets($profileDir)['mobile']) {
+            throw ValidationException::field('mobil', 'Mobil uygulama zaten ekli (mobile/app.config.json).');
+        }
+
+        return $this->mobile($profileDir, $appName, (string) @file_get_contents($profileDir.'/site.config.js'));
+    }
+
+    private static function desktopLine(string $profileDir, string $appName): string
+    {
+        $slug = preg_replace('/[^a-z0-9]/', '', strtolower(basename($profileDir))) ?: 'uygulama';
+
+        return "    desktop: { name: '".addcslashes($appName, "'\\")."', appId: 'com.kodmob.{$slug}', port: 8765, icon: 'desktop/icon.svg' },";
+    }
+
+    private static function desktopIcon(string $profileDir, string $appName): string
+    {
+        @mkdir($profileDir.'/desktop', 0755, true);
+        if (! is_file($profileDir.'/desktop/icon.svg')) {
+            file_put_contents($profileDir.'/desktop/icon.svg', self::icon($appName));
+        }
+
+        return "masaüstü: {$appName} (site.config.js desktop, desktop/icon.svg); dene: npm run desktop · kurulum dosyası: npm run desktop:pack";
     }
 
     /**

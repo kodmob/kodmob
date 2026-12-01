@@ -6,6 +6,34 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 4.3.0 — 2026-12-01
+
+Kullanılabilirlik: tek giriş sihirbazı ve görev odaklı belgeler (docs/kullanilabilirlik-raporu.md).
+
+**Eklendi**
+- **`npm run new` kurulu projede menü açar:** durum (web, masaüstü, mobil) ve "Mobil uygulama ekle", "Masaüstü programı
+  ekle", sıradaki adımlar, yerel site, yeni proje. Mobil eklenince gereksinimler denetlenir (Node 22, Java 21, Android
+  SDK, macOS'ta Xcode) ve eksik olanın nasıl kurulacağı yazılır. Soru sormadan: `npm run new -- --add=mobile|desktop`.
+  Terminal değilse yalnızca durumu yazar. Önceden var olan projede "Profil zaten var" deyip duruyordu.
+- `php artisan kodmob:target mobile|desktop|status`: etkin profile mobil uygulama ya da masaüstü programı ekler, var
+  olanı ezmez (`Recipes::addMobile`, `addDesktop`, `targets`).
+- **Rehberler** (`docs/rehber/`, sitede "Ne yapmak istiyorsun?"): ilk proje, içerik türü, panel sayfası, mobil
+  uygulama, masaüstü programı, yayına alma, çatı güncellemesi. Her biri gerekenler → adımlar → oldu mu? → sık sorunlar
+  (kalıp `docs/sablonlar/rehber.md`). Numaralı belgeler "Başvuru" oldu.
+- **Belge komut testi** (`kodmob-frontend/tests/docs-commands.test.mjs`): belgelerdeki `npm run …`, `kodmob:…`,
+  `--recipe=…` gerçekten var olmalı; 4.0 öncesi bayraklar yasak.
+- Güncellemede **üretilen dosyalar** (`kodmob.json` `generated`: `resources/messages.json`) çakışma çıkarmaz: yenisi
+  yazılır, komut yeniden üretmeyi söyler. Yükseltmenin son iletisi numaralı adımlar.
+
+**Değişti**
+- `mobile/docs/README.md` Kodmob'a göre yeniden yazıldı (profil, komutlar, gerekenler); kabuğun eski belgesi
+  `mobile/docs/kabuk.md`. Belge sitesinin ana sayfası sihirbazla başlar, sürüm çizelgesi güncel; **Sürüm geçmişi**
+  sayfası (`docs/degisiklikler.md`) CHANGELOG'un tamamını sitede gösterir.
+
+**Düzeltildi**
+- Belgelerde 4.0'dan kalan adlar: `mobil:android`, `masaustu:paket`, `--recipe=ofis`, `.kodmob-yeni`; mobil kabuğun
+  hata iletisi `--mobil` diyordu.
+
 ## 4.2.0 — 2026-12-01
 
 Form belleği; güncelleme `.gitignore`'ları da getirir; projeleri 4.1.0'a yükseltirken bulunan hatalar.

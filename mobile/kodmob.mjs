@@ -60,7 +60,7 @@ function copyDir(from, to) {
 function sync() {
     const src = path.join(PM, 'app.config.json');
     if (!fs.existsSync(src)) {
-        fail(`Profilde mobil ayar yok: ${path.relative(ROOT, src)}\n  Yeni projede: npm run new -- … --mobil\n  Var olan projede: mobile/app.config.example.json'ı oraya kopyalayıp doldurun.`);
+        fail(`Profilde mobil ayar yok: ${path.relative(ROOT, src)}\n  Eklemek için: cd kodmob-frontend && npm run new (menüden "Mobil uygulama ekle") ya da npm run new -- --add=mobile`);
     }
     const config = JSON.parse(fs.readFileSync(src, 'utf-8'));
     fs.copyFileSync(src, path.join(HERE, 'app.config.json'));

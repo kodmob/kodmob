@@ -35,7 +35,9 @@ cd kodmob-frontend && npm run e2e                       # uçtan uca (Playwright
 cd kodmob-frontend && npm run e2e -- --starter          # başlangıç profiliyle (KM_PROFILE=starter) derleyip starter.spec
 cd kodmob-frontend && npm run e2e -- --shop | --tools   # başlangıç profili + Mağaza / Jarvis, Domain, SMS, Siteler (CI'de ayrı adım)
 cd kodmob-frontend && npm run deploy:local && npm run serve:local   # yerel site http://127.0.0.1:8090 (.local/; KM_HOST=0.0.0.0 aynı ağa açar)
+cd kodmob-frontend && npm run new        # tek giriş: yeni klasörde proje sihirbazı; kurulu projede durum ve menü (--add=mobile|desktop)
 cd kodmob-core && php artisan kodmob:install --profile=<ad>   # yeni projenin yerel kurulumu (SQLite; MAMP gerekmez; yönetici ~/.kodmob/yerel.json)
+cd kodmob-core && php artisan kodmob:target mobile|desktop|status   # kurulu projeye mobil / masaüstü (var olanı ezmez)
 cd kodmob-core && php artisan kodmob:login                    # panele şifresiz giriş (tek kullanımlık bağlantı tarayıcıyı açar; canlıda kapalı)
 cd kodmob-core && php artisan kodmob:pack | kodmob:lock | kodmob:upgrade --from=<zip> --dry-run   # çatı paketi ve güncelleme
 cd kodmob-core && php artisan kodmob:tool new <ad> | kodmob:tool check <ad> | kodmob:add <klasör|zip|anahtar>   # araç paketi
@@ -258,3 +260,6 @@ her sitenin veritabanı, depolaması, medyası ve oturum anahtarı ayrıdır.
 - Windows / Bash notu: heredoc içindeki ters eğik çizgi (PHP ad alanları) bozulabilir; PHP dosyalarını düzenleme
   aracıyla yazın.
 - İstem kalıpları: `docs/ai/istemler.md`.
+- Belgeler iki katman: **rehber** (`docs/rehber/`, tek iş baştan sona; kalıp `docs/sablonlar/rehber.md`) ve **başvuru**
+  (`docs/gelistirici/`). Geliştiricinin yeni bir işi (komut, hedef, akış) rehbere de yazılır. Komut, betik ya da tarif
+  adı değişince belgeler aynı değişiklikte güncellenir: `kodmob-frontend/tests/docs-commands.test.mjs` eskiyi yakalar.

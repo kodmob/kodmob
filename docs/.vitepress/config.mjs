@@ -82,21 +82,38 @@ export default defineConfig({
     themeConfig: {
         logo: '/favicon.svg',
         nav: [
-            { text: 'Belgeler', link: '/gelistirici/', activeMatch: '^/gelistirici/' },
+            { text: 'Rehberler', link: '/rehber/', activeMatch: '^/rehber/' },
+            { text: 'Başvuru', link: '/gelistirici/', activeMatch: '^/gelistirici/' },
             { text: 'Araç paketi', link: '/arac-paketi' },
-            { text: 'Değişiklikler', link: `${REPO}/blob/main/CHANGELOG.md` },
+            { text: 'Sürüm geçmişi', link: '/degisiklikler' },
         ],
         sidebar: [
             {
-                text: 'Başlarken',
+                // Görev rehberleri (docs/rehber, kalıp docs/sablonlar/rehber.md): tek iş, baştan sona.
+                text: 'Ne yapmak istiyorsun?',
                 items: [
-                    { text: 'Belgeler dizini', link: '/gelistirici/' },
+                    { text: 'Bütün rehberler', link: '/rehber/' },
+                    { text: 'İlk proje (5 dakika)', link: '/rehber/ilk-proje' },
+                    { text: 'İçerik türü ekle', link: '/rehber/icerik-turu' },
+                    { text: 'Panel sayfası ekle', link: '/rehber/panel-sayfasi' },
+                    { text: 'Mobil uygulama', link: '/rehber/mobil-uygulama' },
+                    { text: 'Masaüstü programı', link: '/rehber/masaustu-programi' },
+                    { text: 'Yayına al', link: '/rehber/yayina-alma' },
+                    { text: 'Çatıyı güncelle', link: '/rehber/guncelleme' },
+                ],
+            },
+            {
+                text: 'Başvuru: temeller',
+                collapsed: true,
+                items: [
+                    { text: 'Başvuru dizini', link: '/gelistirici/' },
                     { text: '01 Kurulum', link: '/gelistirici/01-kurulum' },
                     { text: '02 Mimari', link: '/gelistirici/02-mimari' },
                 ],
             },
             {
-                text: 'Geliştirme',
+                collapsed: true,
+                text: 'Başvuru: geliştirme',
                 items: [
                     { text: '03 Modül ve içerik türü', link: '/gelistirici/03-modul' },
                     { text: '04 Sayfalar', link: '/gelistirici/04-sayfalar' },
@@ -107,7 +124,8 @@ export default defineConfig({
                 ],
             },
             {
-                text: 'Yayın ve bakım',
+                collapsed: true,
+                text: 'Başvuru: yayın ve bakım',
                 items: [
                     { text: '06 Yayın', link: '/gelistirici/06-yayin' },
                     { text: '07 Güncelleme', link: '/gelistirici/07-guncelleme' },
@@ -116,6 +134,7 @@ export default defineConfig({
                 ],
             },
             {
+                collapsed: true,
                 text: 'Yapay zekâ ile geliştirme',
                 items: [
                     { text: 'İstem kalıpları', link: '/ai/istemler' },

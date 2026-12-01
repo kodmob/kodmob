@@ -20,11 +20,14 @@ php artisan kodmob:upgrade --from=kodmob-2.6.0.zip      # uygula (Git'te kaydedi
 | Durum | Sonuç |
 |---|---|
 | Çatı dosyası projede değişmemiş | yenisi yazılır |
-| Projede değiştirilmiş | yenisi yanına `<dosya>.kodmob-yeni` yazılır, uyarı verilir (elle birleştirin) |
+| Projede değiştirilmiş | yenisi yanına `<dosya>.kodmob-new` yazılır, uyarı verilir (elle birleştirin) |
 | Yeni sürümde eklenen dosya | eklenir |
 | Sürümden kalkan, projede değişmemiş dosya | silinir |
 | Projenin dosyası (`project` desenleri), araç paketleri (`kodmob-core/extensions/`) | dokunulmaz |
 | Birleştirilen dosya (`merge`: `.gitignore`'lar) | çatının eksik satırları bölümüyle sona eklenir; projenin satırları kalır |
+| Üretilen dosya (`generated`: `resources/messages.json`) | çakışma çıkmaz, yenisi yazılır; sonra `php artisan kodmob:messages` |
+
+Adım adım ve çakışma çözme: [Rehber › Çatıyı güncelle](../rehber/guncelleme.md).
 
 Araç paketinin `kodmob-tool.json` `"kodmob"` aralığı yeni sürümü kapsamalı (ör. `">=4.0 <5"`): kapsamayan paket
 yüklenmez.

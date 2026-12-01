@@ -1,5 +1,10 @@
 # 01 Kurulum
 
+::: tip Adım adım mı arıyorsun?
+Bu sayfa başvurudur (bütün seçenekler). İşi baştan sona bitiren rehberler: [İlk proje](../rehber/ilk-proje.md) ·
+[Mobil uygulama](../rehber/mobil-uygulama.md) · [Masaüstü programı](../rehber/masaustu-programi.md).
+:::
+
 ## Gerekenler
 
 - **PHP 8.4** (8.2 ve üstü çalışır): `pdo_sqlite`, `mbstring`, `openssl`, `zip`, `curl`, `fileinfo`, `gd`.
@@ -36,7 +41,7 @@ dosyasıdır. Masaüstü hedefi her tarife eklenir: profile `desktop: { name, ap
 `desktop/icon.svg` üretilir ([Masaüstü](#masaustu-programi)). Soru sormadan:
 
 ```bash
-npm run new -- --profile=benim-ofisim --recipe=ofis --target=desktop --name="Benim Ofisim" --yes
+npm run new -- --profile=benim-ofisim --recipe=office --target=desktop --name="Benim Ofisim" --yes
 ```
 
 Tarif eklemek: `resources/recipes/<anahtar>.json` (`key`, `label`, `description`, `order`, `modules`, isteğe bağlı
@@ -116,7 +121,8 @@ Testler kodla birlikte yazılır: hata düzeltmesinde önce hatayı yakalayan te
 
 Her proje Windows'a kurulan, internetsiz çalışan bir program olarak paketlenebilir (Electron + taşınabilir PHP 8.4 +
 SQLite; ayrıntı ). Profilin `site.config.js`'inde
-`desktop: { name, appId, port, icon }` olmalı (sihirbazda Masaüstü hedefi bunu yazar).
+`desktop: { name, appId, port, icon }` olmalı: yeni projede sihirbazın Masaüstü hedefi, var olan projede
+`npm run new` menüsü ya da `npm run new -- --add=desktop` yazar. Adım adım: [Rehber › Masaüstü programı](../rehber/masaustu-programi.md).
 
 ```bash
 cd kodmob-frontend
@@ -143,8 +149,9 @@ açılış ekranı, isteğe bağlı tanıtım ekranları, anlık bildirim (FCM; 
   `logo-yazi.png`, tanıtım görselleri `resources/common/onboarding/`, Firebase dosyaları
   `resources/android/google-services.json` ve `resources/ios/GoogleService-Info.plist` (depoya girmez), elle yönetilen
   yerel dosyalar `native/` (dosyada `km:elle-yonetilir` işareti; her kurulumda kopyalanır).
-- Sihirbazda web hedefinde "Mobil uygulama da olsun mu?" ya da `kodmob:install … --mobile` profile bunları yazar.
-  Var olan projede `mobile/app.config.example.json`'ı `src/profiles/<ad>/mobile/app.config.json` olarak kopyalayın.
+- Yeni projede sihirbazın "Mobil uygulama da olsun mu?" sorusu (ya da `kodmob:install … --mobile`), var olan projede
+  `npm run new` menüsü ya da `npm run new -- --add=mobile` (`php artisan kodmob:target mobile`) profile bunları yazar;
+  var olan ayar ezilmez. Adım adım: [Rehber › Mobil uygulama](../rehber/mobil-uygulama.md).
 
 ```bash
 cd kodmob-frontend
@@ -187,11 +194,12 @@ npm run mobile:open -- android    # Android Studio (ios: Xcode)
 
 | Komut | Ne yapar |
 |---|---|
-| `npm run new` | yeni proje sihirbazı |
+| `npm run new` | yeni klasörde proje sihirbazı; kurulu projede durum ve menü (mobil / masaüstü ekle) |
 | `npm run start` | `deploy:local` + `serve:local` |
 | `npm run artisan -- <komut>` | `php artisan` doğru PHP ile (`KM_PHP`) |
 | `npm run check` | ön yüz testleri + backend testleri + `kodmob:health` |
-| `npm run desktop` · `masaustu:test` · `masaustu:paket` | masaüstü programı |
-| `npm run mobile` · `mobil:android` · `mobil:android:paket` · `mobil:ios:paket` · `mobil:ayarla` | mobil uygulama |
+| `npm run desktop` · `desktop:test` · `desktop:pack` | masaüstü programı |
+| `npm run mobile` · `mobile:android` · `mobile:android:pack` · `mobile:ios:pack` · `mobile:setup` · `mobile:sign` · `mobile:open` | mobil uygulama |
 
-Eski adlar (`deploy:local`, `serve:local`, `test`, `e2e`, …) aynen çalışır.
+Belgelerdeki komut adları testle denetlenir (`kodmob-frontend/tests/docs-commands.test.mjs`): olmayan ya da eskimiş
+ad yazılırsa `npm test` düşer.

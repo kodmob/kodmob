@@ -14,6 +14,7 @@ use App\Core\Exceptions\ValidationException;
  *   yeni sürümden kalkmış         → projede değişmemişse silinir, değişmişse bırakılır (uyarı)
  *   projenin dosyası (kodmob.json `project`) → hiç dokunulmaz
  *   birleştirilen dosya (kodmob.json `merge`, .gitignore) → çatının eksik satırları sona eklenir (yoksa eklenir)
+ *   üretilen dosya (kodmob.json `generated`) → çakışma yerine yenisi; proje yeniden üretir
  *
  * Sonunda kilit ve kodmob.json yeni sürüme yazılır (projenin eklediği `project` desenleri kalır; çatının
  * bir dosyasını bilerek değiştiren proje onu oraya ekleyebilir). `plan()` yazmadan gösterir (--dry-run).
@@ -26,7 +27,7 @@ final class Upgrader
     public function __construct(private readonly FrameworkFiles $project, private readonly array $package) {}
 
     /**
-     * @return list<array{path:string,action:string}> action: add | update | merge | conflict | keep | delete | orphan | removed
+     * @return list<array{path:string,action:string}> action: add | update | merge | regenerate | conflict | keep | delete | orphan | removed
      */
     public function plan(): array
     {
@@ -39,6 +40,7 @@ final class Upgrader
         $newManifest = $this->packageManifest();
         $projectPatterns = array_merge($this->project->manifest['project'], $newManifest['project'] ?? []);
 
+        $generated = array_values(array_map('strval', (array) ($newManifest['generated'] ?? [])));
         $plan = [];
         foreach ($newFiles as $path => $newHash) {
             if (FrameworkFiles::matches($path, $projectPatterns)) {
@@ -54,6 +56,10 @@ final class Upgrader
                 $before === $newHash => 'keep',
                 default => 'conflict',
             };
+            // Üretilen dosya: projedeki kopya türetilmiştir; çatı değiştiyse yenisi yazılır, proje yeniden üretir.
+            if (in_array($path, $generated, true) && in_array($action, ['conflict', 'keep'], true)) {
+                $action = $action === 'conflict' ? 'regenerate' : null;
+            }
             if ($action !== null) {
                 $plan[] = ['path' => $path, 'action' => $action];
             }
@@ -100,6 +106,7 @@ final class Upgrader
             switch ($step['action']) {
                 case 'add':
                 case 'update':
+                case 'regenerate':
                     @mkdir(dirname($target), 0755, true);
                     copy($source, $target);
                     break;

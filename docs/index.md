@@ -7,11 +7,11 @@ hero:
   tagline: Kimlik, roller, çok dil, SEO, yedek, görevler ve sistem sağlığı hazır; siz yalnızca projenize özgü kodu yazın. Paylaşımlı hostinge sunucuda derleme gerekmeden kurulur. Açık kaynak (AGPL-3.0).
   actions:
     - theme: brand
-      text: Başlayın
-      link: /gelistirici/01-kurulum
+      text: 5 dakikada ilk proje
+      link: /rehber/ilk-proje
     - theme: alt
-      text: 3.5'te yeni
-      link: '#yenilikler'
+      text: Ne yapmak istiyorsun?
+      link: /rehber/
     - theme: alt
       text: GitHub
       link: https://github.com/kodmob/kodmob
@@ -45,14 +45,13 @@ features:
 Node.js 20+, PHP 8.4 (pdo_sqlite) ve Composer yeterli; yerelde veritabanı SQLite dosyasıdır.
 
 ```bash
-git clone https://github.com/kodmob/kodmob.git benim-projem && cd benim-projem
-cd kodmob-core && composer install
-php artisan kodmob:install --profile=benim-sitem      # .env, anahtarlar, tablolar, ilk yönetici, site profili
-cd ../kodmob-frontend && npm ci && npm run deploy:local && npm run serve:local
-# site: http://127.0.0.1:8090/   panel: http://127.0.0.1:8090/panel/
+git clone https://github.com/kodmob/kodmob.git benim-projem && cd benim-projem/kodmob-frontend
+npm run new        # sihirbaz: nerede çalışacak, mobil uygulama, ne tür uygulama; gerisini kurar
+npm run start      # site http://127.0.0.1:8090/  ·  panel /panel/
 ```
 
-Sonra [01 Kurulum](gelistirici/01-kurulum.md) ve [02 Mimari](gelistirici/02-mimari.md). Laravel 12 API, Vite 7,
+Aynı komut kurulu projede menü açar: mobil uygulama ya da masaüstü programı eklemek, sıradaki adımlar. Adım adım:
+[İlk proje](rehber/ilk-proje.md) · bütün işler: [Ne yapmak istiyorsun?](rehber/index.md). Laravel 12 API, Vite 7,
 Alpine 3, Tailwind 4 ve Nunjucks; SQLite, MySQL / MariaDB ve PostgreSQL; tek kurulumdan çok proje.
 
 ::: info In English

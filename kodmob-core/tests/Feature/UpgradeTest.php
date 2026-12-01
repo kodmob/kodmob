@@ -115,6 +115,32 @@ class UpgradeTest extends TestCase
         $this->assertSame([], $again->plan(), 'ikinci kez: eklenecek satır yok');
     }
 
+    /**
+     * Üretilen dosyalar (kodmob.json `generated`, ör. resources/messages.json): projede yeniden üretildiği için hep
+     * "değişmiş" görünür; çakışma yerine yenisi yazılır, komut yeniden üretmeyi hatırlatır (kilit testi unutulursa yakalar).
+     */
+    public function test_generated_files_are_replaced_not_conflicted(): void
+    {
+        $base = $this->storage.'/upgrade-'.uniqid();
+        $manifest = static fn (string $dir, string $version) => file_put_contents($dir.'/kodmob.json', json_encode(
+            ['version' => $version, 'generated' => ['app/messages.json']] + self::MANIFEST
+        ));
+        $v1 = $this->tree($base.'/v1', '1.0.0', ['app/messages.json' => '{"a":1}']);
+        $manifest($base.'/v1', '1.0.0');
+        $one = FrameworkPackage::build(FrameworkFiles::load($base.'/v1'), $base.'/out');
+        $project = $this->tree($base.'/project', '1.0.0', ['app/messages.json' => '{"a":1,"proje":2}']);
+        $project->writeLock(FrameworkPackage::open($one['file'], $base.'/tmp')['lock']['files'], '1.0.0');
+
+        $this->tree($base.'/v2', '2.0.0', ['app/messages.json' => '{"a":1,"b":3}']);
+        $manifest($base.'/v2', '2.0.0');
+        $two = FrameworkPackage::build(FrameworkFiles::load($base.'/v2'), $base.'/out');
+        $upgrader = new Upgrader(FrameworkFiles::load($base.'/project'), FrameworkPackage::open($two['file'], $base.'/tmp'));
+        $this->assertSame(['app/messages.json' => 'regenerate'], array_column($upgrader->plan(), 'action', 'path'));
+        $upgrader->apply($upgrader->plan());
+        $this->assertSame('{"a":1,"b":3}', file_get_contents($base.'/project/app/messages.json'));
+        $this->assertFileDoesNotExist($base.'/project/app/messages.json'.Upgrader::NEW_SUFFIX);
+    }
+
     /** Komutlar: paket, kilit, deneme (yazmadan), güncelleme; --root ile başka bir depoda. */
     public function test_commands_pack_lock_and_upgrade(): void
     {

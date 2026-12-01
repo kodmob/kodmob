@@ -125,6 +125,50 @@ class RecipesTest extends TestCase
         $installer->profile('benim-site', 'ecommerce');
     }
 
+    /** Proje ortasında hedef eklemek (npm run new var olan projede → kodmob:target): profilin dosyalarına ekler, ezmez. */
+    public function test_desktop_and_mobile_can_be_added_to_an_existing_profile(): void
+    {
+        $root = $this->root();
+        (new Installer($root))->profile('ofisim', 'corporate', 'web', 'Ofisim');
+        $dir = $root.'/kodmob-frontend/src/profiles/ofisim';
+        $recipes = new Recipes($root);
+
+        $done = $recipes->addDesktop($dir, 'Ofisim');
+        $config = (string) file_get_contents($dir.'/site.config.js');
+        $this->assertStringContainsString("desktop: { name: 'Ofisim', appId: 'com.kodmob.ofisim', port: 8765, icon: 'desktop/icon.svg' },", $config);
+        $this->assertStringContainsString("panel: { density: 'compact' },", $config);
+        $this->assertFileExists($dir.'/desktop/icon.svg');
+        $this->assertStringContainsString('npm run desktop', implode("\n", $done));
+
+        $recipes->addMobile($dir, 'Ofisim');
+        $this->assertSame('com.kodmob.ofisim', json_decode((string) file_get_contents($dir.'/mobile/app.config.json'), true)['appId']);
+        $this->assertSame(['desktop' => true, 'mobile' => true], $recipes->targets($dir));
+
+        // İkinci kez eklenmez: projenin doldurduğu ayar ezilmesin.
+        foreach (['addDesktop', 'addMobile'] as $method) {
+            try {
+                $recipes->{$method}($dir, 'Başka');
+                $this->fail("{$method} var olanı ezmemeli");
+            } catch (ValidationException $e) {
+                $this->assertStringContainsString('zaten', $e->getMessage());
+            }
+        }
+        $this->assertSame(1, substr_count((string) file_get_contents($dir.'/site.config.js'), 'desktop: {'));
+    }
+
+    public function test_target_command_adds_to_the_active_profile(): void
+    {
+        $root = $this->root();
+        (new Installer($root))->profile('magazam', 'mini', 'web', 'Mağazam');
+        $this->artisan('kodmob:target', ['kind' => 'mobile', '--name' => 'Mağazam', '--root' => $root])
+            ->expectsOutputToContain('npm run mobile')->assertExitCode(0);
+        $this->assertFileExists($root.'/kodmob-frontend/src/profiles/magazam/mobile/app.config.json');
+        $this->artisan('kodmob:target', ['kind' => 'mobile', '--root' => $root])->assertExitCode(1);
+        $this->artisan('kodmob:target', ['kind' => 'status', '--root' => $root, '--json' => true])
+            ->expectsOutputToContain('"mobile":true')->assertExitCode(0);
+        $this->artisan('kodmob:target', ['kind' => 'telefon', '--root' => $root])->assertExitCode(1);
+    }
+
     public function test_unknown_recipe_and_target_are_rejected(): void
     {
         $root = $this->root();

@@ -19,6 +19,10 @@ const ekranlar = [
 ];
 
 const surumler = [
+    ['4.3', 'Aralık 2026', 'Tek komut, işe yarayan belgeler', 'npm run new kurulu projede menü açar: mobil uygulama ya da masaüstü programı ekle. "Ne yapmak istiyorsun?" rehberleri.'],
+    ['4.2', 'Aralık 2026', 'Form belleği', 'Panelin formları kişinin son değerlerini hatırlar; çatı güncellemesi .gitignore kurallarını da getirir.'],
+    ['4.1', 'Kasım 2026', 'Birlikte çalışma', 'Aynı ekrandaki personeli görmek, kayıtta çakışma koruması, yerel siteyi aynı ağdaki telefona açmak.'],
+    ['4.0', 'Kasım 2026', 'Dile göre panel adresleri', 'Panel adresleri panel diline göre; komut ve betik adları İngilizce.'],
     ['3.7', 'Kasım 2026', 'Masaüstü, mobil ve AGPL', 'Başlangıç tarifleri, çevrim dışı masaüstü programı, Android ve iOS uygulama kabuğu; GNU AGPL-3.0 lisansı.'],
     ['3.6', 'Kasım 2026', 'Şifresiz giriş', 'Geçiş anahtarı (passkey) ile giriş, panelde şifremi unuttum.'],
     ['3.5', 'Kasım 2026', 'Panelin yeni yüzü', 'Uygulama başlatıcı menü, temaya uyan menü, sade üst bar, telefonda yüzen alt menü.'],
@@ -33,10 +37,10 @@ const yigin = ['Laravel 12', 'PHP 8.4', 'Vite 7', 'Alpine.js 3', 'Tailwind CSS 4
 
 <template>
   <div class="km-vitrin">
-    <!-- 3.5'te yeni -->
+    <!-- panelin yüzü (sürüme bağlı değil; yenilikler sürüm çizelgesinde) -->
     <section class="km-bolum km-iki" id="yenilikler">
       <div class="km-metin">
-        <p class="km-rozet">3.5'te yeni</p>
+        <p class="km-rozet">Panel</p>
         <h2>Yüzen menü, sade bir panel</h2>
         <p class="km-giris">Panel, ekranın her pikselini işinize ayırıyor. Menü ihtiyaç duyduğunuzda açılan bir kart; kapandığında yerini içeriğe bırakıyor.</p>
         <ul class="km-liste">
@@ -90,6 +94,7 @@ const yigin = ['Laravel 12', 'PHP 8.4', 'Vite 7', 'Alpine.js 3', 'Tailwind CSS 4
           <div><strong>{{ baslik }}</strong> <em>{{ tarih }}</em><p>{{ aciklama }}</p></div>
         </li>
       </ol>
+      <p class="km-giris km-orta"><a href="degisiklikler">Bütün sürümler ve ayrıntıları: Sürüm geçmişi →</a></p>
     </section>
 
     <!-- teknoloji -->

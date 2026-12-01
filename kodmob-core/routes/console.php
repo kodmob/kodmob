@@ -388,6 +388,7 @@ Artisan::command('kodmob:upgrade {--from= : Çatı paketi (zip ya da açılmış
         'conflict' => 'çakışma: projede değişmiş, yenisi yanına (.kodmob-new)',
         'keep' => 'projede değişmiş, çatıda aynı (dokunulmaz)',
         'merge' => 'birleştirilir: çatının yeni satırları sona eklenir (.gitignore; projenin satırları kalır)',
+        'regenerate' => 'üretilen dosya, yenisi yazılır: sonra php artisan kodmob:messages',
         'orphan' => 'çatıdan kalktı ama projede değişmiş (elle silin)',
         'removed' => 'projede silinmiş (eklenmez)',
     ];
@@ -416,7 +417,11 @@ Artisan::command('kodmob:upgrade {--from= : Çatı paketi (zip ya da açılmış
     $upgrader->apply($plan);
     $cleanup();
     $this->info("Çatı {$package['lock']['version']} sürümüne güncellendi.");
-    $this->line('Sıradakiler: kodmob-core\'de composer install ve php artisan migrate, kodmob-frontend\'de npm ci ve npm run build; testler.');
+    $this->line('Sıradakiler (docs/rehber/guncelleme.md):');
+    $this->line('  1. kodmob-core:     composer install && php artisan migrate');
+    $this->line('  2. üretilenler:    php artisan kodmob:messages && php artisan kodmob:contracts');
+    $this->line('  3. testler:        php artisan test · kodmob-frontend: npm ci && npm test');
+    $this->line('  4. sürüm notları:  CHANGELOG.md "Yükseltme" başlıkları; araç paketlerinin "kodmob" uyum aralığı');
     if (! empty($counts['conflict'])) {
         $this->warn('Çakışmalar: *.kodmob-new dosyalarını kendi dosyanızla birleştirip silin.');
     }
@@ -525,6 +530,50 @@ Artisan::command('kodmob:recipes {--json : Listeyi JSON olarak yaz} {--root= : D
 
     return $bad ? 1 : 0;
 })->purpose('Başlangıç tarifleri: liste ve modül uyumu denetimi');
+
+/*
+ * Var olan projeye hedef eklemek (proje ortasında; sihirbaz `npm run new` var olan projede bunu çağırır): etkin
+ * profile mobil uygulama ya da masaüstü programı. Var olan ayar ezilmez. `status`: hangi hedefler ekli.
+ *   php artisan kodmob:target mobile --name="Mağazam"
+ *   php artisan kodmob:target desktop
+ *   php artisan kodmob:target status --json
+ */
+Artisan::command('kodmob:target {kind : mobile, desktop ya da status} {--name= : Uygulamanın görünen adı (boşsa profilin adından)} {--json : Durumu JSON olarak yaz} {--root= : Deponun kökü}', function () use ($frameworkRoot) {
+    $root = $frameworkRoot($this);
+    $profile = (new Installer($root))->activeProfile();
+    if ($profile === null) {
+        $this->error('Etkin profil yok (kodmob-frontend/profile.js). Yeni proje için: cd kodmob-frontend && npm run new');
+
+        return 1;
+    }
+    $dir = $root.'/kodmob-frontend/src/profiles/'.$profile;
+    $recipes = new Recipes($root);
+    $kind = (string) $this->argument('kind');
+    $name = trim((string) $this->option('name')) ?: ucwords(str_replace('-', ' ', $profile));
+    try {
+        $done = match ($kind) {
+            'status' => null,
+            'mobile' => [$recipes->addMobile($dir, $name)],
+            'desktop' => $recipes->addDesktop($dir, $name),
+            default => throw ValidationException::field('kind', 'Hedef mobile, desktop ya da status olmalı.'),
+        };
+    } catch (ValidationException $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+    if ($done === null) {
+        $state = ['profile' => $profile] + $recipes->targets($dir);
+        $this->line($this->option('json') ? (string) json_encode($state) : sprintf('%s · masaüstü: %s · mobil: %s', $profile, $state['desktop'] ? 'var' : 'yok', $state['mobile'] ? 'var' : 'yok'));
+
+        return 0;
+    }
+    foreach ($done as $line) {
+        $this->info('✓ '.$line);
+    }
+
+    return 0;
+})->purpose('Var olan projeye mobil uygulama ya da masaüstü programı ekler (status: hangileri ekli)');
 
 /*
  * Uçtan uca test veritabanını sıfırlar (kodmob-frontend: `npm run e2e`). Yalnızca `.e2e` klasöründeki SQLite

@@ -17,6 +17,8 @@ use App\Core\Exceptions\ValidationException;
  *
  * `merge`: birleştirilen dosyalar (.gitignore): pakete girer ama kilitte özetlenmez; güncelleme çatının eksik
  * satırlarını projenin dosyasına ekler, projenin satırlarına dokunmaz (Upgrader::mergeLines). Yollar harfi harfine.
+ * `generated`: projede komutla yeniden üretilen çatı dosyaları (resources/messages.json): çakışma çıkarmaz, yenisi
+ * yazılır; proje yeniden üretir (kilit testi unutulursa yakalar).
  */
 final class FrameworkFiles
 {
@@ -27,7 +29,7 @@ final class FrameworkFiles
     /** Hiç gezilmeyen klasörler (bağımlılık, derleme, çalışma verisi). */
     private const SKIP_DIRS = ['.git', 'node_modules', 'vendor', '.local', '.e2e', '.pg', 'release'];
 
-    /** @param array{name:string,version:string,framework:list<string>,project:list<string>,exclude:list<string>,merge:list<string>} $manifest */
+    /** @param array{name:string,version:string,framework:list<string>,project:list<string>,exclude:list<string>,merge:list<string>,generated:list<string>} $manifest */
     public function __construct(public readonly string $root, public readonly array $manifest) {}
 
     public static function load(string $root): self
@@ -45,6 +47,7 @@ final class FrameworkFiles
             'project' => array_values(array_map('strval', (array) ($data['project'] ?? []))),
             'exclude' => array_values(array_map('strval', (array) ($data['exclude'] ?? []))),
             'merge' => array_values(array_map('strval', (array) ($data['merge'] ?? []))),
+            'generated' => array_values(array_map('strval', (array) ($data['generated'] ?? []))),
         ]);
     }
 

@@ -82,7 +82,7 @@ Dört proje (3.4 / 3.6 / 3.7 → 4.1.0) yükseltilirken bulunan üç çatı hata
 ## Build ve sürüm
 
 - **Sürüm üç yerde (kodmob-frontend/package.json, kodmob-core/config/kodmob.php, kökteki kodmob.json), ama `node build.mjs --bump` üçünü birlikte yükseltir.** Elle değiştirilirse paket "sürümler farklı" diye durur.
-- **Çatı güncellemesi (`kodmob:upgrade`) var, ama yalnızca kilidi olan projede.** Kilit (`kodmob.lock.json`) kurulu sürümü ve dosya özetlerini tutar; yoksa güncelleme durur. Bu depo çatının kendisidir, kilidi yoktur; `kodmob:pack` paketi buradan üretir. Güncelleme çatı dosyalarının tamamını değil, projede değişmemiş olanları yeniler; değişmiş olanın yenisi `*.kodmob-yeni` olarak yanına gelir.
+- **Çatı güncellemesi (`kodmob:upgrade`) var, ama yalnızca kilidi olan projede.** Kilit (`kodmob.lock.json`) kurulu sürümü ve dosya özetlerini tutar; yoksa güncelleme durur. Bu depo çatının kendisidir, kilidi yoktur; `kodmob:pack` paketi buradan üretir. Güncelleme çatı dosyalarının tamamını değil, projede değişmemiş olanları yeniler; değişmiş olanın yenisi `*.kodmob-new` olarak yanına gelir.
   → Güncellemeden önce commit; sonra `composer install`, `php artisan migrate`, `npm ci`, `npm run build`, testler.
 - **`--bump` sürümü yükseltiyor, ama bunu testlerden önce yapıyor.** Testler geçmezse sürüm yükseltilmiş kalır.
   → Testleri geçemeyen build'den sonra sürümü elle geri alın ya da tekrar build alın.
