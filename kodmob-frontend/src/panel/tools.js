@@ -221,7 +221,8 @@ export function kmTools(route = {}) {
                 ],
                 rowActions: [
                     { key: 'install', label: 'Projeye ekle', icon: 'plus', tone: 'primary', inline: true, when: (r) => r.origin === 'official' },
-                    { key: 'package', label: 'Kur', icon: 'download', tone: 'primary', inline: true, when: (r) => r.origin === 'community' && self.installable && r.compatible !== false },
+                    { key: 'buy', label: 'Satın al', icon: 'cart', tone: 'primary', inline: true, when: (r) => r.origin === 'community' && !!r.commercial?.purchase_url },
+                    { key: 'package', label: 'Kur', icon: 'download', tone: 'primary', inline: true, when: (r) => r.origin === 'community' && self.installable && r.compatible !== false && r.downloadable !== false },
                     { key: 'repository', label: 'Kaynak kodu', icon: 'external', when: (r) => r.origin === 'community' && !!r.repository },
                 ],
             };
@@ -262,6 +263,7 @@ export function kmTools(route = {}) {
                 case 'install': return this.install(tool);
                 case 'package':
                 case 'update': return this.installPackage(row);
+                case 'buy': return this.openPurchase(row);
                 case 'remove-package': return this.removePackage(row);
                 case 'repository': return window.open(row.repository, '_blank', 'noopener');
                 case 'add':
@@ -284,9 +286,30 @@ export function kmTools(route = {}) {
             if (item.origin === 'official') return [{ label: 'Resmi', tone: 'success', title: 'Kodmob ile gelir; tek tıkla eklenir' }];
             return [
                 { label: 'Topluluk', tone: 'primary', title: 'Topluluk kataloğu (github.com/kodmob/kodmob-explore)' },
+                item.commercial ? { label: this.commercialBadge(item.commercial), tone: 'warning', title: 'Ücretli modül' } : null,
                 item.verified ? { label: 'Doğrulanmış', tone: 'success', title: 'İncelenen sürüm' } : null,
                 item.compatible === false ? { label: 'Uyumsuz', tone: 'warning', title: `Uyumlu çatı: ${item.kodmob}` } : null,
             ];
+        },
+
+        commercialBadge(c) {
+            const sym = { TRY: '₺', USD: '$', EUR: '€' }[c.currency] || c.currency;
+            const per = { monthly: '/ay', yearly: '/yıl', once: '' }[c.period] ?? '';
+            const num = Number(c.price);
+            const fmt = Number.isInteger(num) ? String(num) : num.toFixed(2);
+            return `Ücretli · ${fmt} ${sym}${per}`;
+        },
+
+        openPurchase(row) {
+            const raw = row?.commercial?.purchase_url;
+            if (!raw || !raw.startsWith('https://')) return;
+            try {
+                const url = new URL(raw);
+                url.searchParams.set('return_url', window.location.origin + href('tools', { tab: 'installed' }));
+                window.open(url.toString(), '_blank', 'noopener');
+            } catch {
+                window.open(raw, '_blank', 'noopener');
+            }
         },
 
         /** Keşfet satırının ek bilgisi: birlikte gelecek araçlar ve sitedeki sayfaları; paketin sürümü, yazarı. */

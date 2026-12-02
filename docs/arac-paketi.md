@@ -308,7 +308,10 @@ doldurup bir avukata inceletin.
 
 - **Ad:** "<Ürününüzün adı> — Kodmob modülü"; "Kodmob X" değil ([TRADEMARK.md](../TRADEMARK.md)).
 - **Dağıtım:** zip'i (`kodmob:tool pack`) satış sonrası müşteriye verin; Araç Pazarı › Zip'ten yükle ile kurulur.
-  Herkese açık kataloğa ücretli paketin indirme adresi konmaz.
+  Herkese açık kataloğa ücretli paketin indirme adresi konmaz. İsterseniz Keşfet kataloğundaki girdiye isteğe bağlı
+  `commercial` alanı eklenebilir (`{ "price": 499, "currency": "TRY", "period": "monthly", "purchase_url": "https://…" }`):
+  Keşfet kartında fiyat rozeti ve **Satın al** düğmesi görünür (`return_url` ile); lisans doğrulaması paketin kendi içindedir,
+  çatıya koruma kodu girmez.
 - **Bağımlılık:** pakete eklediğiniz kütüphanelerin lisansı kapalı kaynak dağıtıma uygun olmalı (MIT, BSD, Apache;
   GPL değil).
 

@@ -19,7 +19,7 @@ final class Marketplace
     private const TTL = 6 * 3600;
 
     /**
-     * @return list<array{key:string,label:string,description:string,author:string,license:string,version:string,kodmob:string,repository:string,download:string,sha256:string,verified:bool}>
+     * @return list<array{key:string,label:string,description:string,author:string,license:string,version:string,kodmob:string,repository:string,download:string,sha256:string,verified:bool,commercial:?array{price:float,currency:string,period:string,purchase_url:string}}>
      */
     public static function tools(?string $file = null): array
     {
@@ -36,10 +36,37 @@ final class Marketplace
                 'author' => $text('author'), 'license' => $text('license'), 'version' => $text('version'), 'kodmob' => $text('kodmob'),
                 'repository' => $text('repository'), 'download' => $text('download'), 'sha256' => strtolower($text('sha256')),
                 'verified' => (bool) ($tool['verified'] ?? false),
+                'commercial' => self::commercial($tool['commercial'] ?? null),
             ];
         }
 
         return $out;
+    }
+
+    /**
+     * İsteğe bağlı ticari listeleme bilgisi (yalnızca geçerli https satın alma adresi ve pozitif fiyatla).
+     *
+     * @return array{price:float,currency:string,period:string,purchase_url:string}|null
+     */
+    private static function commercial(mixed $raw): ?array
+    {
+        if (! is_array($raw)) {
+            return null;
+        }
+        $url = trim((string) ($raw['purchase_url'] ?? ''));
+        $price = is_numeric($raw['price'] ?? null) ? round((float) $raw['price'], 2) : 0.0;
+        if ($url === '' || ! str_starts_with($url, 'https://') || $price <= 0) {
+            return null;
+        }
+        $currency = strtoupper(trim((string) ($raw['currency'] ?? 'TRY')));
+        $period = strtolower(trim((string) ($raw['period'] ?? 'monthly')));
+
+        return [
+            'price' => $price,
+            'currency' => in_array($currency, ['TRY', 'USD', 'EUR'], true) ? $currency : 'TRY',
+            'period' => in_array($period, ['monthly', 'yearly', 'once'], true) ? $period : 'monthly',
+            'purchase_url' => $url,
+        ];
     }
 
     /** @return array<string,mixed>|null */

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Core\Exceptions\ValidationException;
 use App\Core\Extensions\Extensions;
+use App\Core\Extensions\Marketplace;
 use App\Core\Extensions\ToolInstaller;
 use App\Core\Extensions\ToolManifest;
 use App\Core\Extensions\ToolScaffold;
@@ -316,6 +317,35 @@ class ExtensionsTest extends TestCase
         $this->artisan('kodmob:add', ['source' => self::FIXTURES.'/merhaba', '--path' => $this->temp])->assertExitCode(0);
         $this->artisan('kodmob:add', ['source' => self::FIXTURES.'/merhaba', '--path' => $this->temp])->assertExitCode(1);
         $this->artisan('kodmob:add', ['source' => 'katalogda-yok', '--path' => $this->temp])->assertExitCode(1);
+    }
+
+    public function test_marketplace_reads_commercial_listing_and_ignores_invalid_urls(): void
+    {
+        $catalog = $this->temp.'/commercial-catalog.json';
+        file_put_contents($catalog, json_encode(['tools' => [
+            [
+                'key' => 'sosyal-studyo', 'label' => 'Sosyal Stüdyo', 'description' => 'Ücretli video modülü',
+                'author' => 'Kodmob', 'license' => 'Ticari', 'version' => '0.1.0', 'kodmob' => '>=4.1 <5',
+                'download' => '', 'sha256' => '', 'verified' => true,
+                'commercial' => ['price' => 499, 'currency' => 'TRY', 'period' => 'monthly', 'purchase_url' => 'https://lisans.hakki.xyz/buy/sosyal-studyo'],
+            ],
+            [
+                'key' => 'guvensiz-ucretli', 'label' => 'Güvensiz', 'description' => 'HTTP link reddedilir',
+                'author' => 'X', 'license' => 'Ticari', 'version' => '0.1.0', 'kodmob' => '>=4.1 <5',
+                'download' => '', 'sha256' => '', 'verified' => false,
+                'commercial' => ['price' => 100, 'currency' => 'TRY', 'period' => 'monthly', 'purchase_url' => 'http://insecure.test/buy'],
+            ],
+        ]]));
+
+        $tools = Marketplace::tools($catalog);
+        $this->assertCount(2, $tools);
+        $this->assertSame([
+            'price' => 499.0,
+            'currency' => 'TRY',
+            'period' => 'monthly',
+            'purchase_url' => 'https://lisans.hakki.xyz/buy/sosyal-studyo',
+        ], $tools[0]['commercial']);
+        $this->assertNull($tools[1]['commercial'], 'https olmayan satın alma adresi yok sayılır');
     }
 
     /** Kopyalanan paketin tanımında alanları değiştirir. */

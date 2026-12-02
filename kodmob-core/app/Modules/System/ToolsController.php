@@ -65,7 +65,10 @@ final class ToolsController extends Controller
             'profile' => Sites::isMain() ? ($name !== '' ? "kodmob-frontend/src/profiles/{$name}/site.config.js" : 'site.config.js') : 'ana projenin Projeler sayfası',
             // Topluluk kataloğundan bu kurulumda olmayanlar (Keşfet › Kur; yalnızca ana projede).
             'catalog' => array_values(array_map(
-                static fn ($tool) => ['compatible' => ToolManifest::satisfies($tool['kodmob'], $version)] + array_diff_key($tool, array_flip(['download', 'sha256'])),
+                static fn ($tool) => [
+                    'compatible' => ToolManifest::satisfies($tool['kodmob'], $version),
+                    'downloadable' => $tool['download'] !== '',
+                ] + array_diff_key($tool, array_flip(['download', 'sha256'])),
                 array_filter(Marketplace::tools(), static fn ($tool) => ! isset($optional[$tool['key']]))
             )),
             // Paket PHP kodu taşır (sunucuda çalışır): kurma, yükleme, kaldırma yalnızca Yönetici'nin.
