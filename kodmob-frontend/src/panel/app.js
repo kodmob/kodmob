@@ -36,6 +36,7 @@ import { api } from './api.js';
 import { isLazyView, loadView, preloadViews } from './views.js';
 import { toast } from '../ui/toast.js';
 import { spotlight, spotlightFromHash } from '../ui/spotlight.js';
+import { whenChanged } from './pulse.js';
 
 /** Görünümlerin paylaştığı durum: `$store.panel`. */
 export function createPanelStore() {
@@ -50,8 +51,11 @@ export function createPanelStore() {
         async refreshBadges() {
             try {
                 const res = await api.badges();
-                this.badges = res.counts || {};
-                this.badgePulse = res.pulse || [];
+                // Aynıysa yeniden atanmaz: atama bağımlıları (menü, rozet izleyicisi) boşuna tetiklerdi.
+                const counts = res.counts || {};
+                const pulse = res.pulse || [];
+                if (JSON.stringify(counts) !== JSON.stringify(this.badges)) this.badges = counts;
+                if (pulse.join(',') !== this.badgePulse.join(',')) this.badgePulse = pulse;
             } catch {
                 /* rozet önemsiz */
             }
@@ -222,9 +226,10 @@ export function kmPanel() {
             registerServiceWorker();
             listenNativeTaps();
             // Rozetin canlı şerit türlerinden biri değişince (yeni talep, iş ilerledi) rozetler tazelenir.
-            this.$watch(() => panel.badgePulse.map((kind) => this.$store.pulse.version(kind)).join(','), () => panel.refreshBadges());
+            // Yalnızca değişen konular anahtara girer: rozet türleri ilk kez dolunca (hepsi 0) yeniden çekilmez.
+            this.$watch(() => panel.badgePulse.map((kind) => this.$store.pulse.version(kind)).filter(Boolean).join(','), whenChanged(() => panel.refreshBadges()));
             // Rol değişince (Roller ve İzinler) menü ve yetkiler tazelenir.
-            this.$watch(() => this.$store.pulse.version('role'), () => this.$store.session.load().catch(() => {}));
+            this.$watch(() => this.$store.pulse.version('role'), whenChanged(() => this.$store.session.load().catch(() => {})));
         },
 
         // ------------------------------------------------------------ gezinme
@@ -344,10 +349,50 @@ export function kmPanel() {
         /** Bölümün sekmeleri; seyrek sayfadaysanız (ör. Roller) o da sekme olarak eklenir. Tek sayfalık bölümde yok. */
         get sectionTabs() {
             const section = this.currentSection;
-            // Proje sekmeleri kapatabilir (profilin panel.js MENU.tabs: false): yan menü yeter.
+            // Sekme şeridi varsayılan kapalı; proje açar (profilin panel.js MENU.tabs: true).
             if (!section || !MENU.tabs) return [];
             const tabs = section.pages.some((p) => p.key === this.currentPage.key) ? section.pages : [...section.pages, this.currentPage];
             return tabs.length > 1 ? tabs : [];
+        },
+
+        /**
+         * Yol satırı (her genişlikte; sayfanın adı ve kardeş sayfalara tek tık): bölüm (tıklayınca bölümün sayfaları) ›
+         * üst sayfa (düzenleyicide türün listesi) › bu sayfa. Genel bakışta ve tam ekran sayfada yok.
+         */
+        get crumbs() {
+            const r = this.route;
+            if (!r || r.view === 'overview' || this.currentPage?.fullscreen) return null;
+            const section = this.currentSection;
+            const parent = r.view === 'editor' && TYPES[r.type] ? { label: TYPES[r.type].label, href: href('list', { type: r.type }) } : null;
+            return { section, pages: section?.pages || [], parent, title: this.title };
+        },
+
+        /** Yol satırının gizlendiği sayfalar (bu tarayıcıda; sağ köşedeki "×", geri açmak kullanıcı menüsünden). */
+        crumbsHidden: (() => {
+            try {
+                return JSON.parse(localStorage.getItem('km_crumbs_hidden') || '[]');
+            } catch {
+                return [];
+            }
+        })(),
+
+        /** Bu sayfada yol satırı gizli mi (ör. çizim ekranı gibi yer isteyen sayfada kişi kapatır). */
+        get crumbsOff() {
+            return !!this.currentPage?.key && this.crumbsHidden.includes(this.currentPage.key);
+        },
+
+        /** Bu sayfanın yol satırını gizler / geri açar. */
+        toggleCrumbs() {
+            const key = this.currentPage?.key;
+            if (!key) return;
+            const hide = !this.crumbsHidden.includes(key);
+            this.crumbsHidden = hide ? [...this.crumbsHidden, key] : this.crumbsHidden.filter((k) => k !== key);
+            try {
+                localStorage.setItem('km_crumbs_hidden', JSON.stringify(this.crumbsHidden));
+            } catch {
+                // depolama kapalı: bu oturumda geçerli
+            }
+            if (hide) toast.info('Yol satırı bu sayfada gizlendi. Geri açmak için: sağ üstteki kullanıcı menüsü › Yol satırını göster.');
         },
 
         isSectionActive(section) {

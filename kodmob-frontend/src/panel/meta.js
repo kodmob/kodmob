@@ -41,8 +41,10 @@ export const PAGES = [
     // Çoklu dil: Metinler sekmesi kendi görünümüdür (sayfa metinleri yetkisi); menüde tek öğe.
     page('languages', 'languages', 'Sayfalar ve Diller', 'globe', 'base', 'km_manage_languages|km_manage_texts'),
     page('texts', 'texts', 'Sayfa metinleri', 'book', 'base', 'km_manage_texts', { hidden: true, parent: 'languages' }),
-    // Sayfa düzenleyici: sayfaların bölümleri (bloklar), sürükle-bırak, önizleme, Jarvis.
-    page('builder', 'builder', 'Sayfa düzenleyici', 'pen-tool', 'base', 'km_edit_layout', { fullscreen: true }),
+    // Sayfalar: sitenin bütün sayfaları tek listede; satırdan Sayfa düzenleyiciye (o sayfa seçili).
+    page('site-pages', 'sitePages', 'Sayfalar', 'layout', 'base', 'km_edit_layout|km_manage_pages'),
+    // Sayfa düzenleyici: sayfaların bölümleri (bloklar), sürükle-bırak, önizleme, Jarvis. Menüde değil: Sayfalar'dan açılır.
+    page('builder', 'builder', 'Sayfa düzenleyici', 'pen-tool', 'base', 'km_edit_layout', { fullscreen: true, menu: false }),
     // Medya: bütün görseller, kullanıldığı yerler, kullanılmayanları temizleme.
     page('media', 'media', 'Medya', 'image', 'base', 'km_manage_media'),
     page('seo', 'seo', 'SEO', 'search', 'base', 'km_manage_seo'),
@@ -109,7 +111,7 @@ export const SECTIONS = [
 /** Sayfanın bölümü; içerik türleri ve projenin özel sayfaları (yazmazsa) İçerik'te. */
 const SECTION_OF = {
     overview: 'overview',
-    builder: 'content', media: 'content', estimate: 'content',
+    'site-pages': 'content', builder: 'content', media: 'content', estimate: 'content',
     orders: 'inbox', coupons: 'inbox', bookings: 'inbox', domains: 'inbox',
     seo: 'growth', languages: 'growth', texts: 'growth',
     legal: 'settings', 'project-settings': 'settings', 'system-settings': 'settings', users: 'settings', health: 'settings',
@@ -118,12 +120,12 @@ const SECTION_OF = {
 
 /** Sekmede kısa ad (bölümün adı zaten üstte). */
 const TAB_LABEL = {
-    builder: 'Sayfalar', languages: 'Diller', legal: 'Yasal', 'project-settings': 'Proje', 'system-settings': 'Sistem',
+    'site-pages': 'Sayfalar', languages: 'Diller', legal: 'Yasal', 'project-settings': 'Proje', 'system-settings': 'Sistem',
     users: 'Kullanıcılar', health: 'Sağlık', tools: 'Araçlar', developers: 'Geliştiriciler',
 };
 
 /** Bölüm içindeki sıra: sayfalar ve blog önce, sonra projenin türleri, sonra araçlar (katalog sırasıyla). */
-const TAB_FIRST = ['builder', 'posts', 'briefs', 'seo', 'project-settings'];
+const TAB_FIRST = ['site-pages', 'posts', 'briefs', 'seo', 'project-settings'];
 
 for (const p of PAGES) {
     p.section ??= SECTION_OF[p.key] || (p.view === 'list' || p.project ? 'content' : null);

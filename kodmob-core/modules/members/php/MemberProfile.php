@@ -148,6 +148,9 @@ final class MemberProfile
             $phone = self::normalizePhone((string) $input['phone']);
             if ($phone === null) {
                 $errors['phone'] = 'Telefonu ülke koduyla yazın, ör. +90 532 000 00 00.';
+            } elseif ((string) ($row->email ?? '') === '' && $phone !== (string) $row->phone) {
+                // E-postası olmayan üyede (telefonla üyelik) doğrulanmış numara tek giriş kimliği: değişirse giremez.
+                $errors['phone'] = 'Telefon numarası giriş kimliğiniz; bu hesapta değiştirilemez.';
             } elseif ($phone === '' && SettingsService::instance()->bool(self::PHONE_REQUIRED)) {
                 $errors['phone'] = 'Telefon numaranızı yazın.';
             } elseif ($phone !== '' && DB::table('members')->where('phone', $phone)->where('id', '<>', $row->id)->exists()) {

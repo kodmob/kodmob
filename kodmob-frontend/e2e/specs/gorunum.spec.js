@@ -27,6 +27,30 @@ test('sık görünüm: kullanıcı menüsünden açılır, yeniden yüklemede ka
     expect(await page.evaluate(() => localStorage.getItem('km_density'))).toBeNull();
 });
 
+test('yol satırı: sağ köşeden bu sayfada kapanır, yeniden yüklemede kalır, kullanıcı menüsünden geri açılır', async ({ page }) => {
+    await login(page);
+    await page.goto('/panel/sayfalar');
+    const crumbs = page.getByTestId('crumbs');
+    await expect(crumbs).toBeVisible({ timeout: 20000 });
+
+    await page.getByTestId('crumbs-close').click();
+    await expect(crumbs).toBeHidden();
+    await page.reload();
+    await expect(page.getByTestId('launcher-toggle')).toBeVisible({ timeout: 20000 });
+    await expect(crumbs).toBeHidden();
+
+    // Yalnızca o sayfada: başka sayfada yol satırı durur.
+    await page.goto('/panel/medya');
+    await expect(crumbs).toBeVisible({ timeout: 20000 });
+    await page.goto('/panel/sayfalar');
+    await expect(page.getByTestId('launcher-toggle')).toBeVisible({ timeout: 20000 });
+
+    await page.getByRole('button', { name: 'Kullanıcı menüsü' }).click();
+    await page.getByTestId('crumbs-show').click();
+    await expect(crumbs).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('km_crumbs_hidden'))).toBe('[]');
+});
+
 test('kullanıcı: güç göstergesi, zayıf şifre izinle kaydolur; satırda sağ tık işlemleri açar', async ({ page }) => {
     await login(page);
     await page.goto('/panel/kullanicilar');

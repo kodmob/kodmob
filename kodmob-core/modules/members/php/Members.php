@@ -14,6 +14,7 @@ use App\Core\Support\Paths;
 use App\Core\Support\Text;
 use App\Modules\Auth\Services\PasswordPolicy;
 use App\Modules\Site\Render\Router;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -88,10 +89,126 @@ final class Members
         return self::find($id);
     }
 
+    /**
+     * Telefonla üyelik ve giriş (SMS kodu; MemberPhone::signupOpen): kod doğruysa numaranın üyesi girer; üye yoksa
+     * olur (ad ve onay gerekir; e-posta ve şifre isteğe bağlı). Eksik alan istenirken kod harcanmaz (aynı kodla tekrar).
+     * Numara başka bir hesapta doğrulanmamış duruyorsa oradan düşer: sahibi olduğunu kodla kanıtlayan kazanır.
+     *
+     * @param  array<string,mixed>  $input  phone, code, name?, email?, password?, consent?, locale?
+     * @return array<string,mixed> üye
+     */
+    public static function enterByPhone(array $input): array
+    {
+        if (! MemberPhone::signupOpen()) {
+            throw new DomainException('km_member_phone_off', 'Bu sitede telefonla üyelik kapalı.', 409);
+        }
+        $phone = MemberPhone::phone((string) ($input['phone'] ?? ''));
+        $code = (string) ($input['code'] ?? '');
+        if (! MemberPhone::checkEnterCode($phone, $code, consume: false)) {
+            throw ValidationException::field('code', 'Kod hatalı ya da süresi dolmuş.');
+        }
+        $member = self::byPhone($phone);
+        if ($member === null) {
+            $fields = self::phoneSignupFields($input);
+            MemberPhone::checkEnterCode($phone, $code) || throw ValidationException::field('code', 'Kod hatalı ya da süresi dolmuş.');
+            $member = self::byPhone($phone, $fields, create: true);
+            if ($member['email'] !== '') {
+                self::sendVerification((int) $member['id']);
+            }
+
+            return $member;
+        }
+        MemberPhone::checkEnterCode($phone, $code) || throw ValidationException::field('code', 'Kod hatalı ya da süresi dolmuş.');
+        if ($member['status'] !== 'active') {
+            throw new DomainException('km_member_disabled', 'Bu üyelik kullanıma kapalı.', 403);
+        }
+        DB::table('members')->where('id', $member['id'])->update(['last_login_at' => Clock::now()]);
+
+        return self::find((int) $member['id']);
+    }
+
+    /**
+     * Doğrulanmış telefonun üyesi (paketlerin kendi giriş akışı için de: telefonu kendisi doğrulayan çağıran
+     * `create: true` ile üye açar; ardından `withSession`). Yeni üyede `$fields`: name (gerekli), email?, password?,
+     * locale?. Numara başka hesapta doğrulanmamış duruyorsa oradan düşer.
+     *
+     * @param  array<string,mixed>  $fields
+     * @return array<string,mixed>|null üye (kapalı üyelik de döner: durumu çağıran denetler)
+     */
+    public static function byPhone(string $phone, array $fields = [], bool $create = false): ?array
+    {
+        $phone = MemberPhone::phone($phone);
+        $row = DB::table('members')->where('phone', $phone)->whereNotNull('phone_verified_at')->first(['id']);
+        if ($row || ! $create) {
+            return $row ? self::find((int) $row->id) : null;
+        }
+        $name = mb_substr(Text::field((string) ($fields['name'] ?? '')), 0, 120);
+        if (mb_strlen($name) < 2) {
+            throw ValidationException::field('name', 'Adınızı yazın.');
+        }
+        $email = mb_strtolower(trim((string) ($fields['email'] ?? '')));
+        $password = (string) ($fields['password'] ?? '');
+
+        return DB::transaction(static function () use ($phone, $name, $email, $password, $fields) {
+            DB::table('members')->where('phone', $phone)->whereNull('phone_verified_at')->update(['phone' => null, 'updated_at' => Clock::now()]);
+            $id = (int) DB::table('members')->insertGetId([
+                'name' => $name, 'email' => $email !== '' ? $email : null, 'username' => MemberProfile::freeUsername($name, $email),
+                'password' => $password !== '' ? Hash::make($password) : null, 'status' => 'active', 'phone' => $phone, 'phone_verified_at' => Clock::now(),
+                'locale' => self::locale($fields['locale'] ?? ''), 'consent_at' => Clock::now(), 'last_login_at' => Clock::now(),
+                'created_at' => Clock::now(), 'updated_at' => Clock::now(),
+            ]);
+
+            return self::find($id);
+        });
+    }
+
+    /** Telefonla yeni üyenin alanları: ad, onay; e-posta ve şifre isteğe bağlı (verilirse kurallarıyla). */
+    private static function phoneSignupFields(array $input): array
+    {
+        $name = mb_substr(Text::field((string) ($input['name'] ?? '')), 0, 120);
+        $email = mb_strtolower(trim((string) ($input['email'] ?? '')));
+        $password = (string) ($input['password'] ?? '');
+        $errors = [];
+        if (mb_strlen($name) < 2) {
+            $errors['name'] = 'Adınızı yazın.';
+        }
+        if ($email !== '' && ! Text::isEmail($email)) {
+            $errors['email'] = 'Geçerli bir e-posta adresi yazın.';
+        } elseif ($email !== '' && DB::table('members')->where('email', $email)->exists()) {
+            $errors['email'] = 'Bu e-posta ile zaten üye olunmuş. Giriş yapın ya da şifrenizi yenileyin.';
+        }
+        if (empty($input['consent'])) {
+            $errors['consent'] = 'Üye olmak için onay kutusunu işaretleyin.';
+        }
+        if ($password !== '' && ! isset($errors['email'])) {
+            try {
+                PasswordPolicy::assert($password, $email);
+            } catch (ValidationException $e) {
+                $errors += (array) ($e->details()['fields'] ?? []);
+            }
+        }
+        if ($errors) {
+            // Kod harcanmadı: yeni üye eksik alanları doldurup aynı kodla gönderir (`name` hatası yalnızca yeni numarada
+            // çıkar: form kayıt adımına geçer).
+            throw ValidationException::fields($errors);
+        }
+
+        return ['name' => $name, 'email' => $email, 'password' => $password, 'locale' => $input['locale'] ?? ''];
+    }
+
+    /** Üyeye oturum açar, yanıta çerezini (ve ipucu eşini) ekler: paketin kendi giriş ucu da kullanır. */
+    public static function withSession(JsonResponse $response, int $memberId, Request $request): JsonResponse
+    {
+        $cookie = self::startSession($memberId, $request);
+
+        return $response->withCookie($cookie)->withCookie(self::hint($cookie));
+    }
+
     /** @return array<string,mixed> üye */
     public static function login(array $input): array
     {
-        $email = mb_strtolower(trim((string) ($input['email'] ?? '')));
+        // E-posta yerine doğrulanmış telefon da olur (`email` ya da `phone` alanında).
+        $email = mb_strtolower(trim((string) (($input['email'] ?? '') !== '' ? $input['email'] : ($input['phone'] ?? ''))));
         // E-posta yerine doğrulanmış telefon da olur (MemberPhone).
         $row = Text::isEmail($email) ? DB::table('members')->where('email', $email)->first() : MemberPhone::verifiedMember($email);
         if (! $row || ! $row->password || ! Hash::check((string) ($input['password'] ?? ''), (string) $row->password)) {
@@ -227,7 +344,8 @@ final class Members
     public static function sendVerification(int $memberId): void
     {
         $member = self::find($memberId);
-        if ($member === null || $member['verified']) {
+        // E-postası olmayan üye (telefonla üyelik): gönderilecek adres yok.
+        if ($member === null || $member['verified'] || $member['email'] === '') {
             return;
         }
         $token = self::token($memberId, 'verify', 24 * 60);
@@ -277,7 +395,7 @@ final class Members
             throw ValidationException::field('token', 'Bağlantı geçersiz ya da süresi dolmuş. Yeniden isteyin.');
         }
         $member = self::find((int) $row->member_id);
-        PasswordPolicy::assert($password, (string) $member['email']);
+        PasswordPolicy::assert($password, $member['email']);
         self::redeem($token, 'reset');
         // Yenileme bağlantısı e-postaya gittiği için adres de doğrulanmış sayılır.
         DB::table('members')->where('id', $row->member_id)->update(['password' => Hash::make($password), 'updated_at' => Clock::now()]);
@@ -293,6 +411,19 @@ final class Members
         $hash = (string) DB::table('members')->where('id', $member['id'])->value('password');
         if ($hash === '' || ! Hash::check($current, $hash)) {
             throw ValidationException::field('current', 'Şu anki şifre hatalı.');
+        }
+        PasswordPolicy::assert($password, (string) $member['email']);
+        DB::table('members')->where('id', $member['id'])->update(['password' => Hash::make($password), 'updated_at' => Clock::now()]);
+    }
+
+    /**
+     * Şifre belirleme (şifresi olmayan hesapta: telefonla, Google ya da Apple ile gelen üye). Şifresi olan hesap
+     * `changePassword` kullanır.
+     */
+    public static function setPassword(array $member, string $password): void
+    {
+        if ((string) DB::table('members')->where('id', $member['id'])->value('password') !== '') {
+            throw ValidationException::field('current', 'Şu anki şifrenizi yazın.');
         }
         PasswordPolicy::assert($password, (string) $member['email']);
         DB::table('members')->where('id', $member['id'])->update(['password' => Hash::make($password), 'updated_at' => Clock::now()]);
@@ -348,13 +479,15 @@ final class Members
             'locale' => (string) $row->locale, 'verified' => $row->email_verified_at !== null, 'has_password' => (bool) $row->password,
             'google' => $row->google_id !== null, 'created_at' => Clock::local((string) $row->created_at), 'last_login_at' => Clock::local($row->last_login_at),
             'username' => (string) ($row->username ?? ''), 'apple' => ($row->apple_id ?? null) !== null,
+            // Doğrulanmış telefon (telefonla üyelikte kimlik; kurum daveti de ona gelebilir).
+            'phone' => (string) ($row->phone ?? ''), 'phone_verified' => ($row->phone_verified_at ?? null) !== null,
         ] : null;
     }
 
     /** Ziyaretçiye giden hali (iç alanlar yok). */
     public static function present(array $member): array
     {
-        return array_intersect_key($member, array_flip(['name', 'email', 'verified', 'has_password', 'google', 'apple', 'username']));
+        return array_intersect_key($member, array_flip(['name', 'email', 'verified', 'has_password', 'google', 'apple', 'username', 'phone', 'phone_verified']));
     }
 
     /** Üyenin hesap sayfası adresi (dilinde), sorgu ile. */

@@ -438,6 +438,7 @@
             "jarvis": "jarvis/:id?",
             "texts": "diller/metinler",
             "languages": "diller/:tab?",
+            "sitePages": "sayfalar",
             "builder": "sayfa-duzenleyici",
             "media": "medya",
             "legal": "yasal-belgeler",
@@ -457,8 +458,8 @@
             "health": "sistem-sagligi",
             "developers": "gelistiriciler",
             "profile": "profilim",
-            "guide": "kilavuz",
             "notifications": "bildirimler",
+            "guide": "kilavuz",
             "editor": ":type/:idOrNew",
             "list": ":type"
         },
@@ -469,6 +470,7 @@
             "jarvis": "jarvis/:id?",
             "texts": "texts",
             "languages": "languages/:tab?",
+            "sitePages": "site-pages",
             "builder": "builder",
             "media": "media",
             "legal": "legal",
@@ -488,8 +490,8 @@
             "health": "health",
             "developers": "developers",
             "profile": "profile",
-            "guide": "guide",
             "notifications": "notifications",
+            "guide": "guide",
             "editor": ":type/:idOrNew",
             "list": ":type"
         }

@@ -112,8 +112,10 @@ function start() {
     // Odaya giren / çıkan nabızda odanın kovasını işaretler: hemen bir sinyal (yalnızken beklemeden haberdar olunur).
     // Nabzın konuları her okunur (oda konusu sonradan belli olsa da izleyici nabza bağlı kalsın).
     Alpine.effect(() => {
-        const topics = Alpine.store('pulse')?.topics || {};
-        const version = topic ? topics[topic] || 0 : 0;
+        // version(): açılıştaki değer başlangıçtır (0), yalnızca gerçek değişiklik sinyal verir (lastPulse ile aynı ölçü).
+        const pulse = Alpine.store('pulse');
+        void pulse?.topics; // her çalışmada okunur: konu sonradan belli olsa da izleyici nabza bağlı kalır
+        const version = topic && pulse ? pulse.version(topic) || 0 : 0;
         if (version && version !== lastPulse) {
             lastPulse = version;
             queueMicrotask(beat);

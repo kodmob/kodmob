@@ -99,7 +99,19 @@
         "orgPeople": "People",
         "orgRemove": "Remove",
         "orgPending": "Pending invitations",
-        "orgCancelInvite": "Withdraw"
+        "orgCancelInvite": "Withdraw",
+        "phoneLogin": "Sign in or sign up with your phone",
+        "phoneText": "We will send a code to your phone. If you are not a member yet, you join in the same step.",
+        "sendCode": "Send code",
+        "continue": "Continue",
+        "phoneChange": "Change number",
+        "emailOptional": "Email (optional)",
+        "passwordOptional": "Password (optional)",
+        "passwordOptionalHelp": "Leave empty to get a code by SMS each time you sign in. At least 10 characters with letters and numbers.",
+        "otherWays": "Sign in with email",
+        "phoneNew": "No account with this number yet: enter your name and accept to create one.",
+        "phoneWelcome": "Welcome!",
+        "setPassword": "Set a password"
     },
     "memberProfile": {
         "meta": {
@@ -180,7 +192,9 @@
             "orgDeleted": "Organisation deleted.",
             "orgInviteSent": "Invitation sent.",
             "orgRemoveConfirm": "Remove {name} from the organisation?",
-            "orgRemoved": "Removed from the organisation."
+            "orgRemoved": "Removed from the organisation.",
+            "phoneNew": "No account with this number yet: enter your name and accept to create one.",
+            "phoneWelcome": "Welcome!"
         }
     }
 }

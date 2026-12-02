@@ -16,6 +16,7 @@ import { fmt } from '../domain/format.js';
 import { toast } from '../ui/toast.js';
 import { pageForUrl } from './meta.js';
 import { href, navigate, replaceUrl } from './routes.js';
+import { whenChanged } from './pulse.js';
 
 /** Kaydın sayfası açılabilir mi (yetki): açılamıyorsa "Kayda git" gösterilmez. */
 const canOpen = (url) => {
@@ -65,7 +66,7 @@ export function kmHistory(route = {}) {
                 if (e.detail?.id) this.show({ id: e.detail.id });
             };
             window.addEventListener('km-route', this._onRoute);
-            this.$watch(() => this.$store.pulse.version('events'), () => this.loadStats());
+            this.$watch(() => this.$store.pulse.version('events'), whenChanged(() => this.loadStats()));
         },
 
         destroy() {

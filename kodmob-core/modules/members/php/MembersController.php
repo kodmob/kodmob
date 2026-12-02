@@ -34,6 +34,8 @@ use Throwable;
  *   GET  /members/notifications · POST /members/notifications/read { id? }   üyenin bildirimleri (MemberNotifications)
  *   POST /members/phone/code · POST /members/phone/verify { code }        telefonu SMS koduyla doğrula (MemberPhone)
  *   POST /members/forgot/sms { phone } · POST /members/reset/sms { phone, code, password }   şifremi unuttum, SMS ile
+ *   POST /members/phone/start { phone } · POST /members/phone/enter { phone, code, name?, email?, password?, consent? }
+ *                                       telefonla üyelik ve giriş (SMS kodu; e-postasız üye olabilir)
  *   POST /members/delete  { password, confirm }
  *   GET  /members/orders                doğrulanmış e-postanın siparişleri
  *   GET  /members/google  → Google      · GET /members/google/callback → /hesap/   (`?link=1`: oturumdaki hesaba bağla)
@@ -53,6 +55,8 @@ final class MembersController extends Controller
             'apple' => AppleLogin::enabled(),
             // SMS ile doğrulama, telefonla giriş ve SMS ile şifre yenileme (MemberPhone).
             'sms' => MemberPhone::available(),
+            // Telefonla üyelik ve giriş (SMS koduyla; ayar members.phone_signup).
+            'phone_signup' => MemberPhone::signupOpen(),
             // Okunmamış bildirimler (başlıktaki üye bağlantısı, Hesabım › Bildirimler).
             'unread' => $member ? MemberNotifications::unread((int) $member['id']) : 0,
             // Sipariş bildirimleri (anlık bildirim): sitenin açık anahtarı.
@@ -179,6 +183,38 @@ final class MembersController extends Controller
         return $this->json(['member' => Members::present($member)], Members::startSession((int) $member['id'], $request));
     }
 
+    /** Telefonla üyelik / giriş: koda numara üye olsun olmasın aynı yanıt (kimin üye olduğu anlaşılmaz). */
+    public function phoneStart(Request $request): JsonResponse
+    {
+        if (! MemberPhone::signupOpen()) {
+            throw new DomainException('km_member_phone_off', 'Bu sitede telefonla üyelik kapalı.', 409);
+        }
+        $body = self::phoneSchema()->validate($this->input($request));
+        MemberPhone::sendEnterCode($body['phone'], (string) ($this->input($request)['locale'] ?? ''));
+
+        return $this->json(['ok' => true, 'minutes' => MemberPhone::MINUTES]);
+    }
+
+    /** Kodla giriş; numara üye değilse üye olur (ad ve onay; eksikse 422 `name`, kod harcanmaz). */
+    public function phoneEnter(Request $request): JsonResponse
+    {
+        $input = $this->input($request);
+        $member = Members::enterByPhone(self::phoneEnterSchema()->validate($input) + array_intersect_key($input, array_flip(['locale'])));
+
+        return $this->json(['member' => Members::present($member)], Members::startSession((int) $member['id'], $request));
+    }
+
+    public static function phoneEnterSchema(): Schema
+    {
+        return self::phoneSchema()->with([
+            'code' => Field::string('SMS ile gelen 6 haneli kodu yazın.')->max(12)->describe('SMS ile gelen 6 haneli kod.'),
+            'name' => Field::string()->optional()->max(120)->describe('Yeni üyede ad (gerekli); kayıtlı numarada yok sayılır.'),
+            'email' => Field::string()->optional()->max(190)->describe('Yeni üyede isteğe bağlı e-posta (doğrulama e-postası gider).'),
+            'password' => Field::string()->optional()->max(200)->describe('Yeni üyede isteğe bağlı şifre (panel kurallarıyla).'),
+            'consent' => Field::boolean()->optional()->describe('Yeni üyede üyelik onayı (gerekli).'),
+        ]);
+    }
+
     public static function codeSchema(): Schema
     {
         return Schema::object(['code' => Field::string('SMS ile gelen 6 haneli kodu yazın.')->max(12)->describe('SMS ile gelen 6 haneli kod.')]);
@@ -208,10 +244,14 @@ final class MembersController extends Controller
         ]);
     }
 
+    /** Şifre değiştirme; şifresi olmayan hesapta (telefon, Google, Apple ile gelen) `current` olmadan belirleme. */
     public function password(Request $request): JsonResponse
     {
         $body = $this->input($request);
-        Members::changePassword($this->member($request), (string) ($body['current'] ?? ''), (string) ($body['password'] ?? ''));
+        $member = $this->member($request);
+        $member['has_password']
+            ? Members::changePassword($member, (string) ($body['current'] ?? ''), (string) ($body['password'] ?? ''))
+            : Members::setPassword($member, (string) ($body['password'] ?? ''));
 
         return $this->json(['ok' => true]);
     }

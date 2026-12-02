@@ -43,7 +43,7 @@ final class ErrorRenderer
             $e instanceof PostTooLargeException => [413, 'km_upload_too_large', 'Gönderilen dosya sunucunun izin verdiği boyuttan büyük.', []],
             $e instanceof ModelNotFoundException, $e instanceof NotFoundHttpException => [404, 'km_not_found', 'İstenen kayıt ya da adres bulunamadı.', []],
             $e instanceof MethodNotAllowedHttpException => [405, 'km_method_not_allowed', 'Bu adres bu istek türünü desteklemiyor.', []],
-            $e instanceof QueryException => [500, 'km_database_error', 'Kayıt sırasında bir veritabanı hatası oluştu. İşlem geri alındı, tekrar deneyin.', []],
+            $e instanceof QueryException => self::database($e),
             $e instanceof HttpExceptionInterface => [$e->getStatusCode(), 'http_'.$e->getStatusCode(), $e->getMessage() ?: 'İstek işlenemedi.', []],
             default => [500, 'km_internal_error', 'Beklenmeyen bir hata oluştu. İşlem kaydedilmedi, tekrar deneyin.', []],
         };
@@ -51,7 +51,7 @@ final class ErrorRenderer
         // Mesajın kodu (çok dilli panel çeviriyi bununla bulur; MessageCatalog), hata kaydı numarası eklenmeden önce.
         $messageCode = MessageCatalog::code($message);
         // Beklenmeyen hata: kod alır, mesajda yazar; ayrıntısı Sistem Sağlığı › Hata kodları'nda (ErrorJournal).
-        if (in_array($code, ['km_database_error', 'km_internal_error'], true)) {
+        if (in_array($code, ['km_database_error', 'km_database_unavailable', 'km_database_outdated', 'km_internal_error'], true)) {
             $request = request();
             $details['ref'] = ErrorJournal::record($e, $request->user()?->getAuthIdentifier(), $request->method().' '.$request->path());
             $message .= ' Hata kodu: '.$details['ref'];
@@ -64,5 +64,24 @@ final class ErrorRenderer
         $headers = $e instanceof HttpExceptionInterface ? $e->getHeaders() : [];
 
         return new JsonResponse(['code' => $code, 'message' => $message, 'message_code' => $messageCode, 'details' => (object) $details], $status, $headers, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * Veritabanı hatası duruma göre: sunucuya ulaşılamıyor (503; MySQL 2002 / 2006, PostgreSQL 08xxx), tablolar yeni
+     * sürüme göre güncel değil (eksik tablo / sütun: kurulum adresi), öteki (değişiklik yapılmadı). Hata kodu her birinde.
+     *
+     * @return array{0:int,1:string,2:string,3:array<string,mixed>}
+     */
+    public static function database(QueryException $e): array
+    {
+        $text = $e->getMessage();
+        if (preg_match('/SQLSTATE\[08|\[(2002|2003|2006)\]|could not connect|Connection refused/i', $text)) {
+            return [503, 'km_database_unavailable', 'Veritabanına ulaşılamıyor; işlem yapılmadı. Biraz sonra tekrar deneyin, sürerse yöneticiye bildirin.', []];
+        }
+        if (preg_match('/SQLSTATE\[(42S02|42S22|42P01|42703)\]|no such (table|column)/i', $text)) {
+            return [500, 'km_database_outdated', 'Bu işlem şu an yapılamıyor: veritabanı tabloları yeni sürüme göre güncel değil. Yönetici kurulum adresini bir kez açmalı (Sistem Sağlığı).', []];
+        }
+
+        return [500, 'km_database_error', 'Veritabanı işlemi tamamlanamadı; değişiklik yapılmadı. Sürerse bu kodu yöneticiye iletin.', []];
     }
 }

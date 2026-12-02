@@ -15,6 +15,8 @@
  * betiği (dışa açtığı işlevler Alpine bileşeni olur), üst bar parçasını (`topbar`) ve stili indirir; kök bileşen
  * (app.js) parçayı üst bardaki yuvaya koyar. Parça hangi sayfada olduğunu `km-page` olayından öğrenir.
  */
+import { expandMarkers } from '../ui/markers.js';
+
 let PAGES = [];
 let SHELL = [];
 const TEMPLATES = new Map();
@@ -77,10 +79,8 @@ async function load(page) {
         import('../ui/calendar/calendar.html?raw').then((m) => m.default),
         import('../ui/attachments/attachments.html?raw').then((m) => m.default),
     ]);
-    // Tablonun işaretlemesi Nunjucks yorumuyla başlar (derlemede silinir; içindeki örnek öğe burada çalışmasın).
-    const strip = (markup) => markup.replace(/\{#[\s\S]*?#\}/g, '');
-    const markup = html.replaceAll('<!--km:grid-->', strip(gridHtml)).replaceAll('<!--km:calendar-->', strip(calendarHtml))
-        .replaceAll('<!--km:attachments-->', strip(attachmentsHtml));
+    // İşaretler bileşenlerin işaretlemesiyle (sitede de aynı kural: ui/markers.js).
+    const markup = expandMarkers(html, { grid: gridHtml, calendar: calendarHtml, attachments: attachmentsHtml });
     TEMPLATES.set(page.key, withIcons(markup));
     return { ...grid, ...(richtext.kmRichText ? { kmRichText: richtext.kmRichText } : {}), ...module };
 }

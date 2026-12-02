@@ -50,21 +50,23 @@ export async function openMenu(page) {
 /** Menünün bölümü (src/panel/meta.js SECTIONS: overview, content, inbox, growth, settings); tıklamadan önce `openMenu`. */
 export const section = (page, key) => page.locator(`aside nav a[data-section="${key}"]`).first();
 
-/** Bölümün sekmelerinde sayfa bağlantısı (sekmeler bölümün bir sayfası açıkken görünür). */
-export const tabLink = (page, href) => page.locator(`[data-testid=section-tabs] a[href="${href}"]`);
+/**
+ * Başlatıcı menüdeki sayfa döşemesi (`_nav.njk` `.pn-app`). Menü kapalıyken DOM'da ama görünmez (`toBeAttached`);
+ * görünür olması için önce `openMenu`. (Bölüm sekme şeridi 4.4'ten beri varsayılan kapalı: profilin MENU.tabs.)
+ */
+export const tabLink = (page, href) => page.locator(`aside nav a.pn-app[href="${href}"]`);
 
-/** Sayfaya menüden gider: bölüme tıklar (ilk sayfası açılır), gerekirse bölümün sekmesine. */
+/** Sayfaya menüden gider: başlatıcıyı açar, sayfanın döşemesine tıklar (`key`: bölüm, hata iletisi için). */
 export async function openFromMenu(page, key, href) {
     // Az önce yapılan iş sayfayı yenileyebilir (ör. araç kurulunca panel yeniden yüklenir) ve yenileme menüyü kapatır:
-    // menü açılıp bölüme tıklanamazsa yeniden açılır.
-    await expect(async () => {
-        await openMenu(page);
-        await section(page, key).click({ timeout: 3000 });
-    }).toPass({ timeout: 30000 });
+    // menü açılıp döşemeye tıklanamazsa yeniden açılır.
     const here = () => new URL(page.url()).pathname === href;
-    await expect.poll(async () => here() || (await tabLink(page, href).count()) > 0, { message: `${key} › ${href}` }).toBeTruthy();
-    if (!here()) await tabLink(page, href).first().click();
-    await expect.poll(here, { message: href }).toBeTruthy();
+    await expect(async () => {
+        if (here()) return;
+        await openMenu(page);
+        await tabLink(page, href).first().click({ timeout: 3000 });
+    }).toPass({ timeout: 30000 });
+    await expect.poll(here, { message: `${key} › ${href}` }).toBeTruthy();
 }
 
 /** API istemcisi: `{ status, json }` döner. */

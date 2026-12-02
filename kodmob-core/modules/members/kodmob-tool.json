@@ -36,6 +36,8 @@
         "DELETE v1/members/blocks/{username}": "Engeli kaldırma: oturum gerekir; yalnızca kendi engel listesi",
         "POST v1/members/reports": "Şikâyet: oturum gerekir; yalnızca üyenin görebildiği içerik, günde 20, aynı konuya tek açık şikâyet",
         "POST v1/members/phone/verify": "Telefon kodu: oturum gerekir; kod başına 5 deneme, kodun yalnızca özeti saklanır",
+        "POST v1/members/phone/start": "Telefonla üyelik / giriş kodu (ayar members.phone_signup, varsayılan kapalı): numaranın kayıtlı olup olmadığı söylenmez; numara başına saatte 3 kod",
+        "POST v1/members/phone/enter": "SMS koduyla giriş ya da üyelik: numara başına 5 deneme; yeni üyede ad ve onay, e-posta ve şifre isteğe bağlı",
         "POST v1/members/forgot/sms": "Şifremi unuttum (SMS): numaranın kayıtlı olup olmadığı söylenmez; saatte 3 kod",
         "POST v1/members/reset/sms": "SMS koduyla yeni şifre: kod başına 5 deneme, şifre kuralları, eski oturumlar kapanır",
         "POST v1/members/unlink": "Bağlı hesabı kaldırır: oturum gerekir; son giriş yöntemi kaldırılamaz",

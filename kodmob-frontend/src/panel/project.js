@@ -18,11 +18,12 @@ export const PROJECT_PAGES = [...BUILT, ...runtimePages(new Set(BUILT.map((p) =>
 
 /**
  * Menünün projeye göre sadeleşmesi (profilin panel.js `MENU`, isteğe bağlı): `hide` → yan menüye girmeyen sayfa
- * anahtarları (Tüm İşlemler'de, aramada ve adresinde kalır; ör. bir kez doldurulan ayarlar), `tabs: false` → bölümün
- * sayfaları içerik alanının üstünde sekme olmaz (yan menü yeter).
+ * anahtarları (Tüm İşlemler'de, aramada ve adresinde kalır; ör. bir kez doldurulan ayarlar), `tabs: true` → bölümün
+ * sayfaları üst barın altında sekme şeridi olur. Varsayılan kapalı (4.4): sayfalar başlatıcı menüde ve Ctrl K'da,
+ * içerik alanı sade kalır.
  */
 const extra = { ...panel };
-export const MENU = { hide: new Set(Array.isArray(extra.MENU?.hide) ? extra.MENU.hide : []), tabs: extra.MENU?.tabs !== false };
+export const MENU = { hide: new Set(Array.isArray(extra.MENU?.hide) ? extra.MENU.hide : []), tabs: extra.MENU?.tabs === true };
 
 useTypes(TYPES);
 usePages(PROJECT_PAGES);

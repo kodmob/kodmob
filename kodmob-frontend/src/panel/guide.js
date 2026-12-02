@@ -3,7 +3,7 @@
  * tanıtan tur başlar (arka plan bulanık, hedef açıkta; panel/tour.js); tur bitince rehberler okunur.
  *
  * - Tur adımları kişinin gördüğü yan menüden kurulur (bölümler, yetkiye göre; meta.js `buildSections`): her
- *   bölüm bir adım (SECTION_TEXT), adımda bölümün sekmeleri sayılır. Sayfaların metni NAV_TEXT'te (Tüm İşlemler,
+ *   bölüm bir adım (SECTION_TEXT), adımda bölümün sayfaları sayılır. Sayfaların metni NAV_TEXT'te (Tüm İşlemler,
  *   arama); `kodmob:module` ile eklenen içerik türü genel metinle anlatılır (test her menü sayfasını arar).
  * - Rehberler `panel/guides/*.html` parçalarıdır; yalnızca açılınca ayrı dosya olarak iner
  *   (`?raw` dinamik içe aktarma) ve bellekte kalır. Rehberdeki panel bağlantısı adres yazmaz:
@@ -20,7 +20,7 @@ import { toast } from '../ui/toast.js';
 /** Yan menünün bölümleri: turda ne anlatılır. Anahtar meta.js SECTIONS `key`. */
 export const SECTION_TEXT = {
     overview: 'Panelin açılış sayfası. "Sıradaki adımlar" siteyi yayına hazırlarken sizi adım adım götürür; altında bugünün özeti: yeni talepler, son değişen kayıtlar, süren işler.',
-    content: 'Sitede görünen her şey: sayfaların bölümleri (Sayfalar), blog ve projenizin kayıtları. Bölümün sayfaları üstte sekme olarak durur.',
+    content: 'Sitede görünen her şey: sayfaların bölümleri (Sayfalar), blog ve projenizin kayıtları. Bölümün sayfaları menüde döşeme olarak durur.',
     work: 'Ekibin işleri: görevler (liste ve pano), teslim tarihleri takvimi ve onay bekleyenler. Size atanan ve onayınızı bekleyen görevlerin sayısı menüde görünür.',
     inbox: 'Siteden size gelenler: iletişim ve teklif talepleri; Mağaza ya da Rezervasyon açıksa siparişler ve rezervasyonlar. Yeni olanların sayısı menüde görünür.',
     growth: 'Sitenin bulunması ve büyümesi: SEO (arama motorları ve yapay zekâ), diller ve sayfa metinleri, açıksa bülten.',
@@ -38,6 +38,7 @@ export const NAV_TEXT = {
     bookings: 'Tur ve etkinlik rezervasyonları tarihe göre: Yaklaşan ve Geçmiş; kişi sayıları, müşteri ve siparişin ödeme durumu.',
     jarvis: 'Yapay zekâ asistanı: siteyle ilgili sorular, metin yazdırma ve çeviri, site durumunun özeti, domain taraması. Talep sahiplerinin kişisel verisi yapay zekâya gönderilmez.',
     domains: 'Alan adı uygunluğu: hızlı kontrol (en çok 100 ad) ya da binlerce adayı arka planda tarayan tarama. Tarama bitince bildirim gelir.',
+    'site-pages': 'Sitenin bütün sayfaları tek listede: site sayfaları, blog yazısı ve ürün gibi kayıt şablonları, panelden açtığınız blok sayfaları. Satıra tıklayınca sayfa Sayfa düzenleyicide açılır; Yeni sayfa ile kampanya, etkinlik gibi yeni bir sayfa açılır.',
     builder: 'Sayfaların bölümlerini görerek düzenleyin: soldan blok sürükleyin, sayfada yazıya çift tıklayıp yazın, sağda ayarlarını değiştirin. Değişiklikler taslakta kalır; Yayınla deyince ziyaretçiler görür. Jarvis metin yazar, çevirir, sayfaya bölüm önerir.',
     legal: 'Gizlilik, KVKK, çerez ve kullanım koşulları; Mağaza, Bülten gibi modüller açılınca onların sözleşme ve aydınlatma metinleri de gelir. Firma bilgileri Proje Ayarları › Yasal\'dan dolar; bir belgeyi bir dilde özelleştirip istediğinizde şablona dönebilirsiniz.',
     languages: 'Sitenin dilleri ve sayfa metinleri (başlıklar, sabit bölümler), dil adresleri, ziyaretçiye dil önerisi ve çeviri sağlığı: eksik çeviriler, kırık bağlantılar.',
@@ -71,7 +72,7 @@ const TOP = [
 ];
 
 /**
- * Tur adımları: karşılama, üst bar, yan menünün her bölümü (sekmeleriyle), kapanış.
+ * Tur adımları: karşılama, üst bar, menünün her bölümü (sayfalarıyla), kapanış.
  * `sections`: buildSections sonucu; `can`: (yetki) => bool.
  */
 export function tourSteps(sections, can = () => true) {
@@ -88,7 +89,7 @@ export function tourSteps(sections, can = () => true) {
         { id: 'project', target: 'project', area: 'nav', eyebrow: 'Menü', title: 'Proje', text: 'Menünün üstünde bu proje yazar. Aynı kurulumda başka projeler varsa (ör. alt siteler) yönetici buradan onlara geçer ya da yeni proje kurar; her projenin içeriği, kullanıcıları ve ayarları ayrıdır.' },
     ];
     sections.forEach((section) => {
-        const tabs = section.pages.length > 1 ? ` Sekmeler: ${section.pages.map((p) => p.tab).join(', ')}.` : '';
+        const tabs = section.pages.length > 1 ? ` Sayfaları: ${section.pages.map((p) => p.tab).join(', ')}.` : '';
         steps.push({ id: section.key, target: `nav-${section.key}`, area: 'nav', eyebrow: 'Menü', title: section.label, text: `${SECTION_TEXT[section.key] || ''}${tabs}` });
     });
     steps.push({

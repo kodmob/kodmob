@@ -109,12 +109,15 @@ alanlar (ör. yayın durumu) `transferKeeps()` / `transferDefaults()`.
   ayrı), site sayfası Hesabım `account` (modülün `site/`'ı); üyeye bildirim `SendPush::to('member', …)`. Profil `MemberProfile` (kullanıcı
   adı, telefon, fotoğraf, `config/project.php` `member_fields`, alan başına gizlilik), herkese açık sayfası rota `member`
   (`/uye/:slug/`). İçerik türü olmayan sayfanın verisi ve <head>'i modülden: `PageData::provide()`. Üyeye bildirim
-  (zil + anlık) `MemberNotifications::notify()`; telefon kodu `MemberPhone` (SMS aracı); sosyal giriş `Members::PROVIDERS`
+  (zil + anlık) `MemberNotifications::notify()`; telefon kodu `MemberPhone` (SMS aracı); sosyal giriş `Members::PROVIDERS`.
+  Telefonla üyelik (ayar `members.phone_signup`; e-postasız üye, `members.email` boş olabilir): paketin giriş akışı
+  `MemberPhone::sendEnterCode()` / `checkEnterCode()` + `Members::byPhone()` + `Members::withSession()`
 - Üye paneli (Hesabım; docs/uye-paneli-raporu.md): panel (`/panel/`) yalnızca yönetim ve personelin, sıradan kişi site
   üyesidir. Hesabım'ın menüsü ve sayfaları sunucudan (`Kodmob\Members\AccountPages`; `GET /members/account`,
   `/members/account/pages/{anahtar}`): modül tanımında `account` (`key`, `page` parçası, `label`, `icon`, `can`: member |
   verified | org | org.manager | org.owner, `order`), ek koşul `AccountPages::gate()`. Ön yüzde rol dalı yazılmaz; sayfa
-  ortak durumu `$store.account`'tan okur, parçayı site SDK'sının `mount()`'u yerleştirir. Kurumlar
+  ortak durumu `$store.account`'tan okur, parçayı site SDK'sının `mount()`'u yerleştirir (panelin işaretleri de:
+  `<!--km:grid-->`, `<!--km:calendar-->`, `kmChart(…)`; kod ve stil yalnızca işaret varsa iner, `ui/site-widgets.js`). Kurumlar
   `Kodmob\Members\Organizations` (ayar `members.orgs`; roller owner | manager | member; modülün ucu
   `Organizations::context()`, silinirken `onDelete()`); panelde Gelenler › Kurumlar. Panel hesabını üyeye taşıma
   `kodmob:users-to-members`
@@ -217,10 +220,11 @@ menü: `ui/site/user-menu.njk`, `ui/site/bottom-nav.njk`, ayar `site.config.js` 
 
 **Panel.** Menü (uygulama başlatıcı: üst barda logonun solundaki noktalı düğme, yüzen kart; sabit yan menü yok) yalnızca beş bölümdür (`meta.js` `SECTIONS`; docs/gelistirici/04-sayfalar.md): Genel bakış
 (Sıradaki adımlar), **İçerik** (`content`: sayfalar, blog, içerik türleri), **Gelenler** (`inbox`: talepler, siparişler,
-rezervasyonlar), **Görünürlük** (`growth`: SEO, diller, bülten), **Ayarlar** (`settings`). Bölümün sayfaları içerik
-alanının üstünde sekme (`buildSections`); sayfanın bölümü `SECTION_OF` ya da sayfa tanımında `section`, sekme adı
-`TAB_LABEL`. Seyrek sayfa `PAGES`'te `menu: false` (Tüm İşlemler'de kalır; Tüm İşlemler üst bardan açılır).
-Proje menüsünü çatıya dokunmadan sadeleştirir: profilin `panel.js` `MENU = { hide: [sayfa anahtarları], tabs: false }`.
+rezervasyonlar), **Görünürlük** (`growth`: SEO, diller, bülten), **Ayarlar** (`settings`). Bölümün sayfaları
+başlatıcıda döşeme (`buildSections`); sayfanın bölümü `SECTION_OF` ya da sayfa tanımında `section`, döşeme adı
+`TAB_LABEL`. Üst barın altındaki bölüm sekme şeridi varsayılan kapalı (4.4; proje `MENU.tabs: true` ile açar).
+Seyrek sayfa `PAGES`'te `menu: false` (Tüm İşlemler'de kalır; Tüm İşlemler üst bardan açılır).
+Proje menüsünü çatıya dokunmadan sadeleştirir: profilin `panel.js` `MENU = { hide: [sayfa anahtarları] }`.
 Sıradaki adımlar modülün `steps()` kancasından (`Core\Setup\Onboarding`). Ayarlar iki sayfa: Proje Ayarları (`projectSettings`) ve Sistem Ayarları
 (rota `settings`); ayar tanımının kapsamı `SettingDefinition` `scope` (`project` | `system`). Sayfa anahtarları
 küçük harf ve tire (Hızlı İşlem anahtarı olur). **Projenin** panel sayfası çatıya dokunmadan profilin `panel.js`

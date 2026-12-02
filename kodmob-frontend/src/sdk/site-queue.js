@@ -14,6 +14,8 @@ import { toast } from '@/ui/toast.js';
 import { lang, alternates, intlLocale, t as themeT } from '@/i18n/client.js';
 import { pushPermission, subscribePush, unsubscribePush } from '@/services/sw.js';
 import { modelContext, registerTool } from '@/services/webmcp.js';
+import { localSource } from '@/ui/grid/local-source.js';
+import { widgetLoader } from '@/ui/markers.js';
 
 export const QUEUE = '__kodmobSiteComponents';
 
@@ -64,11 +66,18 @@ export function addStrings(source) {
 }
 
 /**
- * Parçayı öğeye yerleştirir (SDK `mount`): metinler, stil (bir kez), betik (bileşenlerini `define` ile kaydeder), sonra
- * HTML. Önceki içerik Alpine'dan sökülür, yenisi başlatılır.
+ * Parçada tablo / takvim / grafik varsa (panelin işaretlemesi: `<!--km:grid-->`, `kmChart(…)`) bileşenler ve stilleri
+ * bir kez iner (ui/site-widgets.js), Alpine'a kaydolur, işaretler açılır. Yoksa hiçbir şey inmez.
+ */
+const withWidgets = widgetLoader(() => import('@/ui/site-widgets.js'));
+
+/**
+ * Parçayı öğeye yerleştirir (SDK `mount`): metinler, stil (bir kez), betik (bileşenlerini `define` ile kaydeder),
+ * panel bileşenleri (işaret varsa), sonra HTML. Önceki içerik Alpine'dan sökülür, yenisi başlatılır.
  */
 async function mountPart(Alpine, element, part) {
     if (!element || !part || typeof part.html !== 'string') throw new TypeError('mount(öğe, { html })');
+    const html = await withWidgets(Alpine, part.html);
     addStrings(part.strings);
     if (part.style && ![...document.querySelectorAll('link[data-km-part]')].some((l) => l.dataset.kmPart === part.style)) {
         const link = document.createElement('link');
@@ -80,7 +89,7 @@ async function mountPart(Alpine, element, part) {
     if (part.script) await import(/* @vite-ignore */ part.script);
     [...element.children].forEach((child) => Alpine.destroyTree(child));
     Alpine.mutateDom(() => {
-        element.innerHTML = withIcons(part.html, document.documentElement.dataset.icons || '');
+        element.innerHTML = withIcons(html, document.documentElement.dataset.icons || '');
     });
     [...element.children].forEach((child) => Alpine.initTree(child));
 }
@@ -88,7 +97,7 @@ async function mountPart(Alpine, element, part) {
 /** Araçları kurar; kuyruktaki bileşenler (ad → işlev). `Alpine`: sonradan kayıt ve parça yerleştirme için. */
 export function installSiteSdk(Alpine = null) {
     globalThis.kodmobSite ||= Object.freeze({
-        VERSION, http, fmt, toast, lang, alternates, intlLocale, t, fieldErrors, fromMinor, toMinor,
+        VERSION, http, fmt, toast, lang, alternates, intlLocale, t, fieldErrors, fromMinor, toMinor, localSource,
         push: Object.freeze({ permission: pushPermission, subscribe: subscribePush, unsubscribe: unsubscribePush }),
         webmcp: Object.freeze({ register: registerTool, supported: () => !!modelContext() }),
         ...(Alpine ? {

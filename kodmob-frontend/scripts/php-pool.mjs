@@ -13,7 +13,34 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+
+/** Geliştirmede opcache: derlenmiş dosyalar bellekte, değişen dosya bir sonraki istekte (zaman damgası her istekte). */
+const OPCACHE = ['opcache.enable=1', 'opcache.enable_cli=1', 'opcache.memory_consumption=256', 'opcache.max_accelerated_files=20000', 'opcache.validate_timestamps=1', 'opcache.revalidate_freq=0'];
+
+/** PHP'de opcache yüklü mü ('yuklu'), eklentiyle yüklenebilir mi ('yuklenebilir'), yok mu ('yok'). */
+function probeOpcache(php, flags) {
+    const r = spawnSync(php, [...flags, '-r', "echo extension_loaded('Zend OPcache') ? 'yuklu' : 'yok';"], { encoding: 'utf-8', windowsHide: true });
+    const out = String(r.stdout || '').trim();
+    if (flags.length) return out === 'yuklu' && !/Cannot load|Failed loading/i.test(String(r.stderr || '')) ? 'yuklenebilir' : 'yok';
+    return out === 'yuklu' ? 'yuklu' : 'yok';
+}
+
+/**
+ * `php -S`'e eklenecek opcache bayrakları. MAMP gibi kurulumlarda eklenti php.ini'de yüklü değil: her istek bütün
+ * dosyaları yeniden derler (~500 ms; açıkken ~90 ms). php.ini'ye dokunmadan, süreç başına açılır. Yüklü değil ve
+ * eklenti yoksa ya da `KM_OPCACHE=0` ise boş.
+ *
+ * @param {string} php
+ * @param {{ probe?: (flags: string[]) => string, env?: Record<string, string|undefined> }} [options] testler için
+ */
+export function opcacheArgs(php, { probe = (flags) => probeOpcache(php, flags), env = process.env } = {}) {
+    if (env.KM_OPCACHE === '0') return [];
+    const ini = (list) => list.flatMap((s) => ['-d', s]);
+    if (probe([]) === 'yuklu') return ini(OPCACHE);
+    if (probe(['-d', 'zend_extension=opcache']) === 'yuklenebilir') return ini(['zend_extension=opcache', ...OPCACHE]);
+    return [];
+}
 
 /** İşletim sisteminden boş bir port (başka havuzun ya da sunucunun portuyla çakışmasın). */
 function freePort() {
@@ -61,8 +88,9 @@ export async function startPool({ php, port, host = '127.0.0.1', root, router, e
     for (let i = 0; i < workers; i++) {
         backends.push({ port: firstPort ? firstPort + i : await freePort(), busy: 0, proc: null });
     }
+    const opcache = opcacheArgs(php, { env });
     for (const backend of backends) {
-        backend.proc = spawn(php, ['-S', `127.0.0.1:${backend.port}`, '-t', root, router], { env: { ...env, KM_POOL_TOKEN: token }, stdio: ['ignore', stdio, stdio] });
+        backend.proc = spawn(php, [...opcache, '-S', `127.0.0.1:${backend.port}`, '-t', root, router], { env: { ...env, KM_POOL_TOKEN: token }, stdio: ['ignore', stdio, stdio] });
     }
     try {
         await Promise.all(backends.map((b) => waitForBackend(b, token)));

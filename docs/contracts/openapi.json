@@ -2989,8 +2989,8 @@
                                 "properties": {
                                     "email": {
                                         "type": "string",
-                                        "format": "email",
-                                        "description": "Davet edilecek kişinin e-postası. Geçerli bir e-posta adresi yazın."
+                                        "maxLength": 190,
+                                        "description": "Davet edilecek kişinin e-postası ya da ülke kodlu telefonu (telefonla davet SMS ile gider). Davet edilecek kişinin e-postasını ya da telefonunu yazın."
                                     },
                                     "role": {
                                         "enum": [
@@ -9428,8 +9428,8 @@
                                 "properties": {
                                     "email": {
                                         "type": "string",
-                                        "format": "email",
-                                        "description": "Davet edilecek kişinin e-postası. Geçerli bir e-posta adresi yazın."
+                                        "maxLength": 190,
+                                        "description": "Davet edilecek kişinin e-postası ya da ülke kodlu telefonu (telefonla davet SMS ile gider). Davet edilecek kişinin e-postasını ya da telefonunu yazın."
                                     },
                                     "role": {
                                         "enum": [
@@ -9715,6 +9715,111 @@
                         "application/json": {
                             "schema": {
                                 "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [],
+                "x-kodmob-throttle": "6/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/members/phone/enter": {
+            "post": {
+                "operationId": "post_v1_members_phone_enter",
+                "tags": [
+                    "members"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "phone",
+                                    "code"
+                                ],
+                                "properties": {
+                                    "phone": {
+                                        "type": "string",
+                                        "maxLength": 30,
+                                        "description": "Doğrulanmış telefon numarası. Telefon numaranızı yazın."
+                                    },
+                                    "code": {
+                                        "type": "string",
+                                        "maxLength": 12,
+                                        "description": "SMS ile gelen 6 haneli kod. SMS ile gelen 6 haneli kodu yazın."
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 120,
+                                        "description": "Yeni üyede ad (gerekli); kayıtlı numarada yok sayılır."
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "maxLength": 190,
+                                        "description": "Yeni üyede isteğe bağlı e-posta (doğrulama e-postası gider)."
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "maxLength": 200,
+                                        "description": "Yeni üyede isteğe bağlı şifre (panel kurallarıyla)."
+                                    },
+                                    "consent": {
+                                        "type": "boolean",
+                                        "description": "Yeni üyede üyelik onayı (gerekli)."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [],
+                "x-kodmob-throttle": "10/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/members/phone/start": {
+            "post": {
+                "operationId": "post_v1_members_phone_start",
+                "tags": [
+                    "members"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "phone"
+                                ],
+                                "properties": {
+                                    "phone": {
+                                        "type": "string",
+                                        "maxLength": 30,
+                                        "description": "Doğrulanmış telefon numarası. Telefon numaranızı yazın."
+                                    }
+                                }
                             }
                         }
                     }

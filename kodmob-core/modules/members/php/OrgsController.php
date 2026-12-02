@@ -128,7 +128,8 @@ final class OrgsController extends Controller
     public static function inviteSchema(): Schema
     {
         return Schema::object([
-            'email' => Field::email('Geçerli bir e-posta adresi yazın.')->describe('Davet edilecek kişinin e-postası.'),
+            // E-posta ya da (e-postası olmayan kişi için) ülke kodlu telefon; biçimi Organizations::invite denetler.
+            'email' => Field::string('Davet edilecek kişinin e-postasını ya da telefonunu yazın.')->max(190)->describe('Davet edilecek kişinin e-postası ya da ülke kodlu telefonu (telefonla davet SMS ile gider).'),
             'role' => Field::enum(static fn () => [Organizations::MANAGER, Organizations::MEMBER], 'Rol yönetici ya da üye olmalı.')->optional()->default(Organizations::MEMBER)->describe('manager | member'),
             'title' => Field::string()->optional()->cut(80)->default('')->describe('İsteğe bağlı unvan (ör. Başhemşire).'),
         ]);

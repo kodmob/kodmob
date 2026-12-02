@@ -164,6 +164,58 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   `Kodmob\Members\Organizations::context($request, $member, 'manager')` ile alır (istekte `org`). Kurum silinirken
   modülün kayıtları için `Organizations::onDelete(fn (int $orgId) => …)`. Adres `/hesap/?sayfa=<anahtar>`.
 
+  **Hesabım'da tablo, takvim, grafik:** parça panel sayfasıyla aynı işaretlemeyi kullanır; site SDK'sının `mount()`'u
+  işaretleri açar, bileşenler (`kmGrid`, `kmCalendar`, `kmChart`) kayıtlıdır. Ayarlar ve olaylar paneldekiyle aynı
+  (`grid-open`, `grid-action`, `grid-bulk`; takvimde `source({ from, to })`; grafikte `donut`, `meter`, `bar`, `line`).
+  Kod ve stil yalnızca parçada işaret varsa iner (sitenin öteki sayfalarına girmez); görünüm sitenin belirteçlerinden,
+  profilin `site.css`'i boyar. Tabloda `can` isteyen işlem sitede görünmez (oturum deposu panelin); yetkiyi uç denetler.
+
+  ```html
+  <div x-data="stokYonetim">
+    <div x-data="kmGrid(grid)" @grid-open="ac($event.detail.row)"><!--km:grid--></div>
+    <div x-data="kmCalendar(takvim)"><!--km:calendar--></div>
+    <div x-data="kmChart(ozet)"></div>
+  </div>
+  ```
+
+  ```js
+  import { component, http, localSource } from 'kodmob';
+
+  component('stokYonetim', () => ({
+      grid: {
+          id: 'stok-yonetim',
+          // Sunucu listesi (`{ items, total, facets }`) ya da bellek içi: localSource(satırlar, { search, facets, sums }).
+          source: async (q) => localSource((await http.get('/stok/items')).items, { search: ['ad'], facets: ['durum'] })(q),
+          columns: [{ key: 'ad', label: 'Ad', card: 'title' }, { key: 'adet', label: 'Adet', format: 'number' }],
+      },
+      takvim: { source: async ({ from, to }) => (await http.get(`/stok/teslimler?from=${from}&to=${to}`)).items },
+      ozet: { type: 'donut', items: [{ label: 'Stokta', value: 42, tone: 'success' }, { label: 'Bitti', value: 3, tone: 'danger' }] },
+      ac(row) { /* satıra tıklandı */ },
+  }));
+  ```
+
+  **Telefonla giriş (e-postasız üye):** Site üyeliğinin ayarı "Telefonla üyelik" (`members.phone_signup`) açıkken Hesabım
+  numara → SMS kodu → giriş (numara üye değilse aynı kodla ad ve onay) akışını kendisi verir. Paketin kendi giriş sayfası
+  (ör. önce bir kod, sonra telefon) aynı parçaları PHP'de kullanır; telefon doğrulanmadan üye açılmaz:
+
+  ```php
+  use Kodmob\Members\MemberPhone;
+  use Kodmob\Members\Members;
+
+  // 1. Kod: numara üye olsun olmasın aynı davranış (numara başına saatte 3, IP başına 30 kod).
+  $phone = MemberPhone::sendEnterCode($request->input('phone'), $locale);   // ülke kodlu numarayı döner
+  // 2. Kodu denetle (`consume: false` kodu harcamaz: eksik alan isterken), üyeyi bul ya da aç, oturum aç.
+  if (! MemberPhone::checkEnterCode($phone, $request->input('code'))) { /* 422 */ }
+  $member = Members::byPhone($phone) ?? Members::byPhone($phone, ['name' => $ad], create: true);
+  return Members::withSession(response()->json(['ok' => true]), $member['id'], $request);
+  ```
+
+  `Members::byPhone($telefon, $alanlar, create: true)`: doğrulanmış telefonun üyesi; yoksa açar (`name` gerekli,
+  `email`, `password`, `locale` isteğe bağlı) ve telefonu doğrulanmış sayar: doğrulamayı çağıran yapmış olmalı.
+  Kapalı üyeliği de döner (`status`), çağıran denetler. `Members::withSession()` oturum çerezini ve ipucu eşini ekler.
+  Kurum daveti e-postayla ya da telefonla (`Organizations::invite($kurum, 'e-posta ya da +90…', $rol)`); telefonla
+  davet kişi o numarayla girince Kurumlarım'da görünür.
+
   **Kaynaktan derleme:** `site/src/<page>.njk` (Nunjucks; `t('a.b')` modülün sözlüğünden, `url('home')`,
   `zone('x.y')`, `locale`), `site/src/<page>.js` (`import … from 'kodmob'` site SDK'sına) ve `.css`;
   `npm run module:build -- <klasör>` dil başına parçaları ve dosyaları yazar.

@@ -19,7 +19,7 @@
           <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-bold text-primary" aria-hidden="true" x-text="(m.name || '?').slice(0, 1).toUpperCase()"></span>
           <span class="min-w-0 flex-1">
             <span class="block truncate font-semibold text-ink" x-text="m.name"></span>
-            <span class="block truncate text-xs text-muted"><a class="font-medium text-primary hover:underline" x-show="m.profile_url" :href="m.profile_url" target="_blank" rel="noopener" x-text="'@' + m.username"></a><span x-show="m.profile_url"> · </span><span x-text="m.email"></span> ·<span x-text="'Üyelik: ' + (m.created_at || '').slice(0, 10)"></span><span x-show="m.last_login_at" x-text="' · Son giriş: ' + (m.last_login_at || '').slice(0, 10)"></span></span>
+            <span class="block truncate text-xs text-muted"><a class="font-medium text-primary hover:underline" x-show="m.profile_url" :href="m.profile_url" target="_blank" rel="noopener" x-text="'@' + m.username"></a><span x-show="m.profile_url"> · </span><span x-text="m.email || m.phone"></span> ·<span x-text="'Üyelik: ' + (m.created_at || '').slice(0, 10)"></span><span x-show="m.last_login_at" x-text="' · Son giriş: ' + (m.last_login_at || '').slice(0, 10)"></span></span>
           </span>
           <span class="badge badge-neutral" x-show="m.google">Google</span>
           <span class="badge" :class="m.verified ? 'badge-success' : 'badge-warning'" x-text="m.verified ? 'Doğrulandı' : 'Doğrulanmadı'"></span>

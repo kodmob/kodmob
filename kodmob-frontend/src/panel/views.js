@@ -24,6 +24,7 @@ const VIEWS = {
     editor: all(mod(() => import('./editor.js'), 'kmEditor'), mod(() => import('./richtext.js'), 'kmRichText'), mod(() => import('./seo-box.js'), 'kmSeoBox')),
     texts: all(languageTabs, mod(() => import('./texts.js'), 'kmTexts')),
     languages: all(languageTabs, mod(() => import('./languages.js'), 'kmLanguages')),
+    sitePages: all(grid, mod(() => import('./site-pages.js'), 'kmSitePages')),
     builder: all(mod(() => import('./builder.js'), 'kmBuilder'), mod(() => import('./richtext.js'), 'kmRichText')),
     legal: all(mod(() => import('./legal.js'), 'kmLegal'), mod(() => import('./richtext.js'), 'kmRichText')),
     estimate: mod(() => import('./estimate.js'), 'kmEstimate'),

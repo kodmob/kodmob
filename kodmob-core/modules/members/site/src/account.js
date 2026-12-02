@@ -8,7 +8,7 @@ import { groups, initialPage, ORG_KEY, pageHref } from './account-nav.js';
  *
  *   /hesap/                 oturum açıksa ilk sayfa (Genel bakış); değilse giriş
  *   ?sayfa=<anahtar>        üye panelinin sayfası (profile, security, orgs, messages…)
- *   ?kip=kayit | sifre      kayıt formu · şifremi unuttum
+ *   ?kip=kayit | sifre | telefon   kayıt formu · şifremi unuttum · telefonla giriş ya da üyelik (ayar açıksa)
  *   ?dogrula=<anahtar>      e-posta doğrulama (sayfa açılınca POST, anahtar adresten silinir)
  *   ?sifirla=<anahtar>      yeni şifre
  *   ?google= / ?apple=      sosyal giriş ya da bağlama dönüşü
@@ -29,6 +29,10 @@ function accountPage() {
         sms: false,
         bySms: false,
         smsSent: false,
+        // Telefonla giriş ya da üyelik (ayar members.phone_signup): kod gönderildi mi, numara yeni mi (ad ve onay ister).
+        phoneSignup: false,
+        phoneSent: false,
+        phoneNew: false,
         form: { name: '', email: '', password: '', consent: false, website: '', phone: '', code: '' },
         errors: {},
         message: '',
@@ -70,6 +74,7 @@ function accountPage() {
                 this.google = !!res.google;
                 this.apple = !!res.apple;
                 this.sms = !!res.sms;
+                this.phoneSignup = !!res.phone_signup;
                 this.member = res.member;
                 Object.assign(this.$store.account, { google: this.google, apple: this.apple, sms: this.sms, pushKey: res.push_key || '', profile: res.profile || null });
             } catch {
@@ -84,7 +89,7 @@ function accountPage() {
                 return this.show('reset');
             }
             const kip = query.get('kip');
-            this.show(this.member ? 'account' : kip === 'kayit' ? 'register' : kip === 'sifre' ? 'forgot' : 'login');
+            this.show(this.member ? 'account' : kip === 'kayit' ? 'register' : kip === 'sifre' ? 'forgot' : kip === 'telefon' && this.phoneSignup ? 'phone' : 'login');
         },
 
         /** Sayfaların okuduğu ortak durum. */
@@ -206,6 +211,41 @@ function accountPage() {
                 this.form.password = '';
                 this.show('account');
             }
+        },
+
+        /**
+         * Telefonla giriş: önce kod (numara üye olsun olmasın aynı yanıt), sonra kodla giriş. Numara üye değilse sunucu
+         * adı ve onayı ister (422 `name`; kod harcanmaz): form aynı kodla kayıt adımına geçer.
+         */
+        async phoneStep() {
+            if (!this.phoneSent) {
+                const sent = await this.run(() => http.post('/members/phone/start', { phone: this.form.phone, locale: document.documentElement.lang }), t('account.codeSent'));
+                if (sent) this.phoneSent = true;
+                return;
+            }
+            const body = { phone: this.form.phone, code: this.form.code, locale: document.documentElement.lang };
+            if (this.phoneNew) Object.assign(body, { name: this.form.name, email: this.form.email, password: this.form.password, consent: this.form.consent });
+            const res = await this.run(() => http.post('/members/phone/enter', body));
+            if (res) {
+                this.member = res.member;
+                this.form.password = this.form.code = '';
+                this.phoneReset();
+                this.show('account');
+                this.message = t('account.phoneWelcome');
+                return;
+            }
+            if (!this.phoneNew && (this.errors.name || this.errors.consent) && !this.errors.code) {
+                this.phoneNew = true;
+                this.errors = {};
+                this.message = t('account.phoneNew');
+            }
+        },
+
+        /** Numarayı değiştirmek: ilk adıma döner. */
+        phoneReset() {
+            this.phoneSent = false;
+            this.phoneNew = false;
+            this.form.code = '';
         },
 
         async register() {

@@ -26,8 +26,13 @@ export function fromBase64Url(value) {
 export function passkeySupport(win = typeof window !== 'undefined' ? window : undefined) {
     if (!win?.PublicKeyCredential || !win.navigator?.credentials) return { ok: false, reason: 'Bu tarayıcı geçiş anahtarını desteklemiyor.' };
     if (!win.isSecureContext) return { ok: false, reason: 'Geçiş anahtarı yalnızca güvenli bağlantıda (HTTPS) çalışır.' };
-    if (/^\d{1,3}(\.\d{1,3}){3}$|^\[?[0-9a-f:]+\]?$/i.test(win.location?.hostname || '')) {
-        return { ok: false, reason: `Geçiş anahtarı IP adresinde çalışmaz: adresi localhost ile açın (ör. http://localhost:${win.location.port || '80'}${win.location.pathname}).` };
+    const host = win.location?.hostname || '';
+    if (/^\d{1,3}(\.\d{1,3}){3}$|^\[?[0-9a-f:]+\]?$/i.test(host)) {
+        const port = win.location.port ? `:${win.location.port}` : '';
+        // Bilgisayarın kendi adresinde (127.0.0.1, ::1) aynı sayfanın localhost'u tıklanabilir; ağdaki IP'de değil (telefonda
+        // localhost başka cihaz).
+        const local = /^127\.|^\[?::1\]?$/.test(host) ? `http://localhost${port}${win.location.pathname}${win.location.search || ''}` : undefined;
+        return { ok: false, reason: `Geçiş anahtarı IP adresinde çalışmaz: adresi localhost ile açın (ör. http://localhost:${win.location.port || '80'}${win.location.pathname}).`, ...(local ? { local } : {}) };
     }
     return { ok: true, reason: '' };
 }

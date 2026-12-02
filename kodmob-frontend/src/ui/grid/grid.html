@@ -63,7 +63,7 @@
   <template x-if="tabFilter">
     <div class="-mt-1 overflow-x-auto px-3 pb-3 md:px-4" role="tablist" :aria-label="tabFilter.label || 'Durum'">
       <div class="flex w-max gap-1.5">
-        <template x-for="tab in tabs()" :key="tab.value">
+        <template x-for="tab in tabs()" :key="'tab:' + tab.value">
           <button type="button" role="tab" :aria-selected="isTab(tab.value)" @click="setFilter(tabFilter.key, tab.value)" :data-grid-tab="tab.value"
             class="flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors"
             :class="isTab(tab.value) ? 'border-primary-strong bg-primary-strong text-white' : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink'">

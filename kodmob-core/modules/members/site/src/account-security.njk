@@ -28,13 +28,15 @@
         </div>
       </section>
 
-      <form class="card card-body flex flex-col gap-4" @submit.prevent="changePassword()" x-show="member.has_password">
-        <h2 class="h3">{{ t('account.changePassword') }}</h2>
-        <label class="field"><span class="field-label">{{ t('account.currentPassword') }}</span><input class="input" type="password" x-model="form.current" autocomplete="current-password">
+      {# Şifresi olmayan hesapta (telefonla, Google ya da Apple ile gelen) şu anki şifre istenmeden belirlenir. #}
+      <form class="card card-body flex flex-col gap-4" @submit.prevent="changePassword()" data-testid="account-password">
+        <h2 class="h3" x-text="member.has_password ? '{{ t('account.changePassword') }}' : '{{ t('account.setPassword') }}'">{{ t('account.changePassword') }}</h2>
+        <label class="field" x-show="member.has_password"><span class="field-label">{{ t('account.currentPassword') }}</span><input class="input" type="password" x-model="form.current" autocomplete="current-password">
           <span class="field-error" x-show="errors.current" x-text="errors.current"></span></label>
         <label class="field"><span class="field-label">{{ t('account.newPassword') }}</span><input class="input" type="password" x-model="form.password" autocomplete="new-password">
+          <span class="field-help">{{ t('account.passwordHelp') }}</span>
           <span class="field-error" x-show="errors.password" x-text="errors.password"></span></label>
-        <button type="submit" class="btn btn-secondary btn-sm w-max" :disabled="busy">{{ t('account.changePassword') }}</button>
+        <button type="submit" class="btn btn-secondary btn-sm w-max" :disabled="busy" x-text="member.has_password ? '{{ t('account.changePassword') }}' : '{{ t('account.setPassword') }}'">{{ t('account.changePassword') }}</button>
       </form>
 
       <form class="card card-body flex flex-col gap-4 border-danger/30" @submit.prevent="remove()" data-testid="account-delete">

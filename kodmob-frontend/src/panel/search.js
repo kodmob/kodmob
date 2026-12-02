@@ -16,6 +16,7 @@ import { TYPES } from './meta.js';
 import { buildIndex } from './search-index.js';
 import { mark, rank, terms } from '../domain/search.js';
 import { storage } from '../services/storage.js';
+import { whenChanged } from './pulse.js';
 
 const RECENT_KEY = 'km_search_recent';
 const RECENT_MAX = 6;
@@ -57,7 +58,7 @@ export function kmSearch() {
             // Sonradan eklenen <use> ikonları (ayrı ikon dosyası) Chrome'da ilk boyamada boş kalabiliyor: liste bir kare yeniden boyanır.
             this.$watch(() => this.groups, () => this.$nextTick(() => this.repaint()));
             // Rol değişince yetkili ayarlar da değişir.
-            this.$watch(() => this.$store.pulse.version('role'), () => (this.definitions = null));
+            this.$watch(() => this.$store.pulse.version('role'), whenChanged(() => (this.definitions = null)));
         },
 
         destroy() {

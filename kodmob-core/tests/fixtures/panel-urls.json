@@ -243,6 +243,11 @@
             "url": "/panel/diller/saglik"
         },
         {
+            "name": "sitePages",
+            "params": {},
+            "url": "/panel/sayfalar"
+        },
+        {
             "name": "builder",
             "params": {},
             "url": "/panel/sayfa-duzenleyici"
@@ -697,6 +702,11 @@
                 "tab": "health"
             },
             "url": "/panel/languages/health"
+        },
+        {
+            "name": "sitePages",
+            "params": {},
+            "url": "/panel/site-pages"
         },
         {
             "name": "builder",

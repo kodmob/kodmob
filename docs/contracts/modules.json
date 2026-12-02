@@ -1920,6 +1920,18 @@
                 },
                 {
                     "method": "POST",
+                    "path": "/v1/members/phone/enter",
+                    "auth": false,
+                    "throttle": "10/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/members/phone/start",
+                    "auth": false,
+                    "throttle": "6/1"
+                },
+                {
+                    "method": "POST",
                     "path": "/v1/members/phone/verify",
                     "auth": false,
                     "throttle": "10/1"
@@ -2055,6 +2067,13 @@
                     "type": "bool",
                     "default": false,
                     "label": "Telefon zorunlu",
+                    "group": "Üyelik"
+                },
+                {
+                    "key": "members.phone_signup",
+                    "type": "bool",
+                    "default": false,
+                    "label": "Telefonla üyelik",
                     "group": "Üyelik"
                 },
                 {

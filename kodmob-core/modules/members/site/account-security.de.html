@@ -24,13 +24,15 @@
         </div>
       </section>
 
-      <form class="card card-body flex flex-col gap-4" @submit.prevent="changePassword()" x-show="member.has_password">
-        <h2 class="h3">Passwort ändern</h2>
-        <label class="field"><span class="field-label">Aktuelles Passwort</span><input class="input" type="password" x-model="form.current" autocomplete="current-password">
+      
+      <form class="card card-body flex flex-col gap-4" @submit.prevent="changePassword()" data-testid="account-password">
+        <h2 class="h3" x-text="member.has_password ? 'Passwort ändern' : 'Passwort festlegen'">Passwort ändern</h2>
+        <label class="field" x-show="member.has_password"><span class="field-label">Aktuelles Passwort</span><input class="input" type="password" x-model="form.current" autocomplete="current-password">
           <span class="field-error" x-show="errors.current" x-text="errors.current"></span></label>
         <label class="field"><span class="field-label">Neues Passwort</span><input class="input" type="password" x-model="form.password" autocomplete="new-password">
+          <span class="field-help">Mindestens 10 Zeichen; Buchstaben und Ziffern.</span>
           <span class="field-error" x-show="errors.password" x-text="errors.password"></span></label>
-        <button type="submit" class="btn btn-secondary btn-sm w-max" :disabled="busy">Passwort ändern</button>
+        <button type="submit" class="btn btn-secondary btn-sm w-max" :disabled="busy" x-text="member.has_password ? 'Passwort ändern' : 'Passwort festlegen'">Passwort ändern</button>
       </form>
 
       <form class="card card-body flex flex-col gap-4 border-danger/30" @submit.prevent="remove()" data-testid="account-delete">

@@ -6,6 +6,89 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 4.5.0 — 2026-12-02
+
+Hesabım'da panelin tablo, takvim ve grafik bileşenleri; telefonla üyelik ve e-postasız üye; kurum daveti telefonla;
+yol satırı sayfa başına kapatılır.
+
+**Eklendi**
+- **Yol satırı sayfa başına kapatılır**: sağ köşedeki "×" satırı o sayfada gizler (ör. çizim gibi yer isteyen ekranda),
+  bu tarayıcıda hatırlanır (`km_crumbs_hidden`); geri açmak kullanıcı menüsü › "Yol satırını göster" (yalnızca gizli
+  sayfada görünür).
+- **Hesabım'da tablo, takvim, grafik** (modül parçası, ör. kurum yöneticisinin sayfası): panel sayfasıyla aynı işaretleme
+  (`<div x-data="kmGrid(cfg)"><!--km:grid--></div>`, `<!--km:calendar-->`, `kmChart(cfg)`), site SDK'sının `mount()`'u
+  açar. Kod ve stil yalnızca parçada işaret varsa iner (`ui/site-widgets.js`); görünüm sitenin belirteçlerinden. Site
+  SDK'sına `localSource` (panelinkiyle aynı imza). İşaret açma panelde ve sitede ortak (`ui/markers.js`).
+- **Telefonla üyelik ve giriş, e-postasız üye** (Site üyeliği; ayar `members.phone_signup`, varsayılan kapalı, SMS aracı
+  gerekir): Hesabım'da numara → SMS kodu → giriş; numara üye değilse aynı kodla ad ve onay (e-posta ve şifre isteğe
+  bağlı). Numara kayıtlı mı söylenmez; kod numaraya bağlı, numara başına saatte 3 ve 5 deneme, IP başına saatte 30.
+  `members.email` boş olabilir (doluysa benzersiz), doğrulanmış telefon kimlik. Paketin kendi giriş akışı için
+  `MemberPhone::sendEnterCode()` / `checkEnterCode()`, `Members::byPhone()` ve `Members::withSession()`.
+- Kurum daveti telefonla da (`member_org_invites.phone`; SMS ile bildirim): kişi o numarayla girince Kurumlarım'da görür.
+- Şifresi olmayan hesapta (telefon, Google, Apple ile gelen) Hesabım › Güvenlik'te "Şifre belirle" (şu anki şifre
+  istenmez). Panelde Üyeler listesinde e-postası olmayan üyenin telefonu; aramada telefon da.
+
+**Değişti**
+- Tablonun stili (`grid.css`) sitenin ana stilinden çıktı: yalnızca tabloyu kullanan parçada iner. Profilin site
+  sayfasında `kmGrid`'i doğrudan kullanıyorsanız sayfanın betiğine `import '@/ui/site-widgets.css'` ekleyin.
+
+**Yükseltme**
+- Kurulum adresini bir kez açın (yerelde `php artisan migrate`): `members.email` boş olabilir, `member_org_invites.phone`.
+  MySQL / MariaDB, PostgreSQL ve SQLite'ta sınandı; e-postasız üye varken geri dönüş durur.
+
+## 4.4.0 — 2026-12-02
+
+Sayfalar listesi, sade panel (bölüm sekme şeridi yerine yol satırı), panelde istek döngüsü ve tekrarları giderildi,
+eski MySQL / MariaDB'de 3.6 tabloları kurulur, hata ve kurulum deneyimi.
+
+**Eklendi**
+- **Yol satırı** (üst barın altında, her genişlikte): "Gelenler › Talepler", düzenleyicide "İçerik › Blog › Yazı
+  düzenle". Bölüm adı bölümün sayfalarını açar (kardeş sayfaya tek tık, rozetleriyle). Genel bakışta ve tam ekran
+  sayfada yok. Sayfanın adı artık her ekran genişliğinde görünür (önceden yalnızca 1536 px ve üstü).
+- **Panelin her sayfasında bekleyen tablo güncellemesi uyarısı** (Sistem Sağlığı'nı görebilene; oturumda
+  `pending_updates`): "N tablo güncellemesi bekliyor… Kurulum adresini bir kez açın" + Sistem Sağlığı.
+- Giriş ekranı `127.0.0.1`'de "localhost'ta aç" (geçiş anahtarı IP adresinde çalışmaz); `kodmob:login` bağlantıyı
+  `localhost` ile verir.
+- Kurumlar kapalıyken sayfasında "Kurumları aç" düğmesi (doğrudan ayara).
+- **Sayfalar** (`/panel/sayfalar`, İçerik'in ilk sayfası; `src/panel/site-pages.js`, satırlar `src/domain/site-pages.js`):
+  sitenin bütün sayfaları ortak tabloda: site sayfaları, kayıt şablonları (blog yazısı, ürün…), blok sayfaları; tür,
+  durum, yayımlanmamış değişiklik, dil sayısı, son değişiklik; arama, süzgeç, CSV. Satıra tıklayınca Sayfa düzenleyici
+  o sayfa seçili açılır; satırın "⋮" menüsünde "Sitede gör" (kayıt şablonunda örnek kaydın adresi), blok sayfasında
+  "Bilgiler"; diller rozet (eksik ya da yayında olmayan dil soluk); üstte "Yeni sayfa". Sayfa düzenleyici menüden çıktı (Sayfalar'dan ve Tüm İşlemler'den açılır); "Panele dön" Sayfalar'a döner.
+  İçerik bölümü artık Sayfalar'la açılır.
+
+**Değişti**
+- **Panelde bölüm sekme şeridi kalktı (varsayılan):** üst barın altındaki "Talepler · Siparişler · Üyeler…" şeridi
+  artık yok; içerik üst barın hemen altından başlar. Bölümün sayfaları başlatıcı menüde (üst barın solundaki noktalı
+  düğme) döşeme olarak ve Ctrl K aramasında. İsteyen proje açar: profilin `panel.js` `MENU = { tabs: true }`. Kullanım
+  Kılavuzu turu bölümün sayfalarını "Sayfaları: …" diye sayar.
+- **Giriş ekranı:** "Şifremi unuttum" şifre kutusunun altında, sağda (önceden etiketin yanındaydı).
+- **Yerelde opcache** (`serve:local`, uçtan uca havuzu; `scripts/php-pool.mjs` `opcacheArgs`): PHP'de yüklü değilse
+  php.ini'ye dokunmadan açılır, değişen dosya bir sonraki istekte. Yerel istek ~490 ms → ~100 ms. `KM_OPCACHE=0` kapatır.
+- Nabız (`src/panel/pulse.js`): açılışta okunan değerler başlangıç noktası (`seed`); `version()` yalnızca gerçek
+  değişiklikte değişir. Nabız izleyicileri `whenChanged` ile sarılı. Birlikte çalışma modülü aynı ölçüyü kullanır.
+
+**Düzeltildi**
+- **Veritabanı hatası duruma göre anlatılır** (`ErrorRenderer::database`): ulaşılamıyor (503
+  `km_database_unavailable`), tablolar güncel değil (`km_database_outdated`: yönetici kurulum adresini açmalı), öteki
+  (`km_database_error`: "değişiklik yapılmadı"). Önceden hepsi "Kayıt sırasında … tekrar deneyin" diyordu.
+- `deploy:local` tablo güncellemesi düşünce uyarıp geçmiyor, durup sebebini yazıyor (veritabanına ulaşılamıyor ya da
+  SQL hatası); bilerek atlamak `KM_SKIP_MIGRATE=1`.
+- **3.6'nın tabloları eski MySQL / MariaDB'de kurulmuyordu** (`user_tokens.expires_at` varsayılansız NOT NULL
+  `timestamp`; `explicit_defaults_for_timestamp=0` ve katı kipte "1067 Invalid default value"). Şifremi unuttum ve
+  geçiş anahtarıyla giriş "veritabanı hatası" (DB-…) veriyordu. Sütun `dateTime`; kural testi
+  `MigrationPortabilityTest` varsayılansız NOT NULL timestamp'i yakalar (CI'daki MySQL 8 göstermiyordu).
+- Tablo (dfGrid): sayısı 0 olan sekme "Tümü"nün önüne kayıyordu (Alpine'ın anahtarlı döngüsü boş metin anahtarıyla).
+- **Panelde rozet döngüsü:** açık her panel sekmesi boşta saniyede ~6 kez `/me/badges` istiyordu (Alpine `$watch`
+  değeri karşılaştırmaz; rozet listesi her yanıtta yeniden atanıyordu). Artık boşta API isteği yok.
+- Panel açılışında `/me`, `/notifications` ve rozetler iki kez isteniyordu (nabzın ilk yanıtı izleyicileri
+  tetikliyordu). Ölçümler ve sıradaki işler: docs/hiz-raporu.md.
+
+**Yükseltme**
+- Sekme şeridini kullanmaya devam etmek isteyen proje `MENU = { tabs: true }` yazar; `tabs: false` yazan projede bir
+  şey değişmez (zaten kapalıydı). Uçtan uca testlerde `[data-testid=section-tabs]`'a tıklayan proje senaryosu
+  `openFromMenu(page, bölüm, adres)` ya da `openMenu` + `tabLink` (artık başlatıcıdaki döşeme) kullanmalı.
+
 ## 4.3.1 — 2026-12-01
 
 **Değişti**

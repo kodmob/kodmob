@@ -99,7 +99,19 @@
         "orgPeople": "Personen",
         "orgRemove": "Entfernen",
         "orgPending": "Offene Einladungen",
-        "orgCancelInvite": "Zurückziehen"
+        "orgCancelInvite": "Zurückziehen",
+        "phoneLogin": "Mit Telefon anmelden oder registrieren",
+        "phoneText": "Wir senden einen Code an Ihr Telefon. Wenn Sie noch kein Mitglied sind, registrieren Sie sich im selben Schritt.",
+        "sendCode": "Code senden",
+        "continue": "Weiter",
+        "phoneChange": "Nummer ändern",
+        "emailOptional": "E-Mail (optional)",
+        "passwordOptional": "Passwort (optional)",
+        "passwordOptionalHelp": "Leer lassen, um bei jeder Anmeldung einen Code per SMS zu erhalten. Mindestens 10 Zeichen mit Buchstaben und Ziffern.",
+        "otherWays": "Mit E-Mail anmelden",
+        "phoneNew": "Zu dieser Nummer gibt es noch kein Konto: Name eingeben und zustimmen, um eines anzulegen.",
+        "phoneWelcome": "Willkommen!",
+        "setPassword": "Passwort festlegen"
     },
     "memberProfile": {
         "meta": {
@@ -180,7 +192,9 @@
             "orgDeleted": "Organisation gelöscht.",
             "orgInviteSent": "Einladung gesendet.",
             "orgRemoveConfirm": "{name} aus der Organisation entfernen?",
-            "orgRemoved": "Aus der Organisation entfernt."
+            "orgRemoved": "Aus der Organisation entfernt.",
+            "phoneNew": "Zu dieser Nummer gibt es noch kein Konto: Name eingeben und zustimmen, um eines anzulegen.",
+            "phoneWelcome": "Willkommen!"
         }
     }
 }

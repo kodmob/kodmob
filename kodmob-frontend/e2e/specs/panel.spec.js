@@ -19,35 +19,36 @@ test('menüdeki ve Tüm İşlemler\'deki her sayfa açılıyor, konsol hatası y
     expect(sections).toEqual(['overview', 'content', 'work', 'inbox', 'growth', 'settings']);
     await expect(page.locator('[data-testid=project-name]').first()).not.toBeEmpty();
 
+    // Bölümlerin sayfaları başlatıcı menüde döşeme (sekme şeridi varsayılan kapalı): hepsi menüden toplanır.
+    await expect(page.locator('[data-testid=section-tabs]')).toBeHidden();
     const links = new Map();
     for (const key of sections) {
         await openMenu(page);
         await page.locator(`aside nav a[data-section="${key}"]`).first().click();
         await expect(page.locator(`aside nav a[data-section="${key}"][aria-current=page]`).first(), `${key} açıldı`).toBeAttached();
         await expect(page.locator('main [aria-busy=true]')).toHaveCount(0);
-        const tabs = await page.locator('[data-testid=section-tabs] a:visible').evaluateAll((anchors) => anchors.map((a) => a.getAttribute('href')));
-        for (const href of tabs.length ? tabs : [new URL(page.url()).pathname]) links.set(href, key);
+        links.set(new URL(page.url()).pathname, key);
+    }
+    for (const href of await page.locator('aside nav a.pn-app').evaluateAll((anchors) => anchors.map((a) => a.getAttribute('href')))) {
+        if (href && !links.has(href)) links.set(href, '');
     }
     expect([...links.keys()]).not.toContain('/panel/roller');
     expect([...links.keys()]).not.toContain('/panel/diger-islemler');
     expect([...links.keys()]).toEqual(expect.arrayContaining(['/panel/blog', '/panel/talepler', '/panel/seo', '/panel/proje-ayarlari', '/panel/sistem-ayarlari']));
 
-    for (const [href, key] of links) {
+    for (const [href] of links) {
         await openMenu(page);
-        await page.locator(`aside nav a[data-section="${key}"]`).first().click();
-        await expect(page.locator(`aside nav a[data-section="${key}"][aria-current=page]`).first()).toBeAttached();
-        const tab = page.locator(`[data-testid=section-tabs] a[href="${href}"]`);
-        if (await tab.count()) await tab.first().click();
+        await page.locator(`aside nav a[href="${href}"]:visible`).first().click();
         await expect.poll(() => new URL(page.url()).pathname, { message: href }).toBe(href);
         await expect(page.locator('[data-testid=forbidden]')).toHaveCount(0);
         await expect(page.locator('main [aria-busy=true]'), `${href} görünümü yüklendi`).toHaveCount(0);
-        if (href === '/panel/sayfa-duzenleyici') {
+        if (href === '/panel/sayfa-duzenleyici') { // menüde değil artık (Sayfalar'dan açılır); Tüm İşlemler'den gelirse
             // Sayfa düzenleyici tam ekran açılır (menünün üstünü kaplar); "Panele dön" ile çıkılır.
             await expect(page.locator('[data-testid=builder]')).toBeVisible();
             await page.getByRole('button', { name: 'Panele dön' }).click();
             await expect(page.locator('[data-testid=builder]')).toHaveCount(0);
         } else {
-            await expect(page.locator(`[data-testid=section-tabs] a[href="${href}"][aria-current=page]`).or(page.locator(`aside nav a[data-section="${key}"][aria-current=page]`)).first()).toBeAttached();
+            await expect(page.locator(`aside nav a[href="${href}"][aria-current=page]`).first(), `${href} menüde etkin`).toBeAttached();
         }
     }
 
@@ -148,6 +149,25 @@ test('derin adresler yeniden yüklemede açılır; bilinmeyen adres "Sayfa bulun
     await page.goto('/panel/olmayan-bir-sayfa');
     await expect(title(page)).toHaveText('Sayfa bulunamadı');
     expect(errors()).toEqual([]);
+});
+
+test('boştaki panel sunucuyu yormaz: aynı istek tekrarlanmaz, rozetler döngüye girmez', async ({ page }) => {
+    // Alpine $watch değeri karşılaştırmaz: rozet listesi her yenilenişte yeniden atanınca rozetler sonsuz döngüde
+    // çekiliyordu (boşta saniyede ~6 istek). Nabız izleyicileri whenChanged ile sarılı (src/panel/pulse.js).
+    const calls = {};
+    page.on('request', (req) => {
+        const url = new URL(req.url());
+        if (url.pathname.startsWith('/api/')) calls[url.pathname] = (calls[url.pathname] || 0) + 1;
+    });
+    await login(page);
+    await expect(page.locator('main [aria-busy=true]')).toHaveCount(0);
+    await page.waitForTimeout(1500);
+    for (const path of ['/api/v1/me', '/api/v1/me/badges', '/api/v1/notifications']) {
+        expect(calls[path] || 0, `${path} açılışta bir kez`).toBeLessThanOrEqual(1);
+    }
+    for (const key of Object.keys(calls)) delete calls[key];
+    await page.waitForTimeout(5000);
+    expect(calls, 'boşta 5 sn: API isteği yok (nabız statik dosyadan)').toEqual({});
 });
 
 test('kabuk görünüm modüllerini taşımaz (kod bölme)', async ({ request }) => {

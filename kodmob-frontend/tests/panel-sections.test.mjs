@@ -18,8 +18,9 @@ test('menüde altı bölüm; menüye girebilen her sayfa bir bölümde', () => {
 
 test('bölüm adresi ilk (tam ekran olmayan) sekmesi; sayfalar ve blog İçerik\'in başında, Proje Ayarlar\'ın başında', () => {
     const sections = Object.fromEntries(buildSections(all).map((s) => [s.key, s]));
-    assert.deepEqual(sections.content.pages.slice(0, 2).map((p) => p.key), ['builder', 'posts']);
-    assert.equal(sections.content.href, '/panel/blog', 'tam ekran Sayfa düzenleyiciyle açılmaz');
+    assert.deepEqual(sections.content.pages.slice(0, 2).map((p) => p.key), ['site-pages', 'posts']);
+    assert.equal(sections.content.href, '/panel/sayfalar', 'İçerik Sayfalar listesiyle açılır (tam ekran düzenleyiciyle değil)');
+    assert.ok(!sections.content.pages.some((p) => p.key === 'builder'), 'Sayfa düzenleyici menüde değil: Sayfalar\'dan açılır');
     assert.equal(sections.settings.pages[0].key, 'project-settings');
     assert.equal(sections.growth.pages.find((p) => p.key === 'languages').tab, 'Diller');
     assert.ok(!sections.settings.pages.some((p) => p.key === 'roles'), 'seyrek sayfa sekmede değil (Tüm İşlemler)');
@@ -34,7 +35,7 @@ test('projenin menüsü (profilin panel.js MENU): gizlenen sayfa menüde ve sekm
     const { MENU } = await import('../src/panel/project.js');
     const { defaultMenu } = await import('../src/panel/meta.js');
     assert.ok(MENU.hide.has('developers'));
-    assert.equal(MENU.tabs, true, 'tabs yazılmazsa sekmeler açık');
+    assert.equal(MENU.tabs, false, 'tabs yazılmazsa bölüm sekmeleri yok (sayfalar başlatıcı menüde; proje tabs: true ile açar)');
     const developers = PAGES.find((p) => p.key === 'developers');
     assert.equal(developers?.menu, false, 'sayfa silinmez: Tüm İşlemler ve aramada');
     assert.ok(!buildSections(all).flatMap((s) => s.pages).some((p) => p.key === 'developers'));

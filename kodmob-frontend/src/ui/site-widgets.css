@@ -1,0 +1,11 @@
+/*
+ * Sitede tablo, takvim ve grafik stilleri (ui/site-widgets.js ile tembel iner; sitenin ana stilinde yok). Belirteçler
+ * sitenin (styles/tokens.css): `@reference` yalnızca adlarını okur, bir şey üretmez; değerler çalışma anında sitenin
+ * değişkenlerinden (`var(--color-…)`), profilin site.css'i ezdiyse onunki. Bileşenlerin işaretlemesindeki Tailwind
+ * sınıfları sitenin ana stilinde (kaynak taraması).
+ */
+@import "./grid/grid.css";
+@import "./calendar/calendar.css";
+@import "./chart/chart.css";
+@reference "tailwindcss";
+@reference "../styles/tokens.css";

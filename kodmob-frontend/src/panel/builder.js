@@ -1170,8 +1170,9 @@ export function kmBuilder() {
             return fmt.dateTime(iso);
         },
 
+        /** Sayfalar listesine (düzenleyici oradan açılır; yetkisi km_edit_layout'u kapsar). */
         backToPanel() {
-            navigate(href('overview'));
+            navigate(href('sitePages'));
         },
 
         siteUrl() {

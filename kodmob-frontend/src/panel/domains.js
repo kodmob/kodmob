@@ -16,6 +16,7 @@ import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
 import { copyText } from '../ui/clipboard.js';
 import { fieldErrors } from '../domain/errors.js';
+import { whenChanged } from './pulse.js';
 
 const MODES = [
     { key: 'short', label: 'Kısa (2–3)', hint: 'Seçilen uzunluktaki bütün kombinasyonlar: aa, ab … zz.' },
@@ -90,7 +91,7 @@ export function kmDomains(jobId = null) {
             this.$watch(() => this.spec, () => this.schedulePreview(), { deep: true });
             this.schedulePreview(0);
             await this.loadJobs();
-            this.$watch(() => this.$store.pulse.version('jarvis_job'), () => this.loadJobs());
+            this.$watch(() => this.$store.pulse.version('jarvis_job'), whenChanged(() => this.loadJobs()));
             this._visible = () => document.visibilityState === 'visible' && this.drive();
             document.addEventListener('visibilitychange', this._visible);
         },

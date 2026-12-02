@@ -7,10 +7,13 @@ use App\Core\Exceptions\ValidationException;
 use App\Core\Mail\SendMail;
 use App\Core\Mail\SiteMail;
 use App\Core\Settings\SettingsService;
+use App\Core\Sms\Sms;
 use App\Core\Support\Clock;
 use App\Core\Support\Text;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Kurumlar (docs/uye-paneli-raporu.md): oda, hastane, okul, şirket ekibi. Üye bir ya da birkaç kuruma rolüyle bağlanır:
@@ -102,36 +105,50 @@ final class Organizations
         return is_string($role) ? $role : null;
     }
 
-    /** @return list<array{member_id:int,name:string,email:string,username:string,role:string,title:string,created_at:string}> */
+    /** @return list<array{member_id:int,name:string,email:string,phone:string,username:string,role:string,title:string,created_at:string}> */
     public static function members(int $orgId): array
     {
         return DB::table('member_org_members as m')->join('members as u', 'u.id', '=', 'm.member_id')
             ->where('m.org_id', $orgId)->orderByRaw("CASE m.role WHEN 'owner' THEN 0 WHEN 'manager' THEN 1 ELSE 2 END")->orderBy('u.name')
-            ->get(['m.member_id', 'u.name', 'u.email', 'u.username', 'm.role', 'm.title', 'm.created_at'])
+            ->get(['m.member_id', 'u.name', 'u.email', 'u.phone', 'u.username', 'm.role', 'm.title', 'm.created_at'])
             ->map(static fn ($r) => [
-                'member_id' => (int) $r->member_id, 'name' => (string) $r->name, 'email' => (string) $r->email, 'username' => (string) ($r->username ?? ''),
+                'member_id' => (int) $r->member_id, 'name' => (string) $r->name, 'email' => (string) $r->email, 'phone' => (string) ($r->phone ?? ''), 'username' => (string) ($r->username ?? ''),
                 'role' => (string) $r->role, 'title' => (string) $r->title, 'created_at' => Clock::local((string) $r->created_at),
             ])->all();
     }
 
-    /** Kurumun bekleyen davetleri. @return list<array{id:int,email:string,role:string,title:string,expires_at:string}> */
+    /**
+     * Kurumun bekleyen davetleri; `contact`: e-posta ya da (telefonla davette) telefon.
+     *
+     * @return list<array{id:int,email:string,phone:string,contact:string,role:string,title:string,expires_at:string}>
+     */
     public static function invites(int $orgId): array
     {
         return DB::table('member_org_invites')->where('org_id', $orgId)->where('expires_at', '>', Clock::now())->orderByDesc('id')
-            ->get(['id', 'email', 'role', 'title', 'expires_at'])
-            ->map(static fn ($r) => ['id' => (int) $r->id, 'email' => (string) $r->email, 'role' => (string) $r->role, 'title' => (string) $r->title, 'expires_at' => Clock::local((string) $r->expires_at)])
+            ->get(['id', 'email', 'phone', 'role', 'title', 'expires_at'])
+            ->map(static fn ($r) => [
+                'id' => (int) $r->id, 'email' => (string) $r->email, 'phone' => (string) $r->phone, 'contact' => (string) ($r->email ?: $r->phone),
+                'role' => (string) $r->role, 'title' => (string) $r->title, 'expires_at' => Clock::local((string) $r->expires_at),
+            ])
             ->all();
     }
 
-    /** Üyenin e-postasına gelmiş, süresi dolmamış davetler (Kurumlarım). @return list<array{id:int,org_id:int,org:string,role:string}> */
+    /**
+     * Üyenin doğrulanmış e-postasına ya da doğrulanmış telefonuna gelmiş, süresi dolmamış davetler (Kurumlarım).
+     *
+     * @return list<array{id:int,org_id:int,org:string,role:string}>
+     */
     public static function invitesFor(array $member): array
     {
-        if (empty($member['verified'])) {
+        $email = ! empty($member['verified']) && (string) $member['email'] !== '' ? mb_strtolower((string) $member['email']) : null;
+        $phone = ! empty($member['phone_verified']) && (string) ($member['phone'] ?? '') !== '' ? (string) $member['phone'] : null;
+        if ($email === null && $phone === null) {
             return [];
         }
 
         return DB::table('member_org_invites as i')->join('member_orgs as o', 'o.id', '=', 'i.org_id')
-            ->where('i.email', mb_strtolower((string) $member['email']))->where('i.expires_at', '>', Clock::now())->where('o.status', 'active')
+            ->where(static fn ($q) => $q->when($email !== null, static fn ($w) => $w->orWhere('i.email', $email))->when($phone !== null, static fn ($w) => $w->orWhere('i.phone', $phone)))
+            ->where('i.expires_at', '>', Clock::now())->where('o.status', 'active')
             ->whereNotExists(static fn ($q) => $q->from('member_org_members as m')->whereColumn('m.org_id', 'i.org_id')->where('m.member_id', (int) $member['id']))
             ->orderByDesc('i.id')->get(['i.id', 'i.org_id', 'o.name', 'i.role'])
             ->map(static fn ($r) => ['id' => (int) $r->id, 'org_id' => (int) $r->org_id, 'org' => (string) $r->name, 'role' => (string) $r->role])
@@ -230,34 +247,49 @@ final class Organizations
     // ------------------------------------------------------------ üyelik
 
     /**
-     * Davet: e-postaya bağlantı, adres sitede üyeyse bildirim de. Sahip daveti yoktur (sahiplik kurumun içinde verilir).
-     * Aynı adrese bekleyen davet yenilenir.
+     * Davet: e-postaya bağlantı ya da (e-postası olmayan kişi için) telefona SMS; kişi sitede üyeyse bildirim de. Sahip
+     * daveti yoktur (sahiplik kurumun içinde verilir). Aynı adrese / numaraya bekleyen davet yenilenir. Telefonla davet
+     * kişi o numarayı doğrulamış olarak girince Kurumlarım'da görünür; SMS gönderilemezse davet yine durur.
+     *
+     * @param  string  $contact  e-posta ya da ülke kodlu telefon
      */
-    public static function invite(int $orgId, string $email, string $role, string $title = '', ?int $by = null, string $locale = ''): void
+    public static function invite(int $orgId, string $contact, string $role, string $title = '', ?int $by = null, string $locale = ''): void
     {
         $org = self::find($orgId) ?? throw new DomainException('km_org_missing', 'Kurum bulunamadı.', 404);
-        $email = mb_strtolower(trim($email));
-        if (! Text::isEmail($email)) {
-            throw ValidationException::field('email', 'Geçerli bir e-posta adresi yazın.');
+        $contact = trim($contact);
+        $email = Text::isEmail($contact) ? mb_strtolower($contact) : null;
+        $phone = $email === null ? MemberProfile::normalizePhone($contact) : null;
+        if ($email === null && ($phone === null || $phone === '')) {
+            throw ValidationException::field('email', 'Geçerli bir e-posta adresi ya da ülke kodlu telefon yazın.');
         }
         if (! in_array($role, [self::MANAGER, self::MEMBER], true)) {
             throw ValidationException::field('role', 'Rol yönetici ya da üye olmalı.');
         }
-        $existing = DB::table('members')->where('email', $email)->first(['id', 'name', 'locale']);
+        $existing = $email !== null
+            ? DB::table('members')->where('email', $email)->first(['id', 'name', 'locale'])
+            : DB::table('members')->where('phone', $phone)->whereNotNull('phone_verified_at')->first(['id', 'name', 'locale']);
         if ($existing && DB::table('member_org_members')->where('org_id', $orgId)->where('member_id', $existing->id)->exists()) {
             throw ValidationException::field('email', 'Bu kişi zaten kurumun üyesi.');
         }
-        DB::table('member_org_invites')->where('org_id', $orgId)->where('email', $email)->delete();
+        DB::table('member_org_invites')->where('org_id', $orgId)->where($email !== null ? 'email' : 'phone', $email ?? $phone)->delete();
         if (DB::table('member_org_invites')->where('org_id', $orgId)->where('expires_at', '>', Clock::now())->count() >= self::MAX_INVITES) {
             throw new DomainException('km_org_invites', 'Bekleyen davet çok; önce eskilerini kaldırın.', 422);
         }
         $token = bin2hex(random_bytes(24));
         DB::table('member_org_invites')->insert([
-            'org_id' => $orgId, 'email' => $email, 'role' => $role, 'title' => mb_substr(Text::field($title), 0, 80),
+            'org_id' => $orgId, 'email' => $email, 'phone' => $phone, 'role' => $role, 'title' => mb_substr(Text::field($title), 0, 80),
             'token_hash' => hash('sha256', $token), 'invited_by' => $by, 'created_at' => Clock::now(), 'expires_at' => Clock::later('+'.self::INVITE_DAYS.' days'),
         ]);
         $locale = $existing ? (string) $existing->locale : $locale;
         $en = $locale === 'en';
+        if ($email === null) {
+            self::inviteSms((string) $phone, $org['name'], Members::pageUrl($locale, ['sayfa' => 'orgs', 'davet' => $token]), $en);
+            if ($existing) {
+                MemberNotifications::notify((int) $existing->id, 'org.invite', ($en ? 'Invitation: ' : 'Davet: ').$org['name'], '', self::accountPath($locale));
+            }
+
+            return;
+        }
         SendMail::to($email, new SiteMail(
             $en ? 'Invitation: '.$org['name'] : 'Davet: '.$org['name'],
             $en ? ['Hello,', "You have been invited to join {$org['name']}. Sign in or create an account with this email address to accept. The link is valid for ".self::INVITE_DAYS.' days.']
@@ -271,7 +303,23 @@ final class Organizations
         }
     }
 
-    /** Bağlantıdaki anahtarla kabul (üyenin doğrulanmış e-postası davetinkiyle aynı olmalı). */
+    /** Telefonla davetin SMS'i (SMS aracı yoksa ya da gönderim düşerse davet yine durur: kişi girince görür). */
+    private static function inviteSms(string $phone, string $org, string $url, bool $en): void
+    {
+        if (! MemberPhone::available()) {
+            return;
+        }
+        $text = $en
+            ? sprintf('%s invited you to join. Sign in with this phone number to accept: %s', $org, $url)
+            : sprintf('%s sizi davet etti. Kabul etmek için bu numarayla giriş yapın: %s', $org, $url);
+        try {
+            Sms::send([['to' => $phone, 'name' => '']], $text, 'member.org_invite');
+        } catch (Throwable $e) {
+            Log::warning('Kurum daveti SMS ile gönderilemedi: '.$e->getMessage());
+        }
+    }
+
+    /** Bağlantıdaki anahtarla kabul (üyenin doğrulanmış e-postası ya da telefonu davetinkiyle aynı olmalı). */
     public static function accept(string $token, array $member): array
     {
         $invite = DB::table('member_org_invites')->where('token_hash', hash('sha256', $token))->where('expires_at', '>', Clock::now())->first();
@@ -293,10 +341,12 @@ final class Organizations
         return self::join($invite, $member);
     }
 
-    /** Üyeye gelen daveti reddeder (yalnızca kendi e-postasına geleni). */
+    /** Üyeye gelen daveti reddeder (yalnızca kendi e-postasına ya da telefonuna geleni). */
     public static function declineInvite(int $inviteId, array $member): void
     {
-        DB::table('member_org_invites')->where('id', $inviteId)->where('email', mb_strtolower((string) $member['email']))->delete();
+        if (in_array($inviteId, array_column(self::invitesFor($member), 'id'), true)) {
+            DB::table('member_org_invites')->where('id', $inviteId)->delete();
+        }
     }
 
     public static function cancelInvite(int $orgId, int $inviteId): void
@@ -398,11 +448,21 @@ final class Organizations
     /** Davet kabulü: e-posta eşleşmesi, üyelik, davetin silinmesi. */
     private static function join(object $invite, array $member): array
     {
-        if (empty($member['verified'])) {
-            throw new DomainException('km_org_verify', 'Daveti kabul etmek için önce e-posta adresinizi doğrulayın.', 403);
-        }
-        if (mb_strtolower((string) $member['email']) !== (string) $invite->email) {
-            throw new DomainException('km_org_invite_email', 'Bu davet başka bir e-posta adresine gönderildi.', 403);
+        if ((string) ($invite->phone ?? '') !== '') {
+            // Telefonla davet: üyenin doğrulanmış telefonu davetinkiyle aynı olmalı.
+            if (empty($member['phone_verified'])) {
+                throw new DomainException('km_org_verify_phone', 'Daveti kabul etmek için önce telefonunuzu doğrulayın.', 403);
+            }
+            if ((string) ($member['phone'] ?? '') !== (string) $invite->phone) {
+                throw new DomainException('km_org_invite_phone', 'Bu davet başka bir telefon numarasına gönderildi.', 403);
+            }
+        } else {
+            if (empty($member['verified'])) {
+                throw new DomainException('km_org_verify', 'Daveti kabul etmek için önce e-posta adresinizi doğrulayın.', 403);
+            }
+            if (mb_strtolower((string) $member['email']) !== (string) $invite->email) {
+                throw new DomainException('km_org_invite_email', 'Bu davet başka bir e-posta adresine gönderildi.', 403);
+            }
         }
         $org = self::find((int) $invite->org_id);
         if ($org === null || $org['status'] !== 'active') {

@@ -3,7 +3,7 @@
  * açar, yapılan adım kendiliğinden işaretlenir; kart gizlenip yeniden gösterilir.
  */
 import { test, expect } from '@playwright/test';
-import { apiClient, consoleErrors, login } from '../helpers.js';
+import { apiClient, consoleErrors, login, openMenu, tabLink } from '../helpers.js';
 
 test('sıradaki adımlar: sırayla, ilgili ekrana götürür, yapılınca işaretlenir', async ({ page, request }) => {
     const errors = consoleErrors(page);
@@ -78,7 +78,8 @@ test('Proje Ayarları: ayarlar geç gelirken başka sayfaya geçilirse adres ger
         await route.continue();
     });
     await page.goto('/panel/proje-ayarlari');
-    await page.locator('[data-testid=section-tabs] a[href="/panel/kullanicilar"]').click();
+    await openMenu(page);
+    await tabLink(page, '/panel/kullanicilar').first().click();
     await expect(page).toHaveURL(/\/panel\/kullanicilar$/);
     const answered = page.waitForResponse(/\/api\/v1\/settings(\?|$)/);
     release();

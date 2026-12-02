@@ -19,6 +19,16 @@ class LocalLoginTest extends TestCase
         return trim(Artisan::output());
     }
 
+    public function test_baglanti_localhost_ile_verilir_gecis_anahtari_calissin(): void
+    {
+        // Geçiş anahtarı IP adresinde çalışmaz: 127.0.0.1 yerine localhost (aynı bilgisayar, oturum orada açılır).
+        config(['app.url' => 'http://127.0.0.1:8090']);
+        $this->admin('ayse');
+        $this->assertStringStartsWith('http://localhost:8090/panel/?gecis=', $this->link());
+        config(['app.url' => 'https://panel.ornek.com']);
+        $this->assertStringStartsWith('https://panel.ornek.com/panel/?gecis=', $this->link(), 'alan adı olduğu gibi');
+    }
+
     public function test_tek_kullanimlik_baglanti_oturum_acar_ikinci_kez_acmaz(): void
     {
         $this->admin('ayse');

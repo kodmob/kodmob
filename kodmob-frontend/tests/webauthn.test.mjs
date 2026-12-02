@@ -22,6 +22,8 @@ test('geçiş anahtarı: IP adresinde, güvensiz bağlantıda ve desteksiz taray
     const ip = passkeySupport(win('127.0.0.1'));
     assert.equal(ip.ok, false);
     assert.match(ip.reason, /localhost:8090\/panel\//);
+    assert.equal(ip.local, 'http://localhost:8090/panel/', 'bilgisayarın kendi adresinde tıklanabilir localhost bağlantısı');
+    assert.equal(passkeySupport(win('192.168.1.20')).local, undefined, 'ağdaki IP\'de localhost önerilmez (telefonda başka cihaz)');
     assert.equal(passkeySupport(win('ornek.com', false)).ok, false);
     assert.equal(passkeySupport({ navigator: {} }).ok, false);
 });

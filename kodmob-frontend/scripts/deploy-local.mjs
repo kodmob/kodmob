@@ -138,12 +138,25 @@ function syncLanguages() {
 }
 /** Ana sitenin tabloları (canlıda kurulum adresi yapar); yoksa yeni sürümün tablosu yerelde eksik kalıyordu. */
 function migrateMain() {
+    if (process.env.KM_SKIP_MIGRATE === '1') {
+        log('tablolar: atlandı (KM_SKIP_MIGRATE)');
+        return;
+    }
     try {
         const out = execSync(`"${PHP}" artisan migrate --force`, { cwd: API, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] }).replace(/\x1b\[[0-9;]*m/g, '');
         const ran = out.split('\n').filter((line) => /DONE/.test(line)).length;
         log(`tablolar: ${ran ? `${ran} güncelleme çalıştı` : 'güncel'}`);
     } catch (error) {
-        log(`UYARI: tablolar güncellenemedi (yerel veritabanı açık mı?): ${String(error.stderr || error.message).split('\n')[0]}`);
+        // Sessiz geçilmez: tablosu eksik site çalışır görünür, sonra ilgili ekranda "veritabanı hatası" verir.
+        const text = String(error.stdout || '') + String(error.stderr || error.message);
+        const line = text.replace(/\x1b\[[0-9;]*m/g, '').split('\n').map((l) => l.trim()).find((l) => /SQLSTATE|could not|refused|reddett/i.test(l)) || text.split('\n')[0];
+        const unreachable = /\[(2002|2003|2006)\]|SQLSTATE\[08|could not connect|refused|reddett/i.test(text);
+        console.error(`\n[deploy] HATA: ${unreachable ? 'veritabanına ulaşılamıyor' : 'tablolar güncellenemedi'}\n  ${line}`);
+        console.error(unreachable
+            ? '  → Yerel veritabanı sunucusunu başlatın (MAMP › Start ya da MySQL) ya da kodmob-core/.env DB_ ayarlarını denetleyin.'
+            : '  → Sebebi yukarıda; düzeltip yeniden çalıştırın. Ayrıntı: cd kodmob-core && php artisan migrate');
+        console.error('  Atlamak için (önerilmez): KM_SKIP_MIGRATE=1 npm run deploy:local');
+        process.exit(1);
     }
 }
 /** Çok site: alt sitelerin tabloları ve dil kayıtları da yeni derlemeyle (canlıda kurulum adresi yapar). */

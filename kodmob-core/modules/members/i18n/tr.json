@@ -99,7 +99,19 @@
         "orgPeople": "Kişiler",
         "orgRemove": "Çıkar",
         "orgPending": "Bekleyen davetler",
-        "orgCancelInvite": "Daveti geri al"
+        "orgCancelInvite": "Daveti geri al",
+        "phoneLogin": "Telefonla giriş ya da üyelik",
+        "phoneText": "Telefonunuza bir kod göndereceğiz. Üye değilseniz aynı adımda üye olursunuz.",
+        "sendCode": "Kod gönder",
+        "continue": "Devam",
+        "phoneChange": "Numarayı değiştir",
+        "emailOptional": "E-posta (isteğe bağlı)",
+        "passwordOptional": "Şifre (isteğe bağlı)",
+        "passwordOptionalHelp": "Boş bırakırsanız her girişte telefonunuza kod gelir. Şifre en az 10 karakter, harf ve rakam içermeli.",
+        "otherWays": "E-postayla giriş",
+        "phoneNew": "Bu numarayla üyelik yok: adınızı yazıp onaylayın, üyeliğiniz açılsın.",
+        "phoneWelcome": "Hoş geldiniz!",
+        "setPassword": "Şifre belirle"
     },
     "memberProfile": {
         "meta": {
@@ -180,7 +192,9 @@
             "orgDeleted": "Kurum silindi.",
             "orgInviteSent": "Davet gönderildi.",
             "orgRemoveConfirm": "{name} kurumdan çıkarılsın mı?",
-            "orgRemoved": "Kişi kurumdan çıkarıldı."
+            "orgRemoved": "Kişi kurumdan çıkarıldı.",
+            "phoneNew": "Bu numarayla üyelik yok: adınızı yazıp onaylayın, üyeliğiniz açılsın.",
+            "phoneWelcome": "Hoş geldiniz!"
         }
     }
 }

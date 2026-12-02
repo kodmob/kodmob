@@ -31,7 +31,11 @@ function accountSecurity() {
 
         async changePassword() {
             const res = await this.run(() => http.post('/members/password', { current: this.form.current, password: this.form.password }), t('account.passwordChanged'));
-            if (res) this.form.current = this.form.password = '';
+            if (res) {
+                this.form.current = this.form.password = '';
+                // İlk şifre belirlendiyse form "değiştir"e döner.
+                this.member = { ...this.member, has_password: true };
+            }
         },
 
         async remove() {

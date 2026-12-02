@@ -80,7 +80,7 @@ export const PAGES = [{
 }];
 ```
 
-Menü (başlatıcının bölümünde sekme: `section`, varsayılan `content` İçerik; `inbox`, `growth`, `settings`), Tüm İşlemler ("Siteye özel" kartı), panel araması, Kullanım Kılavuzu turu, adres tablosu
+Menü (başlatıcının bölümünde döşeme: `section`, varsayılan `content` İçerik; `inbox`, `growth`, `settings`; bölüm sekme şeridi isteğe bağlı: `MENU.tabs: true`), Tüm İşlemler ("Siteye özel" kartı), panel araması, Kullanım Kılavuzu turu, adres tablosu
 (sunucu `PanelUrl` dahil) ve tembel yükleme kendiliğinden. Anahtar küçük harf ve tire; çatının sayfalarıyla
 çakışamaz. Uçları çağırmak: `import { http } from '@/services/http.js'` (`http.get('/raporlar')` → `/api/v1/raporlar`).
 Tablolar için dfGrid (`kodmob-frontend/src/ui/grid`), bildirim için `toast` (`kodmob-frontend/src/ui/toast.js`).

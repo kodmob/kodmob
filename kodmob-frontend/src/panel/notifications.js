@@ -7,6 +7,7 @@ import { navigate } from './routes.js';
 import { api } from './api.js';
 import { fmt } from '../domain/format.js';
 import { toast } from '../ui/toast.js';
+import { whenChanged } from './pulse.js';
 
 export function kmNotifications() {
     return {
@@ -20,7 +21,7 @@ export function kmNotifications() {
 
         init() {
             this.load(true);
-            this.$watch(() => this.$store.pulse.version('notification'), () => this.load(false));
+            this.$watch(() => this.$store.pulse.version('notification'), whenChanged(() => this.load(false)));
         },
 
         async load(silent) {

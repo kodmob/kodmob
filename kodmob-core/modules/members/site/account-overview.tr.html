@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-5" x-data="accountOverview" data-testid="account-overview">
   <p class="rounded-control border border-line bg-surface-subtle px-4 py-3 text-sm text-ink" role="status" x-show="message" x-text="message" x-cloak></p>
-  <div class="card card-body flex flex-wrap items-center gap-3" x-show="!member.verified" data-testid="account-unverified">
+  <div class="card card-body flex flex-wrap items-center gap-3" x-show="!member.verified && member.email" data-testid="account-unverified">
     <p class="min-w-0 flex-1 text-sm text-ink-2">E-posta adresiniz henüz doğrulanmadı. Gelen kutunuzdaki bağlantıya tıklayın.</p>
     <button type="button" class="btn btn-secondary btn-sm" @click="resend()" :disabled="busy">Yeniden gönder</button>
   </div>

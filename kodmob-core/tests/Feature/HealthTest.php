@@ -52,7 +52,8 @@ class HealthTest extends TestCase
         Route::get('v1/test/db-error', static fn () => DB::transaction(static fn () => DB::select('select * from tablo_yok where email = ?', ['gizli@ornek.com'])));
         Route::get('v1/test/error', static fn () => throw new RuntimeException('beklenmeyen durum'));
 
-        $db = $this->getJson('/v1/test/db-error')->assertStatus(500)->assertJsonPath('code', 'km_database_error');
+        // Eksik tablo: "tablolar güncel değil" (DatabaseErrorMessageTest); kod ve kayıt öteki veritabanı hatalarıyla aynı.
+        $db = $this->getJson('/v1/test/db-error')->assertStatus(500)->assertJsonPath('code', 'km_database_outdated');
         $ref = (string) $db->json('details.ref');
         $this->assertMatchesRegularExpression('/^DB-[0-9A-F]{6}$/', $ref);
         $this->assertStringContainsString($ref, (string) $db->json('message'));

@@ -13,9 +13,25 @@
  * - İş çalışırken (Jarvis) daha sık okunur: `fast(true)`.
  * - Dosyaya ulaşılamazsa yetkili uca (`/live`) düşülür, daha seyrek.
  *
- * Kullanım: `$watch(() => $store.pulse.topics.jarvis_job, …)`.
+ * Kullanım: `$watch(() => $store.pulse.version('jarvis_job'), …)`. Açılışta okunan değerler başlangıç noktasıdır
+ * (`seed`): `version()` konu açılıştan beri değişmediyse 0, değiştiyse yeni değeri verir. Böylece açılış izleyicileri
+ * tetiklemez (önceden her bileşen veriyi ikinci kez çekiyordu). Ham değerler `topics`'te.
  */
-import { http } from '../services/http.js';
+// İstemci yalnızca istek atılırken yüklenir (depo Node testlerinde Vite ortamı olmadan da kurulur).
+const http = () => import('../services/http.js').then((m) => m.http);
+
+/**
+ * `$watch` geri çağrısı için: yalnızca değer gerçekten değiştiyse çalışır. Alpine 3'ün `$watch`'ı değeri
+ * karşılaştırmaz, izlediği herhangi bir şey yeniden atanınca (değer aynı olsa da) tetiklenir; nabız konuları ya da
+ * rozet listesi her güncellenişte bütün izleyiciler veriyi yeniden çekiyordu (rozetlerde sonsuz döngü: boşta 6 istek/sn).
+ *
+ *   this.$watch(() => this.$store.pulse.version('notification'), whenChanged(() => this.load(false)));
+ */
+export function whenChanged(callback) {
+    return (value, old) => {
+        if (value !== old) callback(value, old);
+    };
+}
 
 const CHANNEL = 'km-pulse';
 const LEADER_KEY = 'km_pulse_leader';
@@ -29,6 +45,8 @@ export function createPulseStore() {
     const tabId = Math.random().toString(36).slice(2);
     return {
         topics: {},
+        /** Açılışta okunan değerler (null: henüz okunmadı). */
+        base: null,
         ready: false,
         url: null,
         fallback: false,
@@ -41,9 +59,9 @@ export function createPulseStore() {
         async start() {
             if (this.timer || this.ready) return;
             try {
-                const info = await http.get('/live');
+                const info = await (await http()).get('/live');
                 this.url = info.url;
-                this.apply(info.topics || {}, false);
+                this.seed(info.topics || {});
             } catch {
                 return;
             }
@@ -113,7 +131,7 @@ export function createPulseStore() {
                         return;
                     }
                 } else {
-                    topics = (await http.get('/live')).topics || {};
+                    topics = (await (await http()).get('/live')).topics || {};
                 }
                 this.apply(topics, true);
             } catch {
@@ -137,8 +155,20 @@ export function createPulseStore() {
             if (broadcast) this.channel?.postMessage({ topics });
         },
 
+        /** Açılıştaki değerler: başlangıç noktası (ilkinde izleyici tetiklenmez); sonraki her çağrı değişikliktir. */
+        seed(topics) {
+            if (this.base === null) {
+                this.base = { ...topics };
+                this.topics = { ...topics };
+                return;
+            }
+            this.apply(topics, false);
+        },
+
+        /** Konu açılıştan beri değişmediyse 0, değiştiyse son değeri (her değişiklikte farklı: izleyici tetiklenir). */
         version(topic) {
-            return this.topics[topic] || 0;
+            const value = this.topics[topic] || 0;
+            return this.base && value === this.base[topic] ? 0 : value;
         },
     };
 }

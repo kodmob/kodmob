@@ -53,9 +53,8 @@
         <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary-strong text-sm font-bold text-white" x-text="(project.name || 'k').charAt(0).toLocaleUpperCase('tr')">k</span>
         <span class="hidden max-w-40 truncate text-[0.9375rem] font-semibold tracking-tight text-ink sm:inline" x-text="project.name"></span>
       </a>
-      {# Sayfanın adı: geniş ekranda logonun sağında; daha darda görünmez (arama sıkışmasın; ekran okuyucu için durur). #}
-      <span class="hidden h-6 w-px shrink-0 bg-line 2xl:block" aria-hidden="true"></span>
-      <h1 class="sr-only 2xl:not-sr-only 2xl:max-w-72 2xl:shrink-0 2xl:truncate 2xl:pr-2 2xl:text-lg 2xl:font-semibold 2xl:text-ink" x-text="title"></h1>
+      {# Sayfanın adı ekranda yol satırında (aşağıda, her genişlikte); başlık ekran okuyucu için burada. #}
+      <h1 class="sr-only" x-text="title"></h1>
 
       <span class="flex-1 lg:hidden" aria-hidden="true"></span>
       {# arama en çok max-w-3xl büyür; kalan boşluğu sağ kenar boşluğu alır (lg:mr-auto): sağdaki öğeler sağa yaslı #}
@@ -150,6 +149,10 @@
             <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
             <span x-text="label">Görünüm</span>
           </button>
+          {# Yalnızca bu sayfada yol satırı gizliyken (sağ köşedeki "×"). #}
+          <button type="button" class="menu-item min-h-11" role="menuitem" x-show="crumbs && crumbsOff" x-cloak @click="toggleCrumbs(); open = false" data-testid="crumbs-show">
+            <svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg> Yol satırını göster
+          </button>
           <button type="button" class="menu-item min-h-11 text-danger hover:bg-danger-soft" role="menuitem" @click="logout()">
             <svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Çıkış yap
           </button>
@@ -165,10 +168,47 @@
         </a>
       </template>
     </nav>
+    {# Yol satırı: bölüm › (üst sayfa ›) sayfa, her genişlikte. Bölüm adı bölümün sayfalarını açar (kardeş sayfaya tek tık). #}
+    {# Sağ köşedeki "×" bu sayfada gizler (bu tarayıcıda; toggleCrumbs), kullanıcı menüsünden geri açılır. #}
+    <nav class="pn-crumbs" x-show="crumbs && !crumbsOff" x-cloak aria-label="Bulunduğunuz yer" data-testid="crumbs">
+      <template x-if="crumbs?.section">
+        <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+          <button type="button" class="pn-crumb-link" @click="open = !open" :aria-expanded="open" aria-haspopup="menu" data-testid="crumbs-section">
+            <span x-text="crumbs.section.label"></span>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </button>
+          <div class="absolute top-full left-0 z-50 mt-1 max-h-[60vh] w-64 overflow-y-auto rounded-card border border-line bg-surface p-1.5 shadow-pop" x-show="open" x-cloak x-transition.opacity.duration.100ms role="menu" data-testid="crumbs-pages">
+            <template x-for="p in crumbs.pages" :key="p.key">
+              <a :href="p.href" class="menu-item min-h-10" role="menuitem" :aria-current="p.key === currentPage?.key ? 'page' : null" @click="open = false">
+                <svg class="icon" aria-hidden="true"><use :href="'#i-' + (p.icon || 'file')"/></svg>
+                <span class="flex-1" x-text="p.tab"></span>
+                <span class="pn-nav-badge" x-show="badgeFor(p)" x-text="badgeFor(p)" x-cloak></span>
+              </a>
+            </template>
+          </div>
+        </div>
+      </template>
+      <template x-if="crumbs?.parent">
+        <span class="contents"><span class="pn-crumb-sep" aria-hidden="true">›</span><a :href="crumbs.parent.href" class="pn-crumb-link" x-text="crumbs.parent.label"></a></span>
+      </template>
+      <span class="pn-crumb-sep" aria-hidden="true" x-show="crumbs?.section || crumbs?.parent">›</span>
+      <span class="pn-crumb-current" x-text="crumbs?.title" aria-current="page" data-testid="crumbs-title"></span>
+      <button type="button" class="btn-icon pn-crumbs-close" @click="toggleCrumbs()" title="Bu sayfada gizle" aria-label="Yol satırını bu sayfada gizle" data-testid="crumbs-close">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </nav>
   </header>
 
   {# ============================================================ içerik #}
   <main class="pn-content pb-[calc(var(--spacing-bottomnav)+env(safe-area-inset-bottom)+1rem)] outline-none lg:pb-8" id="main" tabindex="-1">
+    {# Bekleyen tablo güncellemesi (oturum `pending_updates`; yalnızca Sistem Sağlığı'nı görebilene): her sayfada. #}
+    <template x-if="$store.session.me?.pending_updates > 0">
+      <div class="mb-4 flex flex-col gap-2 rounded-control border border-warning bg-warning-soft px-4 py-3 text-sm text-warning-ink sm:flex-row sm:items-center" role="alert" data-testid="pending-updates">
+        <svg class="icon icon-sm shrink-0" aria-hidden="true"><use href="#i-alert"/></svg>
+        <p class="flex-1"><span class="num" x-text="$store.session.me.pending_updates"></span> tablo güncellemesi bekliyor: yeni sürümün bazı özellikleri (ör. şifremi unuttum) hata verebilir. Kurulum adresini bir kez açın.</p>
+        <a :href="$href('health')" class="btn btn-secondary btn-sm shrink-0">Sistem Sağlığı</a>
+      </div>
+    </template>
     {# Yetkiler yüklenene kadar iskelet; yetkisi olmayan sayfa adresle açılırsa uyarı. #}
     <template x-if="!$store.session.me">
       <div class="pn-page"><span class="skeleton h-24"></span><span class="skeleton h-64"></span></div>
@@ -210,6 +250,7 @@
         <template x-if="r.view === 'health'">{% include "pages/panel/_health.njk" %}</template>
         <template x-if="r.view === 'tools'">{% include "pages/panel/_tools.njk" %}</template>
         <template x-if="r.view === 'developers'">{% include "pages/panel/_developers.njk" %}</template>
+        <template x-if="r.view === 'sitePages'">{% include "pages/panel/_site-pages.njk" %}</template>
         <template x-if="r.view === 'security'">{% include "pages/panel/_security.njk" %}</template>
         <template x-if="r.view === 'profile'">{% include "pages/panel/_profile.njk" %}</template>
         <template x-if="r.view === 'guide'">{% include "pages/panel/_guide.njk" %}</template>

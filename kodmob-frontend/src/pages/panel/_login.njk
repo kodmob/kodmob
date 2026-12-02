@@ -12,14 +12,13 @@
       <input id="login-user" class="input" x-model="username" autocomplete="username webauthn" autocapitalize="none" spellcheck="false" autofocus :aria-invalid="!!error">
     </div>
     <div class="field" x-show="!needCode">
-      <div class="flex items-center justify-between gap-2">
-        <label class="field-label" for="login-pass">Şifre</label>
-        <button type="button" class="text-sm font-medium text-primary hover:underline" @click="forgotOpen()" data-testid="login-forgot">Şifremi unuttum</button>
-      </div>
+      <label class="field-label" for="login-pass">Şifre</label>
       <div class="relative">
         <input id="login-pass" class="input pr-12" :type="show ? 'text' : 'password'" x-model="password" autocomplete="current-password" :aria-invalid="!!error">
         <button type="button" class="pn-eye" @click="show = !show" :aria-label="show ? 'Şifreyi gizle' : 'Şifreyi göster'"><svg class="icon icon-sm" aria-hidden="true"><use :href="show ? '#i-eye-off' : '#i-eye'" href="#i-eye"/></svg></button>
       </div>
+      {# Şifre kutusunun altında, sağda (kutuyla etiket arasına sıkışmasın). #}
+      <button type="button" class="self-end text-sm font-medium text-primary hover:underline" @click="forgotOpen()" data-testid="login-forgot">Şifremi unuttum</button>
     </div>
     {# İki adımlı doğrulama: şifre doğruysa açılır (panel/login.js). #}
     <div class="field" x-show="needCode" x-cloak>
@@ -38,7 +37,11 @@
     <button type="button" class="btn btn-secondary btn-block" x-show="!needCode" @click="passkeyLogin()" :disabled="busy" data-testid="login-passkey">
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"/></svg> Geçiş anahtarıyla giriş
     </button>
-    <p class="-mt-2 text-center text-xs text-muted" x-show="!needCode && !passkey.ok" x-text="passkey.reason" x-cloak></p>
+    <p class="-mt-2 text-center text-xs text-muted" x-show="!needCode && !passkey.ok && !passkey.local" x-text="passkey.reason" x-cloak></p>
+    {# Bilgisayarın kendi IP'sinde: aynı sayfa localhost'ta (geçiş anahtarı orada çalışır). #}
+    <p class="-mt-2 text-center text-xs text-muted" x-show="!needCode && passkey.local" x-cloak>
+      Geçiş anahtarı IP adresinde çalışmaz. <a class="font-medium text-primary hover:underline" :href="passkey.local" data-testid="login-localhost">localhost'ta aç</a>
+    </p>
     <a href="/" class="mx-auto text-sm text-muted hover:text-primary">← Siteye dön</a>
   </form>
 

@@ -112,14 +112,19 @@ test('blok sayfası: düzenleyiciden yeni sayfa, yayınla, kökteki adresinde a�
     expect(errors()).toEqual([]);
 });
 
-test('sayfa düzenleyici: panele dönüp menüden yeniden girince önizleme açılır', async ({ page }) => {
+test('sayfa düzenleyici: Sayfalar listesine dönüp satırdan yeniden girince önizleme açılır', async ({ page }) => {
     // Kapanan düzenleyicinin `destroyed`'ı panelin kök bileşenine yazılıyordu: ikinci açılış "Sayfa açılıyor…"da kalırdı.
     await login(page);
     await page.goto('/panel/sayfa-duzenleyici?sayfa=home');
     const frame = page.frameLocator('[data-testid=builder-frame]');
     await expect(frame.locator('[data-km-zone="home.main"]')).toBeAttached({ timeout: 20000 });
+    // "Panele dön" düzenleyicinin açıldığı listeye (Sayfalar) döner; liste menüde, düzenleyici değil.
     await page.getByRole('button', { name: 'Panele dön' }).click();
-    await openFromMenu(page, 'content', '/panel/sayfa-duzenleyici');
+    await expect(page).toHaveURL(/\/panel\/sayfalar$/);
+    await openFromMenu(page, 'content', '/panel/sayfalar');
+    const grid = page.locator('[data-testid=site-pages-grid]');
+    await grid.getByText('Ana Sayfa', { exact: true }).first().click();
+    await expect(page).toHaveURL(/\/panel\/sayfa-duzenleyici\?sayfa=home$/);
     await expect(frame.locator('[data-km-zone="home.main"]')).toBeAttached({ timeout: 20000 });
     await expect(page.locator('.bd-loading')).toBeHidden();
 });

@@ -71,8 +71,18 @@ export const fromMinor = (minor) => tool('fromMinor')(minor);
 export const toMinor = (value) => tool('toMinor')(value);
 
 /**
+ * Bellek içi tablo kaynağı (panel SDK'sındakiyle aynı imza): `kmGrid({ source: localSource(satırlar, { search: ['ad'],
+ * facets: ['durum'], sums: ['tutar'] }) })`. Sunucu listesiyle aynı sözleşmeyi (`{ items, total, totals, facets }`) verir.
+ */
+export const localSource = (rows, options) => tool('localSource')(rows, options);
+
+/**
  * Sunucunun verdiği parçayı bir öğenin içine yerleştirir: metinleri, stili, betiği (bileşenleri kaydolur), sonra HTML
  * (Alpine başlatır). Öğenin önceki içeriği kapatılır. `part`: { html, script?, style?, strings? } (ör. üye panelinin
  * sayfası, GET /members/account/pages/{anahtar}).
+ *
+ * Parçada panelin bileşenleri olabilir (aynı işaretleme ve ayarlar; kod ve stil yalnızca işaret varsa iner, görünüm
+ * sitenin belirteçlerinden): `<div x-data="kmGrid(grid)"><!--km:grid--></div>`,
+ * `<div x-data="kmCalendar(takvim)"><!--km:calendar--></div>`, `<div x-data="kmChart(grafik)"></div>`.
  */
 export const mount = (element, part) => tool('mount')(element, part);

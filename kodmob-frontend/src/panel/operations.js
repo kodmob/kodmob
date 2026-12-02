@@ -61,8 +61,9 @@ export const CARDS = [
     },
     {
         key: 'site', title: 'Site ve Diller', icon: 'globe', tone: 'info',
-        text: 'Sayfa düzenleyici, sayfa metinleri, sitenin dilleri ve adresleri.',
+        text: 'Sitenin sayfaları, Sayfa düzenleyici, sayfa metinleri, dilleri ve adresleri.',
         links: () => [
+            page('site-pages', 'Sitenin bütün sayfaları: tür, durum, yayımlanmamış değişiklik; satırdan Sayfa düzenleyiciye.'),
             page('builder', 'Sayfaların bölümleri: sürükle-bırak, canlı önizleme, Jarvis ile metin.'),
             page('media', 'Bütün görseller: alt metin, nerede kullanıldığı, kullanılmayanları temizleme.'),
             page('texts', 'Sayfalardaki başlık ve metinler, dil dil.'),

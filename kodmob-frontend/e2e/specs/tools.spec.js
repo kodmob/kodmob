@@ -9,7 +9,7 @@ test('Araç Pazarı: kurulu aracı kapat / aç, Keşfet', async ({ page, request
     await requires(request, { modules: ['domains'] });
     const errors = consoleErrors(page);
     await login(page);
-    // Domain arama Gelenler'in sekmesi; Araç Pazarı Ayarlar'ın.
+    // Domain arama Gelenler'in sayfası; Araç Pazarı Ayarlar'ın (başlatıcı menüde döşeme).
     await openFromMenu(page, 'inbox', '/panel/jarvis/domain-arama');
     const domains = tabLink(page, '/panel/jarvis/domain-arama');
     await openFromMenu(page, 'settings', '/panel/araclar');
@@ -26,7 +26,7 @@ test('Araç Pazarı: kurulu aracı kapat / aç, Keşfet', async ({ page, request
     await row.locator('label.grid-switch').click();
     await expect(row).toContainText('Açık');
     await openFromMenu(page, 'inbox', '/panel/jarvis/domain-arama');
-    await expect(domains.first()).toBeVisible();
+    await expect(domains.first()).toBeAttached();
     expect(errors()).toEqual([]);
 });
 
@@ -44,7 +44,7 @@ test('Araç Pazarı: çatının aracı derlemesiz eklenir (takıldıklarıyla), 
     await rowAction(offer, 'install');
     await confirmYes(page);
     await openFromMenu(page, 'content', '/panel/oteller');
-    await expect(tabLink(page, '/panel/urunler').first()).toBeVisible();
+    await expect(tabLink(page, '/panel/urunler').first()).toBeAttached();
     expect((await request.get('/oteller/')).status()).toBe(200);
 
     // Kurulu sekmesi: önce takılı olan (Oteller), sonra Rezervasyon ve Mağaza çıkarılır.

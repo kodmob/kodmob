@@ -76,7 +76,7 @@
           </template>
         </div>
       </template>
-      <p class="text-sm text-ink-2"><span>E-Mail:</span> <span class="font-medium text-ink" x-text="member.email" data-testid="account-email"></span></p>
+      <p class="text-sm text-ink-2" x-show="member.email"><span>E-Mail:</span> <span class="font-medium text-ink" x-text="member.email" data-testid="account-email"></span></p>
       <div class="flex flex-wrap gap-2">
         <button type="submit" class="btn btn-primary btn-sm" :disabled="busy">Speichern</button>
       </div>

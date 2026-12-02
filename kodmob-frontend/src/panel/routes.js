@@ -72,6 +72,8 @@ export const ROUTES = [
     // Çoklu Dil: Metinler kendi görünümü (sayfa metinleri yetkisi), diğer sekmeler `languages`.
     { name: 'texts', path: 'diller/metinler' },
     { name: 'languages', path: 'diller/:tab?' },
+    // Sayfalar: sitenin bütün sayfaları (liste); içeriği Sayfa düzenleyicide.
+    { name: 'sitePages', path: 'sayfalar' },
     // Sayfa düzenleyici: sayfa ve dil sorguda (?sayfa=home&dil=en).
     { name: 'builder', path: 'sayfa-duzenleyici' },
     // Medya: kitaplığın tamamı (görsel seçme penceresi ayrı).

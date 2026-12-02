@@ -127,7 +127,9 @@ Artisan::command('kodmob:login {username? : Yöneticinin kullanıcı adı (boşs
         return 1;
     }
     $ttl = max(10, min(900, (int) $this->option('ttl')));
-    $url = rtrim((string) config('app.url'), '/').'/panel/?gecis='.Handoff::forUser($user, 'komut satırı', $ttl);
+    // 127.0.0.1 yerine localhost: aynı bilgisayar, ama geçiş anahtarı (passkey) yalnızca alan adında çalışır.
+    $base = (string) preg_replace('#^(https?://)127\.0\.0\.1(?=[:/]|$)#', '${1}localhost', rtrim((string) config('app.url'), '/'));
+    $url = $base.'/panel/?gecis='.Handoff::forUser($user, 'komut satırı', $ttl);
     if ($this->option('print')) {
         $this->line($url);
 

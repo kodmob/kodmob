@@ -176,8 +176,8 @@ final class Health
         return self::section('database', 'Veritabanı', 'database', $rows, $flags, ['list' => ['title' => 'En büyük tablolar', 'items' => $items], 'order' => 40]);
     }
 
-    /** @return list<string> çalışmamış migration'lar */
-    private static function pendingMigrations(): array
+    /** @return list<string> çalışmamış migration'lar (panelin üst uyarısı da kullanır: ProfileController::me) */
+    public static function pendingMigrations(): array
     {
         $files = array_map(static fn ($f) => basename($f, '.php'), glob(database_path('migrations/*.php')) ?: []);
         try {

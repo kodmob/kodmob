@@ -6,6 +6,7 @@ use App\Core\Activity\Activity;
 use App\Core\Content\Languages;
 use App\Core\Content\Locales;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Health\Health;
 use App\Core\Http\Controller;
 use App\Core\Modules;
 use App\Core\Security\Capability;
@@ -82,6 +83,8 @@ final class ProfileController extends Controller
             'projects' => self::projects($request, $user),
             // İki adımlı doğrulama (Profilim): açık mı, kalan yedek kod.
             'two_factor' => ['enabled' => TwoFactor::enabled($user), 'recovery_left' => TwoFactor::enabled($user) ? TwoFactor::remainingRecoveryCodes($user) : 0, 'required' => RequireTwoFactor::pending($user)],
+            // Bekleyen tablo güncellemesi: panelin her sayfasında üst uyarı (yalnızca Sistem Sağlığı'nı görebilene).
+            'pending_updates' => in_array('km_view_health', $user->capabilities(), true) ? count(Health::pendingMigrations()) : 0,
         ];
     }
 

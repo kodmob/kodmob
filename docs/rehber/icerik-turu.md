@@ -56,14 +56,14 @@ ve `pages/course/` altında şablon. Site haritası, SEO, 301 adres geçmişi ve
 
 ## Oldu mu?
 
-- Panelde **İçerik** bölümünde Kurslar sekmesi var; kayıt ekle, kaydet, listede görünüyor.
+- Menüde (sol üstteki noktalı düğme) **İçerik** bölümünde Kurslar var; kayıt ekle, kaydet, listede görünüyor.
 - `cd kodmob-core && php artisan test --filter=Courses` geçiyor.
 
 ## Sık sorunlar
 
 | Belirti | Çözüm |
 |---|---|
-| Panelde sekme yok | Derlenmedi: `npm run start` (ya da `npm run dev` açıksa sayfayı yenile). |
+| Menüde Kurslar yok | Derlenmedi: `npm run start` (ya da `npm run dev` açıksa sayfayı yenile). |
 | "Bilinmeyen alan türü" | Niyet dosyasında yalnızca yukarıdaki türler; uydurulmuş alan sessizce geçmez, hata verir. |
 | Kategoriler gerekiyor | Kategori de bir içerik türüdür: [Başvuru › Kategori](../gelistirici/03-modul.md). |
 | Rezervasyon (tur, oda, etkinlik) | `kodmob:module … --bookable=person` (birim `person`, `day`, `fixed`, `night`). |

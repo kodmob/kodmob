@@ -24,7 +24,9 @@ return new class extends Migration
             $table->string('token_hash', 64)->unique();
             $table->unsignedSmallInteger('attempts')->default(0);
             $table->timestamp('created_at')->nullable();
-            $table->timestamp('expires_at')->index();
+            // dateTime (timestamp değil): eski MySQL / MariaDB'de varsayılansız NOT NULL timestamp tabloyu kurdurmaz
+            // (MigrationPortabilityTest). Çatının öteki süre sütunları da dateTime.
+            $table->dateTime('expires_at')->index();
         });
 
         Schema::create('user_passkeys', function (Blueprint $table) {

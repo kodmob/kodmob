@@ -10,6 +10,7 @@ import { fmt } from '../domain/format.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
 import { currentSubscription, pushPermission, subscribePush, unsubscribePush } from '../services/sw.js';
+import { whenChanged } from './pulse.js';
 
 /** Adresteki durum adı ↔ sunucunun süzgeci. */
 const STATUS = { okunmamis: 'unread', okunmus: 'read' };
@@ -40,7 +41,7 @@ export function kmNotificationsPage(route = {}) {
 
         init() {
             this.load();
-            this.$watch(() => this.$store.pulse.version('notification'), () => this.load(true));
+            this.$watch(() => this.$store.pulse.version('notification'), whenChanged(() => this.load(true)));
         },
 
         get allSelected() {

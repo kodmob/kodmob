@@ -10,6 +10,8 @@
  *   }
  * Ay değişince kaynak yeniden okunur; `calendar-reload` olayı da tazeler. Klavyeyle günler arasında oklarla gezilir.
  */
+import { toast } from '../toast.js';
+
 const pad = (n) => String(n).padStart(2, '0');
 export const isoDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
@@ -70,7 +72,8 @@ export function kmCalendar(cfg = {}) {
                 this.events = (await cfg.source({ from: grid[0].date, to: grid.at(-1).date })) || [];
             } catch (error) {
                 this.events = [];
-                window.kodmob?.toast?.error(error);
+                // Panelde ve sitede aynı bildirim deposu (window.kodmob yalnızca panelde).
+                toast.error(error);
             } finally {
                 this.loading = false;
             }

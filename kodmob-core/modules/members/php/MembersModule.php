@@ -45,6 +45,8 @@ final class MembersModule extends Module
             'POST /v1/members/notifications/read' => [MembersController::class, 'readSchema'],
             'POST /v1/members/phone/verify' => [MembersController::class, 'codeSchema'],
             'POST /v1/members/forgot/sms' => [MembersController::class, 'phoneSchema'],
+            'POST /v1/members/phone/start' => [MembersController::class, 'phoneSchema'],
+            'POST /v1/members/phone/enter' => [MembersController::class, 'phoneEnterSchema'],
             'POST /v1/members/reset/sms' => [MembersController::class, 'resetSmsSchema'],
             'POST /v1/members/blocks' => [MemberSafetyController::class, 'blockSchema'],
             'POST /v1/members/reports' => [MemberSafetyController::class, 'reportSchema'],
@@ -93,6 +95,8 @@ final class MembersModule extends Module
                 'Herkese açık üye profilinde üyenin yayındaki kayıtları (ilan, gönderi…) türüne göre bölüm bölüm görünür. Başka araçların bölümleri kendi ayarlarında.'),
             new SettingDefinition(MemberProfile::PHONE_REQUIRED, 'bool', false, 'Telefon zorunlu', 'Üyelik',
                 'Açıksa üye profilini telefon numarası yazmadan kaydedemez. Telefon herkese açık profilde yalnızca üye açarsa görünür.'),
+            new SettingDefinition(MemberPhone::SIGNUP, 'bool', false, 'Telefonla üyelik', 'Üyelik',
+                'Açıksa ziyaretçi telefon numarasıyla, SMS koduyla üye olur ve girer; e-posta isteğe bağlıdır (e-postası olmayan üye olabilir). SMS aracı açık ve sağlayıcı ayarlı olmalı; her kod bir SMS.'),
             new SettingDefinition(Organizations::SETTING, 'string', 'off', 'Kurumlar', 'Üyelik',
                 'Üyeler kurumlara (oda, hastane, okul, ekip) sahip, yönetici ya da üye olarak bağlanır; araçlar kurumun yöneticisine ve üyesine Hesabım\'da ayrı sayfa verir. Kurumları panelde Gelenler › Kurumlar\'dan yönetirsiniz.',
                 null, null, '', ['off' => 'Kapalı', 'admins' => 'Açık: kurumu yalnızca site yönetimi açar', 'members' => 'Açık: doğrulanmış üyeler de kurum açar']),
@@ -150,17 +154,18 @@ final class MembersModule extends Module
             static function (int $id): void {
                 DB::table('members')->where('avatar_id', $id)->update(['avatar_id' => null]);
             });
-        // Kayıt sahibi: adı (panel listesi ve formu); yedekte e-postasının özetiyle taşınır, geri yüklemede ondan bulunur.
+        // Kayıt sahibi: adı (panel listesi ve formu); yedekte e-postasının (e-postasız üyede doğrulanmış telefonunun)
+        // özetiyle taşınır, geri yüklemede ondan bulunur.
         Owners::register(
             'member',
             static fn (array $ids) => DB::table('members')->whereIn('id', $ids)->pluck('name', 'id')->mapWithKeys(static fn ($name, $id) => [(int) $id => (string) $name])->all(),
-            static fn (int $id) => ($email = DB::table('members')->where('id', $id)->value('email')) ? hash('sha256', (string) $email) : null,
+            static fn (int $id) => self::ownerKey(DB::table('members')->where('id', $id)->first(['email', 'phone', 'phone_verified_at'])),
             static function (array $keys) {
                 $wanted = array_flip($keys);
                 $found = [];
-                foreach (DB::table('members')->select(['id', 'email'])->orderBy('id')->cursor() as $row) {
-                    $key = hash('sha256', (string) $row->email);
-                    if (isset($wanted[$key])) {
+                foreach (DB::table('members')->select(['id', 'email', 'phone', 'phone_verified_at'])->orderBy('id')->cursor() as $row) {
+                    $key = self::ownerKey($row);
+                    if ($key !== null && isset($wanted[$key])) {
                         $found[$key] = (int) $row->id;
                     }
                 }
@@ -288,13 +293,27 @@ final class MembersModule extends Module
         })->purpose('Panel hesabı açılmış sıradan kişileri site üyesine taşır (panel yalnızca yönetimin)');
     }
 
+    /** Yedekte kayıt sahibinin anahtarı: e-postanın özeti, e-postasız üyede doğrulanmış telefonun (yoksa null). */
+    private static function ownerKey(?object $row): ?string
+    {
+        if ($row === null) {
+            return null;
+        }
+        if ((string) ($row->email ?? '') !== '') {
+            return hash('sha256', (string) $row->email);
+        }
+
+        return (string) ($row->phone ?? '') !== '' && ($row->phone_verified_at ?? null) !== null ? hash('sha256', 'phone:'.$row->phone) : null;
+    }
+
     public function schedule(Schedule $schedule): void
     {
         $schedule->call(static function () {
             DB::table('member_sessions')->where('expires_at', '<', Clock::now())->delete();
             DB::table('member_tokens')->where('expires_at', '<', Clock::now())->delete();
-            // Doğrulanmamış, hiç giriş yapılmamış ve 30 günü geçen kayıtlar (yanlış ya da başkasının adresi).
-            DB::table('members')->whereNull('email_verified_at')->whereNull('google_id')->whereNull('last_login_at')
+            // Doğrulanmamış, hiç giriş yapılmamış ve 30 günü geçen kayıtlar (yanlış ya da başkasının adresi). Telefonu
+            // doğrulanmış üye (telefonla üyelik, paketin açtığı üye) e-postasız da kalır.
+            DB::table('members')->whereNull('email_verified_at')->whereNull('google_id')->whereNull('phone_verified_at')->whereNull('last_login_at')
                 ->where('created_at', '<', now()->subDays(30)->format('Y-m-d H:i:s'))->delete();
             MemberContent::orphans();
             MemberNotifications::prune();

@@ -1,0 +1,26 @@
+{# Sayfalar: sitenin bütün sayfaları. Mantık: panel/site-pages.js (veri GET /admin/layouts). Tablo: ui/grid (kmGrid). #}
+<div class="pn-page" x-data="kmSitePages" data-testid="site-pages">
+  <div class="pn-toolbar">
+    <p class="pn-hint flex-1">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg>
+      <span>
+        <span x-show="!loading"><span class="num" x-text="stats.total"></span> sayfa<span x-show="stats.draft">, <span class="num" x-text="stats.draft"></span>'inde yayımlanmamış değişiklik</span>.</span>
+        Satıra tıklayınca sayfa Sayfa düzenleyicide açılır: bölümleri (blokları) ekleyin, sıralayın, yayına alın.
+      </span>
+    </p>
+    <a class="btn btn-secondary" :href="$href('builder')" x-show="$store.session.can('km_edit_layout')" data-testid="site-pages-builder">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-pen-tool"/></svg> Sayfa düzenleyici</a>
+    <button type="button" class="btn btn-primary" @click="newPage()" x-show="$store.session.can('km_manage_pages')" data-testid="site-pages-new">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> Yeni sayfa</button>
+  </div>
+
+  <template x-if="loading">
+    <div class="flex flex-col gap-3"><div class="skeleton h-10"></div><div class="skeleton h-72"></div></div>
+  </template>
+
+  <template x-if="grid">
+    <div x-data="kmGrid(grid)" @grid-open="openBuilder($event.detail.row)" @grid-action="onAction($event.detail)" data-testid="site-pages-grid">
+      {% include "ui/grid/grid.html" %}
+    </div>
+  </template>
+</div>

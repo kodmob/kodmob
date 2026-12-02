@@ -3,6 +3,36 @@
 "Yapıldı, **ama**…" listesi. Her madde: durum → risk → ne yapmalı.
 Çatının bilinen sınırları; projenin kendi "yapıldı, ama…" notları da buraya yazılır.
 
+## Telefonla üyelik ve Hesabım'da tablo / takvim / grafik (2 Aralık, 4.5)
+
+- **Telefonla üyelik açılabilir, ama varsayılan kapalı ve SMS ücretli.** Ayar Proje Ayarları › Üyelik › "Telefonla
+  üyelik"; SMS aracı açık ve sağlayıcı ayarlı olmalı. Her giriş kodu bir SMS: numara başına saatte 3, bir IP'den saatte
+  30 kod (apartman gibi tek ağdan girenlere yetsin diye geniş). SMS'le başkasına masraf çıkarılması bu sınırlarla
+  frenlenir, tamamen önlenmez → sağlayıcıda harcama sınırı koyun.
+- **E-postası olmayan üye olabilir; e-posta isteyen işler ona kapalı.** Doğrulama e-postası, e-postayla şifre yenileme,
+  Siparişlerim (siparişler e-postayla eşleşir) ve üyenin kurum açması (doğrulanmış e-posta ister) e-postasız üyede
+  yok; şifre yenileme SMS'le olur. Hesabım'da e-posta sonradan eklenemiyor (profilde e-posta alanı yok) → e-posta
+  isteyen proje kayıtta e-postayı alsın (isteğe bağlı alan).
+- **E-postasız üyede telefon numarası değiştirilemiyor** (tek giriş kimliği; değişirse giremez). Numarası değişen
+  kişiyi yönetim siler, kişi yeni numarayla yeniden üye olur. Numara taşıma akışı (yeni numarayı kodla doğrulayıp
+  değiştirme) yok.
+- **Başka hesapta doğrulanmamış duran numara, kodla kanıtlayana geçer.** Profilinde bir numara yazıp doğrulamamış
+  kişinin numarası, o numarayla telefondan üye olan kişiye geçer (eski hesaptan düşer). Sahibi kodla kanıtladığı için
+  doğru davranış; eski hesabın sahibi uyarılmaz.
+- **Telefonla kurum daveti SMS'le gider; SMS aracı kapalıysa gitmez ama davet durur.** Kişi o numarayı doğrulamış
+  olarak girince Kurumlarım'da görür. Yönetici "SMS gitmedi" uyarısı görmez (gönderim günlüğe düşer).
+- **Sitede tablo stili artık ana stilde değil.** Hesabım parçasında işaret varsa tembel iner. Profilin site sayfasında
+  `kmGrid`'i doğrudan kullanan proje sayfa betiğine `import '@/ui/site-widgets.css'` eklemeli (yoksa tablo stilsiz).
+
+## Eski MySQL / MariaDB'de 3.6 tabloları (2 Aralık)
+
+- **Düzeltildi, ama 3.6–4.3 ile kurulmuş MySQL / MariaDB sitelerinde tablolar eksik olabilir.** `user_tokens` ve
+  `user_passkeys` migration'ı `explicit_defaults_for_timestamp=0` ve katı kipteki sunucularda (MAMP'ın MySQL 5.7'si,
+  bazı paylaşımlı hostingler) "1067 Invalid default value for 'expires_at'" ile düşüyordu; kurulum adresi ya da
+  `deploy:local` uyarı verip geçiyordu. Belirti: şifremi unuttum ve geçiş anahtarıyla giriş "veritabanı hatası (DB-…)".
+  → Düzeltmeli sürüme yükseltip kurulum adresini bir kez açın (yerelde `php artisan migrate`); Panel › Sistem
+  Sağlığı "tablo güncellemesi bekliyor" demiyorsa tamam. SQLite ve PostgreSQL etkilenmez.
+
 ## Açık depo CI (1 Aralık)
 
 - **Uçtan uca `collab.spec.js` ("kim burada") GitHub'ın makinesinde kararsız.** 4.2.0 ve 4.3.0 etiketlerinin koşusunda

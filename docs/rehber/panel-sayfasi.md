@@ -56,7 +56,7 @@ Sunucu ucu `kodmob-core/routes/project.php`'de, `cap:km_view_reports` ara katman
 
 ## Oldu mu?
 
-- Menüde İçerik bölümünde Raporlar sekmesi var; yetkisi olmayan kullanıcıda görünmüyor.
+- Menüde (sol üstteki noktalı düğme) İçerik bölümünde Raporlar var; yetkisi olmayan kullanıcıda görünmüyor.
 - Ctrl K ile "Raporlar" aranınca çıkıyor.
 
 ## Sık sorunlar
@@ -66,9 +66,10 @@ Sunucu ucu `kodmob-core/routes/project.php`'de, `cap:km_view_reports` ara katman
 | Menüde yok | Kullanıcının `can` yetkisi yok ya da derlenmedi. |
 | Sayfa boş, konsolda "kmReports is not defined" | `load`'daki dosya `export function kmReports` vermiyor (ad `x-data` ile aynı olmalı). |
 | Tablo gerekiyor | `x-data="kmGrid(…)"` doğrudan kullanılır ([Başvuru › Sayfalar](../gelistirici/04-sayfalar.md)). |
-| Menüyü sadeleştirmek | `panel.js`'te `MENU = { hide: ['sayfa-anahtari'], tabs: false }`. |
+| Menüyü sadeleştirmek | `panel.js`'te `MENU = { hide: ['sayfa-anahtari'] }` (sayfa Tüm İşlemler'de ve aramada kalır). |
+| Bölümün sayfaları üstte sekme olsun | `panel.js`'te `MENU = { tabs: true }` (varsayılan kapalı). |
 
 ## Ayrıntı
 
-[Başvuru › Sayfalar](../gelistirici/04-sayfalar.md) (site sayfası, panelin yoğunluğu, sekmeler), biçimin tamamı
+[Başvuru › Sayfalar](../gelistirici/04-sayfalar.md) (site sayfası, panelin yoğunluğu, bölüm sekme şeridi), biçimin tamamı
 `kodmob-frontend/src/panel/extension.js`.

@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startPool } from './php-pool.mjs';
+import { opcacheArgs, startPool } from './php-pool.mjs';
 
 const TV = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PROJECT = path.resolve(TV, '..');
@@ -38,7 +38,7 @@ if (!fs.existsSync(path.join(SITE, 'api', 'index.php'))) {
 if (WORKERS === 1) {
     console.log(`[serve] http://127.0.0.1:${PORT}/  (kök: ${SITE}, tek süreç)`);
     lanAddresses();
-    const child = spawn(PHP, ['-S', `${HOST}:${PORT}`, '-t', SITE, ROUTER], { stdio: 'inherit' });
+    const child = spawn(PHP, [...opcacheArgs(PHP), '-S', `${HOST}:${PORT}`, '-t', SITE, ROUTER], { stdio: 'inherit' });
     child.on('exit', (code) => process.exit(code ?? 0));
 } else {
     const pool = await startPool({ php: PHP, port: PORT, host: HOST, root: SITE, router: ROUTER, workers: WORKERS, stdio: 'inherit' });

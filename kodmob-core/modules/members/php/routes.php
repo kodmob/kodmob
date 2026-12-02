@@ -32,6 +32,8 @@ Route::prefix('members')->group(function () {
     Route::post('notifications/read', [MembersController::class, 'notificationsRead'])->middleware('throttle:60,1');
     Route::post('phone/code', [MembersController::class, 'phoneCode'])->middleware('throttle:6,1');
     Route::post('phone/verify', [MembersController::class, 'phoneVerify'])->middleware('throttle:10,1');
+    Route::post('phone/start', [MembersController::class, 'phoneStart'])->middleware('throttle:6,1');
+    Route::post('phone/enter', [MembersController::class, 'phoneEnter'])->middleware('throttle:10,1');
     Route::post('forgot/sms', [MembersController::class, 'forgotSms'])->middleware('throttle:6,1');
     Route::post('reset/sms', [MembersController::class, 'resetSms'])->middleware('throttle:10,1');
     Route::post('delete', [MembersController::class, 'delete'])->middleware('throttle:5,1');

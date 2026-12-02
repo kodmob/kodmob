@@ -28,7 +28,7 @@ const starter = args.includes('--starter');
 const shop = args.includes('--shop');
 // Araçlar: başlangıç profilinde kapalı isteğe bağlı araçlar ortamdan açık; yalnızca onların senaryoları.
 const tools = args.includes('--tools');
-const TOOL_SPECS = ['ai.spec', 'jarvis-operator.spec', 'messages.spec', 'member-messages.spec', 'member-orgs.spec', 'social.spec', 'other.spec', 'site-wizard.spec', 'sites.spec', 'tools.spec', 'members.spec', 'maps.spec'];
+const TOOL_SPECS = ['ai.spec', 'jarvis-operator.spec', 'messages.spec', 'member-messages.spec', 'member-orgs.spec', 'social.spec', 'other.spec', 'site-wizard.spec', 'sites.spec', 'tools.spec', 'members.spec', 'maps.spec', 'phone-signup.spec'];
 if (starter || shop || tools) env.KM_PROFILE = 'starter';
 // Araç paketi: örnek paket (kodmob:tool new çıktısı) derlemeye ve sunucuya girer (extensions.spec); başlangıç paketsiz.
 else env.KM_EXTENSIONS = env.KODMOB_EXTENSIONS = path.join(TV, '..', 'kodmob-core', 'tests', 'fixtures', 'extensions');

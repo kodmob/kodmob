@@ -26,7 +26,7 @@ final class AdminMembersController extends Controller
         $search = trim((string) $request->query('search', ''));
         if ($search !== '') {
             $pattern = Sql::pattern($search);
-            $query->where(static fn ($q) => $q->whereRaw(Sql::like('name'), [$pattern])->orWhereRaw(Sql::like('email'), [$pattern]));
+            $query->where(static fn ($q) => $q->whereRaw(Sql::like('name'), [$pattern])->orWhereRaw(Sql::like('email'), [$pattern])->orWhereRaw(Sql::like('phone'), [$pattern]));
         }
         if (in_array($request->query('status'), ['active', 'disabled'], true)) {
             $query->where('status', $request->query('status'));
@@ -34,6 +34,8 @@ final class AdminMembersController extends Controller
 
         return Paged::of($query->orderByDesc('id'), (int) $request->query('page', 1), 25, static fn ($r) => [
             'id' => (int) $r->id, 'name' => (string) $r->name, 'email' => (string) $r->email, 'status' => (string) $r->status,
+            // E-postası olmayan üye (telefonla üyelik): panelde telefonu görünür.
+            'phone' => (string) ($r->phone ?? ''), 'phone_verified' => ($r->phone_verified_at ?? null) !== null,
             'username' => (string) ($r->username ?? ''), 'profile_url' => (string) ($r->username ?? '') !== '' ? MemberProfile::url((string) $r->username) : '',
             'verified' => $r->email_verified_at !== null, 'google' => $r->google_id !== null,
             'created_at' => Clock::local((string) $r->created_at), 'last_login_at' => Clock::local($r->last_login_at),
@@ -51,7 +53,7 @@ final class AdminMembersController extends Controller
         if ($status === 'disabled') {
             DB::table('member_sessions')->where('member_id', $id)->delete();
         }
-        Activity::subject('member', $id, $member['email']);
+        Activity::subject('member', $id, $member['email'] ?: ($member['phone'] ?: $member['name']));
 
         return ['ok' => true, 'status' => $status];
     }
@@ -60,7 +62,7 @@ final class AdminMembersController extends Controller
     {
         $member = Members::find($id) ?? throw ValidationException::field('id', 'Üye bulunamadı.');
         Members::purge($id);
-        Activity::subject('member', $id, $member['email']);
+        Activity::subject('member', $id, $member['email'] ?: ($member['phone'] ?: $member['name']));
 
         return ['ok' => true];
     }

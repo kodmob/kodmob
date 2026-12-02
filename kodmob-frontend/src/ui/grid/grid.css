@@ -1,5 +1,5 @@
 /*
- * Ortak tablo (ui/grid) stilleri: hem site (styles/app.css) hem panel (styles/panel/index.css)
+ * Ortak tablo (ui/grid) stilleri: panel (styles/panel/index.css) ve sitede tembel parça (ui/site-widgets.css)
  * paketine girer. Geri kalan her şey Tailwind sınıflarıyla grid.html'dedir.
  */
 @layer components {
