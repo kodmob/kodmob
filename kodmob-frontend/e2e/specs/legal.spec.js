@@ -3,7 +3,10 @@
  * belgeleri listeler, modülü kapalı belge 404; panelden bir dilde özelleştirme ve şablona dönüş; Mağaza Araç
  * Pazarı'ndan eklenince satış belgeleri ve gizlilik politikasındaki alışveriş bölümü gelir, çıkarılınca gider.
  */
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { test, expect } from '@playwright/test';
+import { PROFILE_DIR } from '../../profile.js';
 import { confirmYes, consoleErrors, gridRow, login, openFromMenu, rowAction, stamp, statusOf } from '../helpers.js';
 
 test('Yasal belgeler: adresler, modüle göre belgeler, panelden özelleştirme', async ({ page, request }) => {
@@ -11,10 +14,12 @@ test('Yasal belgeler: adresler, modüle göre belgeler, panelden özelleştirme'
     const errors = consoleErrors(page);
     const tag = stamp();
 
-    // Eski adresler kalıcı yönlendirmeyle yeni yerine.
-    expect(await statusOf(request, '/gizlilik/')).toEqual({ status: 301, location: '/yasal/gizlilik-politikasi/' });
-    expect((await statusOf(request, '/kvkk/')).location).toBe('/yasal/kvkk-aydinlatma-metni/');
-    expect((await statusOf(request, '/en/privacy/')).location).toBe('/en/legal/privacy-policy/');
+    // Eski adresler kalıcı yönlendirmeyle yeni yerine (profil o adreste kendi sayfasını açmadıysa).
+    const { ROUTES } = await import(pathToFileURL(path.join(PROFILE_DIR, 'routes.config.js')).href);
+    const own = (locale, p) => ROUTES.some((r) => r.paths?.[locale] === p);
+    if (!own('tr', '/gizlilik/')) expect(await statusOf(request, '/gizlilik/')).toEqual({ status: 301, location: '/yasal/gizlilik-politikasi/' });
+    if (!own('tr', '/kvkk/')) expect((await statusOf(request, '/kvkk/')).location).toBe('/yasal/kvkk-aydinlatma-metni/');
+    if (!own('en', '/privacy/')) expect((await statusOf(request, '/en/privacy/')).location).toBe('/en/legal/privacy-policy/');
 
     // Özet sayfası: genel belgeler ve Talepler'in iletişim metni; Mağaza kapalı.
     await page.goto('/yasal/');

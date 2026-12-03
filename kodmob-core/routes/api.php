@@ -26,6 +26,7 @@ use App\Modules\Media\MediaController;
 use App\Modules\Notifications\NotificationController;
 use App\Modules\Notifications\PushController;
 use App\Modules\Records\RecordsController;
+use App\Modules\Remote\RemoteController;
 use App\Modules\Security\SecurityController;
 use App\Modules\Seo\Http\SeoController;
 use App\Modules\Seo\Services\SeoMeta;
@@ -47,6 +48,7 @@ use App\Modules\System\ToolsController;
 use App\Modules\Users\MessageController;
 use App\Modules\Users\RolesController;
 use App\Modules\Users\UsersController;
+use App\Providers\AppServiceProvider;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -87,6 +89,9 @@ Route::prefix('v1')->group(function () use ($content) {
         Route::post('passkey/options', [AuthController::class, 'passkeyOptions'])->middleware('throttle:30,1');
         Route::post('passkey', [AuthController::class, 'passkey'])->middleware('throttle:20,1');
     });
+
+    // Kodmob Remote Protocol (KRP v1): opt-in Ed25519 tek kullanımlık bilet değişimi (KODMOB_REMOTE_ENABLED=true).
+    Route::post('remote/handshake', [RemoteController::class, 'handshake'])->middleware('throttle:20,1');
 
     // ---------------------------------------------------------------- ziyaretçi
     Route::get('site', [SystemController::class, 'site']);
@@ -234,6 +239,28 @@ Route::prefix('v1')->group(function () use ($content) {
             Route::get('health/errors', [HealthController::class, 'errors']);
             Route::delete('health/errors', [HealthController::class, 'clearErrors'])->name('health.errors_cleared');
             Route::post('health/report', [HealthController::class, 'report'])->middleware('throttle:5,1')->name('health.reported');
+        });
+
+        // Kodmob Remote (KRP v1) & 5 Katmanlı AI-Native Çekirdek uçları (App\Core\AiNative, App\Modules\Remote)
+        Route::prefix('remote')->group(function () {
+            $capPattern = '[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+';
+            $idPattern = '[a-z0-9_]{6,40}';
+            Route::get('pulse', [RemoteController::class, 'pulse'])->middleware('cap:km_view_health|km_manage_system');
+            Route::middleware('cap:km_manage_system')->group(function () use ($capPattern, $idPattern) {
+                Route::get('manifest', [RemoteController::class, 'manifest']);
+                Route::post('mcp', [RemoteController::class, 'mcp'])->middleware('throttle:120,1')->defaults('activity', false);
+                Route::get('autonomy', [RemoteController::class, 'autonomy']);
+                Route::post('autonomy/reset', [RemoteController::class, 'resetAutonomy'])->middleware('throttle:10,1')->name('remote.circuit_breaker_reset');
+                Route::get('events', [RemoteController::class, 'events']);
+                Route::get('events/{eventId}/graph', [RemoteController::class, 'eventGraph'])->where('eventId', $idPattern);
+                Route::get('actions/executions', [RemoteController::class, 'executions']);
+                Route::post('actions/{capability}/dry-run', [RemoteController::class, 'dryRun'])->where('capability', $capPattern)->middleware('throttle:60,1')->defaults('activity', false);
+                Route::post('actions/{capability}/execute', [RemoteController::class, 'execute'])->where('capability', $capPattern)->middleware('throttle:30,1')->name('remote.action_executed');
+                Route::post('actions/executions/{executionId}/rollback', [RemoteController::class, 'rollback'])->where('executionId', $idPattern)->middleware('throttle:20,1')->name('remote.action_rolled_back');
+                Route::get('approvals', [RemoteController::class, 'approvals']);
+                Route::post('approvals/{approvalId}/approve', [RemoteController::class, 'approve'])->where('approvalId', $idPattern)->middleware('throttle:30,1')->name('remote.approval_decided');
+                Route::post('approvals/{approvalId}/reject', [RemoteController::class, 'reject'])->where('approvalId', $idPattern)->middleware('throttle:30,1')->name('remote.approval_decided');
+            });
         });
 
         // Siteler (çok site; yalnızca ana sitede, App\Core\Sites)
@@ -497,7 +524,7 @@ Route::prefix('v1')->group(function () use ($content) {
     // ---------------------------------------------------------------- proje
     // Projenin kendi uçları (çatı güncellemesi dokunmaz). Aynı kurallar: panel ucu `auth.jwt` + `cap:`,
     // herkese açık uç ArchitectureTest'in izin listesinde; yazma rotasının adı ActivityCatalog'da.
-    if (is_file($project = __DIR__.'/project.php')) {
+    if (! AppServiceProvider::e2eReference() && is_file($project = __DIR__.'/project.php')) {
         require $project;
     }
 

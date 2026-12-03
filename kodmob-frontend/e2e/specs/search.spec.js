@@ -72,9 +72,15 @@ test('panel araması: sayfa, ayar ve kayıt', async ({ page, request }) => {
     await page.click('[data-testid=search-open]');
     const mobileInput = page.getByRole('dialog', { name: 'Panelde ara' }).locator('input[type=search]');
     await expect(mobileInput).toBeFocused();
-    await mobileInput.fill('sms saglayici');
-    await page.locator('[data-search-list=mobile] [data-search-key="field:sms.provider"]').click();
-    await expect(page).toHaveURL(/\/panel\/sistem-ayarlari\/sms$/);
-    await expect(page.locator('[data-setting="sms.provider"]')).toHaveClass(/pn-spotlight/, { timeout: 12000 });
+    // SMS modülü kapalı projede (profil seçer) her kurulumda olan e-posta ayarı.
+    const sms = ((await api.get('/me')).json?.modules || []).includes('sms');
+    await mobileInput.fill(sms ? 'sms saglayici' : 'smtp sunucu');
+    await page.locator(`[data-search-list=mobile] [data-search-key="field:${sms ? 'sms.provider' : 'mail.host'}"]`).click();
+    if (sms) {
+        await expect(page).toHaveURL(/\/panel\/sistem-ayarlari\/sms$/);
+        await expect(page.locator('[data-setting="sms.provider"]')).toHaveClass(/pn-spotlight/, { timeout: 12000 });
+    } else {
+        await expect(page).toHaveURL(/\/panel\/sistem-ayarlari\/e-posta$/);
+    }
     expect(errors()).toEqual([]);
 });

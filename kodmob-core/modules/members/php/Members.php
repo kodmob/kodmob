@@ -481,13 +481,67 @@ final class Members
             'username' => (string) ($row->username ?? ''), 'apple' => ($row->apple_id ?? null) !== null,
             // Doğrulanmış telefon (telefonla üyelikte kimlik; kurum daveti de ona gelebilir).
             'phone' => (string) ($row->phone ?? ''), 'phone_verified' => ($row->phone_verified_at ?? null) !== null,
+            // İş/portal rolleri (JSON dizisi; boşsa varsayılan ['member']).
+            'roles' => self::decodeRoles(isset($row->roles) ? (string) $row->roles : null),
         ] : null;
+    }
+
+    /**
+     * Üyenin iş/portal rollerini günceller (Sistem Yöneticisi veya modül akışları).
+     *
+     * @param  list<string>  $roles
+     * @return array<string,mixed>
+     */
+    public static function setRoles(int $id, array $roles): array
+    {
+        $clean = [];
+        foreach ($roles as $role) {
+            $slug = strtolower(trim((string) $role));
+            if ($slug === '') {
+                continue;
+            }
+            if (! preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $slug)) {
+                throw ValidationException::field('roles', "Geçersiz üye rolü: {$slug}");
+            }
+            $clean[] = $slug;
+        }
+        $clean = array_values(array_unique($clean));
+        if ($clean === []) {
+            $clean = ['member'];
+        }
+        DB::table('members')->where('id', $id)->update([
+            'roles' => json_encode($clean, JSON_UNESCAPED_UNICODE),
+            'updated_at' => Clock::now(),
+        ]);
+
+        return self::find($id) ?? throw ValidationException::field('id', 'Üye bulunamadı.');
+    }
+
+    /** @return list<string> */
+    public static function decodeRoles(?string $raw): array
+    {
+        if ($raw === null || trim($raw) === '') {
+            return ['member'];
+        }
+        $decoded = json_decode($raw, true);
+        if (! is_array($decoded)) {
+            return ['member'];
+        }
+        $out = [];
+        foreach ($decoded as $role) {
+            $slug = strtolower(trim((string) $role));
+            if ($slug !== '' && preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $slug)) {
+                $out[] = $slug;
+            }
+        }
+
+        return $out !== [] ? array_values(array_unique($out)) : ['member'];
     }
 
     /** Ziyaretçiye giden hali (iç alanlar yok). */
     public static function present(array $member): array
     {
-        return array_intersect_key($member, array_flip(['name', 'email', 'verified', 'has_password', 'google', 'apple', 'username', 'phone', 'phone_verified']));
+        return array_intersect_key($member, array_flip(['name', 'email', 'verified', 'has_password', 'google', 'apple', 'username', 'phone', 'phone_verified', 'roles']));
     }
 
     /** Üyenin hesap sayfası adresi (dilinde), sorgu ile. */

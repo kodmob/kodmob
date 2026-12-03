@@ -2,7 +2,7 @@
     "key": "members",
     "label": "Site üyeliği",
     "description": "Ziyaretçi üye olur, e-postasını doğrular, girer; Hesabım üye panelidir (menü ve sayfalar araçlardan, yalnızca üyenin açabildikleri). Kurumlar (sahip, yönetici, üye; e-postayla davet) isteğe bağlı. Google ile giriş isteğe bağlı. Panelde Gelenler › Üyeler ve Kurumlar.",
-    "version": "1.0.0",
+    "version": "1.2.1",
     "kodmob": ">=4.0 <5",
     "author": "Kodmob",
     "license": "AGPL-3.0-only",
@@ -52,6 +52,9 @@
         "POST v1/members/media": "üyenin görseli: oturum, doğrulanmış e-posta, görsel kotası, tür ve boyut denetimi",
         "GET v1/members/account": "Üye paneli: oturumdaki üyenin menüsü (açabildiği sayfalar) ve kurumları; oturum yoksa 401",
         "GET v1/members/account/pages/{key}": "Üye paneli sayfasının parçası: oturum ve sayfanın koşulu (kurum rolü dahil) sunucuda; tutmuyorsa 404",
+        "GET v1/members/portal": "3. Arayüz Portal kabuğu: oturumdaki üyenin rolleri, yetkileri, gruplu menüsü, açılış sayfası ve kurumları; oturum yoksa 401",
+        "GET v1/members/portal/pages/{key}": "3. Arayüz Portal sayfası: oturum ve rol/yetki koşulu sunucuda denetlenir; tutmuyorsa 404",
+        "GET v1/members/context": "Public sayfa üye hidrasyonu: oturum varsa üyenin rolleri, yetkileri ve kayıtlı bağlam verileri; yoksa signed_in: false",
         "GET v1/members/orgs": "Kurumlarım: oturum gerekir; yalnızca üyenin kurumları ve kendi e-postasına gelen davetler",
         "POST v1/members/orgs": "Kurum açma: oturum, doğrulanmış e-posta, ayar members.orgs = members; üye başına en çok 20",
         "POST v1/members/orgs/accept": "Davete katılma: oturum, doğrulanmış e-posta davetinkiyle aynı; anahtar tek kullanımlık, 7 gün",
@@ -155,6 +158,8 @@
     "account": [
         {
             "key": "overview",
+            "path": "genel-bakis",
+            "group": "workspace",
             "page": "account-overview",
             "label": {
                 "tr": "Genel bakış",
@@ -166,6 +171,8 @@
         },
         {
             "key": "profile",
+            "path": "profil",
+            "group": "account",
             "page": "account-profile",
             "label": {
                 "tr": "Profil",
@@ -177,6 +184,8 @@
         },
         {
             "key": "content",
+            "path": "kayitlarim",
+            "group": "workspace",
             "page": "account-content",
             "label": {
                 "tr": "Kayıtlarım",
@@ -188,6 +197,8 @@
         },
         {
             "key": "orders",
+            "path": "siparislerim",
+            "group": "workspace",
             "page": "account-orders",
             "label": {
                 "tr": "Siparişlerim",
@@ -199,6 +210,8 @@
         },
         {
             "key": "orgs",
+            "path": "kurumlarim",
+            "group": "org",
             "page": "account-orgs",
             "label": {
                 "tr": "Kurumlarım",
@@ -210,6 +223,8 @@
         },
         {
             "key": "security",
+            "path": "guvenlik",
+            "group": "account",
             "page": "account-security",
             "label": {
                 "tr": "Güvenlik",
@@ -221,6 +236,8 @@
         },
         {
             "key": "org-members",
+            "path": "kurum-uyeleri",
+            "group": "org",
             "page": "account-org-members",
             "label": {
                 "tr": "Kurum üyeleri",

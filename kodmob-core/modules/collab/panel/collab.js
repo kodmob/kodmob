@@ -13,7 +13,20 @@
 import { http } from '/panel/sdk.js';
 
 const Alpine = globalThis.Alpine;
-const TAB = Math.random().toString(36).slice(2, 12).padEnd(6, '0');
+// Sekmenin kimliği sayfalar arasında aynı (sessionStorage): sayfa değişince giden çıkış sinyali düşse de sunucu,
+// sekmenin yeni odadaki ilk sinyalinde onu önceki odadan çıkarır (Presence::beat).
+const TAB = (() => {
+    const fresh = () => Math.random().toString(36).slice(2, 12).padEnd(6, '0');
+    try {
+        const saved = sessionStorage.getItem('km-collab-tab');
+        if (saved && /^[a-z0-9]{6,12}$/.test(saved)) return saved;
+        const tab = fresh();
+        sessionStorage.setItem('km-collab-tab', tab);
+        return tab;
+    } catch {
+        return fresh();
+    }
+})();
 const COLORS = 6;
 
 const store = Alpine.reactive({ others: [] });

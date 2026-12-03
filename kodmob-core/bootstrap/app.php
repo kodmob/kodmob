@@ -1,6 +1,7 @@
 <?php
 
 use App\Core\Activity\LogActivity;
+use App\Core\AiNative\Http\PropagateCausalContext;
 use App\Core\Http\ErrorRenderer;
 use App\Core\Http\Middleware\ApiResponse;
 use App\Core\Http\Middleware\RequireModule;
@@ -36,8 +37,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // Girdi olduğu gibi gelir (WordPress'teki gibi): boş metin "sözlükteki hale dön"
         // demektir (sayfa metinleri), şifre kırpılmaz. Temizlik alanlarda yapılır (Content\Fields, Text).
         $middleware->remove([ConvertEmptyStringsToNull::class, TrimStrings::class]);
-        // Her API isteği: JSON yanıt biçimi, sonra IP engeli + saldırı kalıbı süzgeci + güvenlik başlıkları.
-        $middleware->api(prepend: [ApiResponse::class, GuardRequest::class]);
+        // Her API isteği: JSON yanıt biçimi, nedensellik iz kimliği, sonra IP engeli + saldırı kalıbı süzgeci + güvenlik başlıkları.
+        $middleware->api(prepend: [ApiResponse::class, PropagateCausalContext::class, GuardRequest::class]);
         $middleware->alias([
             'auth.jwt' => AuthenticateJwt::class,
             'cap' => RequireCapability::class,

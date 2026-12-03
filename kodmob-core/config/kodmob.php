@@ -11,7 +11,7 @@
 return [
     // Uygulama sürümü (kodmob-frontend/package.json ile aynı olmalı; paketleme betiği denetler).
     // 1.x: WordPress (tv-core + eklentiler) · 2.0: Laravel, çok kullanıcılı panel, SEO.
-    'version' => '4.5.0',
+    'version' => '4.7.4',
 
     // Kaynak kodu bağlantısı (panelde menünün sürüm satırı; App\Core\SourceCode). Boş: bu sürümün resmî depodaki
     // etiketi. Kodmob'un çatı dosyalarını değiştirdiyseniz kendi kaynağınızın adresini yazın (AGPL md. 13).
@@ -53,6 +53,9 @@ return [
     'modules_path' => env('KODMOB_MODULES_PATH'),
     // Araç Pazarı › Zip'ten yükle (WordPress'teki gibi; K14). false: panelden yalnızca katalogdaki paket kurulur.
     'package_upload' => (bool) env('KODMOB_PACKAGE_UPLOAD', true),
+    // Uçtan uca testlerin başvuru kurulumu (yalnızca APP_ENV=e2e): projenin yapılandırması ve uçları yüklenmez
+    // (kodmob-frontend/e2e/run.mjs projede çatının senaryolarını böyle koşar; AppServiceProvider::e2eReference).
+    'e2e_reference' => (bool) env('KODMOB_E2E_REFERENCE', false),
 
     // SSH'sız kurulum ucu (/api/v1/setup) için anahtar; kurulumdan sonra boşaltın.
     'setup_token' => env('SETUP_TOKEN', ''),
@@ -66,4 +69,40 @@ return [
     // Kuyruğu ayrı bir işçi süreci boşaltıyor (VPS: supervisor ile `php artisan queue:work`): işler her zaman kuyruğa
     // girer, zamanlanmış görev kuyruğu boşaltmaz (Core\Jobs\Background). Paylaşımlı hostingde kapalı.
     'queue_worker' => (bool) env('KODMOB_QUEUE_WORKER', false),
+
+    // AI-Native çekirdek katmanı (App\Core\AiNative): yetenek sözleşmesi, dry-run/rollback motoru,
+    // nedensellik günlüğü, doğrulama orakılları ve dereceli otonomi sigortaları.
+    'ai_native' => [
+        'enabled' => (bool) env('KODMOB_AI_NATIVE_ENABLED', true),
+        // AI Kill Switch: 0 = yalnızca gözlem (Safe Mode), 1 = otonom güvenli, 2 = onaya sun, 3 = insan kilidi.
+        'autonomy_max_tier' => (int) env('AI_AUTONOMY_MAX_TIER', 2),
+        // Saatlik en fazla otonom Tier 1 aksiyon sayısı.
+        'hourly_autonomous_limit' => (int) env('AI_HOURLY_AUTONOMOUS_LIMIT', 5),
+        // Ardışık kaç oracle hatası / auto-rollback sonrasında otomatik Safe Mode (Tier 0) devreye girsin.
+        'circuit_breaker_threshold' => (int) env('AI_CIRCUIT_BREAKER_THRESHOLD', 2),
+        // Dry-run planı (simulation_id) geçerlilik süresi (sn).
+        'simulation_ttl_seconds' => (int) env('AI_SIMULATION_TTL_SECONDS', 600),
+        // Onay kartı (approval_id) geçerlilik süresi (sn).
+        'approval_ttl_seconds' => (int) env('AI_APPROVAL_TTL_SECONDS', 1800),
+        // Canlı (production) ortamında otonom Tier 1 çalıştırmaya izinli yetenek beyaz listesi.
+        'production_tier1_allowlist' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('AI_PRODUCTION_TIER1_ALLOWLIST', 'system.cache.clear'))
+        ))),
+    ],
+
+    // Kodmob Remote Protocol (KRP v1): opt-in uzaktan yönetim sözleşmesi (App\Modules\Remote).
+    'remote' => [
+        'enabled' => (bool) env('KODMOB_REMOTE_ENABLED', false),
+        'project_id' => (string) env('KODMOB_REMOTE_PROJECT_ID', ''),
+        'project_name' => (string) env('KODMOB_REMOTE_PROJECT_NAME', ''),
+        'hub_url' => rtrim((string) env('KODMOB_REMOTE_HUB_URL', ''), '/'),
+        'hub_issuer' => (string) env('KODMOB_REMOTE_HUB_ISSUER', 'https://hub.kodmob.remote'),
+        'hub_jwks_url' => (string) env('KODMOB_REMOTE_HUB_JWKS_URL', ''),
+        // Test ve çevrimdışı doğrulama için statik Ed25519 public key (base64url raw 32 bayt ya da JWKS JSON).
+        'hub_public_keys' => (string) env('KODMOB_REMOTE_HUB_PUBLIC_KEYS', ''),
+        'default_access_mode' => (string) env('KODMOB_REMOTE_DEFAULT_ACCESS_MODE', 'read_only'),
+        'revocation_epoch' => (int) env('KODMOB_REMOTE_REVOCATION_EPOCH', 0),
+        'webhook_secret' => (string) env('KODMOB_REMOTE_WEBHOOK_SECRET', ''),
+    ],
 ];

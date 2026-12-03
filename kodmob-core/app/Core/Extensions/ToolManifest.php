@@ -56,13 +56,18 @@ final class ToolManifest
     public const SECTIONS = ['content', 'work', 'inbox', 'growth', 'settings'];
 
     /**
-     * Üye paneli sayfasının koşulu (`account[].can`): oturumu olan her üye, e-postası doğrulanmış üye, seçili kurumun
-     * üyesi, yöneticisi (ya da sahibi), sahibi. Denetim sunucuda (Kodmob\Members\AccountPages).
+     * Üye paneli / portal sayfasının temel koşulları (`account[].can` / `portal[].can`): oturumu olan her üye,
+     * e-postası/telefonu doğrulanmış üye, seçili kurumun üyesi, yöneticisi, sahibi. Buna ek olarak `role:<rol>`,
+     * `perm:<yetki>` veya `|` ile ayrılmış bileşik ifadeler (ör. `role:chamber_admin|org.owner`) kabul edilir.
+     * Denetim her zaman sunucuda yapılır (PortalRegistry + Kodmob\Members\AccountPages).
      */
     public const ACCOUNT_CAN = ['member', 'verified', 'org', 'org.manager', 'org.owner'];
 
+    /** Portal sayfasının yerleşim kipleri (`default`, `wide`, `full`, `custom`). */
+    public const PORTAL_LAYOUTS = ['default', 'wide', 'full', 'custom'];
+
     /**
-     * @param  array{key:string,label:string,description:string,version:string,kodmob:string,author:string,license:string,namespace:string,module:string,homepage:string,icon:string,kind:string}  $data
+     * @param  array{key:string,label:string,description:string,version:string,kodmob:string,author:string,license:string,namespace:string,module:string,homepage:string,icon:string,kind:string,table_prefix:string}  $data
      * @param  list<string>  $requires  takıldığı modüller (`"requires": ["commerce"]`; çatının ya da başka paketin anahtarı)
      * @param  array<string,string>  $publicRoutes  herkese açık uçlar ("POST v1/yol" → gerekçe; ör. ödeme sağlayıcısının
      *                                              imzalı bildirimi). Mimari testi bu listeyi çatınınkine ekler.
@@ -70,8 +75,8 @@ final class ToolManifest
      * @param  string  $source  OFFICIAL (çatının `modules/`'ü) ya da COMMUNITY (`extensions/`)
      * @param  list<array<string,mixed>>  $sitePages  site sayfaları (`site.routes`; denetlenmiş)
      * @param  array<string,string>  $siteSlots  yuva → parça (`site.slots`)
-     * @param  list<array{key:string,page:string,label:array<string,string>,icon:string,can:string,order:int}>  $accountPages
-     *                                                                                                                         üye paneli sayfaları (`account`; denetlenmiş)
+     * @param  list<array{key:string,path:string,page:string,label:array<string,string>,icon:string,group:string,layout:string,can:string,order:int}>  $accountPages
+     *                                                                                                                                                                üye paneli / portal sayfaları (`account` / `portal`; denetlenmiş)
      * @param  array{script?:string,topbar?:string,style?:string}  $panelShell  panelin her sayfasındaki parça (`panel_shell`)
      */
     public function __construct(public readonly string $dir, public readonly array $data, public readonly array $requires = [], public readonly array $publicRoutes = [], public readonly array $panelPages = [], public readonly string $source = self::COMMUNITY, public readonly array $sitePages = [], public readonly array $siteSlots = [], public readonly array $accountPages = [], public readonly array $panelShell = []) {}
@@ -93,10 +98,15 @@ final class ToolManifest
         $panel = $data['panel'] ?? [];
         $site = $data['site'] ?? [];
         $account = $data['account'] ?? [];
+        $portal = $data['portal'] ?? [];
         $shell = $data['panel_shell'] ?? [];
-        $data = array_map(static fn ($v) => is_scalar($v) ? trim((string) $v) : '', array_intersect_key($data, array_flip(['key', 'label', 'description', 'version', 'kodmob', 'author', 'license', 'namespace', 'module', 'homepage', 'icon', 'kind'])))
-            + ['key' => '', 'label' => '', 'description' => '', 'version' => '', 'kodmob' => '', 'author' => '', 'license' => '', 'namespace' => '', 'module' => '', 'homepage' => '', 'icon' => '', 'kind' => ''];
+        $data = array_map(static fn ($v) => is_scalar($v) ? trim((string) $v) : '', array_intersect_key($data, array_flip(['key', 'label', 'description', 'version', 'kodmob', 'author', 'license', 'namespace', 'module', 'homepage', 'icon', 'kind', 'table_prefix'])))
+            + ['key' => '', 'label' => '', 'description' => '', 'version' => '', 'kodmob' => '', 'author' => '', 'license' => '', 'namespace' => '', 'module' => '', 'homepage' => '', 'icon' => '', 'kind' => '', 'table_prefix' => ''];
         $errors = [];
+        // Tabloların kısa öneki (isteğe bağlı, ör. "apt_"): yoksa tablo adı anahtarla başlar (ToolLint).
+        if ($data['table_prefix'] !== '' && ! preg_match('/^[a-z][a-z0-9]{1,15}_$/', $data['table_prefix'])) {
+            $errors['table_prefix'] = 'table_prefix küçük harf ve rakamla, alt çizgiyle biter (ör. "apt_").';
+        }
         if (! is_array($requires) || ! array_is_list($requires) || array_filter($requires, static fn ($r) => ! is_string($r) || ! preg_match(self::KEY, $r) || $r === $data['key'])) {
             $errors['requires'] = 'requires, takıldığı modüllerin anahtar listesi olmalı, ör. ["commerce"].';
             $requires = [];
@@ -145,26 +155,34 @@ final class ToolManifest
             $errors['site'] = 'site.slots, yuva → parça olmalı, ör. {"account.sections": "mesajlar"} (site/mesajlar.<dil>.html).';
             $siteSlots = [];
         }
-        // Üye paneli sayfaları (Hesabım; Site üyeliği modülü sunar): parça site/<page>.<dil>.html, koşul `can`.
+        // Üye paneli / portal sayfaları (`account` ve `portal` birleşir): parça site/<page>.<dil>.html, koşul `can`.
         $accountPages = [];
-        if (! is_array($account) || ! array_is_list($account)) {
-            $errors['account'] = 'account, üye paneli sayfalarının listesi olmalı.';
-        } else {
-            $keys = [];
-            foreach ($account as $i => $entry) {
+        $accountKeys = [];
+        foreach (['account' => $account, 'portal' => $portal] as $sectionName => $entries) {
+            if (! is_array($entries) || ! array_is_list($entries)) {
+                $errors[$sectionName] = "{$sectionName}, üye / portal sayfalarının listesi olmalı.";
+
+                continue;
+            }
+            foreach ($entries as $i => $entry) {
                 $entry = is_array($entry) ? $entry : [];
                 $problem = self::accountProblem($dir, $data['key'], $entry, $source)
-                    ?? (isset($keys[$entry['key']]) ? "{$entry['key']} iki kez." : null);
+                    ?? (isset($accountKeys[$entry['key']]) ? "{$entry['key']} iki kez." : null);
                 if ($problem !== null) {
-                    $errors['account'] = "account[{$i}]: {$problem}";
+                    $errors[$sectionName] = "{$sectionName}[{$i}]: {$problem}";
                     break;
                 }
-                $keys[$entry['key']] = true;
+                $accountKeys[$entry['key']] = true;
                 $label = $entry['label'];
                 $accountPages[] = [
-                    'key' => (string) $entry['key'], 'page' => (string) $entry['page'],
+                    'key' => (string) $entry['key'],
+                    'path' => trim((string) ($entry['path'] ?? $entry['key']), '/'),
+                    'page' => (string) $entry['page'],
                     'label' => is_string($label) ? ['tr' => $label] : $label,
-                    'icon' => (string) ($entry['icon'] ?? ''), 'can' => (string) ($entry['can'] ?? 'member'),
+                    'icon' => (string) ($entry['icon'] ?? ''),
+                    'group' => (string) ($entry['group'] ?? ''),
+                    'layout' => (string) ($entry['layout'] ?? 'default'),
+                    'can' => (string) ($entry['can'] ?? 'member'),
                     'order' => (int) ($entry['order'] ?? 50),
                 ];
             }
@@ -250,8 +268,17 @@ final class ToolManifest
             && ! array_filter($label, static fn ($v, $k) => ! is_string($v) || trim($v) === '' || ! preg_match('/^[a-z]{2}(-[A-Za-z]{2,4})?$/', (string) $k), ARRAY_FILTER_USE_BOTH))) {
             return "{$key}: label, metin ya da dil → metin olmalı, ör. {\"tr\": \"Mesajlar\", \"en\": \"Messages\"}.";
         }
-        if (isset($entry['can']) && ! in_array($entry['can'], self::ACCOUNT_CAN, true)) {
-            return "{$key}: can şunlardan biri olmalı: ".implode(', ', self::ACCOUNT_CAN).'.';
+        if (isset($entry['can']) && (! is_string($entry['can']) || ! self::validAccountCan($entry['can']))) {
+            return "{$key}: can geçersiz (ör. member, verified, org.manager, role:yetkili, perm:nobet.manage veya | ile bileşik).";
+        }
+        if (isset($entry['path']) && (! is_string($entry['path']) || ! preg_match('#^[a-z0-9][a-z0-9/:?-]{0,80}$#', trim($entry['path'], '/')))) {
+            return "{$key}: path geçerli bir portal adresi olmalı (ör. \"nobetler\" ya da \"nobetler/:tab?\").";
+        }
+        if (isset($entry['group']) && (! is_string($entry['group']) || ! preg_match('/^[a-z][a-z0-9_-]{0,39}$/', $entry['group']))) {
+            return "{$key}: group küçük harf, rakam, tire veya alt çizgi olmalı (ör. \"workspace\", \"org\", \"account\").";
+        }
+        if (isset($entry['layout']) && (! is_string($entry['layout']) || ! in_array($entry['layout'], self::PORTAL_LAYOUTS, true))) {
+            return "{$key}: layout şunlardan biri olmalı: ".implode(', ', self::PORTAL_LAYOUTS).'.';
         }
         if (isset($entry['icon']) && ! preg_match('/^[a-z][a-z0-9-]{0,30}$/', (string) $entry['icon'])) {
             return "{$key}: icon, sitenin ikon adı olmalı (ör. \"chat\").";
@@ -261,6 +288,27 @@ final class ToolManifest
         }
 
         return null;
+    }
+
+    /** `account[].can` / `portal[].can` ifadesini doğrular (temel koşullar, `role:*`, `perm:*` ve `|` birleşimleri). */
+    private static function validAccountCan(string $can): bool
+    {
+        $tokens = array_filter(array_map('trim', explode('|', $can)), static fn (string $t) => $t !== '');
+        if ($tokens === []) {
+            return false;
+        }
+        foreach ($tokens as $token) {
+            if (in_array($token, self::ACCOUNT_CAN, true)) {
+                continue;
+            }
+            if (preg_match('/^(role:[a-z][a-z0-9_-]{1,39}|perm:[a-z][a-z0-9_.-]{1,60}|[a-z][a-z0-9_.-]{1,60})$/', $token)) {
+                continue;
+            }
+
+            return false;
+        }
+
+        return true;
     }
 
     /** Site sayfasının sorunu (yoksa null): ad, dil başına adres, parça dosyaları, başlık, bölgeler. */

@@ -6,6 +6,7 @@ use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Mail\SendMail;
 use App\Core\Mail\SiteMail;
+use App\Core\Modules;
 use App\Core\Settings\SettingsService;
 use App\Core\Sms\Sms;
 use App\Core\Support\Clock;
@@ -52,6 +53,9 @@ final class Organizations
     /** @var list<callable(int):void> kurum silinirken (modüllerin boot()'u) */
     private static array $deleting = [];
 
+    /** Kancaların kaydedildiği açılış (Modules::bootId): eski açılışın kancası çalışmaz. */
+    private static int $deletingBoot = -1;
+
     public static function mode(): string
     {
         $mode = (string) SettingsService::instance()->get(self::SETTING);
@@ -67,7 +71,17 @@ final class Organizations
     /** Kurum silinirken çalışacak işlev (modülün `org_id`'li kayıtları): `Organizations::onDelete(fn (int $orgId) => …)`. */
     public static function onDelete(callable $callback): void
     {
+        if (self::$deletingBoot !== Modules::bootId()) {
+            self::$deleting = [];
+            self::$deletingBoot = Modules::bootId();
+        }
         self::$deleting[] = $callback;
+    }
+
+    /** @return list<callable(int):void> bu açılışta kaydedilen kancalar */
+    private static function deletingHooks(): array
+    {
+        return self::$deletingBoot === Modules::bootId() ? self::$deleting : [];
     }
 
     /** Rol, istenen düzeyde mi (`org.manager` için yönetici ya da sahip). */
@@ -235,7 +249,7 @@ final class Organizations
             throw new DomainException('km_org_missing', 'Kurum bulunamadı.', 404);
         }
         DB::transaction(static function () use ($orgId) {
-            foreach (self::$deleting as $callback) {
+            foreach (self::deletingHooks() as $callback) {
                 $callback($orgId);
             }
             DB::table('member_org_invites')->where('org_id', $orgId)->delete();

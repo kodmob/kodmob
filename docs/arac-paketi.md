@@ -48,6 +48,7 @@ stok-takibi/
 | `namespace` | PHP ad alanı, ör. `KodmobTools\\StokTakibi` (JSON'da çift ters eğik çizgi). `App`, `Tests`, `Illuminate`… olamaz; `Kodmob\` öneki resmî modüllerindir (`kodmob-core/modules/`). |
 | `module` | `php/`'deki modül sınıfının adı (`App\Core\Module`'ü genişletir). |
 | `kind` | (isteğe bağlı) `tool` (varsayılan; Araç Pazarı'nda açılıp kapanır). `base` (temel yapı) yalnızca resmî modülde. |
+| `table_prefix` | (isteğe bağlı, 4.7.1) tabloların kısa öneki, ör. `"apt_"`; yoksa tablo adı anahtarla (ya da tekiliyle) başlar. |
 | `requires` | (isteğe bağlı) takıldığı modüller, ör. `["commerce"]`: o modül açık değilken paket çalışmaz. |
 | `panel` | (isteğe bağlı) derlemesiz panel sayfaları: `key`, `path`, `label`, `icon`, `section` (content, inbox, growth, settings), `can`, `guide`, `hint`, `menu`, `script` (`panel/*.js`), `template` (`panel/*.html`), `style` (`panel/*.css`). §3 Panel. |
 | `panel_shell` | (isteğe bağlı) panelin her sayfasındaki parça: `script` (`panel/*.js`; girişten sonra bir kez yüklenir, dışa açtığı işlevler Alpine bileşeni olur), `topbar` (`panel/*.html`; üst bardaki yuvaya girer), `style` (`panel/*.css`). Parça sayfa değişimini `km-page` olayından öğrenir (`detail.key`: adresin anahtarı). Örnek: resmî modül `collab`. |
@@ -67,7 +68,11 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   önerilmez (gerekirse README'de gerekçesiyle). Hata: `DomainException` / `ValidationException::fields()` (Türkçe).
   Gizli değer `Core\Support\Secret::seal()` ile saklanır, panele geri gönderilmez.
 - **Veritabanı**: migration'lar SQLite, MySQL/MariaDB ve PostgreSQL'de çalışmalı; tablo adı anahtarla başlasın
-  (`stok_takibi_urunler`). Sürüme özgü SQL yazmayın (`App\Core\Database\Sql`).
+  (`stok_takibi_urunler`; tekili de olur: `licenses` → `license_devices`) ya da tanımın `table_prefix`'iyle. Tablo kuran
+  paket `backup()` tanımlar (yoksa verisi yedeğe ve aktarıma girmez). İkisini `kodmob:tool check` denetler (uyarı;
+  `--strict` hata sayar); tabloların son hâlini migration'ların `up()`'ından okur (`Schema::create`, `rename`, `drop`),
+  bu yüzden adları düz metin yazın. Eski adlı tabloyu yeni migration'da `Schema::rename('products', 'license_products')`
+  ile taşıyın. Sürüme özgü SQL yazmayın (`App\Core\Database\Sql`).
 - **Çok proje**: paket kurulumun tamamınındır, her proje kendi veritabanında tablolarını ve verisini tutar.
   Yol ve adres için `storage_path()`, `Paths::…`; istek içi statik önbellek tutmayın (site değişince kalır).
 - **Panel:** sayfalar tanımın `panel` listesinde; panel açılırken öğrenir (`GET /api/v1/extensions`), sayfa ilk
@@ -246,7 +251,7 @@ php artisan kodmob:add ../indirilenler/stok-takibi-main.zip   # zip (tek üst kl
 php artisan kodmob:add stok-takibi                            # katalogdan: indirir, sha256 özetini denetler
 php artisan kodmob:add stok-takibi --update                   # kurulu paketin yerine yenisi
 php artisan kodmob:tool list                                  # kurulu ve yüklenemeyen paketler
-php artisan kodmob:tool check stok-takibi                     # tanım, uyum, testler var mı
+php artisan kodmob:tool check stok-takibi                     # tanım, uyum, testler, tablo öneki ve yedek (--strict)
 ```
 
 Komutla kurulunca: tablolar için `php artisan migrate` (canlıda kurulum adresi `/api/v1/setup?token=…` bütün projelerin
@@ -278,7 +283,7 @@ yeni zip ve yeni özetle ayrı PR'dır.
 
 **Kontrol listesi** (PR'da işaretlenir; inceleyen `verified: true` yapar):
 
-- [ ] `php artisan kodmob:tool check <anahtar>` geçiyor; tanımda lisans ve yazar dolu
+- [ ] `php artisan kodmob:tool check <anahtar> --strict` geçiyor; tanımda lisans ve yazar dolu
 - [ ] Paket kuruluyken `php artisan test` geçiyor (çatının `ArchitectureTest`'i paketin uçlarını da denetler:
       her uç `cap:`, yazma rotalarının adı İşlem Geçmişi'nde) ve `npm run test:db` üç veritabanında geçiyor
 - [ ] Paketin kendi testleri var (`tests/`), panel sayfası varsa derleme hatasız

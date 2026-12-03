@@ -85,7 +85,8 @@ test('görsel alt metinleri dil kaydından; varsayılan dil zorunlu', async ({ p
     expect(errors()).toEqual([]);
 });
 
-test('blog: çeviri oluştur, düzenleyicisi açılır, gruptan ayır', async ({ page }) => {
+test('blog: çeviri oluştur, düzenleyicisi açılır, gruptan ayır', async ({ page, request }) => {
+    await requires(request, { modules: ['blog'] });
     const errors = consoleErrors(page);
     const s = stamp();
     await login(page);

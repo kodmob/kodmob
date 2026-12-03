@@ -57,7 +57,7 @@ export const deepMerge = (base, extra) => Object.fromEntries([...new Set([...Obj
     return [key, objects ? deepMerge(a, b) : (b === undefined ? a : b)];
 }));
 
-export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defaultLocale, cookie, siteUrl, indexable = false, overlay = null, profile, profileDir, panelPages = [], blockSources = [], iconsFile = null, legal = {} }) {
+export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defaultLocale, cookie, siteUrl, indexable = false, overlay = null, profile, profileDir, panelPages = [], portalConfig = null, portalPages = [], blockSources = [], iconsFile = null, legal = {} }) {
     const codes = Object.keys(locales);
     // Sözlük: çatınınki (kodmob-frontend/src/i18n: ortak bileşenlerin metinleri) + profilinki üstüne (+ alt sitenin katmanı).
     const i18nDir = path.join(srcDir, 'i18n');
@@ -404,6 +404,9 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
             // Projenin özel panel sayfaları (panel kabuğu şablonlarını içerir; profilin panel.js PAGES).
             panelPages,
             panelDensity,
+            // 3. Arayüz Portalı (portalConfig açıkken; profilin portal.js PAGES).
+            portalPages,
+            portalConfig: portalConfig || { basePath: '/app/', loginSegment: 'giris', title: 'Portal', brand: '', register: true, homeLabel: 'Siteye dön' },
             locale,
             localeInfo: locales[locale],
             locales,
@@ -508,6 +511,8 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
             })),
             // Panel adresleri (src/panel/routes.js): kodmob-core PanelUrl bildirim, e-posta ve işlem kaydı bağlantılarını buradan üretir.
             panel: panelManifest(),
+            // 3. Arayüz Portalı açıksa temel ayarları (kapalı projelerde null).
+            portal: portalConfig ? { path: portalConfig.basePath, loginPath: `${portalConfig.basePath}${portalConfig.loginSegment}` } : null,
             // Eski adresler (profilin i18n/url-history.json): render.php 301 ile yenisine yönlendirir.
             legacy: history.legacy,
         };
@@ -570,6 +575,8 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
                 if (path.extname(url) && !url.endsWith('.html')) return next();
                 // Panel tek sayfa: /panel/ altındaki her adres panelin kendisi (yönlendirme src/panel/routes.js).
                 if (url.startsWith('/panel/') && !path.extname(url)) url = '/panel/';
+                // 3. Arayüz Portalı tek sayfa: portal açıksa (/app/ altındaki her adres portal/index.njk).
+                if (portalConfig?.basePath && url.startsWith(portalConfig.basePath) && !path.extname(url)) url = portalConfig.basePath;
 
                 let page = pageForUrl(url);
                 if (!page && !path.extname(url) && pageForUrl(`${url}/`)) {

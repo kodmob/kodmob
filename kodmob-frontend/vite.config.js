@@ -11,6 +11,7 @@ import { panelStrings } from './vite/panel-strings.js';
 import { wellKnown } from './vite/well-known.js';
 import { panelTypes, projectPages } from './src/panel/extension.js';
 import { usePages, useTypes } from './src/panel/routes.js';
+import { normalizePortalConfig, portalProjectPages } from './src/portal/extension.js';
 
 const SRC = resolve(__dirname, 'src');
 // Profilin site stili (varsa src/profiles/<ad>/site.css): renk / yazı belirteçlerini ezer, profil bloklarının stili.
@@ -24,8 +25,14 @@ const { SITE: MAIN_SITE } = await fromProfile('site.config.js');
 const { LOCALES, DEFAULT_LOCALE, LANG_COOKIE } = await fromProfile('locales.js');
 // Yasal belgeler (vite/legal.js): çatınınkiler, profil aynı adla değiştirir ya da yenisini ekler.
 const LEGAL = readLegal([{ dir: resolve(SRC, 'legal'), source: 'framework' }, { dir: resolve(PROFILE_DIR, 'legal'), source: 'profile' }]);
+// 3. Arayüz Portalı (isteğe bağlı: `site.config.js` `portal` açıkken `/app/` derlenir; `profiles/<ad>/portal.js` özel sayfaları).
+const PORTAL_FILE = resolve(PROFILE_DIR, 'portal.js');
+const PROFILE_PORTAL = fs.existsSync(PORTAL_FILE) ? PORTAL_FILE : resolve(SRC, 'portal', 'profile-none.js');
+const PORTAL_MOD = fs.existsSync(PORTAL_FILE) ? await import(pathToFileURL(PORTAL_FILE).href) : {};
+const PORTAL_CONFIG = normalizePortalConfig(MAIN_SITE.portal, PORTAL_MOD.PORTAL);
+const PORTAL_PAGES = portalProjectPages(PORTAL_MOD.PAGES || []);
 // Çatının araç sayfaları (Mağaza, Rezervasyon, Oteller, Bülten) profil yazmadıysa kapalı olarak girer (toolPages: false almaz).
-const ROUTES = [...SITE_ROUTES, ...frameworkRoutes(Object.keys(LOCALES), SITE_ROUTES, { tools: MAIN_SITE.toolPages !== false, legal: LEGAL })];
+const ROUTES = [...SITE_ROUTES, ...frameworkRoutes(Object.keys(LOCALES), SITE_ROUTES, { tools: MAIN_SITE.toolPages !== false, legal: LEGAL, portal: PORTAL_CONFIG })];
 // Projenin panel uzantısı (profilin panel.js'i): içerik türleri ve özel sayfalar km-manifest `panel`'e (kodmob-core
 // PanelUrl); özel sayfaların şablonları panelin kabuğuna (i18n-pages `panelPages`). Modüllerin panel sayfaları
 // derlemeye girmez: panel açılırken sunucudan gelir (src/panel/runtime-pages.js).
@@ -91,6 +98,8 @@ export default defineConfig(async ({ command, mode }) => {
                 profile: PROFILE,
                 profileDir: PROFILE_DIR,
                 panelPages: PANEL_PAGES.map((p) => ({ key: p.key, template: p.template })),
+                portalConfig: PORTAL_CONFIG,
+                portalPages: PORTAL_PAGES.map((p) => ({ key: p.key, template: p.template })),
                 // Sayfa düzenleyicinin blokları (vite/blocks.js): çatınınkiler ve profilinkiler. Modüllerinki derlemeye girmez,
                 // sunucu çalışma anında ekler (kodmob-core Site\Blocks\ModuleBlocks).
                 blockSources: [
@@ -131,7 +140,8 @@ export default defineConfig(async ({ command, mode }) => {
         resolve: {
             // @profile: etkin site profili (tarayıcı kodu dilleri buradan alır: @profile/locales.js).
             // @profile-style: profilin site.css'i (yoksa boş; styles/app.css).
-            alias: { '@': SRC, '@profile': PROFILE_DIR, '@profile-style': PROFILE_STYLE },
+            // @profile-portal: profilin portal.js'i (yoksa boş; portal/profile-none.js).
+            alias: { '@': SRC, '@profile': PROFILE_DIR, '@profile-style': PROFILE_STYLE, '@profile-portal': PROFILE_PORTAL },
         },
     };
 });

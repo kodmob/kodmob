@@ -72,6 +72,7 @@ class ArchitectureTest extends TestCase
         'GET v1/extensions' => 'Derlemesiz paketlerin panel sayfaları: ad, adres, yetki adı ve dosya adresleri (sayfa yetkisiz görünmez); panel girişten önce okur',
         'GET v1/extensions/{key}/{path}' => 'Paketin panel/ ve public/ dosyaları (js, html, css, görsel): sabit uzantı listesi, klasör dışına çıkılamaz, kapalı paket 404',
         'GET v1/icon/{size}.png' => 'proje ikonu: sekme, telefona eklenen uygulama, anlık bildirim (yalnızca sabit boylar)',
+        'POST v1/remote/handshake' => 'Kodmob Remote tek kullanımlık Ed25519 bilet değişimi (KRP v1; opt-in KODMOB_REMOTE_ENABLED, JWKS + jti replay koruması, throttle)',
     ];
 
     /** Çekirdekten (app/Core) modüllere bugün var olan bağımlılıklar: dosya → modül sınıfları. Yenisi gerekçe ister. */
@@ -82,7 +83,7 @@ class ArchitectureTest extends TestCase
         'Content/MediaPayload.php' => ['Media\ImageProcessor', 'Media\MediaLibrary'],
         'Content/Types.php' => ['Blog\BlogPosts'],
         'Jobs/Scheduler.php' => ['Content\AutoBackup'],
-        'Modules.php' => ['Blog\BlogModule', 'Commerce\Booking\BookingModule', 'Commerce\CommerceModule', 'Commerce\Hotels\HotelsModule', 'Domains\DomainsModule', 'Files\FilesModule', 'I18n\I18nModule', 'Jarvis\JarvisModule', 'Live\LiveModule', 'Media\MediaModule', 'Notifications\NotificationsModule', 'Security\SecurityModule', 'Seo\SeoModule', 'Site\SiteModule', 'System\SystemModule'],
+        'Modules.php' => ['Blog\BlogModule', 'Commerce\Booking\BookingModule', 'Commerce\CommerceModule', 'Commerce\Hotels\HotelsModule', 'Domains\DomainsModule', 'Files\FilesModule', 'I18n\I18nModule', 'Jarvis\JarvisModule', 'Live\LiveModule', 'Media\MediaModule', 'Notifications\NotificationsModule', 'Remote\RemoteModule', 'Security\SecurityModule', 'Seo\SeoModule', 'Site\SiteModule', 'System\SystemModule'],
         'Search/SearchRegistry.php' => ['Auth\Models\User'],
         'Storage/Attachments.php' => ['Auth\Models\User'],
         'Setup/SetupController.php' => ['Auth\Models\User', 'Content\Backup', 'I18n\I18nConfig', 'Seo\Services\SeoConfig'],
@@ -112,6 +113,10 @@ class ArchitectureTest extends TestCase
     private const STATIC_NOT_SITE_DATA = [
         'Activity' => 'istek içi işlem kaydı durumu; LogActivity her istekte sıfırlar',
         'Capability' => 'modüllerin yetkileri kodla tanımlanır (açılışta Module::capabilities)',
+        'CapabilityRegistry' => 'AI-Native yetenek sözleşmeleri kodla tanımlanır (açılışta Module::boot)',
+        'CausalContext' => 'istek içi nedensellik iz bağlamı; PropagateCausalContext her istekte sıfırlar',
+        'OracleRegistry' => 'AI-Native doğrulama orakılları kodla tanımlanır (açılışta Module::boot)',
+        'PortalRegistry' => '3. Arayüz üye rolleri, grupları ve sayfaları kodla tanımlanır (açılışta Module::portal*)',
         'EventCatalog' => 'olay türleri kodla tanımlanır',
         'Attachments' => 'dosya bağlanabilen kayıtlar kodla kaydedilir (açılışta Module::boot)',
         'Csp' => 'dış kaynaklar kodla kaydedilir (açılışta Module::boot / Csp::allow); politika dosyası sitenin depolamasında',

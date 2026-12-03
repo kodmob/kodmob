@@ -58,9 +58,12 @@ Route::prefix('members')->group(function () {
     Route::post('blocks', [MemberSafetyController::class, 'block'])->middleware('throttle:20,1');
     Route::delete('blocks/{username}', [MemberSafetyController::class, 'unblock'])->where('username', '[a-z0-9._-]{1,40}')->middleware('throttle:20,1');
     Route::post('reports', [MemberSafetyController::class, 'report'])->middleware('throttle:10,1');
-    // Üye paneli (Hesabım; AccountPages): menü ve sayfanın parçası, oturumdaki üyeye göre.
+    // Üye paneli (Hesabım) ve 3. Arayüz Portalı (AccountPages + PortalRegistry): menü, gruplar, parçalar ve public hidrasyon.
     Route::get('account', [AccountController::class, 'index'])->middleware('throttle:120,1');
     Route::get('account/pages/{key}', [AccountController::class, 'page'])->where('key', '[a-z][a-z0-9-]{1,40}')->middleware('throttle:120,1');
+    Route::get('portal', [AccountController::class, 'portal'])->middleware('throttle:120,1');
+    Route::get('portal/pages/{key}', [AccountController::class, 'portalPage'])->where('key', '[a-z][a-z0-9-]{1,40}')->middleware('throttle:120,1');
+    Route::get('context', [AccountController::class, 'context'])->middleware('throttle:120,1');
     // Kurumlar (Organizations): rol her uçta sunucuda; kurumlar kapalıysa 404.
     Route::get('orgs', [OrgsController::class, 'index'])->middleware('throttle:60,1');
     Route::post('orgs', [OrgsController::class, 'create'])->middleware('throttle:5,1');

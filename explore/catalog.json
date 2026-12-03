@@ -6,11 +6,11 @@
             "description": "Kartla online ödeme (taksit isteğe bağlı): PayTR'nin güvenli ödeme sayfası ve hash denetimli bildirim. PayTR sahibinin ticari markasıdır; Kodmob onunla bağlantılı değildir.",
             "author": "Kodmob",
             "license": "MIT",
-            "version": "1.0.0",
-            "kodmob": ">=4.0 <5",
+            "version": "1.0.1",
+            "kodmob": ">=3.1 <5",
             "repository": "https://github.com/kodmob/kodmob-paytr-integration",
-            "download": "https://github.com/kodmob/kodmob-paytr-integration/releases/download/v1.0.0/paytr-1.0.0.zip",
-            "sha256": "75f62c40f3d7844ef4a42ca8bd5f60026f56e3f8d736fdb88b11fe99924aac3d",
+            "download": "https://github.com/kodmob/kodmob-paytr-integration/releases/download/v1.0.1/paytr-1.0.1.zip",
+            "sha256": "0f14f7a4d17392831a213dda85c9e05f8eb33cabaabe426a16cd7eec31ba5c77",
             "verified": true
         },
         {
@@ -19,11 +19,11 @@
             "description": "Kartla online ödeme: Stripe'ın ödeme sayfası ve imzalı bildirim. Stripe sahibinin ticari markasıdır; Kodmob onunla bağlantılı değildir.",
             "author": "Kodmob",
             "license": "MIT",
-            "version": "1.0.0",
-            "kodmob": ">=4.0 <5",
+            "version": "1.0.1",
+            "kodmob": ">=3.1 <5",
             "repository": "https://github.com/kodmob/kodmob-stripe-integration",
-            "download": "https://github.com/kodmob/kodmob-stripe-integration/releases/download/v1.0.0/stripe-1.0.0.zip",
-            "sha256": "000e69d9d0121c25f1876d13ac27da2625e1ea903325c895e55f29968503b43f",
+            "download": "https://github.com/kodmob/kodmob-stripe-integration/releases/download/v1.0.1/stripe-1.0.1.zip",
+            "sha256": "e0231006da2bdf0943828a0ab19ceacea1042310f55a2c3a2fbfe4fc8e3f59b2",
             "verified": true
         }
     ]

@@ -11,7 +11,8 @@ test('ana sayfa: dil bağlantıları ve ayrı ikon dosyası', async ({ page }) =
     expect(res.status()).toBe(200);
     await expect(page.locator('link[rel=alternate][hreflang=en]')).toHaveAttribute('href', /\/en\/$/);
     await expect(page.locator('html')).toHaveAttribute('data-icons', /^\/assets\/img\/icons-[a-f0-9]{8}\.svg$/);
-    expect(await page.locator('symbol').count(), 'ikon seti sayfaya gömülmez').toBe(0);
+    // Çatının ikon seti (#i-…) gömülmez; profilin kendi gömülü ikonları (başka kimlikle) olabilir.
+    expect(await page.locator('symbol[id^="i-"]').count(), 'ikon seti sayfaya gömülmez').toBe(0);
     // Görünen ilk ikon harici dosyadan çiziliyor.
     await expect.poll(() => page.evaluate(() => {
         const use = [...document.querySelectorAll('svg.icon use')].find((u) => u.closest('svg').getBoundingClientRect().width > 0);
@@ -101,12 +102,17 @@ test('site kimliği panelden: ad, logo yazısı ve renkler sitede (theme.css)', 
     const errors = consoleErrors(page);
     const api = await apiClient(request);
     const values = { 'site.name': 'Örnek Marka', 'site.logo': 'örnek', 'site.logo_sub': 'ajans', 'site.color': '#E11D48', 'site.color_dark': '#1E1B4B' };
+    let logo = false;
     expect((await api.put('/settings', { values })).json.errors).toEqual({});
     try {
         await page.goto('/projeler/');
         await expect(page).toHaveTitle(/· Örnek Marka$/);
-        await expect(page.locator('.site-header .site-logo-text')).toHaveText('örnek');
-        await expect(page.locator('.site-header .site-logo-sub')).toHaveText('ajans');
+        // Logo yazısı başlangıç kabuğunun başlığında (profil kendi başlığını yazmışsa logosu kendi işi).
+        logo = (await page.locator('.site-header .site-logo-text').count()) > 0;
+        if (logo) {
+            await expect(page.locator('.site-header .site-logo-text')).toHaveText('örnek');
+            await expect(page.locator('.site-header .site-logo-sub')).toHaveText('ajans');
+        }
         await expect(page.locator('link[href^="/api/v1/theme.css?v="]')).toHaveCount(1);
         expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim())).toBe('#e11d48');
         expect(errors()).toEqual([]);
@@ -115,7 +121,7 @@ test('site kimliği panelden: ad, logo yazısı ve renkler sitede (theme.css)', 
     }
     await page.goto('/projeler/');
     await expect(page.locator('link[href^="/api/v1/theme.css"]')).toHaveCount(0);
-    await expect(page.locator('.site-header .site-logo-text')).not.toHaveText('örnek');
+    if (logo) await expect(page.locator('.site-header .site-logo-text')).not.toHaveText('örnek');
 });
 
 test('sayfa önbelleği: değişmeyen sayfa tekrar istekte 304; geri / ileri önbelleğine izin (no-store yok)', async ({ request }) => {

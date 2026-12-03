@@ -6,6 +6,133 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 4.7.4 — 2026-12-04
+
+Projelerin CI'ı yeşile: çatının uçtan uca senaryoları projede başvuru kurulumunda koşar, CI dosyaları çatıyla gelir.
+
+**Değişti**
+- **Projede uçtan uca testler iki geçiş** (`npm run e2e`, `kodmob-frontend/e2e/run.mjs`; 4.7.1'deki PHP yalıtımının
+  karşılığı). Profil çatınınki değilse (ne `starter` ne `kodmob`): (1) `e2e/specs/` başvuru kurulumunda — başlangıç profili,
+  çatının modülleri, projenin yapılandırması (`config/project.php`) ve uçları (`routes/project.php`) yok
+  (`KODMOB_E2E_REFERENCE`, yalnızca `APP_ENV=e2e`'de geçerli); açık depodaki kurulumun aynısı. (2) Projenin senaryoları
+  (`src/profiles/<ad>/e2e/`) projenin kendi derlemesi ve paketleriyle. Önceden çatının senaryoları projenin profiline
+  göre koşuyor, menüsünü sadeleştiren, blog / talepler modülünü kapatan ya da kendi site başlığını yazan her projede
+  düşüyordu (projelerin CI'ı bu yüzden hiç yeşil olmadı). `--starter` / `--shop` / `--tools` projede de başvuru kurulumunda.
+- Senaryolar profile daha az bağlı: blog / talepler / SMS isteyen adımlar modül kapalıysa atlanır, panel menüsünün
+  bölümleri ve ana sayfalar (menüde ya da Tüm İşlemler'de) açık modüllere göre beklenir, dinamik rotanın İngilizce adresi
+  profilin yoluyla, site başlığı / dil seçici / ikonlar profilin kabuğuna göre, eski yasal adres profil o adreste kendi
+  sayfasını açtıysa yönlendirilmez.
+- **Başlangıç profili (`src/profiles/starter/`) çatının:** `project` deseni `src/profiles/**` onu da kapsadığından projelerdeki
+  kopya kurulduğu günden beri hiç güncellenmiyordu (eski sözlük anahtarıyla derlenmiyordu); başvuru kurulumu ona dayanır.
+  `kodmob.json` desenlerinde `!` istisnadır (`FrameworkFiles::matches`): `project`'te `!kodmob-frontend/src/profiles/starter/**`.
+- `.github/workflows/ci.yml` ve `docs.yml` çatının dosyası (`kodmob.json` `framework`): `kodmob:upgrade` yeniler.
+  Projeler sürümden sürüme geride kalıyordu (ör. lisans denetimi adımı yok). Projeye özgü CI isteyen dosyayı `project`
+  listesine ekler.
+- Çatıdaki nöbet kopyası 0.4.0 (Keşfet'tekiyle eşit): Sistem Sağlığı kartı ve AI-Native yeteneği `nobet.dongu.create`
+  (listeyi uzatma: önizle → onay → kaydet → geri al). Paketin uyumu `>=4.7 <5`.
+
+**Düzeltildi**
+- **Kim burada (collab 1.0.2):** sayfa değişince giden çıkış sinyali (`pagehide`) tarayıcıda düşebiliyordu; başka sayfaya
+  geçen kişi ötekilerin üst barında kaydın süresi dolana kadar (75 sn) kalıyordu. Sekmenin kimliği artık sayfalar arasında
+  aynı (`sessionStorage`); sunucu, sekmenin yeni odadaki ilk sinyalinde onu önceki odadan çıkarır.
+- **SEO › Yapay zekâ:** bot eski adresten (301) yeni adrese gelince okuma iki kez sayılıyordu; yönlendirme (3xx) artık
+  yazılmaz, okuma vardığı sayfada bir kez sayılır. Adres geçmişi olan sitelerde bot sayıları şişiyordu.
+- Uçtan uca kurulum sitenin ziyaret / bot / 404 günlüklerini (`storage/framework/seo/*.log`) temizler: veritabanı
+  sıfırlanırken yarıda kalan çalıştırmanın satırları yenisine sayılıyordu (bot sayısı senaryosu düşüyordu).
+- **Belgeler iş akışı** projelerin özel depolarında (GitHub Pages yok) her push'ta kırmızıya düşüyordu: belgeler her
+  depoda derlenir, Pages'e yayın yalnızca herkese açık depoda.
+
+**Yükseltme**
+- `kodmob:upgrade`: `.github/workflows/ci.yml` ve `docs.yml` ilk kez çatıdan gelir; projede değiştirdiyseniz yanına
+  `.kodmob-new` düşer, farkı alıp silin. Projenin uçtan uca senaryosu `kodmob-frontend/e2e/specs/` altındaysa
+  `src/profiles/<ad>/e2e/`'ye taşıyın (yollar: `../../../../e2e/helpers.js`); `e2e/specs/` çatınındır.
+- 4.7.3'ten yükseltmede istisna deseni eski kodla okunur, başlangıç profili bu kez gelmez: yükseltmeden sonra
+  `kodmob-frontend/src/profiles/starter/`'ı paketteki (açık depodaki 4.7.4) ile değiştirin; projenin profili o değilse
+  kaybedilecek bir şey yoktur.
+
+## 4.7.3 — 2026-12-03
+
+**Düzeltildi**
+- `kodmob:tool check` tablo öneki uyarısı yeniden adlandırılan tabloyu eski adıyla sayıyordu (yalnızca
+  `Schema::create` okunuyordu): artık migration'ların `up()`'ı sırayla okunur; `Schema::rename` (eski ad gider, yenisi
+  gelir) ve `drop`/`dropIfExists` da sayılır, `down()` sayılmaz. Önekini sonradan alan paket temiz geçer.
+
+**Yükseltme**
+- Kod değişikliği gerekmez. Tablo adını sabit ya da değişkenle veren migration denetimde görünmez; düz metin yazın.
+
+## 4.7.2 — 2026-12-03
+
+**Düzeltildi**
+- **Paket testleri "no such table" ile düşüyordu (4.7.1):** bellek içi şema süreçte bir kez, ilk testte kurulur;
+  4.7.1'den beri resmî modüllerin testleri de paketsiz olduğundan şema çoğu zaman paket tabloları olmadan kuruluyordu.
+  Artık paket testi (çatı testi olmayan) bekleyen migration'larını kendi işleminde çalıştırır; test bitince geri
+  alınır, çatı testleri etkilenmez. Paket testlerindeki elle `migrate` çağrısı artık gerekmez (zararı da yok).
+
+**Yükseltme**
+- Kod değişikliği gerekmez.
+
+## 4.7.1 — 2026-12-03
+
+Modül envanterinden çıkan düzeltmeler (docs/modul-envanteri-raporu.md): resmî modüllerin testleri paketlerden
+yalıtılır, Hesabım sırası, paket denetimi, modül sürümleri.
+
+**Eklendi**
+- `kodmob:tool check` kural uyarıları (`App\Core\Extensions\ToolLint`): paketin önekiyle başlamayan tablo (anahtar,
+  tekili ya da yeni `table_prefix` alanı, ör. `"apt_"`) ve tablo kurup `backup()` tanımlamayan modül (verisi yedeğe ve
+  aktarıma girmez). Uyarıdır; `--strict` hata sayar.
+- `kodmob:pack` resmî modüllerin sürümünü denetler (`App\Core\Setup\ModuleVersions`): son sürüm etiketinden bu yana
+  dosyası değişip `kodmob-tool.json` `version`'ı aynı kalan modülde durur (`--skip-module-versions`).
+
+**Değişti**
+- Resmî modül sürümleri: `members` 1.0.0 → 1.2.1 (4.4 kurumlar, 4.5 telefonla üyelik, 4.7 portal, 4.7.1 sıra),
+  `collab` 1.0.0 → 1.0.1 (4.4 nabız).
+- Keşfet kaynakları yayımlananla eşit: `explore/` paytr ve stripe 1.0.1 (`>=3.1 <5`); çatıdaki nöbet kopyası 0.3.2
+  (WebMCP aracı, 4.x rolleriyle testler).
+
+**Düzeltildi**
+- **Resmî modüllerin testleri kurulu paketleri görüyordu:** yalıtım yalnızca `Tests\` ad alanındaydı; Hesabım'a
+  sayfa ekleyen paket kurulu projede Site üyeliği testleri düşüyordu. Artık `Kodmob\…` testleri de paketsiz
+  (`TestCase::isFrameworkTest`, kural testi `TestIsolationTest`).
+- **Hesabım'da paket sayfası "Genel bakış"ın önüne geçiyordu:** aynı `order`'da (10, 20…) anahtarın alfabe sırası
+  belirliyordu; artık Hesabım'ın kendi sayfası önce. Önce gelmesi istenen sayfa küçük sıra verir (ör. `order: 2`).
+- Kurum silinirken önceki açılışın kancası da çalışıyordu (`Organizations::onDelete` listesi her açılışta
+  büyüyordu): artık yalnızca bu açılışta kaydedilenler (`Modules::bootId()`). Testlerde kapalı paketin kancası "Tanımsız
+  ayar" hatası veriyordu; çok siteli zamanlanmış görevlerde de aynı sızıntı olabilirdi.
+- Masaüstü testi ikinci açılışta kapalı gelen menüyü bekleyip takılıyordu (4.4'ten beri başlatıcı kapalı): düğmeyle
+  açar.
+
+**Yükseltme**
+- Kod değişikliği gerekmez. Paket geliştiren: `php artisan kodmob:tool check <anahtar>` uyarılarına bakın; kısa
+  tablo öneki kullanıyorsanız `kodmob-tool.json`'a `"table_prefix"` yazın.
+
+## 4.7.0 — 2026-12-03
+
+Yapay zekâ için yetenek katmanı (AI-Native çekirdek), uzaktan yönetim protokolü (KRP), üye ve uygulama portalı (`/app/`);
+panelde yol satırı kalktı, sayfanın adı üst barda logonun sağında. (4.6.0 yayımlanmadı.)
+
+**Eklendi**
+- **AI-Native çekirdek** (`App\Core\AiNative`): modüllerin yapay zekâya açtığı yetenekler (`Module::aiCapabilities()`,
+  CapabilityRegistry), önce deneme (dry-run) sonra uygulama ve geri alma (ActionEngine), nedensellik günlüğü
+  (CausalLedger), doğrulama orakılları (`Module::oracles()`: veritabanı, depolama, bakım), dereceli otonomi ve sigortalar
+  (`AI_AUTONOMY_MAX_TIER`: 0 yalnızca gözlem … 3 insan kilidi; saatlik sınır, devre kesici). Hazır yetenekler: önbellek
+  temizleme, bakım kipi, ayar güncelleme. Jarvis'te araç olarak görünür.
+- **Kodmob Remote Protocol (KRP v1)**, varsayılan kapalı (`KODMOB_REMOTE_ENABLED`): Ed25519 tek kullanımlık biletle el
+  sıkışma, `/admin/remote/*` (manifest, MCP, otonomi, olay grafiği, deneme / uygulama / geri alma, onaylar; yetki
+  `km_manage_system`, nabız `km_view_health`).
+- **Üye ve uygulama portalı** (3. arayüz, isteğe bağlı): profilin `site.config.js` `portal` açıkken `/app/` (profilin
+  `portal.js`), uçlar `/members/portal*`; modüller `portalRoles()`, `portalGroups()`, `portalPages()` ile katkı verir.
+
+**Değişti**
+- **Panelde yol satırı kalktı**: sayfanın adı üst barda logonun sağında, bağlantısız (bölüm adı ve kardeş sayfa menüsü
+  yok); telefonda Genel bakış dışında logo gizlenir, yerinde yalnızca sayfanın adı. Satırın kapatma düğmesi ("×") ve
+  kullanıcı menüsündeki "Yol satırını göster" kalktı (`km_crumbs_hidden` artık okunmaz). İçerik alanı bir satır yukarı
+  kayar: üst barın altına sabitlenmiş tam ekran çalışma alanı (`top-[calc(var(--spacing-topbar)+2.5rem…)]`,
+  `lg:top-[6.5rem]`) kullanan profil sayfasında 2.5rem'i çıkarın.
+
+**Yükseltme**
+- Kurulum adresini bir kez açın (yerelde `php artisan migrate`): AI-Native çekirdeğin tabloları.
+- Remote kapalı gelir; açmak için `.env.example`'daki `KODMOB_REMOTE_*` ayarları.
+
 ## 4.5.0 — 2026-12-02
 
 Hesabım'da panelin tablo, takvim ve grafik bileşenleri; telefonla üyelik ve e-postasız üye; kurum daveti telefonla;

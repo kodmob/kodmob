@@ -2,6 +2,8 @@
 
 namespace App\Core;
 
+use App\Core\AiNative\CapabilityHandler;
+use App\Core\AiNative\OracleProbe;
 use App\Core\Content\ContentType;
 use App\Core\Database\BackupPart;
 use App\Core\Search\SearchProvider;
@@ -23,6 +25,9 @@ use Illuminate\Console\Scheduling\Schedule;
  * - `backup()`: yedeğe giren tabloları (siparişler, talepler…); kişisel veri ayrıca seçilir.
  * - `steps()`: panelde Genel bakış'taki "Sıradaki adımlar"a adım (Core\Setup\Onboarding).
  * - `csp()`: İçerik Güvenliği Politikasına dış kaynak (harita altlığı, video; Core\Security\Csp).
+ * - `aiCapabilities()`: AI-Native 5 katmanlı yetenekler (Core\AiNative\CapabilityRegistry; Remote, Jarvis ve MCP'de otomatik görünür).
+ * - `oracles()`: AI-Native doğrulama orakılları (Core\AiNative\OracleRegistry; sağlık, sözleşme, iş kuralı).
+ * - `portalRoles()` / `portalGroups()` / `portalPages()`: 3. Arayüz (Üye & Uygulama Portalı; Core\Portal\PortalRegistry).
  *
  * Modül listesi: App\Core\Modules (çekirdek + açık isteğe bağlılar + config/project.php 'modules').
  */
@@ -169,6 +174,59 @@ abstract class Module
      * @return array<string,list<string>> ör. ['img-src' => ['https://tile.openstreetmap.org']]
      */
     public function csp(): array
+    {
+        return [];
+    }
+
+    /**
+     * Modülün AI-Native yetenekleri (Core\AiNative\CapabilityHandler): açılışta CapabilityRegistry'ye
+     * eklenir; Kodmob Remote manifesti, Jarvis sohbet araçları ve MCP sunucusu buradan beslenir.
+     * Modül Araç Pazarı'ndan kapatıldığında yetenekleri de otomatik kalkar.
+     *
+     * @return list<CapabilityHandler>
+     */
+    public function aiCapabilities(): array
+    {
+        return [];
+    }
+
+    /**
+     * Modülün makine-doğrulanabilir orakılları (Core\AiNative\OracleProbe): pre/post doğrulama ve
+     * otomatik geri alma (auto-rollback) döngüsüne katılır.
+     *
+     * @return list<OracleProbe>
+     */
+    public function oracles(): array
+    {
+        return [];
+    }
+
+    /**
+     * 3. Arayüz (Üye & Uygulama Portalı) için modülün üye rolleri (`Core\Portal\PortalRegistry`).
+     *
+     * @return array<string,array{label:string,permissions?:list<string>,landing?:?string,order?:int}>
+     */
+    public function portalRoles(): array
+    {
+        return [];
+    }
+
+    /**
+     * 3. Arayüz menü grupları (`Core\Portal\PortalRegistry`).
+     *
+     * @return list<array{key:string,label:array<string,string>|string,icon?:?string,order?:int}>
+     */
+    public function portalGroups(): array
+    {
+        return [];
+    }
+
+    /**
+     * 3. Arayüz sayfaları (`Core\Portal\PortalRegistry`): modül veya proje custom sayfalarını buradan kaydeder.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function portalPages(): array
     {
         return [];
     }

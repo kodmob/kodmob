@@ -1,0 +1,109 @@
+/* 3. Arayüz (Üye & Uygulama Portalı — /app/) tasarım katmanı. */
+/* Sitenin stili (Tailwind, belirteçler, bileşenler, profilin site.css'i): modül parçaları ve kabuk aynı görünümü paylaşır. */
+@import './app.css';
+
+.pt-body {
+    min-height: 100dvh;
+}
+
+.pt-shell {
+    display: flex;
+    min-height: 100dvh;
+}
+
+.pt-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgb(15 23 42 / 0.45);
+    backdrop-filter: blur(2px);
+}
+
+.pt-sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 40;
+    display: flex;
+    width: 16.5rem;
+    flex-direction: column;
+    border-inline-end: 1px solid var(--color-line);
+    background: var(--color-surface);
+    transform: translateX(-100%);
+    transition: transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.pt-sidebar.is-open {
+    transform: translateX(0);
+}
+
+.pt-main-col {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+}
+
+@media (min-width: 1024px) {
+    .pt-sidebar {
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        flex-shrink: 0;
+        transform: none;
+    }
+}
+
+.pt-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-control);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-ink-2);
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.pt-nav-item:hover {
+    background: var(--color-surface-subtle);
+    color: var(--color-ink);
+}
+
+.pt-nav-item.is-active {
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+/* 4 Sayfa yerleşim kipi: default, wide, full, custom (custom kabuksuzdur). */
+.pt-content {
+    flex: 1;
+    width: 100%;
+}
+
+.pt-layout-default {
+    max-width: 64rem;
+    margin-inline: auto;
+    padding: 1.5rem 1rem 3rem;
+}
+
+.pt-layout-wide {
+    max-width: 82rem;
+    margin-inline: auto;
+    padding: 1.5rem 1.25rem 3rem;
+}
+
+.pt-layout-full {
+    max-width: none;
+    padding: 0;
+}
+
+@media (min-width: 1024px) {
+    .pt-layout-default,
+    .pt-layout-wide {
+        padding: 2rem 1.5rem 3.5rem;
+    }
+}

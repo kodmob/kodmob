@@ -27,28 +27,27 @@ test('sık görünüm: kullanıcı menüsünden açılır, yeniden yüklemede ka
     expect(await page.evaluate(() => localStorage.getItem('km_density'))).toBeNull();
 });
 
-test('yol satırı: sağ köşeden bu sayfada kapanır, yeniden yüklemede kalır, kullanıcı menüsünden geri açılır', async ({ page }) => {
+test('sayfa adı üst barda logonun sağında (bağlantısız); telefonda Genel bakış dışında logo yerine yalnızca sayfa adı', async ({ page }) => {
     await login(page);
+    const baslik = page.getByTestId('page-title');
+    const logo = page.getByTestId('brand');
+    // Genel bakışta sayfa adı yok, logo var
+    await expect(logo).toBeVisible();
+    await expect(baslik).toBeHidden();
     await page.goto('/panel/sayfalar');
-    const crumbs = page.getByTestId('crumbs');
-    await expect(crumbs).toBeVisible({ timeout: 20000 });
-
-    await page.getByTestId('crumbs-close').click();
-    await expect(crumbs).toBeHidden();
-    await page.reload();
+    await expect(baslik).toBeVisible({ timeout: 20000 });
+    await expect(baslik).toHaveText('Sayfalar');
+    await expect(logo).toBeVisible();
+    await expect(baslik.locator('a')).toHaveCount(0);
+    await expect(page.getByTestId('crumbs')).toHaveCount(0);
+    // telefonda: logo gizli, yalnızca sayfa adı; Genel bakışta logo
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(logo).toBeHidden();
+    await expect(baslik).toBeVisible();
+    await page.goto('/panel/');
     await expect(page.getByTestId('launcher-toggle')).toBeVisible({ timeout: 20000 });
-    await expect(crumbs).toBeHidden();
-
-    // Yalnızca o sayfada: başka sayfada yol satırı durur.
-    await page.goto('/panel/medya');
-    await expect(crumbs).toBeVisible({ timeout: 20000 });
-    await page.goto('/panel/sayfalar');
-    await expect(page.getByTestId('launcher-toggle')).toBeVisible({ timeout: 20000 });
-
-    await page.getByRole('button', { name: 'Kullanıcı menüsü' }).click();
-    await page.getByTestId('crumbs-show').click();
-    await expect(crumbs).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem('km_crumbs_hidden'))).toBe('[]');
+    await expect(logo).toBeVisible();
+    await expect(baslik).toBeHidden();
 });
 
 test('kullanıcı: güç göstergesi, zayıf şifre izinle kaydolur; satırda sağ tık işlemleri açar', async ({ page }) => {

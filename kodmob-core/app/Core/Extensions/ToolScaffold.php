@@ -212,7 +212,7 @@ use App\Core\Settings\SettingDefinition;
 
 /**
  * {{label}} aracının modülü: yetkileri ve ayarları (Core\Module kancaları; events(), boot(), schedule(),
- * health() de kullanılabilir). Araç Pazarı'nda kapatılınca hiçbiri yüklenmez, uçları 404 döner.
+ * health(), aiCapabilities() ve oracles() de kullanılabilir). Araç Pazarı'nda kapatılınca hiçbiri yüklenmez, uçları 404 döner.
  */
 final class {{studly}}Module extends Module
 {

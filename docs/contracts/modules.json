@@ -1758,6 +1758,12 @@
                     "throttle": "20/1"
                 },
                 {
+                    "method": "GET",
+                    "path": "/v1/members/context",
+                    "auth": false,
+                    "throttle": "120/1"
+                },
+                {
                     "method": "POST",
                     "path": "/v1/members/delete",
                     "auth": false,
@@ -1935,6 +1941,18 @@
                     "path": "/v1/members/phone/verify",
                     "auth": false,
                     "throttle": "10/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/members/portal",
+                    "auth": false,
+                    "throttle": "120/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/members/portal/pages/{key}",
+                    "auth": false,
+                    "throttle": "120/1"
                 },
                 {
                     "method": "POST",
@@ -2517,6 +2535,195 @@
                     "caps": [
                         "km_restore_records"
                     ]
+                }
+            ]
+        },
+        "remote": {
+            "label": "Uzaktan yönetim",
+            "kind": "core",
+            "scope": "each",
+            "routes": [
+                {
+                    "method": "GET",
+                    "path": "/v1/remote/actions/executions",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_system"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/remote/actions/executions/{executionId}/rollback",
+                    "name": "remote.action_rolled_back",
+                    "summary": "AI-Native aksiyon geri alındı",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_system"
+                    ],
+                    "throttle": "20/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/remote/actions/{capability}/dry-run",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_system"
+                    ],
+                    "throttle": "60/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/remote/actions/{capability}/execute",
+                    "name": "remote.action_executed",
+                    "summary": "AI-Native aksiyon uygulandı",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_system"
+                    ],
+                    "throttle": "30/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/remote/approvals",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_system"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/remote/approvals/{approvalId}/approve",
+                    "name": "remote.approval_decided",
+                    "summary": "AI-Native onay kartı sonuçlandı",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_system"
+                    ],
+                    "throttle": "30/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/remote/approvals/{approvalId}/reject",
+                    "name": "remote.approval_decided",
+                    "summary": "AI-Native onay kartı sonuçlandı",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_system"
+                    ],
+                    "throttle": "30/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/remote/autonomy",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_system"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/remote/autonomy/reset",
+                    "name": "remote.circuit_breaker_reset",
+                    "summary": "AI-Native güvenlik sigortası sıfırlandı",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_system"
+                    ],
+                    "throttle": "10/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/remote/events",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_system"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/remote/events/{eventId}/graph",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_system"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/remote/handshake",
+                    "auth": false,
+                    "throttle": "20/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/remote/manifest",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_system"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/remote/mcp",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_system"
+                    ],
+                    "throttle": "120/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/remote/pulse",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_system",
+                        "km_view_health"
+                    ]
+                }
+            ],
+            "events": {
+                "remote.action_executed": "AI-Native aksiyon uygulandı",
+                "remote.action_rolled_back": "AI-Native aksiyon geri alındı",
+                "remote.approval_decided": "AI-Native onay kartı sonuçlandı",
+                "remote.circuit_breaker_reset": "AI-Native güvenlik sigortası sıfırlandı"
+            },
+            "ai_capabilities": [
+                {
+                    "id": "system.cache.clear",
+                    "title": "Önbelleği Temizle",
+                    "trust_tier": 1,
+                    "blast_radius": "low",
+                    "reversible": true
+                },
+                {
+                    "id": "system.maintenance.toggle",
+                    "title": "Bakım Modunu Değiştir",
+                    "trust_tier": 2,
+                    "blast_radius": "high",
+                    "reversible": true
+                },
+                {
+                    "id": "system.setting.update",
+                    "title": "Sistem Ayarını Güncelle",
+                    "trust_tier": 2,
+                    "blast_radius": "medium",
+                    "reversible": true
+                }
+            ],
+            "oracles": [
+                {
+                    "id": "health.database",
+                    "kind": "health",
+                    "title": "Veritabanı bağlantısı ve şema sağlığı"
+                },
+                {
+                    "id": "health.storage",
+                    "kind": "health",
+                    "title": "Depolama yazılabilirliği ve disk eşiği"
+                },
+                {
+                    "id": "invariant.maintenance",
+                    "kind": "invariant",
+                    "title": "Bakım modu durum tutarlılığı"
                 }
             ]
         },

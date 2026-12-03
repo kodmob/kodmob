@@ -5,6 +5,7 @@ namespace App\Modules\Jarvis;
 use App\Core\Module;
 use App\Core\Security\Capability;
 use App\Modules\Jarvis\Assistant\ConversationSearch;
+use App\Modules\Jarvis\Skills\AiNativeTools;
 use App\Modules\Jarvis\Skills\ContractTools;
 use App\Modules\Jarvis\Skills\PeriodReportSkill;
 use App\Modules\Jarvis\Skills\SiteOverviewSkill;
@@ -32,6 +33,14 @@ final class JarvisModule extends Module
         SkillRegistry::requires(Capability::VIEW_OVERVIEW, new SiteOverviewSkill, new PeriodReportSkill);
         // Sözleşmedeki panel uçlarından araçlar (okuma hemen, yazma onaylı: Operatör); ilk kullanımda üretilir.
         SkillRegistry::provide(static fn () => ContractTools::all());
+        // 5 katmanlı AI-Native çekirdek yetenekleri ve nedensellik araçları (CapabilityRegistry; tüm açık modüller dahil).
+        SkillRegistry::provide(static fn () => AiNativeTools::all());
+        SkillRegistry::guide('ai_native', <<<'TXT'
+            AI-Native çekirdek kuralları: `ai_cap_*` araçları 5 katmanlı güvenli yürütme motorundan (dry-run, politika,
+            oracle, rollback, nedensellik günlüğü) geçer. Tier 2 ve Tier 3 işlemlerde önce `mode: "dry_run"` veya onay
+            kartı üretip kullanıcıya etki özetini (diff) göster; onaylanmadan uygulanmaz. Bir işlemde sorun çıkarsa
+            `ai_native_status` ile kök neden grafiğini inceleyip `ai_native_rollback` ile geri alabilirsin.
+            TXT);
         SkillRegistry::guide('operator', <<<'TXT'
             Operatör kuralları: Yazma araçları (redirect_create, post_translate) hemen çalışmaz; çağırdığında kullanıcıya
             panelde onay kartı çıkar, onaylarsa uygulanır ve İşlem Geçmişi'ne onun adıyla yazılır. Bir turda en çok bir

@@ -32,6 +32,20 @@ class UpgradeTest extends TestCase
         return FrameworkFiles::load($dir);
     }
 
+    public function test_exception_pattern_gives_a_path_back_to_the_framework(): void
+    {
+        $project = ['kodmob-frontend/src/profiles/**', '!kodmob-frontend/src/profiles/starter/**'];
+        $this->assertTrue(FrameworkFiles::matches('kodmob-frontend/src/profiles/eczane/site.config.js', $project));
+        $this->assertFalse(FrameworkFiles::matches('kodmob-frontend/src/profiles/starter/site.config.js', $project));
+        $this->assertFalse(FrameworkFiles::matches('kodmob-frontend/src/panel/app.js', $project));
+        // Yalnızca istisnası olan liste hiçbir şeye uymaz.
+        $this->assertFalse(FrameworkFiles::matches('a/b.php', ['!a/**']));
+
+        $files = new FrameworkFiles('/x', ['name' => 'kodmob', 'version' => '1.0.0', 'framework' => ['kodmob-frontend/src/**'], 'project' => $project, 'exclude' => [], 'merge' => [], 'generated' => []]);
+        $this->assertTrue($files->owns('kodmob-frontend/src/profiles/starter/pages/home/index.njk'));
+        $this->assertFalse($files->owns('kodmob-frontend/src/profiles/eczane/pages/home/index.njk'));
+    }
+
     public function test_pack_and_upgrade_respect_project_changes(): void
     {
         $base = $this->storage.'/upgrade-'.uniqid();

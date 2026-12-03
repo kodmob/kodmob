@@ -134,12 +134,8 @@
   .is-now .pn-flow-label { @apply font-semibold text-ink; }
   .is-done .pn-flow-label { @apply text-ink-2; }
   /* Bölüm sekmeleri (üst barın altında; yan menüde yalnızca bölümler var): alt çizgili, yatay kaydırılır. */
-  /* Yol satırı (index.njk `crumbs`): bölüm › sayfa, her genişlikte; bölüm adı kardeş sayfaları açar. */
-  .pn-crumbs { @apply flex min-h-10 items-center gap-1 px-3 pb-1 text-sm sm:px-4 lg:px-6; }
-  .pn-crumb-link { @apply flex min-h-9 items-center gap-1 rounded-control px-1.5 font-medium text-ink-2 transition-colors hover:bg-surface-subtle hover:text-ink; }
-  .pn-crumb-sep { @apply text-muted; }
-  .pn-crumb-current { @apply truncate px-1.5 font-semibold text-ink; }
-  .pn-crumbs-close { @apply ml-auto shrink-0 text-muted hover:text-ink; }
+  /* Sayfanın adı (index.njk `pageTitle`): üst barda logonun sağında, bağlantısız; telefonda logonun yerine (ayraçsız). */
+  .pn-page-title { @apply min-w-0 shrink truncate text-[0.9375rem] font-semibold tracking-tight text-ink sm:max-w-64 sm:border-l sm:border-line sm:pl-3 xl:max-w-96; }
   .pn-section-tabs { @apply flex gap-1 overflow-x-auto px-2 sm:px-4 lg:px-6; scrollbar-width: none; }
   .pn-section-tab { @apply -mb-px flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-2.5 text-sm font-semibold whitespace-nowrap text-ink-2 transition-colors hover:text-ink; }
   .pn-section-tab[aria-current="page"] { @apply border-primary text-primary-ink; }

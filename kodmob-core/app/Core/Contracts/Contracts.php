@@ -27,7 +27,7 @@ final class Contracts
         'system' => 'Sistem', 'site' => 'Site', 'media' => 'Medya', 'notifications' => 'Bildirimler', 'live' => 'Canlı şerit',
         'security' => 'Güvenlik', 'seo' => 'SEO', 'i18n' => 'Çoklu dil', 'content' => 'İçerik', 'auth' => 'Oturum',
         'users' => 'Kullanıcılar ve roller', 'history' => 'İşlem geçmişi', 'records' => 'Silinenler', 'setup' => 'Kurulum',
-        'project' => 'Proje',
+        'remote' => 'Uzaktan yönetim', 'project' => 'Proje',
     ];
 
     /** @return array{modules:array<string,array>,capabilities:array<string,array>} */
@@ -59,6 +59,8 @@ final class Contracts
                 'settings' => $instance ? self::settings($instance) : null,
                 'events' => $instance ? self::events($instance) : null,
                 'schedule' => $instance ? self::schedule($instance) : null,
+                'ai_capabilities' => $instance ? self::aiCapabilities($instance) : null,
+                'oracles' => $instance ? self::oracles($instance) : null,
             ], static fn ($v) => $v !== null && $v !== []);
         }
         ksort($out);
@@ -232,5 +234,37 @@ final class Contracts
         ksort($out);
 
         return $out;
+    }
+
+    /** @return list<array{id:string,title:string,trust_tier:int,blast_radius:string,reversible:bool}> */
+    private static function aiCapabilities(Module $module): array
+    {
+        $items = array_map(static function ($handler) {
+            $def = $handler->definition();
+
+            return [
+                'id' => $def->id,
+                'title' => $def->title,
+                'trust_tier' => $def->trustTier,
+                'blast_radius' => $def->blastRadius,
+                'reversible' => $def->reversible,
+            ];
+        }, $module->aiCapabilities());
+        usort($items, static fn ($a, $b) => strcmp($a['id'], $b['id']));
+
+        return $items;
+    }
+
+    /** @return list<array{id:string,kind:string,title:string}> */
+    private static function oracles(Module $module): array
+    {
+        $items = array_map(static fn ($probe) => [
+            'id' => $probe->id(),
+            'kind' => $probe->kind(),
+            'title' => $probe->title(),
+        ], $module->oracles());
+        usort($items, static fn ($a, $b) => strcmp($a['id'], $b['id']));
+
+        return $items;
     }
 }

@@ -15,6 +15,12 @@ test('yapay zekâ botları kaydedilir ve panelde görünür', async ({ page, req
     expect((await api.put('/seo/robots', { extra: '' })).status).toBe(200);
 
     for (const _ of [1, 2]) expect((await request.get('/blog/', { headers: { 'User-Agent': GPT } })).status()).toBe(200);
+    // Yönlendirme okuma sayılmaz (bot vardığı sayfada bir kez sayılır).
+    const eski = `/e2e-ai-eski-${Date.now()}/`;
+    const yon = await api.post('/seo/redirects', { source: eski, target: '/blog/', code: 301 });
+    expect(yon.status).toBe(201);
+    expect((await request.get(eski, { headers: { 'User-Agent': GPT }, maxRedirects: 0 })).status()).toBe(301);
+    expect((await api.del(`/seo/redirects/${yon.json.id}`)).status).toBe(204);
     expect((await request.get('/', { headers: { 'User-Agent': CLAUDE } })).status()).toBe(200);
     await request.get('/hakkimizda/'); // sıradan ziyaretçi sayılmaz
 

@@ -91,7 +91,12 @@ try {
     // 5. Yeniden açılış: sihirbaz yok, panel (oturum sürer).
     ({ uyg, pencere } = await ac());
     await bekle(() => pencere.url().includes('/panel/'), 'ikinci açılışta panel');
-    await pencere.locator('aside nav').filter({ visible: true }).first().waitFor({ timeout: 60_000 });
+    // Oturum açık: başlatıcı düğmesi yalnızca girişli panelde; menü kapalı gelir (2. adımdaki gibi düğmeyle açılır).
+    const dugme2 = pencere.locator('[data-testid=launcher-toggle]').first();
+    await dugme2.waitFor({ timeout: 60_000 });
+    const menu2 = pencere.locator('aside nav').filter({ visible: true }).first();
+    if (!(await menu2.isVisible())) await dugme2.click();
+    await menu2.waitFor({ timeout: 15_000 });
     await shot(pencere, 'ikinci-acilis');
     adim('ikinci açılış: doğrudan panel, oturum açık');
     await uyg.close();

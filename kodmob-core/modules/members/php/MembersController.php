@@ -6,6 +6,7 @@ use App\Core\Exceptions\DomainException;
 use App\Core\Http\Controller;
 use App\Core\Http\Field;
 use App\Core\Http\Schema;
+use App\Core\Portal\PortalRegistry;
 use App\Core\Push\Fcm;
 use App\Core\Push\PushSubscriptions;
 use App\Core\Push\VapidKeys;
@@ -48,9 +49,22 @@ final class MembersController extends Controller
     public function me(Request $request): JsonResponse
     {
         $member = Members::current($request);
+        $org = null;
+        if ($member !== null && Organizations::enabled()) {
+            $orgs = Organizations::forMember((int) $member['id']);
+            if ($orgs !== []) {
+                $first = $orgs[0];
+                $org = ['id' => $first['id'], 'name' => $first['name'], 'role' => $first['role'], 'title' => $first['title']];
+            }
+        }
+        $access = $member ? PortalRegistry::resolveAccess($member, $org) : ['roles' => [], 'permissions' => [], 'landing' => null];
 
         return $this->json([
             'member' => $member ? Members::present($member) : null,
+            'roles' => $access['roles'],
+            'permissions' => $access['permissions'],
+            'org' => $org,
+            'landing' => $access['landing'],
             'google' => GoogleLogin::enabled(),
             'apple' => AppleLogin::enabled(),
             // SMS ile doğrulama, telefonla giriş ve SMS ile şifre yenileme (MemberPhone).

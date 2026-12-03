@@ -23,7 +23,7 @@ php artisan kodmob:upgrade --from=kodmob-2.6.0.zip      # uygula (Git'te kaydedi
 | Projede değiştirilmiş | yenisi yanına `<dosya>.kodmob-new` yazılır, uyarı verilir (elle birleştirin) |
 | Yeni sürümde eklenen dosya | eklenir |
 | Sürümden kalkan, projede değişmemiş dosya | silinir |
-| Projenin dosyası (`project` desenleri), araç paketleri (`kodmob-core/extensions/`) | dokunulmaz |
+| Projenin dosyası (`project` desenleri), araç paketleri (`kodmob-core/extensions/`) | dokunulmaz (`!` ile başlayan desen istisnadır: `!kodmob-frontend/src/profiles/starter/**` başlangıç profilini çatıda tutar) |
 | Birleştirilen dosya (`merge`: `.gitignore`'lar) | çatının eksik satırları bölümüyle sona eklenir; projenin satırları kalır |
 | Üretilen dosya (`generated`: `resources/messages.json`) | çakışma çıkmaz, yenisi yazılır; sonra `php artisan kodmob:messages` |
 

@@ -49,11 +49,13 @@
       <button type="button" class="pn-launcher-btn" @click="navOpen = !navOpen" :aria-expanded="navOpen" aria-controls="km-launcher" aria-label="Menü" title="Menü" data-testid="launcher-toggle" data-tour="launcher">
         <svg class="icon" aria-hidden="true"><use href="#i-apps"/></svg>
       </button>
-      <a :href="homeUrl" class="flex min-w-0 shrink-0 items-center gap-2 rounded-full py-1 pr-2" :title="project.name" data-testid="brand">
+      {# Logo: telefonda yalnızca Genel bakışta (öbür sayfalarda yerinde sayfanın adı); genişte her sayfada. #}
+      <a :href="homeUrl" class="min-w-0 shrink-0 items-center gap-2 rounded-full py-1 pr-2" :class="pageTitle ? 'hidden sm:flex' : 'flex'" :title="project.name" data-testid="brand">
         <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary-strong text-sm font-bold text-white" x-text="(project.name || 'k').charAt(0).toLocaleUpperCase('tr')">k</span>
         <span class="hidden max-w-40 truncate text-[0.9375rem] font-semibold tracking-tight text-ink sm:inline" x-text="project.name"></span>
       </a>
-      {# Sayfanın adı ekranda yol satırında (aşağıda, her genişlikte); başlık ekran okuyucu için burada. #}
+      {# Sayfanın adı logonun sağında (bağlantısız; Genel bakışta ve tam ekran sayfada yok); başlık ekran okuyucu için ayrıca. #}
+      <span class="pn-page-title" x-show="pageTitle" x-cloak x-text="pageTitle" aria-hidden="true" data-testid="page-title"></span>
       <h1 class="sr-only" x-text="title"></h1>
 
       <span class="flex-1 lg:hidden" aria-hidden="true"></span>
@@ -149,10 +151,6 @@
             <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
             <span x-text="label">Görünüm</span>
           </button>
-          {# Yalnızca bu sayfada yol satırı gizliyken (sağ köşedeki "×"). #}
-          <button type="button" class="menu-item min-h-11" role="menuitem" x-show="crumbs && crumbsOff" x-cloak @click="toggleCrumbs(); open = false" data-testid="crumbs-show">
-            <svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg> Yol satırını göster
-          </button>
           <button type="button" class="menu-item min-h-11 text-danger hover:bg-danger-soft" role="menuitem" @click="logout()">
             <svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Çıkış yap
           </button>
@@ -167,35 +165,6 @@
           <span class="pn-nav-badge" x-show="badgeFor(tab)" x-text="badgeFor(tab)" x-cloak></span>
         </a>
       </template>
-    </nav>
-    {# Yol satırı: bölüm › (üst sayfa ›) sayfa, her genişlikte. Bölüm adı bölümün sayfalarını açar (kardeş sayfaya tek tık). #}
-    {# Sağ köşedeki "×" bu sayfada gizler (bu tarayıcıda; toggleCrumbs), kullanıcı menüsünden geri açılır. #}
-    <nav class="pn-crumbs" x-show="crumbs && !crumbsOff" x-cloak aria-label="Bulunduğunuz yer" data-testid="crumbs">
-      <template x-if="crumbs?.section">
-        <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
-          <button type="button" class="pn-crumb-link" @click="open = !open" :aria-expanded="open" aria-haspopup="menu" data-testid="crumbs-section">
-            <span x-text="crumbs.section.label"></span>
-            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
-          </button>
-          <div class="absolute top-full left-0 z-50 mt-1 max-h-[60vh] w-64 overflow-y-auto rounded-card border border-line bg-surface p-1.5 shadow-pop" x-show="open" x-cloak x-transition.opacity.duration.100ms role="menu" data-testid="crumbs-pages">
-            <template x-for="p in crumbs.pages" :key="p.key">
-              <a :href="p.href" class="menu-item min-h-10" role="menuitem" :aria-current="p.key === currentPage?.key ? 'page' : null" @click="open = false">
-                <svg class="icon" aria-hidden="true"><use :href="'#i-' + (p.icon || 'file')"/></svg>
-                <span class="flex-1" x-text="p.tab"></span>
-                <span class="pn-nav-badge" x-show="badgeFor(p)" x-text="badgeFor(p)" x-cloak></span>
-              </a>
-            </template>
-          </div>
-        </div>
-      </template>
-      <template x-if="crumbs?.parent">
-        <span class="contents"><span class="pn-crumb-sep" aria-hidden="true">›</span><a :href="crumbs.parent.href" class="pn-crumb-link" x-text="crumbs.parent.label"></a></span>
-      </template>
-      <span class="pn-crumb-sep" aria-hidden="true" x-show="crumbs?.section || crumbs?.parent">›</span>
-      <span class="pn-crumb-current" x-text="crumbs?.title" aria-current="page" data-testid="crumbs-title"></span>
-      <button type="button" class="btn-icon pn-crumbs-close" @click="toggleCrumbs()" title="Bu sayfada gizle" aria-label="Yol satırını bu sayfada gizle" data-testid="crumbs-close">
-        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg>
-      </button>
     </nav>
   </header>
 

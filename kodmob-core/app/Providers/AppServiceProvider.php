@@ -3,10 +3,13 @@
 namespace App\Providers;
 
 use App\Core\Activity\EventGroups;
+use App\Core\AiNative\CapabilityRegistry;
+use App\Core\AiNative\OracleRegistry;
 use App\Core\Events\EventCatalog;
 use App\Core\Extensions\Extensions;
 use App\Core\Jobs\Scheduler;
 use App\Core\Modules;
+use App\Core\Portal\PortalRegistry;
 use App\Core\Records\RecordKinds;
 use App\Core\Search\SearchRegistry;
 use App\Core\Security\Capability;
@@ -33,14 +36,26 @@ class AppServiceProvider extends ServiceProvider
     {
         // Çok site: alt sitenin veritabanı, site kökü, medyası ve modülleri (ana sitede değişiklik yok).
         Sites::configure();
+        // Uçtan uca testlerin başvuru kurulumu (kodmob-frontend/e2e/run.mjs: projede çatının senaryoları): projenin
+        // yapılandırması (modüller, içerik türleri, roller, portal) ve uçları yok; kurulum açık depodaki gibi.
+        if (self::e2eReference()) {
+            config(['project' => []]);
+        }
         $this->app->singleton(SettingsService::class);
         $this->app->singleton(Jwt::class, fn () => Jwt::fromConfig());
+    }
+
+    /** `KODMOB_E2E_REFERENCE=1`, yalnızca uçtan uca test ortamında (APP_ENV=e2e) geçerli. */
+    public static function e2eReference(): bool
+    {
+        return config('app.env') === 'e2e' && (bool) config('kodmob.e2e_reference');
     }
 
     public function boot(): void
     {
         // Çekirdek + config/kodmob.php 'modules' listesinde açık olanlar (Core\Modules).
         $modules = array_map(static fn (string $class) => new $class, Modules::classes());
+        Modules::booting();
         SettingsRegistry::reset();
         SearchRegistry::reset();
         Capability::reset();
@@ -48,12 +63,30 @@ class AppServiceProvider extends ServiceProvider
         EventGroups::reset();
         Csp::reset();
         Attachments::reset();
+        CapabilityRegistry::reset();
+        OracleRegistry::reset();
+        PortalRegistry::reset();
         foreach ($modules as $module) {
             SettingsRegistry::define(...$module->settings());
             SearchRegistry::add(...$module->search());
             Capability::define($module->capabilities());
             foreach ($module->events() as $type => $definition) {
                 EventCatalog::define($type, $definition[0], $definition[1] ?? 'primary', $definition[2] ?? null);
+            }
+            if ($oracles = $module->oracles()) {
+                OracleRegistry::register(...$oracles);
+            }
+            if ($aiCapabilities = $module->aiCapabilities()) {
+                CapabilityRegistry::register(...$aiCapabilities);
+            }
+            if ($portalRoles = $module->portalRoles()) {
+                PortalRegistry::defineRoles($portalRoles);
+            }
+            if ($portalGroups = $module->portalGroups()) {
+                PortalRegistry::defineGroups($portalGroups);
+            }
+            if ($portalPages = $module->portalPages()) {
+                PortalRegistry::definePages($portalPages);
             }
             $module->boot();
         }

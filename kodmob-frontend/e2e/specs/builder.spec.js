@@ -6,7 +6,7 @@
 import { test, expect } from '@playwright/test';
 import { apiClient, consoleErrors, gridRow, login, openFromMenu, rowAction, stamp } from '../helpers.js';
 
-test.skip(process.env.KM_PROFILE === 'starter', 'kodmob.com derlemesiyle');
+test.skip(['starter', 'shop', 'tools'].includes(process.env.E2E_MODE), 'yalnızca tam derlemeyle (--starter / --shop / --tools kiplerinde değil)');
 
 test('sayfa düzenleyici: blok ekle, yaz, yayınla, geri al', async ({ page, request }) => {
     const errors = consoleErrors(page);

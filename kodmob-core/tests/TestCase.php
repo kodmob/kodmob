@@ -42,10 +42,16 @@ abstract class TestCase extends BaseTestCase
 
     /**
      * Kurulu araç paketleri (kodmob-core/extensions) yüklensin mi. Çatının testleri paketlerden bağımsızdır (paket
-     * eklemek onları bozmasın); paketin kendi testleri (ad alanı Tests\ dışında) ve bunu true yapan test
-     * (ArchitectureTest: paketler de kurallara uyar) paketleri yükler.
+     * eklemek onları bozmasın): `Tests\` ve resmî modüllerin testleri (`Kodmob\…`, kodmob-core/modules). Paketin
+     * kendi testleri ve bunu true yapan test (ArchitectureTest: paketler de kurallara uyar) paketleri yükler.
      */
     protected bool $extensions = false;
+
+    /** Çatının testi mi (paketlerden yalıtılır): `Tests\` ya da resmî modülün (`Kodmob\` ad alanı paketlere yasak). */
+    public static function isFrameworkTest(string $class): bool
+    {
+        return str_starts_with($class, 'Tests\\') || str_starts_with($class, 'Kodmob\\');
+    }
 
     private bool $withoutExtensions = false;
 
@@ -63,7 +69,7 @@ abstract class TestCase extends BaseTestCase
 
     protected function setUp(): void
     {
-        $this->withoutExtensions = str_starts_with(static::class, 'Tests\\') && ! $this->extensions && getenv('KODMOB_EXTENSIONS') === false;
+        $this->withoutExtensions = self::isFrameworkTest(static::class) && ! $this->extensions && getenv('KODMOB_EXTENSIONS') === false;
         if ($this->withoutExtensions) {
             $none = __DIR__.'/fixtures/no-extensions';
             putenv('KODMOB_EXTENSIONS='.$none);
@@ -90,6 +96,11 @@ abstract class TestCase extends BaseTestCase
         // Her test süresiz başlar: yedek geri yükleme gibi işlerin set_time_limit()'i sonraki testlere taşmasın.
         set_time_limit(0);
         parent::setUp();
+        // Bellek içi şema süreçte bir kez, ilk testte kurulur; o test çatınınsa (paketsiz) paket tabloları yoktur.
+        // Paket testi bekleyen migration'larını kendi işleminde kurar (test bitince geri alınır, çatı testleri etkilenmez).
+        if (! self::isFrameworkTest(static::class)) {
+            $this->app->make(Kernel::class)->call('migrate', ['--force' => true]);
+        }
         $this->mediaRoot = sys_get_temp_dir().'/km-test-media-'.uniqid();
         $this->app->useStoragePath($this->storage);
         // Çok site kaydı (storage/sites.json) da geçici depolamada: yereldeki alt sitelere dokunulmaz.

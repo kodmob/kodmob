@@ -3,20 +3,24 @@
  * derin adresler, bilinmeyen adres, kabuğun görünüm modüllerini taşımaması.
  */
 import { test, expect } from '@playwright/test';
-import { consoleErrors, login, openMenu } from '../helpers.js';
+import { apiClient, consoleErrors, login, openMenu } from '../helpers.js';
 import { mkdirSync } from 'node:fs';
 
 mkdirSync('../.e2e/shots', { recursive: true });
 
 const title = (page) => page.locator('h1[x-text="title"]');
 
-test('menüdeki ve Tüm İşlemler\'deki her sayfa açılıyor, konsol hatası yok', async ({ page }) => {
+test('menüdeki ve Tüm İşlemler\'deki her sayfa açılıyor, konsol hatası yok', async ({ page, request }) => {
     const errors = consoleErrors(page);
+    const modules = (await (await apiClient(request)).get('/me')).json?.modules || [];
     await login(page);
-    // Yan menü: altı bölüm (grup), her grubun ilk sayfası bölümün adresi; sayfalar üstte sekme olarak da.
+    // Yan menü: en çok altı bölüm (grup), her grubun ilk sayfası bölümün adresi. Sayfası olmayan bölüm (ör. iş modülleri
+    // kapalı projede "work") görünmez; görünenler bu sırada.
     await openMenu(page);
     const sections = await page.locator('aside nav a[data-section]:visible').evaluateAll((anchors) => anchors.map((a) => a.dataset.section));
-    expect(sections).toEqual(['overview', 'content', 'work', 'inbox', 'growth', 'settings']);
+    const ORDER = ['overview', 'content', 'work', 'inbox', 'growth', 'settings'];
+    expect(sections).toEqual(ORDER.filter((s) => sections.includes(s)));
+    expect(sections[0]).toBe('overview');
     await expect(page.locator('[data-testid=project-name]').first()).not.toBeEmpty();
 
     // Bölümlerin sayfaları başlatıcı menüde döşeme (sekme şeridi varsayılan kapalı): hepsi menüden toplanır.
@@ -34,7 +38,6 @@ test('menüdeki ve Tüm İşlemler\'deki her sayfa açılıyor, konsol hatası y
     }
     expect([...links.keys()]).not.toContain('/panel/roller');
     expect([...links.keys()]).not.toContain('/panel/diger-islemler');
-    expect([...links.keys()]).toEqual(expect.arrayContaining(['/panel/blog', '/panel/talepler', '/panel/seo', '/panel/proje-ayarlari', '/panel/sistem-ayarlari']));
 
     for (const [href] of links) {
         await openMenu(page);
@@ -59,6 +62,11 @@ test('menüdeki ve Tüm İşlemler\'deki her sayfa açılıyor, konsol hatası y
     const others = (await page.locator('[data-op] > a:not(.ml-4)').evaluateAll((anchors) => anchors.map((a) => a.getAttribute('href'))))
         .filter((href, i, all) => all.indexOf(href) === i && !menu.has(href));
     for (const href of ['/panel/roller', '/panel/guvenlik', '/panel/islem-gecmisi']) expect(others).toContain(href);
+    // Ana sayfalar menüde ya da (profil menüden çıkardıysa: MENU.hide) Tüm İşlemler'de; açık modülün sayfası da.
+    const expected = ['/panel/seo', '/panel/proje-ayarlari', '/panel/sistem-ayarlari'];
+    if (modules.includes('blog')) expected.push('/panel/blog');
+    if (modules.includes('briefs')) expected.push('/panel/talepler');
+    expect([...menu, ...others]).toEqual(expect.arrayContaining(expected));
     for (const href of others) {
         await page.goto(href);
         await expect(page.locator('[data-testid=forbidden]'), href).toHaveCount(0);
@@ -78,13 +86,12 @@ test('menü uygulama başlatıcı: noktalı düğme açar, Esc / dışı / sayfa
     await expect(menu).toBeHidden();
     expect(await page.locator('main').evaluate((el) => el.getBoundingClientRect().left)).toBeLessThan(200);
 
-    // üst bar: sayfa adı yalnızca geniş ekranda görünür; sağdaki öğeler (kullanıcı menüsü) sağ kenara yaslı
+    // üst bar: başlık ekran okuyucu için (h1); görünen sayfa adı logonun sağında, Genel bakışta yok (gorunum.spec);
+    // sağdaki öğeler (kullanıcı menüsü) sağ kenara yaslı
     const title = page.locator('header h1');
-    const width = () => title.evaluate((el) => el.getBoundingClientRect().width);
-    expect(await width()).toBeLessThanOrEqual(1);
-    await page.setViewportSize({ width: 1920, height: 900 });
-    await expect.poll(width).toBeGreaterThan(40);
     await expect(title).toHaveText('Genel bakış');
+    await expect(page.getByTestId('page-title')).toBeHidden();
+    await page.setViewportSize({ width: 1920, height: 900 });
     const user = await page.getByRole('button', { name: 'Kullanıcı menüsü' }).boundingBox();
     expect(1920 - (user.x + user.width)).toBeLessThan(40);
     await shot('panel-header-wide');
@@ -130,15 +137,16 @@ test('menü uygulama başlatıcı: noktalı düğme açar, Esc / dışı / sayfa
     expect(errors()).toEqual([]);
 });
 
-test('derin adresler yeniden yüklemede açılır; bilinmeyen adres "Sayfa bulunamadı"', async ({ page }) => {
+test('derin adresler yeniden yüklemede açılır; bilinmeyen adres "Sayfa bulunamadı"', async ({ page, request }) => {
     const errors = consoleErrors(page);
+    const blog = ((await (await apiClient(request)).get('/me')).json?.modules || []).includes('blog');
     await login(page);
     for (const [url, expected, marker] of [
         ['/panel/sistem-ayarlari/e-posta', 'Sistem Ayarları', '[data-testid=mail]'],
         ['/panel/ayarlar/arka-plan', 'Sistem Ayarları', '[data-testid=jobs]'],
         ['/panel/proje-ayarlari', 'Proje Ayarları', '[data-testid=project-settings]'],
         ['/panel/sistem-ayarlari/yedekleme', 'Sistem Ayarları', '[data-testid=backup]'],
-        ['/panel/blog/yeni', 'Yeni yazı', '.pn-editor'],
+        ...(blog ? [['/panel/blog/yeni', 'Yeni yazı', '.pn-editor']] : []),
         ['/panel/diller/liste', 'Sayfalar ve Diller', '[data-testid=language-list]'],
         ['/panel/seo/404', 'SEO', '[data-testid=seo-links]'],
     ]) {

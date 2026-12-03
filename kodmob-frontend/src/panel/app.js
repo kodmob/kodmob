@@ -356,43 +356,13 @@ export function kmPanel() {
         },
 
         /**
-         * Yol satırı (her genişlikte; sayfanın adı ve kardeş sayfalara tek tık): bölüm (tıklayınca bölümün sayfaları) ›
-         * üst sayfa (düzenleyicide türün listesi) › bu sayfa. Genel bakışta ve tam ekran sayfada yok.
+         * Üst barda logonun sağındaki sayfa adı (bağlantısız; telefonda logonun yerine). Genel bakışta ve tam ekran
+         * sayfada yok (logo ve proje adı yeter).
          */
-        get crumbs() {
+        get pageTitle() {
             const r = this.route;
-            if (!r || r.view === 'overview' || this.currentPage?.fullscreen) return null;
-            const section = this.currentSection;
-            const parent = r.view === 'editor' && TYPES[r.type] ? { label: TYPES[r.type].label, href: href('list', { type: r.type }) } : null;
-            return { section, pages: section?.pages || [], parent, title: this.title };
-        },
-
-        /** Yol satırının gizlendiği sayfalar (bu tarayıcıda; sağ köşedeki "×", geri açmak kullanıcı menüsünden). */
-        crumbsHidden: (() => {
-            try {
-                return JSON.parse(localStorage.getItem('km_crumbs_hidden') || '[]');
-            } catch {
-                return [];
-            }
-        })(),
-
-        /** Bu sayfada yol satırı gizli mi (ör. çizim ekranı gibi yer isteyen sayfada kişi kapatır). */
-        get crumbsOff() {
-            return !!this.currentPage?.key && this.crumbsHidden.includes(this.currentPage.key);
-        },
-
-        /** Bu sayfanın yol satırını gizler / geri açar. */
-        toggleCrumbs() {
-            const key = this.currentPage?.key;
-            if (!key) return;
-            const hide = !this.crumbsHidden.includes(key);
-            this.crumbsHidden = hide ? [...this.crumbsHidden, key] : this.crumbsHidden.filter((k) => k !== key);
-            try {
-                localStorage.setItem('km_crumbs_hidden', JSON.stringify(this.crumbsHidden));
-            } catch {
-                // depolama kapalı: bu oturumda geçerli
-            }
-            if (hide) toast.info('Yol satırı bu sayfada gizlendi. Geri açmak için: sağ üstteki kullanıcı menüsü › Yol satırını göster.');
+            if (!r || r.view === 'overview' || this.currentPage?.fullscreen) return '';
+            return this.title || '';
         },
 
         isSectionActive(section) {

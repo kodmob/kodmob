@@ -1,5 +1,7 @@
 # Geliştirici belgeleri sitesi (docs/, VitePress) → GitHub Pages: https://kodmob.github.io/kodmob/
 # Depo ayarı: Settings › Pages › Source: GitHub Actions.
+# Belgeler her depoda derlenir (kırık bağlantı / sözdizimi denetimi); Pages'e yayın yalnızca herkese açık depoda. Projelerin
+# özel depolarında Pages yoktur: yayın adımları atlanır, iş akışı kırmızıya düşmez.
 name: Belgeler
 
 on:
@@ -34,12 +36,15 @@ jobs:
       - run: npm run build
         working-directory: docs
       - uses: actions/configure-pages@v5
+        if: ${{ !github.event.repository.private }}
       - uses: actions/upload-pages-artifact@v3
+        if: ${{ !github.event.repository.private }}
         with:
           path: docs/.vitepress/dist
 
   deploy:
     needs: build
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

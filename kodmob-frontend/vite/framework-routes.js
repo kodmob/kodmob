@@ -52,8 +52,25 @@ export const moduleShellRoute = (codes) => ({
     ...page('module'),
 });
 
-export const frameworkRoutes = (codes, existing = [], { tools = true, legal = {} } = {}) => [
+/**
+ * 3. Arayüz Portalı (Üye & Uygulama Portalı; varsayılan /app/): yalnızca `site.config.js` `portal` açıkken
+ * derlenir. Arama motorlarına kapalı tek sayfa SPA kabuğu.
+ */
+export const portalRoute = (portal) => {
+    if (!portal?.enabled) return [];
+    return [{
+        name: 'portal',
+        paths: { tr: portal.basePath || '/app/' },
+        prefix: false,
+        ...page('portal'),
+        sitemap: false,
+        noindex: true,
+    }];
+};
+
+export const frameworkRoutes = (codes, existing = [], { tools = true, legal = {}, portal = null } = {}) => [
     ...FRAMEWORK_ROUTES,
+    ...portalRoute(portal),
     moduleShellRoute(codes),
     ...legalRoutes(codes, legal, existing),
     ...(tools ? toolRoutes(codes, existing) : []),

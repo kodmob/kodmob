@@ -1,0 +1,305 @@
+{#
+  3. Arayüz — Üye & Uygulama Portalı (/app/).
+  Public siteden ve Sistem Yöneticisi panelinden (/panel/) bağımsız, dışarıdan giriş yapan üyeler ve iş rolleri
+  için temiz SPA uygulama kabuğu. `site.config.js` içinde `portal: true` (veya nesne) olduğunda derlenir.
+  4 sayfa yerleşimi destekler: default (max-w-5xl), wide (max-w-7xl), full (tam genişlik), custom (kabuksuz).
+#}
+<!doctype html>
+<html lang="{{ locale or 'tr' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ portalConfig.title or 'Portal' }} · {{ t('meta.siteName') }}</title>
+  <meta name="robots" content="noindex, nofollow">
+  {% include "shell/head.html" %}
+  <script type="application/json" id="km-i18n">{{ clientPayload | json }}</script>
+  <script type="application/json" id="km-portal-config">{{ portalConfig | json }}</script>
+</head>
+<body class="pt-body bg-bg text-ink antialiased" x-data="kmPortal" @keydown.escape.window="navOpen = false">
+{% include "shell/icons.html" %}
+<a href="#portal-main" class="sr-only z-[60] rounded-control bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">İçeriğe geç</a>
+
+{# ============================================================ Yükleniyor #}
+<template x-if="mode === 'loading'">
+  <div class="grid min-h-dvh place-items-center p-6">
+    <div class="w-full max-w-sm space-y-3">
+      <div class="skeleton h-10 w-40 mx-auto"></div>
+      <div class="skeleton h-48 rounded-card"></div>
+    </div>
+  </div>
+</template>
+
+{# ============================================================ Giriş Kapısı (/app/giris) #}
+<template x-if="mode === 'auth'">
+  <div class="grid min-h-dvh place-items-center px-4 py-10">
+    <div class="w-full max-w-md space-y-6">
+      <div class="text-center">
+        <a href="/" class="inline-flex items-center gap-2.5 text-ink">
+          <span class="grid h-10 w-10 place-items-center rounded-xl bg-primary-strong text-base font-bold text-white" x-text="(brandName || 'P').charAt(0).toLocaleUpperCase('tr')">P</span>
+          <span class="text-xl font-semibold tracking-tight" x-text="brandName"></span>
+        </a>
+        <p class="mt-1.5 text-sm text-ink-2" x-text="authTab === 'register' ? 'Yeni hesap oluşturun' : authTab === 'forgot' ? 'Şifrenizi yenileyin' : authTab === 'reset' ? 'Yeni şifre belirleyin' : 'Hesabınıza giriş yapın'"></p>
+      </div>
+
+      <div class="card p-6 sm:p-7 space-y-5">
+        <p class="rounded-control border border-primary/30 bg-primary-soft px-3.5 py-2.5 text-sm text-ink" x-show="message" x-text="message" x-cloak role="status"></p>
+
+        {# E-posta / Telefon ile Giriş #}
+        <form x-show="authTab === 'login'" @submit.prevent="login()" class="space-y-4">
+          <div>
+            <label class="field-label" for="pt-email">E-posta veya telefon</label>
+            <input id="pt-email" class="input" type="text" autocomplete="username" required x-model="form.email">
+            <p class="mt-1 text-xs text-danger" x-show="errors.email" x-text="errors.email"></p>
+          </div>
+          <div>
+            <div class="flex items-center justify-between">
+              <label class="field-label" for="pt-password">Şifre</label>
+              <button type="button" class="text-xs font-medium text-primary hover:underline" @click="authTab = 'forgot'; errors = {}; message = ''">Şifremi unuttum</button>
+            </div>
+            <input id="pt-password" class="input" type="password" autocomplete="current-password" required x-model="form.password">
+            <p class="mt-1 text-xs text-danger" x-show="errors.password" x-text="errors.password"></p>
+          </div>
+          <button type="submit" class="btn btn-primary w-full" :disabled="busy" x-text="busy ? 'Giriş yapılıyor…' : 'Giriş yap'"></button>
+
+          <div class="flex flex-wrap gap-2 pt-1" x-show="google || apple || phoneSignup" x-cloak>
+            <a x-show="google" :href="providerUrl('google')" class="btn btn-secondary flex-1 justify-center text-sm">Google ile devam et</a>
+            <a x-show="apple" :href="providerUrl('apple')" class="btn btn-secondary flex-1 justify-center text-sm">Apple ile devam et</a>
+            <button type="button" x-show="phoneSignup" @click="authTab = 'phone'; errors = {}; message = ''" class="btn btn-ghost w-full justify-center text-sm">SMS kodu ile giriş</button>
+          </div>
+
+          <p class="pt-1 text-center text-sm text-ink-2" x-show="cfg.register">
+            Hesabınız yok mu?
+            <button type="button" class="font-medium text-primary hover:underline" @click="authTab = 'register'; errors = {}; message = ''">Üye ol</button>
+          </p>
+        </form>
+
+        {# Kayıt #}
+        <form x-show="authTab === 'register'" x-cloak @submit.prevent="register()" class="space-y-4">
+          <input type="text" class="hidden" tabindex="-1" autocomplete="off" x-model="form.website" aria-hidden="true">
+          <div>
+            <label class="field-label" for="pt-reg-name">Ad soyad</label>
+            <input id="pt-reg-name" class="input" type="text" autocomplete="name" required x-model="form.name">
+            <p class="mt-1 text-xs text-danger" x-show="errors.name" x-text="errors.name"></p>
+          </div>
+          <div>
+            <label class="field-label" for="pt-reg-email">E-posta</label>
+            <input id="pt-reg-email" class="input" type="email" autocomplete="email" required x-model="form.email">
+            <p class="mt-1 text-xs text-danger" x-show="errors.email" x-text="errors.email"></p>
+          </div>
+          <div>
+            <label class="field-label" for="pt-reg-pass">Şifre</label>
+            <input id="pt-reg-pass" class="input" type="password" autocomplete="new-password" required x-model="form.password">
+            <p class="mt-1 text-xs text-danger" x-show="errors.password" x-text="errors.password"></p>
+          </div>
+          <label class="flex items-start gap-2.5 text-sm text-ink-2">
+            <input type="checkbox" class="mt-1" x-model="form.consent">
+            <span>Üyelik koşullarını ve aydınlatma metnini onaylıyorum.</span>
+          </label>
+          <p class="text-xs text-danger" x-show="errors.consent" x-text="errors.consent"></p>
+          <button type="submit" class="btn btn-primary w-full" :disabled="busy" x-text="busy ? 'Kaydediliyor…' : 'Hesap oluştur'"></button>
+          <p class="text-center text-sm text-ink-2">
+            Zaten üye misiniz?
+            <button type="button" class="font-medium text-primary hover:underline" @click="authTab = 'login'; errors = {}; message = ''">Giriş yap</button>
+          </p>
+        </form>
+
+        {# SMS ile Giriş #}
+        <form x-show="authTab === 'phone'" x-cloak @submit.prevent="phoneStep()" class="space-y-4">
+          <div>
+            <label class="field-label" for="pt-phone">Telefon numarası</label>
+            <input id="pt-phone" class="input" type="tel" autocomplete="tel" required :readonly="phoneSent" x-model="form.phone">
+            <p class="mt-1 text-xs text-danger" x-show="errors.phone" x-text="errors.phone"></p>
+          </div>
+          <div x-show="phoneSent">
+            <label class="field-label" for="pt-code">6 haneli SMS kodu</label>
+            <input id="pt-code" class="input" type="text" inputmode="numeric" autocomplete="one-time-code" x-model="form.code">
+            <p class="mt-1 text-xs text-danger" x-show="errors.code" x-text="errors.code"></p>
+          </div>
+          <template x-if="phoneNew">
+            <div class="space-y-3">
+              <div>
+                <label class="field-label" for="pt-p-name">Ad soyad</label>
+                <input id="pt-p-name" class="input" type="text" required x-model="form.name">
+              </div>
+              <label class="flex items-start gap-2.5 text-sm text-ink-2">
+                <input type="checkbox" class="mt-1" x-model="form.consent">
+                <span>Üyelik koşullarını onaylıyorum.</span>
+              </label>
+            </div>
+          </template>
+          <button type="submit" class="btn btn-primary w-full" :disabled="busy" x-text="phoneSent ? 'Doğrula ve devam et' : 'SMS kodu gönder'"></button>
+          <p class="text-center text-sm text-ink-2">
+            <button type="button" class="font-medium text-primary hover:underline" @click="authTab = 'login'; phoneSent = false; phoneNew = false">E-posta ile girişe dön</button>
+          </p>
+        </form>
+
+        {# Şifremi Unuttum #}
+        <form x-show="authTab === 'forgot'" x-cloak @submit.prevent="forgot()" class="space-y-4">
+          <div x-show="!bySms">
+            <label class="field-label" for="pt-forgot-email">E-posta adresiniz</label>
+            <input id="pt-forgot-email" class="input" type="email" required x-model="form.email">
+          </div>
+          <div x-show="bySms" class="space-y-3">
+            <div>
+              <label class="field-label" for="pt-forgot-phone">Telefon numaranız</label>
+              <input id="pt-forgot-phone" class="input" type="tel" x-model="form.phone">
+            </div>
+            <div x-show="smsSent" class="space-y-3">
+              <input class="input" type="text" placeholder="SMS kodu" x-model="form.code">
+              <input class="input" type="password" placeholder="Yeni şifre" x-model="form.password">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary w-full" :disabled="busy" x-text="bySms ? (smsSent ? 'Şifreyi güncelle' : 'SMS kodu gönder') : 'Yenileme bağlantısı gönder'"></button>
+          <div class="flex items-center justify-between text-sm">
+            <button type="button" class="text-primary hover:underline" @click="authTab = 'login'">Girişe dön</button>
+            <button type="button" class="text-ink-2 hover:underline" x-show="sms" @click="bySms = !bySms; smsSent = false" x-text="bySms ? 'E-posta ile yenile' : 'SMS ile yenile'"></button>
+          </div>
+        </form>
+
+        {# Şifre Sıfırlama #}
+        <form x-show="authTab === 'reset'" x-cloak @submit.prevent="reset()" class="space-y-4">
+          <div>
+            <label class="field-label" for="pt-reset-pass">Yeni şifreniz</label>
+            <input id="pt-reset-pass" class="input" type="password" autocomplete="new-password" required x-model="form.password">
+            <p class="mt-1 text-xs text-danger" x-show="errors.password" x-text="errors.password"></p>
+          </div>
+          <button type="submit" class="btn btn-primary w-full" :disabled="busy">Şifreyi kaydet</button>
+        </form>
+      </div>
+
+      <p class="text-center text-xs text-muted">
+        <a href="/" class="hover:text-ink hover:underline" x-text="'← ' + cfg.homeLabel"></a>
+      </p>
+    </div>
+  </div>
+</template>
+
+{# ============================================================ Uygulama Çalışma Alanı (/app/<yol>) #}
+<template x-if="mode === 'app'">
+  <div class="min-h-dvh">
+
+    {# 1) Tamamen özel tasarım (`layout: 'custom'`): Portal kabuğu gizlenir, sayfa tüm ekranı yönetir #}
+    <template x-if="isCustomChrome">
+      <main id="portal-main" class="min-h-dvh" tabindex="-1">
+        {% for p in portalPages %}
+        <template x-if="activePage?.key === '{{ p.key }}' && customReady">{% include p.template %}</template>
+        {% endfor %}
+      </main>
+    </template>
+
+    {# 2) Standart Portal App Shell (`default`, `wide`, `full`) #}
+    <template x-if="!isCustomChrome">
+      <div class="pt-shell">
+        {# Mobil yan menü perdesi #}
+        <div class="pt-backdrop lg:hidden" x-show="navOpen" x-cloak x-transition.opacity.duration.150ms @click="navOpen = false"></div>
+
+        {# Yan menü (Sidebar) #}
+        <aside class="pt-sidebar" :class="navOpen && 'is-open'" aria-label="Portal menüsü" data-testid="portal-sidebar">
+          <div class="flex h-16 items-center justify-between border-b border-line px-4">
+            <a :href="href(landing)" class="flex min-w-0 items-center gap-2.5 text-ink">
+              <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary-strong text-sm font-bold text-white" x-text="(brandName || 'P').charAt(0).toLocaleUpperCase('tr')">P</span>
+              <span class="truncate text-[0.9375rem] font-semibold tracking-tight" x-text="brandName"></span>
+            </a>
+            <button type="button" class="btn-icon lg:hidden" @click="navOpen = false" aria-label="Menüyü kapat">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg>
+            </button>
+          </div>
+
+          {# Kurum seçici (kurumlar açıksa ve üye en az 1 kurumdaysa) #}
+          <div class="border-b border-line p-3" x-show="orgs.length > 0" x-cloak>
+            <label class="sr-only" for="pt-org-select">Aktif kurum</label>
+            <select id="pt-org-select" class="input text-sm" :value="org?.id || ''" @change="switchOrg($event.target.value)">
+              <template x-for="o in orgs" :key="o.id">
+                <option :value="o.id" x-text="o.name" :selected="o.id === org?.id"></option>
+              </template>
+            </select>
+          </div>
+
+          {# Gruplu navigasyon #}
+          <nav class="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+            <template x-for="group in groups" :key="group.key">
+              <div>
+                <p class="mb-1.5 px-2.5 text-[0.6875rem] font-semibold tracking-wider uppercase text-muted" x-text="group.label"></p>
+                <ul class="space-y-0.5">
+                  <template x-for="item in group.pages" :key="item.key">
+                    <li>
+                      <a :href="href(item.path)" class="pt-nav-item" :class="activePage?.key === item.key && 'is-active'" :aria-current="activePage?.key === item.key ? 'page' : null">
+                        <svg class="icon icon-sm shrink-0" aria-hidden="true"><use :href="icon(item.icon)"/></svg>
+                        <span class="flex-1 truncate" x-text="item.label"></span>
+                        <span class="badge badge-primary text-[0.6875rem]" x-show="item.badge !== null && item.badge !== undefined && item.badge !== '' && item.badge !== 0" x-text="item.badge" x-cloak></span>
+                      </a>
+                    </li>
+                  </template>
+                </ul>
+              </div>
+            </template>
+          </nav>
+
+          {# Alt bağlam: Siteye dön & Çıkış #}
+          <div class="border-t border-line p-3 space-y-1">
+            <a href="/" class="pt-nav-item text-ink-2">
+              <svg class="icon icon-sm shrink-0" aria-hidden="true"><use href="#i-external"/></svg>
+              <span class="truncate" x-text="cfg.homeLabel"></span>
+            </a>
+            <button type="button" class="pt-nav-item w-full text-danger hover:bg-danger-soft" @click="logout()">
+              <svg class="icon icon-sm shrink-0" aria-hidden="true"><use href="#i-logout"/></svg>
+              <span>Çıkış yap</span>
+            </button>
+          </div>
+        </aside>
+
+        {# Sağ sütun: Üst bar + İçerik #}
+        <div class="pt-main-col">
+          <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur lg:px-6">
+            <button type="button" class="btn-icon lg:hidden" @click="navOpen = !navOpen" aria-label="Menüyü aç" :aria-expanded="navOpen">
+              <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+            </button>
+            <h1 class="min-w-0 flex-1 truncate text-base font-semibold text-ink" x-text="activePageTitle"></h1>
+
+            <span class="badge badge-neutral hidden sm:inline-flex" x-show="primaryRoleLabel" x-text="primaryRoleLabel" x-cloak></span>
+
+            <button type="button" class="btn-icon" x-data="kmTheme" @click="cycle()" aria-label="Tema değiştir" title="Tema değiştir">
+              <svg class="icon icon-sm" aria-hidden="true"><use :href="icon" href="#i-monitor"/></svg>
+            </button>
+
+            <div class="flex items-center gap-2 pl-1">
+              <span class="grid h-8 w-8 place-items-center rounded-full bg-primary-strong text-xs font-semibold text-white" x-text="initials"></span>
+              <span class="hidden max-w-36 truncate text-sm font-medium text-ink md:inline" x-text="member?.name || ''"></span>
+            </div>
+          </header>
+
+          <main id="portal-main" class="pt-content outline-none" :class="'pt-layout-' + layout" tabindex="-1">
+            <template x-if="pageError">
+              <div class="card border-danger/30 bg-danger-soft/40 p-5 text-sm text-danger" role="alert" x-text="pageError"></div>
+            </template>
+
+            <template x-if="notFound">
+              <div class="card p-10 text-center space-y-3">
+                <p class="font-semibold text-ink">Bu portal sayfası bulunamadı veya hesabınıza açık değil.</p>
+                <a :href="href(landing)" class="btn btn-primary btn-sm">Başlangıç sayfasına dön</a>
+              </div>
+            </template>
+
+            <div class="space-y-3" x-show="loadingPage" x-cloak aria-busy="true">
+              <div class="skeleton h-10 w-56"></div>
+              <div class="skeleton h-64 rounded-card"></div>
+            </div>
+
+            {# 1) Projenin özel sayfaları (`profiles/<ad>/portal.js`) #}
+            {% for p in portalPages %}
+            <template x-if="activePage?.key === '{{ p.key }}' && customReady && !pageError">{% include p.template %}</template>
+            {% endfor %}
+
+            {# 2) Modül çalışma zamanı sayfaları (`GET /v1/members/portal/pages/{key}`) #}
+            <div x-show="activePage && !activePage.custom && !loadingPage && !pageError && !notFound" data-portal-module-page></div>
+          </main>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>
+
+{% include "shell/overlays.html" %}
+<script type="module" src="{{ page.script }}"></script>
+</body>
+</html>

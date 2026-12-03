@@ -124,16 +124,26 @@ final class FrameworkFiles
         return hash('sha256', str_contains(substr($content, 0, 8000), "\0") ? $content : str_replace("\r\n", "\n", $content));
     }
 
-    /** @param list<string> $patterns */
+    /**
+     * Yol desenlerden birine uyuyor mu. `!` ile başlayan desen istisnadır: uyan yol listeye uymaz (ör. `project`'te
+     * `kodmob-frontend/src/profiles/**` ve `!kodmob-frontend/src/profiles/starter/**`: başlangıç profili çatınındır).
+     *
+     * @param  list<string>  $patterns
+     */
     public static function matches(string $path, array $patterns): bool
     {
+        $hit = false;
         foreach ($patterns as $pattern) {
-            if (preg_match(self::regex($pattern), $path)) {
-                return true;
+            if (str_starts_with($pattern, '!')) {
+                if (preg_match(self::regex(substr($pattern, 1)), $path)) {
+                    return false;
+                }
+            } elseif (! $hit && preg_match(self::regex($pattern), $path)) {
+                $hit = true;
             }
         }
 
-        return false;
+        return $hit;
     }
 
     private static function regex(string $pattern): string
@@ -165,6 +175,9 @@ final class FrameworkFiles
     {
         $bases = [];
         foreach ($this->manifest['framework'] as $pattern) {
+            if (str_starts_with($pattern, '!')) {
+                continue;
+            }
             if (! str_contains($pattern, '*')) {
                 $bases[] = $pattern;
 

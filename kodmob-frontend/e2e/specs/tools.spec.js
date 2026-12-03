@@ -54,7 +54,7 @@ test('Araç Pazarı: çatının aracı derlemesiz eklenir (takıldıklarıyla), 
         await confirmYes(page);
         await expect(page.locator(`[data-testid=tools-installed] tr[data-key="${key}"]`)).toHaveCount(0);
     }
-    await openFromMenu(page, 'content', '/panel/blog');
+    await openFromMenu(page, 'settings', '/panel/proje-ayarlari');
     await expect(tabLink(page, '/panel/oteller')).toHaveCount(0);
     expect((await request.get('/oteller/')).status()).toBe(404);
     expect(errors()).toEqual([]);

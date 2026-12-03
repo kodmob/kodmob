@@ -100,6 +100,10 @@
             "description": "Silinenler"
         },
         {
+            "name": "remote",
+            "description": "Uzaktan yönetim"
+        },
+        {
             "name": "security",
             "description": "Güvenlik"
         },
@@ -8627,6 +8631,24 @@
                 }
             }
         },
+        "/v1/members/context": {
+            "get": {
+                "operationId": "get_v1_members_context",
+                "tags": [
+                    "members"
+                ],
+                "security": [],
+                "x-kodmob-throttle": "120/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
         "/v1/members/delete": {
             "post": {
                 "operationId": "post_v1_members_delete",
@@ -9872,6 +9894,52 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/members/portal": {
+            "get": {
+                "operationId": "get_v1_members_portal",
+                "tags": [
+                    "members"
+                ],
+                "security": [],
+                "x-kodmob-throttle": "120/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/members/portal/pages/{key}": {
+            "get": {
+                "operationId": "get_v1_members_portal_pages_key",
+                "tags": [
+                    "members"
+                ],
+                "parameters": [
+                    {
+                        "name": "key",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [],
+                "x-kodmob-throttle": "120/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
                     },
                     "429": {
                         "$ref": "#/components/responses/Error"
@@ -11155,6 +11223,709 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/remote/actions/executions": {
+            "get": {
+                "operationId": "get_v1_remote_actions_executions",
+                "tags": [
+                    "remote"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_system"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/remote/actions/executions/{executionId}/rollback": {
+            "post": {
+                "operationId": "remote.action_rolled_back",
+                "tags": [
+                    "remote"
+                ],
+                "summary": "AI-Native aksiyon geri alındı",
+                "parameters": [
+                    {
+                        "name": "executionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "rollback_token": {
+                                        "type": "string",
+                                        "maxLength": 128,
+                                        "description": "Geçersiz geri alma anahtarı."
+                                    },
+                                    "reason": {
+                                        "type": "string",
+                                        "maxLength": 500,
+                                        "description": "Geri alma nedeni en fazla 500 karakter olabilir."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_system"
+                ],
+                "x-kodmob-throttle": "20/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/remote/actions/{capability}/dry-run": {
+            "post": {
+                "operationId": "post_v1_remote_actions_capability_dry_run",
+                "tags": [
+                    "remote"
+                ],
+                "parameters": [
+                    {
+                        "name": "capability",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_system"
+                ],
+                "x-kodmob-throttle": "60/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/remote/actions/{capability}/execute": {
+            "post": {
+                "operationId": "remote.action_executed",
+                "tags": [
+                    "remote"
+                ],
+                "summary": "AI-Native aksiyon uygulandı",
+                "parameters": [
+                    {
+                        "name": "capability",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "simulation_id": {
+                                        "type": "string",
+                                        "maxLength": 64,
+                                        "description": "Geçersiz simülasyon kimliği."
+                                    },
+                                    "approval_id": {
+                                        "type": "string",
+                                        "maxLength": 64,
+                                        "description": "Geçersiz onay kimliği."
+                                    },
+                                    "actor_type": {
+                                        "enum": [
+                                            "human",
+                                            "ai_assisted",
+                                            "ai_autonomous"
+                                        ],
+                                        "default": "human",
+                                        "description": "Geçersiz aktör türü."
+                                    },
+                                    "access_mode": {
+                                        "enum": [
+                                            "read_only",
+                                            "write"
+                                        ],
+                                        "default": "write",
+                                        "description": "Erişim kipi read_only ya da write olmalı."
+                                    },
+                                    "step_up_proof": {
+                                        "type": "string",
+                                        "maxLength": 512,
+                                        "description": "Geçersiz Step-Up kanıtı."
+                                    },
+                                    "reason": {
+                                        "type": "string",
+                                        "maxLength": 500,
+                                        "description": "Açıklama en fazla 500 karakter olabilir."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_system"
+                ],
+                "x-kodmob-throttle": "30/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/remote/approvals": {
+            "get": {
+                "operationId": "get_v1_remote_approvals",
+                "tags": [
+                    "remote"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_system"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/remote/approvals/{approvalId}/approve": {
+            "post": {
+                "operationId": "remote.approval_decided",
+                "tags": [
+                    "remote"
+                ],
+                "summary": "AI-Native onay kartı sonuçlandı",
+                "parameters": [
+                    {
+                        "name": "approvalId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "note": {
+                                        "type": "string",
+                                        "maxLength": 500,
+                                        "description": "Karar notu en fazla 500 karakter olabilir."
+                                    },
+                                    "step_up_proof": {
+                                        "type": "string",
+                                        "maxLength": 512,
+                                        "description": "Geçersiz Step-Up kanıtı."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_system"
+                ],
+                "x-kodmob-throttle": "30/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/remote/approvals/{approvalId}/reject": {
+            "post": {
+                "operationId": "remote.approval_decided",
+                "tags": [
+                    "remote"
+                ],
+                "summary": "AI-Native onay kartı sonuçlandı",
+                "parameters": [
+                    {
+                        "name": "approvalId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "note": {
+                                        "type": "string",
+                                        "maxLength": 500,
+                                        "description": "Karar notu en fazla 500 karakter olabilir."
+                                    },
+                                    "step_up_proof": {
+                                        "type": "string",
+                                        "maxLength": 512,
+                                        "description": "Geçersiz Step-Up kanıtı."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_system"
+                ],
+                "x-kodmob-throttle": "30/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/remote/autonomy": {
+            "get": {
+                "operationId": "get_v1_remote_autonomy",
+                "tags": [
+                    "remote"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_system"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/remote/autonomy/reset": {
+            "post": {
+                "operationId": "remote.circuit_breaker_reset",
+                "tags": [
+                    "remote"
+                ],
+                "summary": "AI-Native güvenlik sigortası sıfırlandı",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "note": {
+                                        "type": "string",
+                                        "maxLength": 500,
+                                        "description": "Not en fazla 500 karakter olabilir."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_system"
+                ],
+                "x-kodmob-throttle": "10/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/remote/events": {
+            "get": {
+                "operationId": "get_v1_remote_events",
+                "tags": [
+                    "remote"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_system"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/remote/events/{eventId}/graph": {
+            "get": {
+                "operationId": "get_v1_remote_events_eventId_graph",
+                "tags": [
+                    "remote"
+                ],
+                "parameters": [
+                    {
+                        "name": "eventId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_system"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/remote/handshake": {
+            "post": {
+                "operationId": "post_v1_remote_handshake",
+                "tags": [
+                    "remote"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "ticket"
+                                ],
+                                "properties": {
+                                    "ticket": {
+                                        "type": "string",
+                                        "minLength": 20,
+                                        "maxLength": 4096,
+                                        "description": "İmzalı Handshake bileti gerekli."
+                                    },
+                                    "redirect_path": {
+                                        "type": "string",
+                                        "maxLength": 240,
+                                        "default": "/panel/",
+                                        "description": "Geçersiz yönlendirme yolu."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [],
+                "x-kodmob-throttle": "20/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/remote/manifest": {
+            "get": {
+                "operationId": "get_v1_remote_manifest",
+                "tags": [
+                    "remote"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_system"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/remote/mcp": {
+            "post": {
+                "operationId": "post_v1_remote_mcp",
+                "tags": [
+                    "remote"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "jsonrpc",
+                                    "method"
+                                ],
+                                "properties": {
+                                    "jsonrpc": {
+                                        "enum": [
+                                            "2.0"
+                                        ],
+                                        "description": "JSON-RPC sürümü 2.0 olmalı."
+                                    },
+                                    "method": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 80,
+                                        "description": "MCP yöntemi gerekli."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_system"
+                ],
+                "x-kodmob-throttle": "120/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/remote/pulse": {
+            "get": {
+                "operationId": "get_v1_remote_pulse",
+                "tags": [
+                    "remote"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_system",
+                    "km_view_health"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
                         "$ref": "#/components/responses/Error"
                     }
                 }

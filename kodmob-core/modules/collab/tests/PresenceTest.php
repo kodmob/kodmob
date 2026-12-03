@@ -69,6 +69,22 @@ class PresenceTest extends TestCase
         $this->beat($admin, 'sekme01')->assertJsonPath('others', [])->assertJsonPath('interval', Presence::CHECK_DEFAULT);
     }
 
+    public function test_tab_moving_to_another_room_leaves_the_previous_one_without_a_leave_signal(): void
+    {
+        $admin = $this->admin();
+        $ayse = $this->as('editor', 'ayse');
+        $this->beat($ayse, 'sekme02', 'l-title');
+        $this->beat($admin, 'sekme01')->assertJsonCount(1, 'others');
+
+        // Ayşe'nin sekmesi başka sayfaya geçti, çıkış sinyali yolda kayboldu: yeni odadaki ilk sinyali yeter.
+        $this->beat($ayse, 'sekme02', '', 'overview')->assertJsonPath('others', []);
+        $this->beat($admin, 'sekme01')->assertJsonPath('others', [])->assertJsonPath('interval', Presence::CHECK_DEFAULT);
+        // Başka sekmesi (ayrı kimlik) odada kalır.
+        $this->beat($ayse, 'sekme03');
+        $this->beat($ayse, 'sekme02', '', 'users');
+        $this->beat($admin, 'sekme01')->assertJsonCount(1, 'others');
+    }
+
     public function test_silent_tab_expires_and_intervals_follow_system_settings(): void
     {
         $settings = SettingsService::instance();

@@ -109,6 +109,9 @@ cd kodmob-frontend && npm run e2e -- --shop | --tools   # başlangıç profili +
 ```
 
 Uçtan uca testler kendi veritabanını ve rastgele şifreli `e2e` yöneticisini kurar; yerel sitenize dokunmaz.
+Projede `npm run e2e` iki geçiştir: önce çatının senaryoları (`e2e/specs/`) başvuru kurulumunda (başlangıç profili,
+projenin yapılandırması yok; açık depodaki kurulum), sonra projenin kendi senaryoları (`src/profiles/<ad>/e2e/`)
+projenin derlemesiyle. Projenin senaryosu `e2e/specs/`'e değil profiline yazılır (`e2e/specs/` çatınındır, güncelleme yeniler).
 Testler kodla birlikte yazılır: hata düzeltmesinde önce hatayı yakalayan test.
 
 ## Windows notları

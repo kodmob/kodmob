@@ -17,7 +17,8 @@ const profileSpecs = `${path.relative(TV, PROFILE_DIR).split(path.sep).join('/')
 
 export default defineConfig({
     testDir: TV,
-    testMatch: ['e2e/specs/**/*.spec.js', profileSpecs],
+    // E2E_SPECS (run.mjs, projede iki geçiş): framework → yalnızca çatının, profile → yalnızca profilin senaryoları.
+    testMatch: process.env.E2E_SPECS === 'framework' ? ['e2e/specs/**/*.spec.js'] : process.env.E2E_SPECS === 'profile' ? [profileSpecs] : ['e2e/specs/**/*.spec.js', profileSpecs],
     testIgnore: ['**/node_modules/**'],
     globalSetup: './setup.js',
     outputDir: path.join(ROOT, 'results'),

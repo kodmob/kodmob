@@ -79,6 +79,14 @@ final class Presence
     {
         $now = time();
         $key = $user->id.':'.$tab;
+        // Sekme başka odadan geldi: önceki odadan çıkar. Sayfa değişirken giden çıkış sinyali (pagehide) tarayıcıda
+        // düşebilir; sekmenin kimliği sayfalar arasında aynı kaldığı için (sessionStorage) yeni odadaki ilk sinyal yeter.
+        $tabKey = 'km-presence-tab|'.$key;
+        $previous = Cache::get($tabKey);
+        if (is_string($previous) && $previous !== $room) {
+            self::leave($user, $previous, $tab);
+        }
+        Cache::put($tabKey, $room, self::ttl());
         $members = self::mutate($room, static function (array $members) use ($user, $key, $field, $now): array {
             $joined = ! isset($members[$key]);
             $members[$key] = [

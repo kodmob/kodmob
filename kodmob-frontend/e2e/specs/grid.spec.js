@@ -93,6 +93,7 @@ test('canlı şerit: başka yerden eklenen ve değişen kayıt sayılır, tıkla
 });
 
 test('blog: aynı yazının çevirileri grup olarak; "Grupla" kapatılınca düz liste', async ({ page, request }) => {
+    await requires(request, { modules: ['blog'] });
     const errors = consoleErrors(page);
     const api = await apiClient(request);
     const s = stamp();

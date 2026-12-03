@@ -9,6 +9,7 @@ use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Extensions\Extensions;
 use App\Core\Extensions\ToolInstaller;
+use App\Core\Extensions\ToolLint;
 use App\Core\Extensions\ToolManifest;
 use App\Core\Extensions\ToolScaffold;
 use App\Core\Health\Health;
@@ -22,6 +23,7 @@ use App\Core\Setup\Installer;
 use App\Core\Setup\LocalDefaults;
 use App\Core\Setup\ModuleGenerator;
 use App\Core\Setup\ModuleIntent;
+use App\Core\Setup\ModuleVersions;
 use App\Core\Setup\Recipes;
 use App\Core\Setup\SetupController;
 use App\Core\Setup\Upgrader;
@@ -224,12 +226,12 @@ Artisan::command('kodmob:module {name? : API adı, İngilizce çoğul (products)
  * Araç paketleri (kodmob-core/extensions/<anahtar>/; App\Core\Extensions, docs/arac-paketi.md):
  *   php artisan kodmob:tool new stok-takibi --label="Stok takibi"   iskelet (modül, uç, panel sayfası, test)
  *   php artisan kodmob:tool new stok-takibi --ticari                 ücretli modül: ticari LICENSE + sözleşme şablonu
- *   php artisan kodmob:tool check stok-takibi                        tanım ve uyum denetimi (klasör yolu da olur)
+ *   php artisan kodmob:tool check stok-takibi                        tanım, uyum ve kural denetimi (klasör yolu da olur; --strict uyarıyı hata sayar)
  *   php artisan kodmob:tool list                                     kurulu ve yüklenemeyen paketler
  *   php artisan kodmob:tool pack ../explore/kodmob-stripe-integration --out=../explore/dist   paketin zip'i ve özeti
  *   php artisan kodmob:add <klasör | zip | katalogdaki anahtar>      paketi kurar (--update: üstüne yazar)
  */
-Artisan::command('kodmob:tool {action : new | check | list | pack} {key?} {--label= : Aracın adı} {--author= : Yazar (LICENSE ve tanım)} {--ticari : new: ücretli modül (MIT yerine ticari LICENSE + LISANS-SOZLESMESI.md şablonu)} {--path= : Paketlerin klasörü; boşsa kodmob-core/extensions} {--out= : pack: zip\'in yazılacağı klasör} {--json : pack: sonucu JSON olarak yaz}', function (string $action, ?string $key = null) {
+Artisan::command('kodmob:tool {action : new | check | list | pack} {key?} {--label= : Aracın adı} {--author= : Yazar (LICENSE ve tanım)} {--ticari : new: ücretli modül (MIT yerine ticari LICENSE + LISANS-SOZLESMESI.md şablonu)} {--path= : Paketlerin klasörü; boşsa kodmob-core/extensions} {--out= : pack: zip\'in yazılacağı klasör} {--json : pack: sonucu JSON olarak yaz} {--strict : check: kural uyarılarını (tablo öneki, yedek) hata say}', function (string $action, ?string $key = null) {
     $root = rtrim((string) $this->option('path') ?: Extensions::path(), '/\\');
     try {
         if ($action === 'list') {
@@ -284,7 +286,12 @@ Artisan::command('kodmob:tool {action : new | check | list | pack} {key?} {--lab
             }
             $this->line('Uyum: '.$tool->data['kodmob'].", çatı {$version}. Uçlar: ".($tool->routes() ? 'var' : 'yok').', tablolar: '.($tool->migrations() ? 'var' : 'yok').', panel: '.($tool->panelPages ? count($tool->panelPages).' sayfa' : 'yok').', testler: '.(is_dir($tool->dir.'/tests') ? 'var' : 'YOK').'.');
 
-            return is_dir($tool->dir.'/tests') ? 0 : 1;
+            $warnings = ToolLint::warnings($tool);
+            foreach ($warnings as $warning) {
+                $this->warn('Uyarı: '.$warning);
+            }
+
+            return is_dir($tool->dir.'/tests') && ! ($warnings && $this->option('strict')) ? 0 : 1;
         }
     } catch (ValidationException $e) {
         $this->error($e->getMessage());
@@ -319,8 +326,25 @@ Artisan::command('kodmob:add {source : Paketin klasörü, zip\'i ya da katalogda
  */
 $frameworkRoot = static fn ($command) => rtrim((string) $command->option('root') ?: dirname(base_path()), '/\\');
 
-Artisan::command('kodmob:pack {--out= : Paketin klasörü; boşsa <kök>/release} {--root= : Deponun kökü}', function () use ($frameworkRoot) {
+Artisan::command('kodmob:pack {--out= : Paketin klasörü; boşsa <kök>/release} {--root= : Deponun kökü} {--skip-module-versions : Resmî modüllerin sürüm denetimini atla}', function () use ($frameworkRoot) {
     $root = $frameworkRoot($this);
+    // Değişen resmî modülün sürümü artmalı (App\Core\Setup\ModuleVersions; son etiketten bu yana).
+    if (! $this->option('skip-module-versions') && is_dir($root.'/.git')) {
+        try {
+            $stale = ModuleVersions::stale($root);
+        } catch (RuntimeException $e) {
+            $this->warn('Modül sürümleri denetlenemedi: '.$e->getMessage());
+            $stale = [];
+        }
+        if ($stale !== []) {
+            foreach ($stale as $m) {
+                $this->error("{$m['key']} {$m['version']}: {$m['changed']} dosyası değişti, sürümü aynı (kodmob-core/modules/{$m['key']}/kodmob-tool.json).");
+            }
+            $this->line('Sürümü artırın (düzeltme: x.y.Z, yeni özellik: x.Y.0) ya da --skip-module-versions.');
+
+            return 1;
+        }
+    }
     try {
         $result = FrameworkPackage::build(FrameworkFiles::load($root), (string) $this->option('out') ?: $root.'/release');
     } catch (ValidationException $e) {

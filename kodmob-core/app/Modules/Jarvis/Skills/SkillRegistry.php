@@ -54,7 +54,11 @@ final class SkillRegistry
         }
         $skill = self::$skills[$name] ?? null;
 
-        return $skill instanceof RouteSkill ? $skill->capability() : Capability::USE_JARVIS;
+        if ($skill instanceof RouteSkill || ($skill !== null && method_exists($skill, 'capability'))) {
+            return (string) $skill->capability();
+        }
+
+        return Capability::USE_JARVIS;
     }
 
     /** Beceriler ilk kullanımda üretilsin (ör. ContractTools: dil ve tür listesi veritabanından). */

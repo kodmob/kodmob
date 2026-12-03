@@ -37,6 +37,12 @@ export default async function globalSetup() {
     // Önbellek (istek sınırları dahil: yarıda kalan bir çalıştırmanın giriş denemeleri sonrakini 429'a düşürmesin).
     fs.rmSync(path.join(STORAGE, 'framework', 'cache', 'data'), { recursive: true, force: true });
     fs.mkdirSync(path.join(STORAGE, 'framework', 'cache', 'data'), { recursive: true });
+    // Sitenin ziyaret / bot / 404 günlükleri (render.php yazar, panel içeri alır): veritabanı sıfırlanınca yarıda kalan
+    // çalıştırmanın satırları yenisine sayılmasın.
+    const seoDir = path.join(STORAGE, 'framework', 'seo');
+    for (const file of fs.existsSync(seoDir) ? fs.readdirSync(seoDir) : []) {
+        if (file.endsWith('.log')) fs.rmSync(path.join(seoDir, file), { force: true });
+    }
     fs.rmSync(DB, { force: true });
     fs.writeFileSync(DB, '');
     // Çok site: önceki çalıştırmanın alt siteleri (kayıt ve depolama, veritabanı dosyaları dahil).

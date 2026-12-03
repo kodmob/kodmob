@@ -68,7 +68,11 @@ export function siteSources(dir) {
     // Sayfalar, yuva parçaları (`site.slots`: yuva → parça) ve üye paneli sayfaları (`account`); parçanın dilleri
     // sözlüğün ya da sayfaların dilleri.
     const routeLocales = Object.assign({}, ...(site.routes || []).map((r) => r?.paths || {}));
-    const parts = [...Object.values(site.slots || {}), ...(Array.isArray(manifest.account) ? manifest.account.map((a) => a?.page) : [])];
+    const parts = [
+        ...Object.values(site.slots || {}),
+        ...(Array.isArray(manifest.account) ? manifest.account.map((a) => a?.page) : []),
+        ...(Array.isArray(manifest.portal) ? manifest.portal.map((a) => a?.page) : []),
+    ];
     const routes = [...(site.routes || []), ...parts.filter(Boolean).map((page) => ({ page, paths: routeLocales }))];
     const dicts = dictionaries(dir);
     const seen = new Set();

@@ -86,14 +86,16 @@ $seoOn = ! empty($seo['enabled']);
 $site = rtrim((string) ($manifest['siteUrl'] ?? ''), '/');
 
 // Yapay zekâ botlarının ziyaret kaydı (SEO > Yapay zekâ; Seo\Services\AiVisibility içeri alır). Yanıt kodu
-// çıkışta belli olur; önbellekten sunulan sayfa da yazılır. Yalnızca bot eşleşince dosyaya dokunulur.
+// çıkışta belli olur; önbellekten sunulan sayfa da yazılır. Yalnızca bot eşleşince dosyaya dokunulur. Yönlendirme
+// (3xx) yazılmaz: bot eski adresten yeni adrese gelince okuma bir kez, vardığı sayfada sayılır.
 if ($seoOn && ! empty($seo['aiBots']) && preg_match((string) $seo['aiBots'], (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), $aiBot)) {
     register_shutdown_function(static function () use ($seoDir, $path, $aiBot): void {
+        $code = (int) (http_response_code() ?: 200);
         $file = $seoDir.'/ai.log';
-        if (is_file($file) && filesize($file) > 5_000_000) {
+        if (($code >= 300 && $code < 400 && $code !== 304) || (is_file($file) && filesize($file) > 5_000_000)) {
             return;
         }
-        $line = json_encode(['b' => $aiBot[1], 'p' => mb_substr($path, 0, 255), 'c' => (int) (http_response_code() ?: 200), 't' => date('c')], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $line = json_encode(['b' => $aiBot[1], 'p' => mb_substr($path, 0, 255), 'c' => $code, 't' => date('c')], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         @file_put_contents($file, $line."\n", FILE_APPEND | LOCK_EX);
     });
 }

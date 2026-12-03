@@ -17,6 +17,7 @@ use App\Modules\Jarvis\JarvisModule;
 use App\Modules\Live\LiveModule;
 use App\Modules\Media\MediaModule;
 use App\Modules\Notifications\NotificationsModule;
+use App\Modules\Remote\RemoteModule;
 use App\Modules\Security\SecurityModule;
 use App\Modules\Seo\SeoModule;
 use App\Modules\Site\SiteModule;
@@ -44,6 +45,24 @@ use App\Modules\System\SystemModule;
  */
 final class Modules
 {
+    /** Modüllerin kaçıncı açılışı (AppServiceProvider::boot; testlerde her test yeni uygulama). */
+    private static int $boot = 0;
+
+    /** Yeni açılış: modüllerin boot()'u yeniden çalışacak. */
+    public static function booting(): void
+    {
+        self::$boot++;
+    }
+
+    /**
+     * Açılışın numarası: modülün boot()'unda doldurulan statik kanca listesi (ör. Organizations::onDelete) eski
+     * açılıştan kalanı çalıştırmasın (kapanan modülün kancası; testlerde önceki testin paketi).
+     */
+    public static function bootId(): int
+    {
+        return self::$boot;
+    }
+
     /** @var list<class-string<Module>> */
     public const CORE = [
         SystemModule::class,
@@ -55,6 +74,7 @@ final class Modules
         SeoModule::class,
         I18nModule::class,
         FilesModule::class,
+        RemoteModule::class,
     ];
 
     /**

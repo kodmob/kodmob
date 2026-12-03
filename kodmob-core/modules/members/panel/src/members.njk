@@ -23,10 +23,28 @@
             <span class="block truncate text-xs text-muted"><a class="font-medium text-primary hover:underline" x-show="m.profile_url" :href="m.profile_url" target="_blank" rel="noopener" x-text="'@' + m.username"></a><span x-show="m.profile_url"> · </span><span x-text="m.email || m.phone"></span> ·<span x-text="'Üyelik: ' + (m.created_at || '').slice(0, 10)"></span><span x-show="m.last_login_at" x-text="' · Son giriş: ' + (m.last_login_at || '').slice(0, 10)"></span></span>
           </span>
           <span class="badge badge-neutral" x-show="m.google">Google</span>
+          <template x-if="hasCustomRoles">
+            <span class="flex flex-wrap items-center gap-1">
+              <template x-for="r in (m.roles || [])" :key="r">
+                <span class="badge badge-primary" x-show="r !== 'member'" x-text="roleLabel(r)"></span>
+              </template>
+            </span>
+          </template>
           <span class="badge" :class="m.verified ? 'badge-success' : 'badge-warning'" x-text="m.verified ? 'Doğrulandı' : 'Doğrulanmadı'"></span>
           <span class="badge badge-danger" x-show="m.status === 'disabled'">Kapalı</span>
           <template x-if="canManage">
-            <span class="flex gap-1">
+            <span class="flex items-center gap-1">
+              <div class="relative" x-show="hasCustomRoles" @click.outside="if (roleMenuId === m.id) roleMenuId = 0">
+                <button type="button" class="btn btn-ghost btn-sm" @click="roleMenuId = roleMenuId === m.id ? 0 : m.id">Roller</button>
+                <div class="absolute right-0 top-full z-20 mt-1 w-48 rounded-card border border-line bg-surface p-1.5 shadow-pop" x-show="roleMenuId === m.id" x-cloak>
+                  <template x-for="opt in roleList()" :key="opt.key">
+                    <label class="menu-item min-h-9 cursor-pointer">
+                      <input type="checkbox" :checked="hasMemberRole(m, opt.key)" @change="toggleRole(m, opt.key)">
+                      <span class="text-sm" x-text="opt.label"></span>
+                    </label>
+                  </template>
+                </div>
+              </div>
               <button type="button" class="btn btn-ghost btn-sm" @click="toggle(m)" x-text="m.status === 'active' ? 'Kapat' : 'Aç'"></button>
               <button type="button" class="btn-icon text-danger" @click="remove(m)" aria-label="Sil" title="Sil"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button>
             </span>

@@ -13,6 +13,7 @@ const api = {
 export function kmMembers() {
     return {
         items: [],
+        availableRoles: {},
         total: 0,
         page: 1,
         pages: 0,
@@ -20,6 +21,7 @@ export function kmMembers() {
         status: '',
         loading: true,
         timer: null,
+        roleMenuId: 0,
 
         init() {
             this.load();
@@ -29,11 +31,40 @@ export function kmMembers() {
             return this.$store.session.can('km_manage_members');
         },
 
+        get hasCustomRoles() {
+            return Object.keys(this.availableRoles || {}).length > 1;
+        },
+
+        roleList() {
+            return Object.entries(this.availableRoles || {}).map(([key, def]) => ({ key, label: def?.label || key }));
+        },
+
+        roleLabel(slug) {
+            return this.availableRoles?.[slug]?.label || slug;
+        },
+
+        hasMemberRole(m, slug) {
+            return Array.isArray(m.roles) && m.roles.includes(slug);
+        },
+
+        async toggleRole(m, slug) {
+            const current = Array.isArray(m.roles) && m.roles.length ? [...m.roles] : ['member'];
+            const next = current.includes(slug) ? current.filter((r) => r !== slug) : [...current, slug];
+            const finalRoles = next.length ? next : ['member'];
+            try {
+                const res = await api.memberUpdate(m.id, { roles: finalRoles });
+                m.roles = res.roles || finalRoles;
+                toast.success('Üye rolleri güncellendi.');
+            } catch (error) {
+                toast.error(error);
+            }
+        },
+
         async load() {
             this.loading = true;
             try {
                 const res = await api.members({ page: this.page, search: this.search, status: this.status });
-                Object.assign(this, { items: res.items, total: res.total, pages: res.pages });
+                Object.assign(this, { items: res.items, availableRoles: res.available_roles || {}, total: res.total, pages: res.pages });
             } catch (error) {
                 toast.error(error);
             } finally {

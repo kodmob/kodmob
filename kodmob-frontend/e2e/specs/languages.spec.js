@@ -30,7 +30,8 @@ test('sekmeler, dil ekle/sil, metin süzgeci adreste', async ({ page }) => {
     await expect(fr).toHaveCount(0);
 
     await page.click('[data-testid=language-tabs] [data-tab=urls]');
-    await expect(page.locator('[data-testid=i18n-urls]')).toContainText('/en/blog/:slug/');
+    // Dinamik rotanın İngilizce adresi (yolları profil seçer: /en/blog/:slug/, /en/news/:slug/ …).
+    await expect(page.locator('[data-testid=i18n-urls]')).toContainText(/\/en\/[a-z0-9-]+\/:slug\//);
 
     await page.click('[data-testid=language-tabs] [data-tab=texts]');
     await expect(page).toHaveURL(/\/panel\/diller\/metinler$/);

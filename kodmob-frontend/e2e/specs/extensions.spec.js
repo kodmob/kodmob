@@ -6,7 +6,7 @@
 import { test, expect } from '@playwright/test';
 import { confirmYes, consoleErrors, gridRow, login, openFromMenu, rowAction } from '../helpers.js';
 
-test.skip(process.env.KM_PROFILE === 'starter', 'başlangıç profilinin senaryosu paketsiz');
+test.skip(['starter', 'shop', 'tools'].includes(process.env.E2E_MODE), 'örnek paket yalnızca tam derlemede (--starter / --shop / --tools paketsiz)');
 
 test('araç paketi: sayfası, ayarı, Araç Pazarı\'nda aç / kapat', async ({ page }) => {
     const errors = consoleErrors(page);
@@ -50,7 +50,10 @@ test('modülün site sayfası ve bloğu derlemesiz: kabukta açılır, betiği s
     await expect(page).toHaveTitle(/^Merhaba · /);
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /\/merhaba\/$/);
     // Dil seçici bu sayfanın İngilizcesine gider.
-    await expect(page.locator('.lang-panel a[hreflang=en]').first()).toHaveAttribute('href', '/en/merhaba/');
+    // (başlangıç kabuğundaki seçici; profil kendi başlığını yazdıysa sayfanın dil eşi <link rel=alternate>)
+    const picker = page.locator('.lang-panel a[hreflang=en]');
+    if (await picker.count()) await expect(picker.first()).toHaveAttribute('href', '/en/merhaba/');
+    else await expect(page.locator('link[rel=alternate][hreflang=en]')).toHaveAttribute('href', /\/en\/merhaba\/$/);
 
     await page.goto('/en/merhaba/');
     await expect(page.locator('[data-testid=tool-merhaba-site-message]')).toHaveText('Hello! The module page runs without a build.');

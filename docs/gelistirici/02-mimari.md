@@ -15,10 +15,11 @@ kancalarla eklenir; çatı dosyasını değiştirmeniz gerekiyorsa önce bir kan
 ## İstek akışı
 
 ```
-Ziyaretçi  → public_html/.htaccess → api/render.php
-             önbellekte varsa Laravel'siz döner; yoksa Laravel: Modules/Site/Render (Router → Renderer)
-             derlenmiş kabuk (_pages/<dil>/…) + içerik (kayıt, liste, SEO, yapısal veri) → HTML
-Panel      → /panel/ (derlenmiş Alpine uygulaması) → /api/v1/… (JSON; erişim jetonu + HttpOnly yenileme çerezi)
+1. Ziyaretçi (Public Site) → public_html/.htaccess → api/render.php
+              önbellekte varsa Laravel'siz döner; yoksa Laravel: Modules/Site/Render (Router → Renderer)
+              derlenmiş kabuk (_pages/<dil>/…) + içerik → HTML (üyeye özel kısımlar /v1/members/context ile hidrate olur)
+2. Sistem Yöneticisi → /panel/ (derlenmiş Alpine uygulaması) → /api/v1/… (JSON; erişim jetonu + HttpOnly yenileme çerezi)
+3. Üye & Uygulama Portalı (isteğe bağlı) → /app/ (site.config.js `portal` açıkken derlenen SPA; profiles/<ad>/portal.js) → /api/v1/members/portal* (km_member çerezi)
 Cron       → php artisan schedule:run (her dakika; yoksa panel istekleri tetikler)
 ```
 

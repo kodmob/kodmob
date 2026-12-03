@@ -24,6 +24,13 @@ final class RequestSchemas
         'POST /v1/auth/reset' => 'App\Modules\Auth\Http\AuthController::resetSchema',
         'POST /v1/auth/passkey' => 'App\Modules\Auth\Http\AuthController::passkeySchema',
         'POST /v1/me/passkeys' => 'App\Modules\Auth\Http\PasskeysController::schema',
+        'POST /v1/remote/handshake' => 'App\Modules\Remote\RemoteController::handshakeSchema',
+        'POST /v1/remote/mcp' => 'App\Modules\Remote\RemoteController::mcpSchema',
+        'POST /v1/remote/actions/{capability}/execute' => 'App\Modules\Remote\RemoteController::executeSchema',
+        'POST /v1/remote/actions/executions/{executionId}/rollback' => 'App\Modules\Remote\RemoteController::rollbackSchema',
+        'POST /v1/remote/approvals/{approvalId}/approve' => 'App\Modules\Remote\RemoteController::approvalDecisionSchema',
+        'POST /v1/remote/approvals/{approvalId}/reject' => 'App\Modules\Remote\RemoteController::approvalDecisionSchema',
+        'POST /v1/remote/autonomy/reset' => 'App\Modules\Remote\RemoteController::resetAutonomySchema',
     ];
 
     /** @return array<string,array> "YÖNTEM /yol" → JSON Schema (çatınınkiler ve resmî modüllerinkiler: Module::schemas) */
