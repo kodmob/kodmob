@@ -1,6 +1,6 @@
 {
     "name": "kodmob",
-    "version": "4.7.4",
+    "version": "4.7.5",
     "description": "Çatının dosyaları: kodmob:upgrade yalnızca `framework` desenlerindeki (ve `project` / `exclude` dışındaki) dosyaları yeniler. Proje, bilerek değiştirdiği bir çatı dosyasını `project` listesine ekleyebilir (güncelleme korur). Araç paketleri (kodmob-core/extensions/<anahtar>/) üçüncü sahiptir: çatı deseninde değildir, kodmob:upgrade dokunmaz; kodmob:add kurar.",
     "framework": [
         "build.mjs",
@@ -78,7 +78,8 @@
         "kodmob-frontend/profile.js",
         "kodmob-frontend/sites/**",
         "kodmob-frontend/src/profiles/**",
-        "!kodmob-frontend/src/profiles/starter/**"
+        "!kodmob-frontend/src/profiles/starter/**",
+        "third-party.json"
     ],
     "exclude": [
         "**/.env",

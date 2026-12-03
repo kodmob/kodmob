@@ -152,7 +152,8 @@ Kodmob [GNU AGPL-3.0](LICENSE) ile lisanslıdır ve [ek izinleri](LICENSE-EXCEPT
 "Kodmob" adı ve logosu sahibinin markasıdır, lisansa dahil değildir: neyin izinsiz
 yapılabileceği (ör. "Kodmob ile yapıldı", "<Adınız> — Kodmob modülü", Kodmob kurulum hizmeti) ve neyin izin
 gerektirdiği [TRADEMARK.md](TRADEMARK.md)'de. Kullanılan açık kaynak yazılımlar ve lisansları:
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (`npm run licenses`). Belgelerde ve
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (`npm run licenses`; projenin bilerek kabul ettiği lisanslar
+`third-party.json`'da). Belgelerde ve
 kodda geçen Stripe, PayTR, Claude, OpenAI, Gemini, NetGSM, Hostinger ve benzeri adlar sahiplerinin ticari
 markalarıdır; yalnızca uyumluluğu anlatmak için kullanılır. Kodmob bu şirketlerle bağlantılı değildir ve onlar
 tarafından onaylanmamıştır. Tümleştirmeler herkese açık API belgelerine göre yazılmıştır. Yazı tipi Google Sans

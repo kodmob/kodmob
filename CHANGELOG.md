@@ -6,6 +6,25 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 4.7.5 — 2026-12-04
+
+Lisans denetimi (`npm run licenses -- --check`, CI'da) projenin kendi bağımlılıklarıyla da yeşil kalabilir.
+
+### Değişti
+
+- Lisans denetimi SPDX ifadesini çözer: `A OR B` en uygun seçeneği, `A AND B` ikisini birden (en kısıtlayıcısını)
+  sayar, parantez gruplar. Önceden `(MIT AND Zlib)` gibi bileşik lisans izin listesi dışında sayılıyordu. İzin
+  listesine `Zlib` eklendi.
+- Projenin bilerek kabul ettiği lisanslar depo kökündeki `third-party.json`'da (`{ "accepted": { "<paket>": "gerekçe" } }`):
+  SPDX olmayan lisans alanı (ör. `SEE LICENSE IN LICENSE`) olan paket, lisansına bakıldıktan sonra buraya yazılır;
+  denetim onu sorun saymaz, `THIRD-PARTY-NOTICES.md` gerekçesini dipnotta gösterir. Dosya projenindir (`kodmob.json`
+  `project`); güncelleme dokunmaz. Önceden tek yol çatının betiğini değiştirmekti, güncelleme de onu ezerdi.
+
+### Yükseltme
+
+- Projeye bağımlılık eklediyseniz: `cd kodmob-frontend && npm run licenses -- --check`. Sorun çıkan paketin lisansına
+  bakın; uygunsa `third-party.json`'a gerekçesiyle yazın, sonra `npm run licenses` (dökümü yeniler).
+
 ## 4.7.4 — 2026-12-04
 
 Projelerin CI'ı yeşile: çatının uçtan uca senaryoları projede başvuru kurulumunda koşar, CI dosyaları çatıyla gelir.
