@@ -34,6 +34,11 @@
   .icon-lg { width: 1.5rem; height: 1.5rem; }
   .icon-xl { width: 1.75rem; height: 1.75rem; }
   .icon-fill { fill: currentColor; stroke: none; }
+  /* Sağdan sola dilde (dir="rtl") yön bildiren ikonlar aynalanır: ileri / geri okları, ekmek kırıntısı ayırıcısı, dış
+     bağlantı, gönder. Yukarı / aşağı ve simgesel ikonlar olduğu gibi kalır. */
+  [dir="rtl"] .icon:has(> use:is([href="#i-arrow-right"], [href="#i-arrow-up-right"], [href="#i-chevron-right"], [href="#i-chevron-left"], [href="#i-chevrons-left"], [href="#i-external"], [href="#i-send"])) {
+    transform: scaleX(-1);
+  }
 
   /* Kart ve özellik başlığındaki ikon kutusu */
   .icon-tile {
@@ -52,6 +57,7 @@
   }
   .btn .icon { @apply transition-transform; }
   .btn:hover .icon-arrow { transform: translateX(3px); }
+  [dir="rtl"] .btn:hover .icon-arrow { transform: scaleX(-1) translateX(3px); }
   .btn-sm { @apply px-4 text-sm; min-height: 2.5rem; }
   .btn-lg { @apply px-7 text-base; min-height: 3.5rem; }
   .btn-block { @apply w-full; }
@@ -145,15 +151,16 @@
   .input[aria-invalid="true"] { @apply border-danger focus:ring-danger/12; }
   textarea.input { @apply py-3 leading-relaxed; min-height: 8rem; resize: vertical; }
   select.input {
-    @apply cursor-pointer appearance-none pr-11;
+    @apply cursor-pointer appearance-none pe-11;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%237A86A1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.875rem center;
   }
+  [dir="rtl"] select.input { background-position: left 0.875rem center; }
   /* Soldaki ikonlu alan: <div class="input-icon"><svg class="icon">…</svg><input class="input"></div> */
   .input-icon { @apply relative; }
-  .input-icon > .icon { @apply pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted; }
-  .input-icon > .input { @apply pl-11; }
+  .input-icon > .icon { @apply pointer-events-none absolute top-1/2 start-4 -translate-y-1/2 text-muted; }
+  .input-icon > .input { @apply ps-11; }
 
   /* Onay kutusu ve seçenek düğmesi */
   .check { @apply inline-flex cursor-pointer items-start gap-3 text-sm text-ink-2; }

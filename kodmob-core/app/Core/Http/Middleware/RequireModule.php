@@ -3,6 +3,7 @@
 namespace App\Core\Http\Middleware;
 
 use App\Core\Exceptions\DomainException;
+use App\Core\License\LicenseGate;
 use App\Core\Modules;
 use Closure;
 use Illuminate\Http\Request;
@@ -19,6 +20,8 @@ final class RequireModule
         if (! Modules::enabled($module)) {
             throw new DomainException('km_not_found', 'Bu özellik bu sitede kapalı.', 404, ['module' => $module]);
         }
+        // Ayrı lisanslı modül (Module::license): kilit açıkken lisanssız modülün panel uçları salt okunur ya da kapalı.
+        LicenseGate::module($request, $module);
 
         return $next($request);
     }

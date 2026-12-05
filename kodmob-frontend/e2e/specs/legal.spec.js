@@ -68,7 +68,7 @@ test('Yasal belgeler: adresler, modüle göre belgeler, panelden özelleştirme'
 
     // Mağaza eklenince: satış belgeleri ve alışveriş bölümü; çıkarılınca gider.
     await page.goto('/panel/araclar/kesfet');
-    await rowAction(await gridRow(page, '[data-testid=tools-discover]', 'core-commerce', ''), 'install');
+    await rowAction(await gridRow(page, '[data-testid=tools-discover]', 'core-commerce', 'Mağaza'), 'install');
     await openFromMenu(page, 'inbox', '/panel/siparisler');
     await page.goto('/yasal/');
     for (const name of ['shopTerms', 'preInformation', 'delivery', 'returns', 'orderNotice']) await expect(index.locator(`[data-legal=${name}]`)).toBeVisible();
@@ -78,7 +78,7 @@ test('Yasal belgeler: adresler, modüle göre belgeler, panelden özelleştirme'
     expect((await statusOf(request, '/satis-sozlesmesi/')).location).toBe('/yasal/mesafeli-satis-sozlesmesi/');
 
     await page.goto('/panel/araclar');
-    await rowAction(await gridRow(page, '[data-testid=tools-installed]', 'commerce', ''), 'uninstall');
+    await rowAction(await gridRow(page, '[data-testid=tools-installed]', 'commerce', 'Mağaza'), 'uninstall');
     await confirmYes(page);
     await expect(page.locator('[data-testid=tools-installed] tr[data-key="commerce"]')).toHaveCount(0);
     expect((await request.get('/yasal/mesafeli-satis-sozlesmesi/')).status()).toBe(404);

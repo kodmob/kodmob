@@ -29,6 +29,21 @@ final class Text
         return preg_replace('/[^a-z0-9_\-]/', '', strtolower((string) $value)) ?? '';
     }
 
+    /**
+     * Arapça yazımın aramada aynı sayılan biçimleri tek biçime: harekeler ve uzatma (ـ) atılır, elif biçimleri
+     * (أ إ آ ٱ) → ا, ى → ي, ة → ه, ؤ → و, ئ → ي. "أبو ظبي" ile "ابو ظبى" aynı sözcüklere iner (ContentIndex::words).
+     * Arapça harf yoksa metin olduğu gibi döner.
+     */
+    public static function foldArabic(string $text): string
+    {
+        if (preg_match('/[\x{0600}-\x{06FF}]/u', $text) !== 1) {
+            return $text;
+        }
+        $text = preg_replace('/[\x{064B}-\x{065F}\x{0670}\x{0640}]/u', '', $text) ?? $text;
+
+        return strtr($text, ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ٱ' => 'ا', 'ى' => 'ي', 'ة' => 'ه', 'ؤ' => 'و', 'ئ' => 'ي']);
+    }
+
     /** Adres parçası (slug): Türkçe harfler sadeleşir, boşluklar tireye döner. */
     public static function slug(mixed $value): string
     {

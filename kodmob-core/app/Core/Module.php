@@ -28,6 +28,7 @@ use Illuminate\Console\Scheduling\Schedule;
  * - `aiCapabilities()`: AI-Native 5 katmanlı yetenekler (Core\AiNative\CapabilityRegistry; Remote, Jarvis ve MCP'de otomatik görünür).
  * - `oracles()`: AI-Native doğrulama orakılları (Core\AiNative\OracleRegistry; sağlık, sözleşme, iş kuralı).
  * - `portalRoles()` / `portalGroups()` / `portalPages()`: 3. Arayüz (Üye & Uygulama Portalı; Core\Portal\PortalRegistry).
+ * - `licenseProduct()` / `licenseUsage()`: lisans kilidi (Core\License): modülün ürünü ve sınırlarla karşılaştırılan sayılar.
  *
  * Modül listesi: App\Core\Modules (çekirdek + açık isteğe bağlılar + config/project.php 'modules').
  */
@@ -227,6 +228,28 @@ abstract class Module
      * @return list<array<string,mixed>>
      */
     public function portalPages(): array
+    {
+        return [];
+    }
+
+    /**
+     * Lisans kilidi (Core\License; docs/lisans-kilidi-raporu.md): modül ayrı satılıyorsa lisans sunucusundaki ürünün
+     * anahtarı (ör. `'sosyal-studyo'`). Kilit açıkken (`KODMOB_LICENSE=enforce`) lisanssız modülün panel uçları salt
+     * okunur, yasaklıysa kapalı; sitedeki sayfaları açık kalır. Boş: modül projenin lisansına tabidir. Proje de
+     * kod yazmadan seçebilir: config/project.php `license.modules` (modül → ürün; bu kancanın üstüne yazar).
+     */
+    public function licenseProduct(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Lisansın sınırlarıyla karşılaştırılacak sayılar (Core\License\LicenseAudit): anahtar → sayı, ör.
+     * `['kadastro_files' => 120]`. Yalnızca sayı; kişisel veri verilmez (lisans sunucusuna da gider).
+     *
+     * @return array<string,int>
+     */
+    public function licenseUsage(): array
     {
         return [];
     }

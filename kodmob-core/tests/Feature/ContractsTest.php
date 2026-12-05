@@ -37,7 +37,7 @@ class ContractsTest extends TestCase
         // Panelden eklenen rol kuruluma özgü veridir: sözleşmeye girmez (docs/contracts her makinede aynı üretilir,
         // yerel veritabanında özel rolü olan projede kilit testi düşmez). Uç o rolü yine kabul eder.
         $before = Contracts::files();
-        $role = Roles::create(['label' => 'Oda Yöneticisi', 'caps' => [Capability::ACCESS_PANEL]]);
+        $role = Roles::create(['label' => 'Sözleşme Deneme Rolü', 'caps' => [Capability::ACCESS_PANEL]]);
         $this->assertSame($before, Contracts::files());
         $this->assertNotContains($role['slug'], UserService::schema()->json()['properties']['role']['enum']);
 

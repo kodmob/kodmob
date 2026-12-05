@@ -14,6 +14,7 @@ Sırayla okumanız önerilir; her belge kısa ve koddaki gerçek dosyalara bağl
 | [07 Güncelleme](07-guncelleme.md) | Çatı sürümünü projeye almak (`kodmob:upgrade`) |
 | [08 Bloklar](08-bloklar.md) | Sayfa düzenleyici: bölgeler, blok yazmak, şablon dili |
 | [09 Yasal belgeler](09-yasal-belgeler.md) | Gizlilik, KVKK, çerez, sözleşmeler: modüle göre belgeler, şablon verisi, panelden özelleştirme |
+| [10 Kayıtlar ve kurallar](10-kayitlar.md) | Hangi iş hangi kayıtla: modül kancaları, yetki, ayar, bildirim, CSP, ek, harita; site sayfaları ve panel ayrıntısı |
 | [Araç paketi](../arac-paketi.md) | Topluluk aracı yazmak, kurmak, kataloğa eklemek |
 
 Diğerleri: [CHANGELOG](../../CHANGELOG.md), açık riskler ve bilinen sınırlar [dikkat.md](../dikkat.md), yapay zekâ

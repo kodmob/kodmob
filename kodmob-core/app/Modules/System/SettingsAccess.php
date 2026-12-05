@@ -12,7 +12,7 @@ use App\Modules\Seo\SeoModule;
 /**
  * Hangi ayar grubunu kim değiştirir: Güvenlik ayarları `km_manage_security`,
  * Jarvis (Claude) ayarları `km_manage_ai`, SEO `km_manage_seo`, çoklu dil `km_manage_languages`,
- * diğerleri `km_manage_settings`. Sistem kapsamlı ayar ayrıca `km_manage_system` ister (yalnızca Geliştirici).
+ * diğerleri `km_manage_settings`. Sistem kapsamlı ayar ayrıca `km_manage_system` ister (yalnızca Sistem Yöneticisi).
  */
 final class SettingsAccess
 {
@@ -32,7 +32,7 @@ final class SettingsAccess
 
     public static function allows(User $user, SettingDefinition $definition): bool
     {
-        // Sistem kapsamlı ayar (kurulumun tamamı: e-posta, yedek, güvenlik…) çekirdektir: yalnızca Geliştirici.
+        // Sistem kapsamlı ayar (kurulumun tamamı: e-posta, yedek, güvenlik…) çekirdektir: yalnızca Sistem Yöneticisi.
         if ($definition->scope() === 'system' && ! $user->can(Capability::MANAGE_SYSTEM)) {
             return false;
         }

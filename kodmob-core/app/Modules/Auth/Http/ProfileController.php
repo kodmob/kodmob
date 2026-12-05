@@ -8,12 +8,12 @@ use App\Core\Content\Locales;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Health\Health;
 use App\Core\Http\Controller;
+use App\Core\License\Licenses;
 use App\Core\Modules;
 use App\Core\Security\Capability;
 use App\Core\Security\Roles;
 use App\Core\Sites\SiteRegistry;
 use App\Core\Sites\Sites;
-use App\Core\SourceCode;
 use App\Core\Support\Clock;
 use App\Core\Support\SiteManifest;
 use App\Core\Support\Text;
@@ -76,8 +76,6 @@ final class ProfileController extends Controller
             'panel_language' => PanelLanguage::exists($pl = (string) UserPreferences::get($user, 'panel_language')) ? ($pl ?: 'tr') : 'tr',
             'panel_languages' => PanelLanguage::choices(),
             'version' => (string) config('kodmob.version'),
-            // Kaynak kodu bağlantısı (menünün sürüm satırı; AGPL md. 13).
-            'source' => SourceCode::url(),
             // Proje seçici (menünün üstü): bu proje; ana projede, projeleri yöneten kişiye diğerleri.
             'project' => ['key' => Sites::key(), 'name' => SiteManifest::siteName(), 'main' => Sites::isMain(), 'icon' => ($v = ProjectIcon::version()) !== null ? '/api/v1/icon/32.png?v='.$v : null],
             'projects' => self::projects($request, $user),
@@ -85,6 +83,8 @@ final class ProfileController extends Controller
             'two_factor' => ['enabled' => TwoFactor::enabled($user), 'recovery_left' => TwoFactor::enabled($user) ? TwoFactor::remainingRecoveryCodes($user) : 0, 'required' => RequireTwoFactor::pending($user)],
             // Bekleyen tablo güncellemesi: panelin her sayfasında üst uyarı (yalnızca Sistem Sağlığı'nı görebilene).
             'pending_updates' => in_array('km_view_health', $user->capabilities(), true) ? count(Health::pendingMigrations()) : 0,
+            // Lisans kilidi (Core\License): dikkat isteyen ürünler, her sayfada üst şerit; kilit kapalıyken boş.
+            'license' => Licenses::notices(),
         ];
     }
 

@@ -1,5 +1,5 @@
 /**
- * Yerel test sitesini çalıştırır: http://127.0.0.1:8090/ (önce `npm run deploy:local`).
+ * Yerel test sitesini çalıştırır: http://127.0.0.1:<port>/ (önce `npm run deploy:local`; ikisi birden: `npm start`).
  * Apache gerekmez; .htaccess kuralları kodmob-core/dev/router.php'dedir.
  *
  * Önde Node vekil, arkada KM_WORKERS (varsayılan 4) `php -S` süreci (scripts/php-pool.mjs):
@@ -7,7 +7,7 @@
  * takılır; havuzla panel paralel ve takılmadan yüklenir. KM_WORKERS=1: eskisi gibi tek süreç.
  *
  * PHP: KM_PHP (varsayılan C:/MAMP/bin/php/php8.4.1/php.exe, yoksa PATH'teki php).
- * Kök: LOCAL_ROOT (varsayılan <proje>/.local). Port: KM_PORT (varsayılan 8090).
+ * Kök: LOCAL_ROOT (varsayılan <proje>/.local). Port: KM_PORT, yoksa profile.js LOCAL_PORT, yoksa 8090 (local-port.mjs).
  * Adres: KM_HOST (varsayılan 127.0.0.1: yalnızca bu bilgisayar). `KM_HOST=0.0.0.0` aynı ağdaki cihazlara açar (telefon,
  * tablet; adresler başlangıçta yazılır). Yalnızca önteki vekil açılır, PHP süreçleri 127.0.0.1'de kalır. Ağdaki
  * herkes paneli görür, bağlantı şifresizdir (HTTP): yalnızca güvenilen ağda; geçiş anahtarı IP adresinde çalışmaz.
@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { localPort } from './local-port.mjs';
 import { opcacheArgs, startPool } from './php-pool.mjs';
 
 const TV = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,7 +27,7 @@ const SITE = path.join(ROOT, 'public_html');
 const ROUTER = path.join(PROJECT, 'kodmob-core', 'dev', 'router.php');
 const MAMP_PHP = 'C:/MAMP/bin/php/php8.4.1/php.exe';
 const PHP = process.env.KM_PHP || (fs.existsSync(MAMP_PHP) ? MAMP_PHP : 'php');
-const PORT = process.env.KM_PORT || '8090';
+const PORT = await localPort();
 const HOST = process.env.KM_HOST || '127.0.0.1';
 const WORKERS = Math.max(1, Number(process.env.KM_WORKERS || 4));
 

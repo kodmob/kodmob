@@ -44,7 +44,7 @@
 
     @if ($result)
         <div class="alert ok">
-            <strong>Kurulum tamam.</strong> Geliştirici: <code>{{ $result['admin'] }}</code>@if (! empty($result['manager'])) · müşterinin Yönetici'si: <code>{{ $result['manager'] }}</code>@endif.
+            <strong>Kurulum tamam.</strong> Sistem Yöneticisi: <code>{{ $result['admin'] }}</code>@if (! empty($result['manager'])) · müşterinin Yönetici'si: <code>{{ $result['manager'] }}</code>@endif.
             @if ($result['import'])
                 İçerik yüklendi:
                 {{ $result['import']['counts']['projects'] ?? 0 }} proje,
@@ -93,7 +93,7 @@
 
     @if ($migrated !== null && ! $hasAdmin)
         <section>
-            <h2>Geliştirici hesabı</h2>
+            <h2>Sistem Yöneticisi hesabı</h2>
             <p style="margin:0 0 .75rem"><small>Bütün yetkiler ve çekirdek ayarlar (e-posta sunucusu, SMS, yedek, güvenlik) bu hesapta.</small></p>
             <form method="post" action="?token={{ urlencode($token) }}" autocomplete="off">
                 <input type="hidden" name="token" value="{{ $token }}">

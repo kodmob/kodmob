@@ -1,0 +1,3 @@
+Bu depo Kodmob çatısının kaynağıdır: çatının dosyaları burada geliştirilir.
+Çatı koruması (.githooks/pre-commit, kodmob-frontend/scripts/framework-check.mjs) bu dosyayı görünce denetim yapmaz.
+Ürün depolarına girmez (kodmob.json "framework" listesinde değil).

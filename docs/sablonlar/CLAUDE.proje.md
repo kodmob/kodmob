@@ -3,8 +3,17 @@
 <!-- Kodmob ile başlayan projenin CLAUDE.md şablonu (docs/sablonlar/CLAUDE.proje.md). Kök klasöre CLAUDE.md
      olarak kopyalayın, <…> yerlerini doldurun; AGENTS.md "kurallar CLAUDE.md'de" diye buraya yönlendirir. -->
 
-Bu dosya her oturumda okunur. Proje Kodmob çatısı üzerinde kurulu; çatının belgeleri `docs/gelistirici/`,
-bilinen sınırlar `docs/dikkat.md`, araç paketleri `docs/arac-paketi.md`.
+Bu dosya her oturumda okunur. Proje Kodmob çatısı üzerinde kurulu; çatının belgeleri `docs/gelistirici/` (hangi iş
+hangi kayıtla: `docs/gelistirici/10-kayitlar.md`), bilinen sınırlar `docs/dikkat.md`, araç paketleri
+`docs/arac-paketi.md`.
+
+## Hızlı işler
+
+| İstek | Yapılan |
+|---|---|
+| "Çalıştır", "localhost'ta aç" | `cd kodmob-frontend && npm start` (port `kodmob-frontend/profile.js` `LOCAL_PORT`; açıksa adresi yazar) |
+| Testler | `cd kodmob-core && php artisan test` · `cd kodmob-frontend && npm test` |
+| Çatı dosyaları kurulu sürümden ayrılmış mı | `node kodmob-frontend/scripts/framework-check.mjs` |
 
 ## Proje
 
@@ -19,8 +28,10 @@ bilinen sınırlar `docs/dikkat.md`, araç paketleri `docs/arac-paketi.md`.
 | `kodmob-core/tests/Project/` | projenin testleri |
 | `kodmob-core/extensions/` | kurulu araç paketleri (`kodmob:add`) |
 
-Çatının dosyaları (`app/Core`, `app/Modules`, `kodmob-frontend/src`'nin geri kalanı) `kodmob:upgrade` ile yenilenir:
-değiştirmeyin; gerekirse kanca / kayıt kullanın ya da dosyayı `kodmob.json` `project` listesine alın.
+Çatının dosyaları (`app/Core`, `app/Modules`, `kodmob-frontend/src`'nin geri kalanı) yalnızca `kodmob:upgrade` ile
+yenilenir; commit kancası elle değişikliği durdurur. Gerekirse kanca / kayıt kullanın, projeye özgü dosyayı
+`kodmob.json` `project` listesine alın, projenin npm / composer paketini kökteki `kodmob.project.json`'a yazın
+(`node kodmob-frontend/scripts/project-deps.mjs apply`). Her projeye gereken değişiklik çatıya istenir, sürümle gelir.
 
 ## Komutlar
 
@@ -30,9 +41,9 @@ cd kodmob-core && vendor/bin/pint           # PHP biçimi
 cd kodmob-frontend && npm test                          # ön yüz
 cd kodmob-frontend && npm run test:db                   # SQLite + MySQL + PostgreSQL
 cd kodmob-frontend && npm run e2e                       # uçtan uca
-cd kodmob-frontend && npm run deploy:local && npm run serve:local   # yerel site http://127.0.0.1:8090
+cd kodmob-frontend && npm start                         # yerel site (port profile.js LOCAL_PORT)
 cd kodmob-core && php artisan kodmob:module <ad> --label=… --singular=…   # içerik türü
-cd kodmob-core && php artisan kodmob:upgrade --from=<zip> --dry-run      # çatı güncellemesi
+cd kodmob-core && php artisan kodmob:upgrade --from=<zip|depo> --dry-run   # çatı güncellemesi
 node build.mjs --bump minor                # canlı paket
 ```
 

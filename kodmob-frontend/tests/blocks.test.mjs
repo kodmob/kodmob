@@ -50,12 +50,13 @@ test('çatının blokları geçerli, varsayılan metinleri her dilde var', () =>
     for (const name of ['marquee', 'letters']) assert.equal(blocks[name].def.category, 'animation', `${name} Animasyon kategorisinde`);
     for (const name of ['marquee', 'letters']) assert.equal(blocks[name].def.library, false, `${name} Keşfet'ten eklenir`);
     const icons = new Set(spriteIcons(path.join(SRC, 'shell/icons.html')));
-    const translators = Object.fromEntries(['tr', 'en', 'de'].map((code) => [code, translator(dictionary(code))]));
+    const codes = ['tr', 'en', 'de', 'ar'];
+    const translators = Object.fromEntries(codes.map((code) => [code, translator(dictionary(code))]));
     for (const [name, block] of Object.entries(blocks)) {
         assert.deepEqual(blockProblems(block.def), [], name);
         assert.ok(icons.has(block.def.icon), `${name}: ikon sprite'ta yok (${block.def.icon})`);
-        const instance = instanceOf(block, { type: name }, { id: 'x', codes: ['tr', 'en', 'de'], defaultLocale: 'tr', translators });
-        for (const code of ['tr', 'en', 'de']) {
+        const instance = instanceOf(block, { type: name }, { id: 'x', codes, defaultLocale: 'tr', translators });
+        for (const code of codes) {
             const html = renderInstance(block, instance, code, () => '/');
             assert.match(html, new RegExp(`^<div class="km-block" data-km-block="${name}"`));
             assert.doesNotMatch(html, /⟦|undefined|\[object Object\]/, `${name} (${code})`);

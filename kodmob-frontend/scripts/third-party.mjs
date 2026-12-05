@@ -153,6 +153,7 @@ function main() {
         '| Parça | Nerede | Lisans |',
         '|---|---|---|',
         '| Google Sans Flex yazı tipi | `kodmob-frontend/public/assets/fonts/` | SIL Open Font License 1.1 (`OFL.txt`) |',
+        '| IBM Plex Sans Arabic yazı tipi (Arapça harfler) | `kodmob-frontend/public/assets/fonts/` | SIL Open Font License 1.1 (`OFL-IBMPlexSansArabic.txt`) |',
         '| Lucide tabanlı simgeler | `kodmob-frontend/src/shell/icons.html` | ISC |',
         '| Harita verisi (varsayılan altlık) | OpenStreetMap | ODbL 1.0: haritada "© OpenStreetMap katkıcıları" atfı görünür kalmalı |',
         '| PHP 8.4 (masaüstü programında, taşınabilir) | `desktop/build/php/` (derlemede windows.php.net\'ten) | PHP License 3.01 (`license.txt` pakette) ve PHP\'nin içerdiği kütüphanelerin lisansları |',

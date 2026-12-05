@@ -55,13 +55,13 @@ final class Roles
 
         return self::forProject([
             self::DEVELOPER => [
-                'label' => 'Geliştirici',
+                'label' => 'Sistem Yöneticisi',
                 'description' => 'Kurulumu yapan ve bakımını üstlenen: bütün sayfalar, çekirdek (sistem) ayarları dahil. Değiştirilemez.',
                 'caps' => '*',
             ],
             self::ADMIN => [
                 'label' => 'Yönetici',
-                'description' => 'İşletmenin yöneticisi: işin bütün ekranları, kullanıcılar ve Proje Ayarları. Çekirdek ayarları Geliştirici\'de. Değiştirilemez.',
+                'description' => 'İşletmenin yöneticisi: işin bütün ekranları, kullanıcılar ve Proje Ayarları. Çekirdek ayarları Sistem Yöneticisi\'nde. Değiştirilemez.',
                 'caps' => '*',
             ],
             'editor' => [
@@ -176,7 +176,7 @@ final class Roles
     {
         $role = self::mustGet($slug);
         if ($role['locked']) {
-            throw new ConflictException('km_role_locked', 'Geliştirici ve Yönetici rollerinin yetkileri sabittir; değiştirilemez.');
+            throw new ConflictException('km_role_locked', 'Sistem Yöneticisi ve Yönetici rollerinin yetkileri sabittir; değiştirilemez.');
         }
         if ($caps === null && ! $role['system']) {
             throw ValidationException::field('caps', 'Eklenen rolün varsayılanı yok; yetkileri seçin.');
@@ -271,7 +271,7 @@ final class Roles
     {
         $all = Capability::keys();
         $locked = in_array($slug, self::ADMINS, true);
-        // Yönetici: çekirdek yetkileri dışında hepsi; Geliştirici: hepsi.
+        // Yönetici: çekirdek yetkileri dışında hepsi; Sistem Yöneticisi: hepsi.
         $all = $slug === self::ADMIN ? array_values(array_diff($all, Capability::CORE)) : $all;
         // Hazır rolün yetkileri de yetki listesiyle kesişir: kapalı modülün yetkisi kimsede yok (Core\Modules).
         $defaultCaps = $def === null ? [] : ($def['caps'] === '*' ? $all : array_values(array_intersect($all, array_unique($def['caps']))));

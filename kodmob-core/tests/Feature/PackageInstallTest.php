@@ -169,7 +169,7 @@ class PackageInstallTest extends TestCase
         $this->upload($h, '0.2.0', true)->assertOk()->assertJsonPath('installed.updated', true)->assertJsonPath('installed.version', '0.2.0');
 
         // Paket PHP kodu taşır (sunucuda çalışır): Araç Pazarı'nı gören özel rol kuramaz, kaldıramaz; yalnızca Yönetici.
-        // (Bu projede sistem sayfaları Geliştirici rolünün yetkisinde: km_manage_system; çatıda km_manage_settings.)
+        // (Bu projede sistem sayfaları Sistem Yöneticisi rolünün yetkisinde: km_manage_system; çatıda km_manage_settings.)
         $role = Roles::create(['label' => 'Ayar sorumlusu', 'caps' => [Capability::ACCESS_PANEL, Capability::MANAGE_SYSTEM]]);
         $settings = $this->as($role['slug'], 'ayarci');
         $this->getJson('/v1/system/tools', $settings)->assertOk()->assertJsonPath('uploadable', false);

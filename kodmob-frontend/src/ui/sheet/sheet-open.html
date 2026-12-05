@@ -14,7 +14,7 @@
         <h2 class="text-lg font-semibold text-ink" x-text="title"></h2>
         <p class="mt-0.5 text-sm text-ink-2" x-show="subtitle" x-text="subtitle"></p>
       </div>
-      <button type="button" class="btn-icon -mr-2 -mt-1" @click="close()" :disabled="busy" aria-label="{{ t('common.close') }}">
+      <button type="button" class="btn-icon -me-2 -mt-1" @click="close()" :disabled="busy" aria-label="{{ t('common.close') }}">
         <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
       </button>
     </header>

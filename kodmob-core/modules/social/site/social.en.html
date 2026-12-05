@@ -14,7 +14,7 @@
       <template x-for="(image, i) in images" :key="image.id">
         <span class="relative h-20 w-20 overflow-hidden rounded-control bg-surface-subtle">
           <img :src="image.src" alt="" class="h-full w-full object-cover">
-          <button type="button" class="btn-icon absolute top-0.5 right-0.5 h-7 w-7 bg-surface/90" @click="removeImage(i)" aria-label="Remove image"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+          <button type="button" class="btn-icon absolute top-0.5 end-0.5 h-7 w-7 bg-surface/90" @click="removeImage(i)" aria-label="Remove image"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg></button>
         </span>
       </template>
     </div>

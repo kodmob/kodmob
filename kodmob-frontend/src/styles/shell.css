@@ -1,0 +1,80 @@
+/*
+ * Uygulama kabuğu (pn-*): yönetim panelinin (/panel/) ve üye portalının (/app/) ortak üst barı, uygulama başlatıcısı,
+ * sayfa sekmeleri ve mobil alt menüsü. Renkler belirteçlerden: panelde panelin, portalda sitenin (profilin) paleti.
+ * Yön mantıksal (ms-/me-, ps-/pe-, start-/end-): portal sağdan sola dilde de doğru akar, panelde görünüm aynı.
+ * İşaretleme: pages/panel/index.njk ve pages/portal/index.njk.
+ */
+@theme {
+  --spacing-topbar: 3.5rem;     /* 56px mobil üst bar */
+  --spacing-bottomnav: 4rem;    /* 64px mobil alt menü */
+}
+
+@layer components {
+  .pn-body { @apply min-h-dvh bg-bg text-ink; }
+  .pn-content { @apply mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8; }
+  .pn-page { @apply flex flex-col gap-5; }
+  .pn-nav-badge { @apply ms-auto grid h-5 min-w-5 place-items-center rounded-full bg-primary-strong px-1.5 text-[0.6875rem] font-semibold text-white; }
+
+  /* Üst bar: yapışkan, yarı saydam; sayfanın adı logonun yanında (telefonda logonun yerine). */
+  .pn-header { @apply sticky top-0 z-30 border-b border-line bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur print:hidden; }
+  .pn-topbar { @apply flex h-topbar items-center gap-1 px-2 sm:gap-2 sm:px-4 lg:h-16 lg:gap-3 lg:px-5; }
+  .pn-page-title { @apply min-w-0 shrink truncate text-[0.9375rem] font-semibold tracking-tight text-ink sm:max-w-64 sm:border-s sm:border-line sm:ps-3 xl:max-w-96; }
+  .pn-brand-mark { @apply grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary-strong text-sm font-bold text-white; }
+  .pn-brand-sub { @apply rounded-md bg-primary-strong px-1.5 py-0.5 text-[0.625rem] font-bold tracking-wider text-white uppercase; }
+
+  /* Uygulama başlatıcı (menü): üst barda logonun yanındaki noktalı düğme açar; yüzen, oval, boşluklu kart.
+     Bölüm başlığı açılır kapanır, sayfalar döşeme. */
+  .pn-launcher-btn { @apply grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-2 transition-[background-color,color,transform] duration-200 hover:bg-surface-subtle hover:text-ink active:scale-95; }
+  .pn-launcher-btn[aria-expanded=true] { @apply bg-primary-soft text-primary-ink; }
+  .pn-launcher-btn .icon { @apply transition-transform duration-300; }
+  .pn-launcher-btn[aria-expanded=true] .icon { @apply rotate-45; }
+  .pn-launcher-backdrop { @apply fixed inset-0 z-[25] bg-ink/10 backdrop-blur-[2px] lg:bg-transparent lg:backdrop-blur-none print:hidden; }
+  .pn-launcher {
+    @apply fixed z-[35] flex flex-col overflow-hidden rounded-[1.75rem] border border-line bg-surface/95 shadow-pop backdrop-blur-xl print:hidden;
+    top: calc(var(--spacing-topbar) + env(safe-area-inset-top) + 0.5rem);
+    inset-inline-start: 0.5rem;
+    transform-origin: top left;
+    width: min(23rem, calc(100vw - 1rem));
+    max-height: calc(100dvh - var(--spacing-topbar) - var(--spacing-bottomnav) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.5rem);
+  }
+  [dir=rtl] .pn-launcher { transform-origin: top right; }
+  @media (min-width: 1024px) {
+    .pn-launcher { top: 4.5rem; inset-inline-start: 1rem; max-height: calc(100dvh - 5.5rem); }
+  }
+  .pn-launcher-ver { @apply text-[0.6875rem] font-medium tracking-wide text-muted; }
+  .pn-nav-group { @apply mt-2 rounded-[1.25rem] bg-surface-subtle/60 p-1.5; }
+  .pn-nav-head { @apply flex min-h-8 w-full items-center gap-2 rounded-full px-2.5 text-[0.6875rem] font-semibold tracking-wider text-muted uppercase transition-colors hover:text-ink; }
+  /* Tek satır bağlantı (Genel bakış, siteye dön…) */
+  .pn-nav-link { @apply flex min-h-11 items-center gap-3 rounded-full px-3.5 text-[0.9375rem] font-medium text-ink transition-colors hover:bg-surface-subtle; }
+  .pn-nav-link .icon { @apply h-[1.125rem] w-[1.125rem] shrink-0 opacity-80; }
+  .pn-nav-link.is-active { @apply bg-primary-strong text-white shadow-[0_6px_16px_-6px_color-mix(in_oklab,var(--color-primary-strong)_60%,transparent)]; }
+  .pn-nav-link.is-active .icon { @apply opacity-100; }
+  .pn-nav-link.is-active .pn-nav-badge { @apply bg-white/25; }
+  /* Bölümün sayfası: simge kutusu ve altında adı */
+  .pn-app { @apply relative flex min-h-[5.25rem] flex-col items-center justify-start gap-1.5 rounded-2xl px-1 pt-2 pb-1.5 text-center text-[0.75rem] leading-tight font-medium text-ink-2 transition-[background-color,color,transform] duration-150 hover:bg-surface hover:text-ink active:scale-95; }
+  .pn-app-icon { @apply grid h-11 w-11 place-items-center rounded-2xl bg-surface text-ink shadow-card ring-1 ring-line transition-colors; }
+  .pn-app-icon .icon { @apply h-5 w-5; }
+  .pn-app-label { @apply line-clamp-2 w-full break-words; }
+  .pn-app.is-active { @apply text-primary-ink; }
+  .pn-app.is-active .pn-app-icon { @apply bg-primary-strong text-white ring-0 shadow-[0_6px_16px_-6px_color-mix(in_oklab,var(--color-primary-strong)_60%,transparent)]; }
+  .pn-app .pn-nav-badge { @apply absolute top-1 end-[calc(50%-1.9rem)] ms-0 ring-2 ring-surface; }
+
+  /* Üst bardaki ana sayfalar (genişte; telefonda alt menü): hap bağlantılar, etkin olan dolgulu. */
+  .pn-topnav { @apply hidden min-w-0 items-center gap-1 overflow-x-auto lg:flex; scrollbar-width: none; }
+  .pn-topnav-item { @apply relative flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap text-ink-2 transition-colors hover:bg-surface-subtle hover:text-ink; }
+  .pn-topnav-item .icon { @apply h-[1.0625rem] w-[1.0625rem]; }
+  .pn-topnav-item.is-active { @apply bg-primary-soft text-primary-ink; }
+
+  /* Bölüm sekmeleri (üst barın altında): alt çizgili, yatay kaydırılır. */
+  .pn-section-tabs { @apply flex gap-1 overflow-x-auto px-2 sm:px-4 lg:px-6; scrollbar-width: none; }
+  .pn-section-tab { @apply -mb-px flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-2.5 text-sm font-semibold whitespace-nowrap text-ink-2 transition-colors hover:text-ink; }
+  .pn-section-tab[aria-current="page"] { @apply border-primary text-primary-ink; }
+
+  /* Mobil alt menü: yüzen oval çubuk; etkin öğe hap vurgu */
+  .pn-dock { @apply fixed inset-x-3 z-30 rounded-full border border-line bg-surface/90 shadow-pop backdrop-blur-xl lg:hidden print:hidden; bottom: calc(env(safe-area-inset-bottom) + 0.625rem); }
+  .pn-dock-item { @apply relative mx-0.5 my-1 flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium text-ink-2 transition-[background-color,color,transform] duration-200 active:scale-95; }
+  .pn-dock-item.is-active { @apply bg-primary-soft text-primary-ink; }
+
+  /* Açılır menü (kullanıcı, kurum): üst barın sağında */
+  .pn-pop { @apply absolute top-full end-0 z-50 mt-2 w-64 rounded-card border border-line bg-surface p-1.5 shadow-pop; }
+}

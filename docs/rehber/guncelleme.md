@@ -21,6 +21,9 @@ cd kodmob-core
 php artisan kodmob:upgrade --from=../../kodmob-<sürüm>.zip --dry-run
 ```
 
+Kodmob'un deposu bilgisayarındaysa zip gerekmez: `--from=<Kodmob deposunun klasörü>`. Paket deponun commit'lenmiş
+halinden üretilir: sürüm etiketi (`v<sürüm>`) varsa ondan, yoksa son commit'ten; başka bir nokta için `--ref=<etiket>`.
+
 Çıktıdaki satırlar:
 
 | Satır | Anlamı | Ne yapmalı |
@@ -74,6 +77,29 @@ kapsamalı (ör. `">=4.0 <5"`), yoksa paket yüklenmez.
 | "Projede kodmob.lock.json yok" | Değiştirilmemiş eski bir kurulumda bir kez `php artisan kodmob:lock`. |
 | Araç paketinin testleri "sınıf bulunamadı" | Paketin `"kodmob"` uyum aralığı yeni sürümü kapsamıyor. |
 | `ContractsTest` düşüyor | `php artisan kodmob:contracts` ve commit. |
+| Commit "çatı dosyası kurulu çatı sürümünden farklı" diye duruyor | Çatı koruması (aşağıda). |
+
+## Çatı koruması
+
+Projede çatının dosyaları yalnızca bu güncellemeyle değişir. `npm install` (kodmob-frontend) depoda bir git kancası açar
+(`.githooks/pre-commit`): commit'e alınan çatı dosyası `kodmob.lock.json`'daki özetiyle tutmuyorsa commit durur.
+Güncelleme kilidi de yazdığı için güncelleme commit'i geçer.
+
+- Değişiklik her projeye gerekiyorsa çatının kendi deposunda yapılır, sürümle gelir.
+- Bu projeye özgü kalacaksa yolu `kodmob.json` `project` listesine ekle (ör. projenin migration'ı:
+  `kodmob-core/database/migrations/*_hal_*`). Güncelleme o dosyaya dokunmaz.
+- Projenin kendi npm / composer paketi (çatının `package.json` / `composer.json`'ı çatınındır): kökteki
+  `kodmob.project.json`'a yaz, sonra `node kodmob-frontend/scripts/project-deps.mjs apply`. Paket çatının dosyasına
+  eklenir, kilit yenilenir; koruma o paketleri ayırarak denetler, güncellemede `apply` yeniden ekler.
+
+  ```json
+  { "npm": { "dependencies": { "pdf-lib": "1.17.1" } }, "composer": { "require": { "vendor/paket": "^1.0" } } }
+  ```
+
+  Hedefler: `npm` (kodmob-frontend), `desktop`, `composer` (kodmob-core). Çatının zaten kullandığı paketin sürümü
+  buradan değişmez: çatıya istek yazılır.
+- Durum: `node kodmob-frontend/scripts/framework-check.mjs` kilitten ayrılan çatı dosyalarını listeler.
+- Acil ve bilerek: `git commit --no-verify`.
 
 ## Canlıya
 

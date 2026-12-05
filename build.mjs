@@ -13,14 +13,12 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { nextVersion, readVersions, writeVersion } from './kodmob-frontend/scripts/version.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const TV = path.join(ROOT, 'kodmob-frontend');
 const API = path.join(ROOT, 'kodmob-core');
 const OUT = path.join(ROOT, 'release');
-const PKG = path.join(TV, 'package.json');
-const CONFIG = path.join(API, 'config', 'kodmob.php');
-const FRAMEWORK = path.join(ROOT, 'kodmob.json');
 
 const MAMP_PHP = 'C:/MAMP/bin/php/php8.4.1/php.exe';
 const PHP = process.env.KM_PHP || (fs.existsSync(MAMP_PHP) ? MAMP_PHP : 'php');
@@ -44,26 +42,18 @@ if (has('--help') || has('-h')) {
 for (const dir of [TV, API]) if (!fs.existsSync(dir)) fail(`${path.basename(dir)}/ bulunamadı.`);
 
 // ------------------------------------------------------------ sürüm
-const readVersions = () => ({
-    tv: JSON.parse(fs.readFileSync(PKG, 'utf-8')).version,
-    api: (fs.readFileSync(CONFIG, 'utf-8').match(/'version'\s*=>\s*'([^']+)'/) || [])[1],
-    // Çatının tanımı (kodmob:pack / kodmob:upgrade); yoksa denetlenmez.
-    framework: fs.existsSync(FRAMEWORK) ? JSON.parse(fs.readFileSync(FRAMEWORK, 'utf-8')).version : null,
-});
-let versions = readVersions();
+let versions = readVersions(ROOT);
 
 if (bump) {
-    const parts = String(versions.tv).split('.').map(Number);
-    const index = { major: 0, minor: 1, patch: 2 }[bump];
-    if (index === undefined) fail('--bump için major, minor ya da patch yazın.');
-    parts[index]++;
-    parts.fill(0, index + 1);
-    const next = parts.join('.');
-    fs.writeFileSync(PKG, fs.readFileSync(PKG, 'utf-8').replace(/("version":\s*")[^"]+(")/, `$1${next}$2`));
-    fs.writeFileSync(CONFIG, fs.readFileSync(CONFIG, 'utf-8').replace(/('version'\s*=>\s*')[^']+(')/, `$1${next}$2`));
-    if (fs.existsSync(FRAMEWORK)) fs.writeFileSync(FRAMEWORK, fs.readFileSync(FRAMEWORK, 'utf-8').replace(/("version":\s*")[^"]+(")/, `$1${next}$2`));
+    let next;
+    try {
+        next = nextVersion(versions.tv, bump);
+    } catch (error) {
+        fail(`--bump: ${error.message}.`);
+    }
+    writeVersion(ROOT, next);
     log(`sürüm ${versions.tv} → ${next}`);
-    versions = readVersions();
+    versions = readVersions(ROOT);
 }
 if (!versions.api) fail("kodmob-core/config/kodmob.php içinde 'version' yok.");
 if (versions.tv !== versions.api) fail(`sürümler farklı: kodmob-frontend ${versions.tv}, kodmob-core ${versions.api}.`);

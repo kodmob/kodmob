@@ -6,10 +6,13 @@ use App\Core\Modules;
 use App\Core\Portal\PortalRegistry;
 use App\Core\Settings\SettingsService;
 use App\Core\Support\Clock;
+use App\Modules\Site\Render\Router;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Kodmob\Members\AccountPages;
+use Kodmob\Members\Members;
 use Kodmob\Members\Organizations;
 use Tests\TestCase;
 
@@ -243,5 +246,27 @@ class PortalTest extends TestCase
 
         $keys = array_keys(AccountPages::defined());
         $this->assertSame(['aaa-evim', 'overview', 'aaa-lisanslarim', 'profile', 'aaa-destek'], array_slice($keys, 0, 5));
+    }
+
+    public function test_account_page_moves_to_portal_when_portal_is_on(): void
+    {
+        $site = $this->storage.'/site-portal';
+        File::copyDirectory(base_path('tests/fixtures/site'), $site);
+        $file = $site.'/km-manifest.json';
+        $manifest = json_decode((string) file_get_contents($file), true);
+        $manifest['routes'][] = ['name' => 'account', 'locale' => 'tr', 'path' => '/hesap/', 'shell' => 'tr/index.html', 'needs' => [], 'sitemap' => false];
+        file_put_contents($file, json_encode($manifest, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        config(['kodmob.site_root' => $site]);
+
+        // Portal kapalı: Hesabım kendi adresinde.
+        $this->assertSame('page', Router::load($site)->match('/hesap/')['kind']);
+        $this->assertStringEndsWith('/hesap/?dogrula=x', Members::pageUrl('tr', ['dogrula' => 'x']));
+
+        // Portal açık: Hesabım portala gider (sorguyu render.php ekler); e-postalardaki bağlantılar da portala.
+        $manifest['portal'] = ['path' => '/app/', 'loginPath' => '/app/giris'];
+        file_put_contents($file, json_encode($manifest, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        $this->assertSame(['kind' => 'redirect', 'location' => '/app/', 'code' => 302], Router::load($site)->match('/hesap/'));
+        $this->assertSame('page', Router::load($site)->match('/')['kind'], 'diğer sayfalar etkilenmez');
+        $this->assertStringEndsWith('/app/?dogrula=x', Members::pageUrl('tr', ['dogrula' => 'x']));
     }
 }

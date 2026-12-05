@@ -47,10 +47,11 @@ test('Araç Pazarı: çatının aracı derlemesiz eklenir (takıldıklarıyla), 
     await expect(tabLink(page, '/panel/urunler').first()).toBeAttached();
     expect((await request.get('/oteller/')).status()).toBe(200);
 
-    // Kurulu sekmesi: önce takılı olan (Oteller), sonra Rezervasyon ve Mağaza çıkarılır.
+    // Kurulu sekmesi: önce takılı olan (Oteller), sonra Rezervasyon ve Mağaza çıkarılır. Adıyla aranır: tablo ada göre
+    // sıralı ve sayfalı (10 satır); araç paketi çok olan projede satır ikinci sayfada kalır.
     await page.goto('/panel/araclar');
-    for (const key of ['hotels', 'booking', 'commerce']) {
-        await rowAction(await gridRow(page, '[data-testid=tools-installed]', key, ''), 'uninstall');
+    for (const [key, label] of [['hotels', 'Oteller'], ['booking', 'Rezervasyon'], ['commerce', 'Mağaza']]) {
+        await rowAction(await gridRow(page, '[data-testid=tools-installed]', key, label), 'uninstall');
         await confirmYes(page);
         await expect(page.locator(`[data-testid=tools-installed] tr[data-key="${key}"]`)).toHaveCount(0);
     }

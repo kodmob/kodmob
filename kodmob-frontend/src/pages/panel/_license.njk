@@ -1,0 +1,124 @@
+{# Lisans. Mantık: panel/license.js; durum kodmob-core Core\License'tan (GET /admin/license). #}
+<div class="pn-page" x-data="kmLicense" data-testid="license-page">
+  <div class="pn-bar">
+    <div class="min-w-0 flex-1">
+      <p class="pn-bar-title">Lisans</p>
+      <p class="pn-bar-meta"><span>Programın lisansı, deneme süresi ve yenileme. Lisans biterse kayıtlar silinmez: okunur ve dışa aktarılır.</span></p>
+    </div>
+    <button type="button" class="btn btn-secondary" x-show="enforced && canManage" x-cloak @click="refresh()" :disabled="busy || loading" title="Lisans sunucusundan güncel durumu ister (internet gerekir)" data-testid="license-refresh">
+      <svg class="icon icon-sm" :class="busy && 'animate-spin'" aria-hidden="true"><use :href="busy ? '#i-loader' : '#i-refresh'"/></svg> Şimdi yenile
+    </button>
+  </div>
+
+  <template x-if="loading && !info">
+    <div class="grid grid-cols-1 gap-4"><div class="skeleton h-40"></div><div class="skeleton h-32"></div></div>
+  </template>
+
+  <template x-if="error">
+    <div class="card border-danger/30"><div class="card-body flex items-start gap-3">
+      <span class="tone-icon tone-danger"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg></span>
+      <div><p class="font-semibold text-ink">Lisans bilgisi alınamadı</p><p class="mt-0.5 text-sm text-ink-2" x-text="error"></p></div>
+    </div></div>
+  </template>
+
+  {# Geliştirme: kilit kapalı (KODMOB_LICENSE boş). #}
+  <template x-if="info && !enforced">
+    <p class="pn-hint" data-testid="license-off">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg>
+      <span>Lisans denetimi bu kurulumda kapalı (geliştirme). Masaüstü programında ve canlı pakette açıktır.</span>
+    </p>
+  </template>
+
+  <template x-if="info && !items.length">
+    <div class="card"><p class="card-body text-sm text-ink-2">Bu projede lisanslanan bir ürün yok.</p></div>
+  </template>
+
+  {# ============================================================ ürünler #}
+  <template x-for="item in items" :key="item.product">
+    <section class="card" :data-license="item.product">
+      <div class="card-header flex flex-wrap items-center gap-3">
+        <h2 class="card-title flex min-w-0 flex-1 items-center gap-2">
+          <svg class="icon icon-sm text-primary" aria-hidden="true"><use href="#i-key"/></svg>
+          <span class="truncate" x-text="item.label"></span>
+          <span class="badge badge-neutral" x-text="scopeText(item)"></span>
+        </h2>
+        <span class="badge" :class="badge(item)" x-text="item.message" data-testid="license-state"></span>
+      </div>
+      <div class="card-body flex flex-col gap-3">
+        <p class="rounded-control border border-warning bg-warning-soft px-3 py-2 text-sm text-warning-ink" x-show="item.warn" x-text="item.warn"></p>
+        <p class="rounded-control border border-warning bg-warning-soft px-3 py-2 text-sm text-warning-ink" x-show="item.effect === 'readonly'">
+          Kayıtlar salt okunur: görebilir, arayabilir ve dışa aktarabilirsiniz; değişiklik için lisansı girin ya da yenileyin.
+        </p>
+        <p class="rounded-control border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger" x-show="item.effect === 'blocked'">
+          Lisans yasaklandı: program yalnızca bu ekranla açılır. Satıcınızla görüşün.
+        </p>
+        <dl class="flex flex-col">
+          <div class="flex items-baseline justify-between gap-4 border-b border-line py-2 text-sm" x-show="item.key">
+            <dt class="shrink-0 text-ink-2">Lisans kodu</dt><dd class="min-w-0 text-right font-mono break-all text-ink" x-text="item.key"></dd>
+          </div>
+          <div class="flex items-baseline justify-between gap-4 border-b border-line py-2 text-sm" x-show="item.customer">
+            <dt class="shrink-0 text-ink-2">Lisans sahibi</dt><dd class="min-w-0 text-right font-medium break-words text-ink" x-text="item.customer"></dd>
+          </div>
+          <template x-for="d in dates(item)" :key="d.label">
+            <div class="flex items-baseline justify-between gap-4 border-b border-line py-2 text-sm last:border-b-0">
+              <dt class="shrink-0 text-ink-2" x-text="d.label"></dt><dd class="min-w-0 text-right font-medium text-ink" x-text="d.value"></dd>
+            </div>
+          </template>
+        </dl>
+        <p class="text-xs text-muted" x-show="item.error" x-text="'Son deneme: ' + item.error"></p>
+        <div class="flex justify-end" x-show="item.key && canManage">
+          <button type="button" class="btn btn-ghost btn-sm text-danger" @click="removeKey(item)" :disabled="busy">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg> Anahtarı kaldır
+          </button>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  {# ============================================================ anahtar gir #}
+  <template x-if="info && enforced && canManage && items.length">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Lisans anahtarı</h2></div>
+      <form class="card-body flex flex-col gap-3" @submit.prevent="saveKey()">
+        <label class="field-label" for="license-key">Satın alırken size verilen anahtarı yapıştırın (KML1 ile başlar)</label>
+        <textarea id="license-key" class="input min-h-24 font-mono text-xs" x-model="key" rows="3" spellcheck="false" autocomplete="off" placeholder="KML1.…" data-testid="license-key"></textarea>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="submit" class="btn btn-primary" :disabled="busy || !key.trim()" data-testid="license-save">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"/></svg> Anahtarı kaydet
+          </button>
+          <button type="button" class="btn btn-ghost" @click="showLease = !showLease" :aria-expanded="showLease">İnternet yok: kira dosyası</button>
+        </div>
+      </form>
+      <div class="flex flex-col gap-3 border-t border-line px-4 py-4 md:px-5" x-show="showLease" x-cloak>
+        <p class="text-sm text-ink-2">Bu bilgisayar internete bağlanamıyorsa: aşağıdaki cihaz kimliğiyle lisans sağlayıcınızdan (ya da internetli bir bilgisayarda müşteri hesabınızdan) kira dosyası alın, buraya yükleyin.</p>
+        <div class="flex items-center gap-2">
+          <code class="min-w-0 flex-1 truncate rounded-control border border-line bg-surface-subtle px-3 py-2 font-mono text-xs" x-text="info.device" data-testid="license-device"></code>
+          <button type="button" class="btn btn-secondary btn-sm" @click="copyDevice()"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"/></svg> Kopyala</button>
+        </div>
+        <textarea class="input min-h-20 font-mono text-xs" x-model="lease" rows="3" spellcheck="false" placeholder="Kira dosyasının içeriği (KML1.…)" aria-label="Kira dosyasının içeriği"></textarea>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="btn btn-secondary btn-sm cursor-pointer">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"/></svg> Dosya seç
+            <input type="file" class="sr-only" accept=".txt,.lease,.kml1,text/plain" @change="readLeaseFile($event)">
+          </label>
+          <button type="button" class="btn btn-primary btn-sm" @click="importLease()" :disabled="busy || !lease.trim()">Kira dosyasını yükle</button>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  {# ============================================================ kullanım #}
+  <template x-if="info && enforced && usage.length">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">Kullanım</h2></div>
+      <dl class="flex flex-col px-4 pb-2 md:px-5">
+        <template x-for="u in usage" :key="u.label">
+          <div class="flex items-baseline justify-between gap-4 border-b border-line py-2 text-sm last:border-b-0">
+            <dt class="shrink-0 text-ink-2" x-text="u.label"></dt><dd class="num min-w-0 text-right font-medium break-words text-ink" x-text="u.value"></dd>
+          </div>
+        </template>
+      </dl>
+      <p class="border-t border-line px-4 py-2.5 text-xs text-muted md:px-5">Lisans sunucusuna yalnızca bu sayılar gider; kişisel veri gönderilmez.</p>
+    </section>
+  </template>
+</div>

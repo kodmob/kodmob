@@ -21,7 +21,7 @@
           <ul class="divide-y divide-line" x-show="items.length">
             <template x-for="c in items" :key="c.id">
               <li>
-                <button type="button" class="flex w-full items-center gap-3 py-2.5 text-left" @click="openConversation(c.id)" :data-conversation="c.id">
+                <button type="button" class="flex w-full items-center gap-3 py-2.5 text-start" @click="openConversation(c.id)" :data-conversation="c.id">
                   <span class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-subtle text-sm font-semibold text-ink-2">
                     <template x-if="c.peer?.avatar"><img :src="c.peer.avatar" alt="" class="h-full w-full object-cover"></template>
                     <template x-if="!c.peer?.avatar"><span x-text="peerName(c.peer).slice(0, 1).toUpperCase()"></span></template>

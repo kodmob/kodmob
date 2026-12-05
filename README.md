@@ -21,7 +21,7 @@ Paylaşımlı hostinge sunucuda derleme gerekmeden kurulur. [kodmob.com](https:/
 
 ## Neler hazır
 
-- **Panel:** kullanıcılar, roller ve yetkiler (çekirdek ayarları yalnızca Geliştirici'de, müşteriye Yönetici), iki adımlı doğrulama, işlem geçmişi, panel araması, Kullanım
+- **Panel:** kullanıcılar, roller ve yetkiler (çekirdek ayarları yalnızca Sistem Yöneticisi'nde, müşteriye Yönetici), iki adımlı doğrulama, işlem geçmişi, panel araması, Kullanım
   Kılavuzu (tur ve rehberler), Sistem Sağlığı, bildirimler, tablolar (süzgeç, toplu işlem, CSV).
 - **İçerik:** içerik türleri (alanlar şemadan; liste, form, çeviri, yedek, arama kendiliğinden), blog, medya,
   Sayfa düzenleyici (sürükle-bırak bloklar, taslak ve yayın geçmişi), blok sayfaları, yasal belgeler.

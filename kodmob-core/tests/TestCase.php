@@ -148,7 +148,7 @@ abstract class TestCase extends BaseTestCase
         return count(glob(base_path('database/migrations/*.php')) ?: []) + count(glob(base_path('modules/*/database/migrations/*.php')) ?: []);
     }
 
-    /** Tam yetkili hesap (Geliştirici: çekirdek ayarları dahil) oluşturur; Bearer başlığını döner. */
+    /** Tam yetkili hesap (Sistem Yöneticisi: çekirdek ayarları dahil) oluşturur; Bearer başlığını döner. */
     protected function admin(string $username = 'yonetici', string $password = 'gizli-sifre-123'): array
     {
         return $this->as(User::DEVELOPER, $username, $password);

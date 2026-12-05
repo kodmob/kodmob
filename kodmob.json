@@ -1,8 +1,9 @@
 {
     "name": "kodmob",
-    "version": "4.7.5",
+    "version": "4.10.0",
     "description": "Çatının dosyaları: kodmob:upgrade yalnızca `framework` desenlerindeki (ve `project` / `exclude` dışındaki) dosyaları yeniler. Proje, bilerek değiştirdiği bir çatı dosyasını `project` listesine ekleyebilir (güncelleme korur). Araç paketleri (kodmob-core/extensions/<anahtar>/) üçüncü sahiptir: çatı deseninde değildir, kodmob:upgrade dokunmaz; kodmob:add kurar.",
     "framework": [
+        ".githooks/**",
         "build.mjs",
         "build.cmd",
         "new.cmd",
@@ -95,6 +96,7 @@
         "kodmob-core/resources/messages.json"
     ],
     "merge": [
+        ".gitattributes",
         ".gitignore",
         "kodmob-core/.gitignore",
         "kodmob-core/bootstrap/cache/.gitignore",

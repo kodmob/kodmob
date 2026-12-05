@@ -23,6 +23,8 @@ test('başlangıç: sayfalar, iletişim formu, yasal metinler, dil', async ({ pa
     // İletişim formu: eksik alanlar; dolu form talep olarak düşer (hizmet seçimi istemez).
     await page.click('.site-nav a[href="/iletisim/"]');
     const form = page.locator('[data-testid=contact-form]');
+    // Alpine bileşeni bağlanmadan basılırsa form tarayıcının kendi gönderimiyle sayfayı yeniler (yük altında olur).
+    await page.waitForFunction(() => !!document.querySelector('[data-testid=contact-form]')?._x_dataStack);
     await form.getByRole('button', { name: 'Gönder' }).click();
     await expect(form.locator('.field-error').first()).toBeVisible();
     await form.locator('#contact-name').fill('Deneme Ziyaretçi');

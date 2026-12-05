@@ -83,7 +83,7 @@ class ArchitectureTest extends TestCase
         'Content/MediaPayload.php' => ['Media\ImageProcessor', 'Media\MediaLibrary'],
         'Content/Types.php' => ['Blog\BlogPosts'],
         'Jobs/Scheduler.php' => ['Content\AutoBackup'],
-        'Modules.php' => ['Blog\BlogModule', 'Commerce\Booking\BookingModule', 'Commerce\CommerceModule', 'Commerce\Hotels\HotelsModule', 'Domains\DomainsModule', 'Files\FilesModule', 'I18n\I18nModule', 'Jarvis\JarvisModule', 'Live\LiveModule', 'Media\MediaModule', 'Notifications\NotificationsModule', 'Remote\RemoteModule', 'Security\SecurityModule', 'Seo\SeoModule', 'Site\SiteModule', 'System\SystemModule'],
+        'Modules.php' => ['Blog\BlogModule', 'Commerce\Booking\BookingModule', 'Commerce\CommerceModule', 'Commerce\Hotels\HotelsModule', 'Domains\DomainsModule', 'Files\FilesModule', 'I18n\I18nModule', 'Jarvis\JarvisModule', 'License\LicenseModule', 'Live\LiveModule', 'Media\MediaModule', 'Notifications\NotificationsModule', 'Remote\RemoteModule', 'Security\SecurityModule', 'Seo\SeoModule', 'Site\SiteModule', 'System\SystemModule'],
         'Search/SearchRegistry.php' => ['Auth\Models\User'],
         'Storage/Attachments.php' => ['Auth\Models\User'],
         'Setup/SetupController.php' => ['Auth\Models\User', 'Content\Backup', 'I18n\I18nConfig', 'Seo\Services\SeoConfig'],

@@ -69,14 +69,14 @@ final class ContentIndex
     }
 
     /**
-     * Arama sözcükleri ve arama metni aynı biçimde: küçük harf, aksansız ("Çiğ Süt" → cig, sut); en çok `$max` sözcük,
-     * metnin ilk `$length` karakterinden.
+     * Arama sözcükleri ve arama metni aynı biçimde: küçük harf, aksansız ("Çiğ Süt" → cig, sut; Arapça önce
+     * Text::foldArabic, sonra Latin harfe); en çok `$max` sözcük, metnin ilk `$length` karakterinden.
      *
      * @return list<string>
      */
     public static function words(string $text, int $max = 8, int $length = 300): array
     {
-        $words = array_values(array_unique(array_filter(explode('-', Text::slug(mb_substr($text, 0, $length))), static fn ($w) => $w !== '')));
+        $words = array_values(array_unique(array_filter(explode('-', Text::slug(Text::foldArabic(mb_substr($text, 0, $length)))), static fn ($w) => $w !== '')));
 
         return array_slice(array_map(static fn ($w) => substr($w, 0, 40), $words), 0, $max);
     }

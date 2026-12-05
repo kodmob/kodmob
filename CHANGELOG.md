@@ -6,6 +6,177 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 4.10.0 — 2026-12-05
+
+### Eklendi
+
+- **Projenin kendi npm / composer paketleri: `kodmob.project.json`.** Çatının `package.json` / `composer.json`'ı
+  çatınındır; projeye özgü paket kökteki `kodmob.project.json`'a yazılır (hedefler: `npm`, `desktop`, `composer`),
+  `node kodmob-frontend/scripts/project-deps.mjs apply` onu çatının dosyasına ekler ve kilidi yeniler. Çatı koruması
+  o paketleri ayırarak denetler; `kodmob:upgrade` sonrası `apply` yeniden ekler (çakışmada `.kodmob-new`'u temel alır).
+  Çatının zaten kullandığı paket buradan değişmez. Rehber: Güncelle › Çatı koruması.
+- **`kodmob:upgrade --from=<Kodmob deposunun klasörü>`.** Zip gerekmez: paket deponun commit'lenmiş halinden üretilir
+  (`git archive`): sürüm etiketi `v<sürüm>` varsa ondan, yoksa son commit'ten; başka bir nokta için `--ref=<etiket>`.
+  Kaydedilmemiş değişiklikler projeye gitmez.
+
+### Değişti
+
+- **Lisans kilidi ücretli bir modül.** Anahtar doğrulama, lisans sunucusu, kira ve sınır denetimi açık depoda yoktur;
+  yerinde aynı arayüzlü bir suret bulunur: kilit hep kapalı (her şey açık), anahtar ekleme / kaldırma / kira yükleme
+  `404 km_license_unavailable` döner. Modül Kodmob Keşfet'te: "Lisans kilidi".
+- `node build.mjs --bump` sürümü `kodmob-frontend/scripts/version.mjs` ile yazar (dört yer tek fonksiyonda).
+- **Yapay zekâ rehberi kısaldı.** `CLAUDE.md` kısa kurallar ve nereye bakılacağı; hangi iş hangi kayıtla ayrıntısı
+  yeni başvuru belgesinde: `docs/gelistirici/10-kayitlar.md`. Projenin şablonu (`docs/sablonlar/CLAUDE.proje.md`)
+  hızlı işler, `npm start` ve çatı koruması ile güncellendi.
+- `desktop/package-lock.json` yenilendi (kilit `desktop/package.json` ile uyumsuzdu; projede `npm install` onu
+  değiştiriyordu).
+
+## 4.9.1 — 2026-12-05
+
+### Düzeltildi
+
+- **`package-lock.json`'ın sürümü `package.json` ile aynı.** Kilit 4.6.0'da kalmıştı: projede `npm install` kilidi
+  değiştiriyor, çatı koruması da o commit'i (haklı olarak) durduruyordu. `node build.mjs --bump` artık kilidin iki
+  sürüm alanını da yükseltir; `tests/versions.test.mjs` dört sürüm yerini denetler.
+
+## 4.9.0 — 2026-12-05
+
+### Eklendi
+
+- **Çatı koruması.** Projede çatının dosyaları yalnızca `kodmob:upgrade` ile değişir: `npm install` (kodmob-frontend)
+  depoda bir git kancası açar (`.githooks/pre-commit`, `core.hooksPath`); commit'e alınan çatı dosyası
+  `kodmob.lock.json`'daki özetiyle tutmuyorsa commit durur. Güncelleme kilidi de yazdığı için güncelleme commit'i
+  geçer. Durum: `node kodmob-frontend/scripts/framework-check.mjs` (PHP'siz; FrameworkFiles'ın desen ve özet kuralları).
+  Çatının deposunda (kökte `.kodmob-source`) denetim yok. Rehber: Güncelle › Çatı koruması.
+- **`npm start` tek komut.** Eksik npm / composer bağımlılığını kurar; `.env` yoksa ya da veritabanı (MySQL,
+  PostgreSQL) kapalıysa derlemeden önce nedenini yazıp durur; port doluysa bu projenin sitesi zaten açık mı bakar
+  (açıksa adresi yazar); sonra `deploy:local` + `serve:local`.
+- **Her projenin kendi yerel portu.** `kodmob-frontend/profile.js` → `export const LOCAL_PORT = <port>` (projenin
+  dosyası; güncelleme dokunmaz). `serve:local`, `deploy:local` ve Vite'ın `/api` vekili bunu kullanır; `KM_PORT`
+  üstündedir, ikisi de yoksa 8090. Birkaç proje aynı anda açılır.
+- **`.gitattributes`** (`kodmob.json` `merge`): git kancaları Windows'ta da LF kalır.
+
+### Düzeltildi
+
+- **Mesaj kataloğu (`resources/messages.json`) yalnızca commit'lenmiş kodun mesajlarını taşır.** 4.8.2'nin kataloğu
+  commit'lenmemiş bir modülün beş mesajıyla üretilmişti; yeniden üretildi (projeler güncellemede `kodmob:messages`).
+- **`kodmob:pack` commit'lenmemiş çatı dosyasını pakete almaz.** Paket dosyaları diskten okuyordu: aynı depoda yarım
+  kalmış iş (yeni modül, kaydedilmemiş değişiklik) pakete ve onu `kodmob:upgrade` ile alan projelere sızabiliyordu.
+  Artık değişmiş, yeni, izlenmeyen ya da silinmiş çatı dosyası (`kodmob.json` ve birleştirilenler dahil) varsa liste
+  gösterilip durulur; temiz kopya `git worktree add --detach … v<sürüm>` + `--root`, bilerek `--allow-dirty`. Git
+  deposu olmayan kökte denetim yok.
+
+### Yükseltme
+
+- Kurulu projede kancayı açmak için bir kez `cd kodmob-frontend && npm install` (ya da
+  `node kodmob-frontend/scripts/framework-check.mjs --install`).
+- Projenin portunu `kodmob-frontend/profile.js`'e ekleyin: `export const LOCAL_PORT = 8091;`
+- `node kodmob-frontend/scripts/framework-check.mjs` kilitten ayrılan çatı dosyalarını listeler. Projeye özgü
+  kalacaklar (ör. projenin migration'ları) `kodmob.json` `project` listesine eklenir.
+
+## 4.8.2 — 2026-12-04
+
+### Değişti
+
+- **En üst rolün adı "Sistem Yöneticisi"** (önceden "Geliştirici"; anahtar `developer` aynı). Kurulum ekranı,
+  `kodmob:admin` çıktısı, Roller ve hata mesajları yeni adla. Rol panelde düzenlenip adı tabloya yazılmışsa migration
+  eski adı çevirir; elle başka ad verilmişse dokunmaz. Paneldeki "Geliştiriciler" sayfası (API belgesi) aynı.
+- **Üye portalının (`/app/`) kabuğu panelinkiyle aynı.** Üst bar (başlatıcı düğmesi, marka, telefonda sayfa adı,
+  gruplar sekme olarak, kurum çipi, bildirim zili, kullanıcı menüsü), gruptaki sayfalar sekme şeridi, telefonda alt
+  menü (gruplar + Menü) ve uygulama başlatıcısı (grupların sayfaları kutucuk). Ortak kabuk `src/styles/shell.css`
+  (`pn-*`): panel ve portal birlikte içe aktarır; panelin `screens.css`'inden taşındı. Giriş kapısı yeni kartta.
+- **Portal açıkken Hesabım portala gider.** Router `account` sayfasını portalın adresine 302 ile yönlendirir (sorgu
+  korunur: doğrulama, şifre yenileme bağlantıları çalışır); `Members::pageUrl` (e-postalardaki bağlantılar) ve sitenin
+  `accountHref`'i (üst bardaki Hesabım) portalı gösterir. `Router::portal()` manifestteki portal ayarını verir.
+
+### Düzeltildi
+
+- Hesabım: içerik sütunu telefonda taşmıyor (`minmax(0,1fr)`).
+- Lisans kodunun açıklamalarında başka projenin adı ve yolu yok (açık depo taraması temiz).
+
+### Yükseltme
+
+- Kurulum adresini bir kez açın (rol adını çeviren migration).
+
+## 4.8.0 — 2026-12-04
+
+### Eklendi
+
+- **Lisans kilidi** (`App\Core\License`; docs/lisans-kilidi-raporu.md). Kodmob ile dağıtılan ürün (masaüstü `.exe`,
+  lisanslı web kurulumu) projenin tamamını ya da yalnızca bir modülü lisansla açar. KML1 anahtarı (Ed25519) çevrim dışı
+  doğrulanır, aylık kira lisans sunucusundan (`POST /license/lease`) yenilenir; internetsiz bilgisayar için kira dosyası.
+  Anahtarsız 30 gün deneme, kira bitince 30 gün ödemesiz süre; saat geri alınırsa, lisans iptal ya da askıdaysa,
+  cihaz sınırı aşılırsa **salt okunur** (okuma, arama, dışa aktarma açık; yazma 423 `km_license_readonly`), yasaklanan
+  lisansta **kapalı** (yalnızca lisans ekranı, 423 `km_license_blocked`). Site sayfaları etkilenmez.
+- Kilit `KODMOB_LICENSE=enforce` ile açılır (geliştirmede ve testlerde kapalı). Projenin ürünü `config/project.php`
+  `license` (`product`, `label`, `modules`: modül → ürün) ya da `.env` `KODMOB_LICENSE_PRODUCT`; modül kendi ürününü
+  `Module::licenseProduct()` ile söyler.
+- Panel: Ayarlar › Lisans (`/panel/lisans`; anahtar, kira dosyası, cihaz kimliği, kullanım sayıları), lisans uyarısı
+  şeridi (`/v1/me` `license`), Sistem Sağlığı'nda lisans kartı. Yetki `km_manage_license`.
+- Bağımlılık `paragonie/sodium_compat` (sodium eklentisi olmayan PHP için).
+- **Arapça ve sağdan sola düzen (RTL).** Çatı sözlüğü `kodmob-frontend/src/i18n/ar.json`; 12 yasal belgenin `ar.html`
+  şablonu (adres parçası İngilizcesini alır: `/ar/legal/privacy-policy/`); resmî modüllerin (briefs, members,
+  messages, newsletter, social) `i18n/ar.json`'ı ve derlenmiş `.ar.html` site sayfaları. Profil dil kaydına
+  `dir: 'rtl'` yazınca sayfa sağdan sola akar.
+- Arapça yazı tipi IBM Plex Sans Arabic (SIL OFL 1.1; 400–700): yalnızca Arapça harf aralığında indirilir, öteki
+  dillerin sayfaları yüklemez. `:lang(ar)` harf aralığı sıfır (bağlı yazı), satır aralığı 1.75.
+- Aramada Arapça yazım biçimleri aynı sayılır (`Text::foldArabic`: elif biçimleri, ى/ي, ة/ه, hareke, uzatma).
+- Kural testi `tests/rtl.test.mjs`: sitenin şablon ve stillerinde fiziksel yön sınıfı / özelliği kalmaz (panel hariç).
+
+### Değişti
+
+- Sitenin stilleri ve bileşenleri mantıksal yöne geçti (`ms-/me-`, `ps-/pe-`, `start-/end-`, `text-start`,
+  `border-s`, `margin-inline-*`); soldan sağa dilde görünüm aynı. Yön bildiren ikonlar (ok, köşeli ok, dış bağlantı,
+  gönder) `dir="rtl"`'de aynalanır; karusel sağdan solda doğru yöne kayar; kayan şerit dilden bağımsız akar.
+- Üye hesabını silme onayında Arapça sözcük (`حذف`) de kabul edilir.
+
+### Yükseltme
+
+- `composer install` (yeni bağımlılık). Lisans kullanmayan projede bir şey yapılmaz: kilit kapalıdır.
+- Lisanslı proje: `config/project.php`'ye `'license' => ['product' => '<ürün>', 'label' => '<ad>']`, kurulumun
+  `.env`'ine `KODMOB_LICENSE=enforce`, `KODMOB_LICENSE_PUBLIC_KEY` (lisans sunucusunun açık anahtarı) ve gerekirse
+  `KODMOB_LICENSE_SERVER`.
+- Profilinizde fiziksel yön sınıfı (`ml-`, `pl-`, `left-`, `text-left`…) kullandıysanız Arapça açmadan önce
+  mantıksal karşılığına çevirin; çatının kural testi yalnızca çatının dosyalarına bakar.
+
+## 4.7.7 — 2026-12-04
+
+### Kaldırıldı
+
+- Sitenin alt bilgisindeki "Kaynak kodu" bağlantısı ve panel menüsünün sürüm satırındaki "kaynak kodu" bağlantısı.
+  Alt bilgide yalnızca "Bu proje Kodmob Core ile geliştirildi" rozeti kalır; rozetin açtığı Kodmob sitesinden kaynak
+  koduna ulaşılır. Birlikte kalkanlar: `site.config.js` `sourceUrl`, `.env` `KODMOB_SOURCE_URL`
+  (`config('kodmob.source_url')`), `/v1/me` yanıtındaki `source`, `App\Core\SourceCode`, sözlükte `builtWith.source`.
+
+### Yükseltme
+
+- Profilinizin `site.config.js`'inde `sourceUrl` ya da `.env`'de `KODMOB_SOURCE_URL` varsa artık okunmaz; silebilirsiniz.
+  Kodmob'un çatı dosyalarını değiştirdiyseniz değiştirdiğiniz sürümün kaynağını kullanıcılarınıza sunmak sizin
+  yükümlülüğünüzdür (AGPL md. 13; `LICENSE-EXCEPTION.md`).
+
+## 4.7.6 — 2026-12-04
+
+### Güvenlik
+
+- Canlı paket (`node build.mjs` → `kodmob-core-v<sürüm>.zip`) yerel veritabanını taşımaz: `*.sqlite` (ve `-journal`,
+  `-wal`, `-shm`), `*.db` dışarıda. Önceden yerelde SQLite kullanan projenin `kodmob-core/database/database.sqlite`
+  dosyası (geliştirmenin yöneticisi ve kayıtları) pakete giriyordu. Paket kurulunca bir denetim daha: `.env` ya da
+  veritabanı dosyası girmişse paketleme durur.
+
+### Yükseltme
+
+- Eski paketle kurulmuş sunucuda `kodmob-core/database/database.sqlite` duruyorsa ve canlı `.env`'de
+  `DB_CONNECTION` `sqlite` **değilse** (Hostinger: `mysql`), dosya geliştirmeden kalmadır: silin. `sqlite` ise canlının
+  veritabanıdır: dokunmayın, yedekleyin.
+
+### Düzeltildi
+
+- Uçtan uca testler: Araç Pazarı'nın Kurulu / Keşfet tablolarında satır adıyla aranır (`tools`, `legal`, `newsletter`).
+  Tablo ada göre sıralı ve sayfalıdır (10 satır); araç paketi çok olan projede satır ikinci sayfada kalıyor, senaryo
+  onu bulamayıp düşüyordu (CI'da `--tools` geçişi).
+- Uçtan uca testler: başlangıç profilinin iletişim formu, Alpine bileşeni bağlanınca gönderilir. Yük altında erken
+  basılan "Gönder" sayfayı tarayıcının kendi gönderimiyle yeniliyor, hata iletisi görünmüyordu (ara sıra düşen test).
+
 ## 4.7.5 — 2026-12-04
 
 Lisans denetimi (`npm run licenses -- --check`, CI'da) projenin kendi bağımlılıklarıyla da yeşil kalabilir.

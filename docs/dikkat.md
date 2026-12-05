@@ -3,6 +3,23 @@
 "Yapıldı, **ama**…" listesi. Her madde: durum → risk → ne yapmalı.
 Çatının bilinen sınırları; projenin kendi "yapıldı, ama…" notları da buraya yazılır.
 
+## Lisans kilidi, L1 (4 Aralık)
+
+- **Kilit yalnızca `KODMOB_LICENSE=enforce` iken çalışır.** Yerelde ve testlerde kapalı; masaüstü (L2) ve canlı paket
+  bu satırı yazacak, henüz yazmıyor → bugün hiçbir kurulum kilitli değil.
+- **Kilit dürüst kullanıcıyı korur, kodu değiştireni durdurmaz** (AGPL: kaynak açık, kontrol silinebilir). Asıl
+  koruma satış sözleşmesi, güncelleme ve destek; rapor §3.
+- **Yedeği geri yüklemek lisans deposunu (`license_store`) da geri alır.** Eski yedek eski kirayı ve deneme
+  başlangıcını getirir; masaüstünde deneme başlangıcı programdan geldiği için (`KODMOB_LICENSE_TRIAL_FROM`) deneme
+  uzatılamaz, web kurulumunda uzatılabilir → web'de lisansı satarken deneme yerine doğrudan anahtar verin.
+- **Saat geri alınınca kilit salt okunur olur** (son görülen günden bir günden fazla geri). Bilgisayarın saati
+  düzelince kendiliğinden açılır.
+- **Sunucunun lisans yükünde `customer` müşterinin numarası** (ad değil): Lisans ekranı "Lisans sahibi: 12" gösterir.
+  Ad gösterilecekse lisans sunucusu yüke müşterinin adını (kişisel veri olmayan ünvanı) eklemeli (L3).
+- **Ayrı lisanslı modülün sitedeki sayfaları açık kalır**; kilit yalnızca panel uçlarında (karar K3).
+- **ContractsTest, ArchitectureTest'le aynı süreçte koşunca düşer** ("Bu adda bir rol var"); temiz HEAD'de de böyle,
+  lisans işinden önce var. Tam takımda sıra bunu tetiklemiyor.
+
 ## Telefonla üyelik ve Hesabım'da tablo / takvim / grafik (2 Aralık, 4.5)
 
 - **Telefonla üyelik açılabilir, ama varsayılan kapalı ve SMS ücretli.** Ayar Proje Ayarları › Üyelik › "Telefonla

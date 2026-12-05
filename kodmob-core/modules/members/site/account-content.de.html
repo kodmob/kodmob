@@ -48,7 +48,7 @@
                     <template x-for="(img, i) in (field.type === 'gallery' ? editing.form[field.name] : (editing.form[field.name] ? [editing.form[field.name]] : []))" :key="img.id">
                       <span class="relative">
                         <img :src="img.src" :alt="img.alt" class="h-20 w-28 rounded-control object-cover" loading="lazy">
-                        <button type="button" class="btn-icon absolute right-1 top-1 bg-surface/90" @click="removeImage(field, i)" :aria-label="ct('removeImage')">×</button>
+                        <button type="button" class="btn-icon absolute end-1 top-1 bg-surface/90" @click="removeImage(field, i)" :aria-label="ct('removeImage')">×</button>
                       </span>
                     </template>
                   </div>

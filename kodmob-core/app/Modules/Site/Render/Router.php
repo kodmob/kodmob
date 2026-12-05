@@ -16,6 +16,7 @@ use App\Core\Sites\SiteContext;
  *
  * Eşleşme sırası: site haritası, llms.txt, RSS → sabit adres → kayıt kalıbı → eksik `/`
  * → kalkan önek (`legacy.prefixes`, 301) → eski adres (`legacy.paths`, 301) → 404. Yayında olmayan dilin sayfası 302 ile varsayılan dile gider.
+ * Üye portalı açıksa (manifest `portal`) Hesabım (`account`) portala 302 ile gider: üyenin tek çalışma alanı portal.
  *
  * Sonuç:
  *   ['kind' => 'page', 'route' => [...], 'locale' => 'tr', 'slug' => '…', 'shell' => '/…/index.html', 'status' => 200]
@@ -120,6 +121,14 @@ final class Router
     public function manifest(): array
     {
         return $this->manifest;
+    }
+
+    /** Üye portalı (site.config.js `portal` açıkken derleme yazar): { path: "/app/", loginPath: "/app/giris" }; kapalıysa null. */
+    public function portal(): ?array
+    {
+        $portal = $this->manifest['portal'] ?? null;
+
+        return is_array($portal) && ! empty($portal['path']) ? $portal : null;
     }
 
     public function manifestFile(): string
@@ -277,6 +286,12 @@ final class Router
             $name = ($found['kind'] === 'page' && ! empty($found['route']['pattern'])) ? (string) ($found['route']['fallback'] ?? 'home') : (string) ($found['route']['name'] ?? 'home');
 
             return $this->redirect($this->url($name, $default) ?? $this->homeOf($default), 302);
+        }
+
+        // Portal açıkken Hesabım portala (sorgu korunur: doğrulama, şifre yenileme, ?sayfa=, ?kip=).
+        $portal = $this->portal();
+        if ($portal !== null && $found['kind'] === 'page' && ($found['route']['name'] ?? '') === 'account') {
+            return $this->redirect((string) $portal['path'], 302);
         }
 
         // İç anahtarlar (dil, rota) yönlendirme sonucundan çıkarılır.

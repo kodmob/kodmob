@@ -1406,6 +1406,73 @@
                 "jarvis.action_rejected": "Jarvis önerisi reddedildi"
             }
         },
+        "license": {
+            "label": "license",
+            "kind": "core",
+            "scope": "each",
+            "routes": [
+                {
+                    "method": "GET",
+                    "path": "/v1/admin/license",
+                    "auth": true
+                },
+                {
+                    "method": "PUT",
+                    "path": "/v1/admin/license/key",
+                    "name": "license.key_saved",
+                    "summary": "Lisans anahtarı girildi",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_license"
+                    ],
+                    "throttle": "20/1"
+                },
+                {
+                    "method": "DELETE",
+                    "path": "/v1/admin/license/key/{product}",
+                    "name": "license.key_removed",
+                    "summary": "Lisans anahtarı kaldırıldı",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_license"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/admin/license/lease",
+                    "name": "license.lease_imported",
+                    "summary": "Lisans kira dosyası yüklendi",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_license"
+                    ],
+                    "throttle": "20/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/admin/license/refresh",
+                    "name": "license.refreshed",
+                    "summary": "Lisans yenilendi",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_license"
+                    ],
+                    "throttle": "10/1"
+                }
+            ],
+            "capabilities": [
+                "km_manage_license"
+            ],
+            "events": {
+                "license.key_removed": "Lisans anahtarı kaldırıldı",
+                "license.key_saved": "Lisans anahtarı girildi",
+                "license.lease_imported": "Lisans kira dosyası yüklendi",
+                "license.refreshed": "Lisans yenilendi"
+            },
+            "schedule": {
+                "license:refresh": "10 4 * * *"
+            }
+        },
         "live": {
             "label": "Canlı şerit",
             "kind": "core",
@@ -4889,6 +4956,11 @@
             "label": "Yasal belgeler: aydınlatma metinlerini ve sözleşmeleri özelleştirme",
             "group": "Site",
             "module": "core"
+        },
+        "km_manage_license": {
+            "label": "Lisans: anahtar girme, yenileme, kira dosyası",
+            "group": "Yönetim",
+            "module": "license"
         },
         "km_manage_media": {
             "label": "Görsel yükleme ve alt metin düzenleme",

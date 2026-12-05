@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite';
 import fs from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import * as profileModule from './profile.js'; // LOCAL_PORT eski profilde yok: ad alanıyla okunur
 import { PROFILE, PROFILE_DIR } from './profile.js';
 import { frameworkRoutes } from './vite/framework-routes.js';
 import { readLegal } from './vite/legal.js';
@@ -19,6 +20,7 @@ const SRC = resolve(__dirname, 'src');
 const PROFILE_STYLE = fs.existsSync(resolve(PROFILE_DIR, 'site.css')) ? resolve(PROFILE_DIR, 'site.css') : resolve(SRC, 'styles', 'profile-none.css');
 
 /** Sitenin profilinden (profile.js): rotalar, site bilgileri, diller. Çatının rotaları sona eklenir. */
+const LOCAL_SITE_PORT = process.env.KM_PORT || profileModule.LOCAL_PORT || 8090;
 const fromProfile = async (file) => import(pathToFileURL(resolve(PROFILE_DIR, file)).href);
 const { ROUTES: SITE_ROUTES } = await fromProfile('routes.config.js');
 const { SITE: MAIN_SITE } = await fromProfile('site.config.js');
@@ -75,11 +77,11 @@ export default defineConfig(async ({ command, mode }) => {
             host: true,
             port: 5173,
             strictPort: true,
-            // /api/… ve /media/… yerel siteye gider (kodmob-core/dev/serve.cmd: php -S
-            // 127.0.0.1:8090); canlıdaki gibi aynı adres. Başka yer için API_PROXY.
+            // /api/… ve /media/… yerel siteye gider (npm start; port KM_PORT, profile.js LOCAL_PORT, 8090:
+            // LOCAL_SITE_PORT); canlıdaki gibi aynı adres. Başka yer için API_PROXY.
             proxy: {
-                '/api': { target: env.API_PROXY || 'http://127.0.0.1:8090', changeOrigin: true },
-                '/media': { target: env.API_PROXY || 'http://127.0.0.1:8090', changeOrigin: true },
+                '/api': { target: env.API_PROXY || `http://127.0.0.1:${LOCAL_SITE_PORT}`, changeOrigin: true },
+                '/media': { target: env.API_PROXY || `http://127.0.0.1:${LOCAL_SITE_PORT}`, changeOrigin: true },
             },
         },
 

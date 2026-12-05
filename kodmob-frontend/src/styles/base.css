@@ -31,6 +31,10 @@
     text-wrap: pretty;
   }
 
+  /* Arapça: harfler birbirine bağlanır; harf aralığı (tracking-*, letter-spacing) bağı koparır. Satır biraz daha açık. */
+  :lang(ar) body { line-height: 1.75; }
+  :lang(ar), :lang(ar) * { letter-spacing: normal !important; }
+
   ::selection {
     @apply bg-primary text-white;
   }

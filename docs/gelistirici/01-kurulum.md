@@ -20,7 +20,7 @@ Bu sayfa başvurudur (bütün seçenekler). İşi baştan sona bitiren rehberler
 ```bash
 git clone https://github.com/kodmob/kodmob.git benim-projem && cd benim-projem
 cd kodmob-frontend && npm run new          # Windows: kök dizinde new.cmd'ye çift tıklayın
-npm run start                              # deploy:local + serve:local
+npm start                                  # bağımlılıkları kurar, deploy:local + serve:local
 ```
 
 1. **Nerede çalışacak?** Web (hosting) · Masaüstü (çevrim dışı Windows programı) · İkisi de. Web hedefinde ayrıca:
@@ -91,7 +91,7 @@ Sonra:
 ```
 
 Her seferinde ön yüzü derler (`--no-build` ile atlar), tabloları günceller (ana ve alt projeler) ve dil kaydını
-derlemeyle eşitler. `npm run serve:local` PHP'nin kendi sunucusunu açar (8090; başka port `KM_PORT`). Ön yüzde anlık
+derlemeyle eşitler. `npm run serve:local` PHP'nin kendi sunucusunu açar (port projenin `profile.js` `LOCAL_PORT`'u, yoksa 8090; geçici olarak `KM_PORT`). Ön yüzde anlık
 yenileme için `npm run dev` (5173; `/api` istekleri 8090'a gider).
 
 ## Testler
@@ -198,7 +198,7 @@ npm run mobile:open -- android    # Android Studio (ios: Xcode)
 | Komut | Ne yapar |
 |---|---|
 | `npm run new` | yeni klasörde proje sihirbazı; kurulu projede durum ve menü (mobil / masaüstü ekle) |
-| `npm run start` | `deploy:local` + `serve:local` |
+| `npm start` | eksik bağımlılığı kurar (npm, composer), `deploy:local` + `serve:local`; site zaten açıksa adresini yazar |
 | `npm run artisan -- <komut>` | `php artisan` doğru PHP ile (`KM_PHP`) |
 | `npm run check` | ön yüz testleri + backend testleri + `kodmob:health` |
 | `npm run desktop` · `desktop:test` · `desktop:pack` | masaüstü programı |

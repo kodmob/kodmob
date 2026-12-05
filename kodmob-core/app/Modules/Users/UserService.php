@@ -102,7 +102,7 @@ final class UserService
     public function assertCanManage(User $actor, User $user): void
     {
         if ($user->role === Roles::DEVELOPER && ! $actor->isDeveloper()) {
-            throw new DomainException('km_forbidden', 'Geliştirici hesaplarını yalnızca Geliştirici düzenleyebilir.', 403);
+            throw new DomainException('km_forbidden', 'Sistem Yöneticisi hesaplarını yalnızca Sistem Yöneticisi düzenleyebilir.', 403);
         }
         if ($user->role === Roles::ADMIN && ! $actor->isAdmin()) {
             throw new DomainException('km_forbidden', 'Yönetici hesaplarını yalnızca Yönetici düzenleyebilir.', 403);
@@ -116,7 +116,7 @@ final class UserService
     private function assertCanAssign(User $actor, string $role): void
     {
         if ($role === Roles::DEVELOPER && ! $actor->isDeveloper()) {
-            throw new DomainException('km_forbidden', 'Geliştirici rolünü yalnızca Geliştirici verebilir.', 403);
+            throw new DomainException('km_forbidden', 'Sistem Yöneticisi rolünü yalnızca Sistem Yöneticisi verebilir.', 403);
         }
         if ($role === Roles::ADMIN && ! $actor->isAdmin()) {
             throw new DomainException('km_forbidden', 'Yönetici rolünü yalnızca Yönetici verebilir.', 403);

@@ -31,6 +31,8 @@ final class RequestSchemas
         'POST /v1/remote/approvals/{approvalId}/approve' => 'App\Modules\Remote\RemoteController::approvalDecisionSchema',
         'POST /v1/remote/approvals/{approvalId}/reject' => 'App\Modules\Remote\RemoteController::approvalDecisionSchema',
         'POST /v1/remote/autonomy/reset' => 'App\Modules\Remote\RemoteController::resetAutonomySchema',
+        'PUT /v1/admin/license/key' => 'App\Modules\License\LicenseController::keySchema',
+        'POST /v1/admin/license/lease' => 'App\Modules\License\LicenseController::leaseSchema',
     ];
 
     /** @return array<string,array> "YÖNTEM /yol" → JSON Schema (çatınınkiler ve resmî modüllerinkiler: Module::schemas) */

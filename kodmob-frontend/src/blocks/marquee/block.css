@@ -23,7 +23,9 @@
 .km-marquee-row + .km-marquee-row { border-top: 0; }
 .km-marquee-row:nth-child(even) { background: color-mix(in srgb, currentColor 3%, transparent); }
 
+/* Akış yönü dilden bağımsız (sağdan sola dilde de kopyalar sağa dizilir; kayma -%50 ile kesintisiz). */
 .km-marquee-track {
+  direction: ltr;
   display: flex;
   flex-shrink: 0;
   white-space: nowrap;
@@ -99,7 +101,7 @@ a.km-marquee-item:hover .km-marquee-badge { background: var(--color-primary); }
   flex-shrink: 0;
   width: 6px;
   height: 6px;
-  margin-left: 0.6rem;
+  margin-inline-start: 0.6rem;
   border-radius: 50%;
   background: color-mix(in srgb, currentColor 18%, transparent);
 }

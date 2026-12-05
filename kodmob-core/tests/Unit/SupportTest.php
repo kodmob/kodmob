@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Core\Content\ContentIndex;
 use App\Core\Support\HtmlSanitizer;
 use App\Core\Support\Text;
 use App\Modules\Site\Render\EntrySsr;
@@ -32,6 +33,17 @@ class SupportTest extends TestCase
         $this->assertSame("Satır 1\n\nSatır 2", Text::textarea("Satır 1\r\n\r\n\r\n\r\nSatır 2  "));
         $this->assertSame('ekran-goruntusu-2.png', Text::fileName('Ekran Görüntüsü (2).PNG'));
         $this->assertSame('12.500', Text::number(12500));
+    }
+
+    public function test_arabic_search_words_ignore_spelling_variants(): void
+    {
+        // Elif biçimleri, ى / ي, ة / ه, harekeler ve uzatma aynı sözcüğe iner; Arapça olmayan metne dokunulmaz.
+        $this->assertSame(ContentIndex::words('أبو ظبي'), ContentIndex::words('ابو ظبى'));
+        $this->assertSame(ContentIndex::words('مدينة الرياض'), ContentIndex::words('مدينه الرِّياض'));
+        $this->assertSame(ContentIndex::words('مسـح'), ContentIndex::words('مسح'));
+        $this->assertNotSame([], ContentIndex::words('رسم الخرائط بالطائرات'));
+        $this->assertSame('Çağ İş', Text::foldArabic('Çağ İş'));
+        $this->assertSame(['cig', 'sut'], ContentIndex::words('Çiğ Süt'));
     }
 
     public function test_entry_ssr_fills_markers_and_opens_gate(): void

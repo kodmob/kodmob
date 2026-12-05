@@ -64,6 +64,10 @@
             "description": "Jarvis"
         },
         {
+            "name": "license",
+            "description": "license"
+        },
+        {
             "name": "live",
             "description": "Canlı şerit"
         },
@@ -2483,6 +2487,225 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/admin/license": {
+            "get": {
+                "operationId": "get_v1_admin_license",
+                "tags": [
+                    "license"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/admin/license/key": {
+            "put": {
+                "operationId": "license.key_saved",
+                "tags": [
+                    "license"
+                ],
+                "summary": "Lisans anahtarı girildi",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "key"
+                                ],
+                                "properties": {
+                                    "key": {
+                                        "type": "string",
+                                        "minLength": 20,
+                                        "maxLength": 8000,
+                                        "description": "Lisans anahtarını yapıştırın."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_license"
+                ],
+                "x-kodmob-throttle": "20/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/admin/license/key/{product}": {
+            "delete": {
+                "operationId": "license.key_removed",
+                "tags": [
+                    "license"
+                ],
+                "summary": "Lisans anahtarı kaldırıldı",
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_license"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/admin/license/lease": {
+            "post": {
+                "operationId": "license.lease_imported",
+                "tags": [
+                    "license"
+                ],
+                "summary": "Lisans kira dosyası yüklendi",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "lease"
+                                ],
+                                "properties": {
+                                    "lease": {
+                                        "type": "string",
+                                        "minLength": 20,
+                                        "maxLength": 8000,
+                                        "description": "Kira dosyasının içeriğini yapıştırın ya da dosyayı seçin."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_license"
+                ],
+                "x-kodmob-throttle": "20/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/admin/license/refresh": {
+            "post": {
+                "operationId": "license.refreshed",
+                "tags": [
+                    "license"
+                ],
+                "summary": "Lisans yenilendi",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_license"
+                ],
+                "x-kodmob-throttle": "10/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
                         "$ref": "#/components/responses/Error"
                     }
                 }

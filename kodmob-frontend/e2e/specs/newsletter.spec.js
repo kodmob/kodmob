@@ -21,7 +21,7 @@ test('Bülten: ekle, abone ol ve onayla, bülten gönder, abonelikten çık, ç�
     expect((await page.request.get('/bulten/')).status()).toBe(404);
 
     await page.goto('/panel/araclar/kesfet');
-    await rowAction(await gridRow(page, '[data-testid=tools-discover]', 'core-newsletter', ''), 'install');
+    await rowAction(await gridRow(page, '[data-testid=tools-discover]', 'core-newsletter', 'Bülten'), 'install');
     await openFromMenu(page, 'growth', '/panel/bulten');
 
     // Ziyaretçi: Bülten sayfası (bölgenin ilk bloğu Bülten aboneliği); onay kutusu zorunlu.
@@ -73,7 +73,7 @@ test('Bülten: ekle, abone ol ve onayla, bülten gönder, abonelikten çık, ç�
 
     // Aracı çıkar: sayfa 404 (veri kalır).
     await page.goto('/panel/araclar');
-    await rowAction(await gridRow(page, '[data-testid=tools-installed]', 'newsletter', ''), 'uninstall');
+    await rowAction(await gridRow(page, '[data-testid=tools-installed]', 'newsletter', 'Bülten'), 'uninstall');
     await confirmYes(page);
     await expect(page.locator('[data-testid=tools-installed] tr[data-key="newsletter"]')).toHaveCount(0);
     expect((await page.request.get('/bulten/')).status()).toBe(404);

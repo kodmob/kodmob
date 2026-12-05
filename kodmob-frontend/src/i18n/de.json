@@ -648,8 +648,7 @@
   },
   "builtWith": {
     "before": "Entwickelt mit",
-    "after": "",
-    "source": "Quellcode"
+    "after": ""
   },
   "listFilter": {
     "search": "Suchen",

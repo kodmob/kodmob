@@ -97,6 +97,8 @@ export const ROUTES = [
     // Araç Pazarı: projede kurulu araçlar (aç / kapat) ve eklenebilecekler.
     { name: 'tools', path: 'araclar/:tab?' },
     { name: 'health', path: 'sistem-sagligi' },
+    // Lisans kilidi (Core\License): anahtar, deneme, yenileme, kira dosyası.
+    { name: 'license', path: 'lisans' },
     // Geliştiriciler: API adresleri (OpenAPI) ve komutlar.
     { name: 'developers', path: 'gelistiriciler' },
     { name: 'profile', path: 'profilim' },

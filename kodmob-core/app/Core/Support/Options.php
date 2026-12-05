@@ -20,8 +20,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class Options
 {
-    /** Alt projelerin ana projeden aldığı ayarlar (MailSettings, SmsSettings, AiSettings). */
-    public const SHARED = ['mail_settings', 'sms_settings', 'ai_settings', 'panel_languages'];
+    /** Alt projelerin ana projeden aldığı ayarlar (MailSettings, SmsSettings, AiSettings; lisans kilidi: Core\License). */
+    public const SHARED = ['mail_settings', 'sms_settings', 'ai_settings', 'panel_languages', 'license_store'];
 
     /** @var array<string,mixed> */
     private static array $cache = [];

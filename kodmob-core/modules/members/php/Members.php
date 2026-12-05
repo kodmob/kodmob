@@ -447,7 +447,7 @@ final class Members
         if ($hash !== '' && ! Hash::check((string) ($input['password'] ?? ''), $hash)) {
             throw ValidationException::field('password', 'Şifre hatalı.');
         }
-        if (! in_array(mb_strtoupper(trim((string) ($input['confirm'] ?? ''))), ['SİL', 'SIL', 'DELETE', 'LÖSCHEN'], true)) {
+        if (! in_array(mb_strtoupper(trim((string) ($input['confirm'] ?? ''))), ['SİL', 'SIL', 'DELETE', 'LÖSCHEN', 'حذف'], true)) {
             throw ValidationException::field('confirm', 'Onaylamak için SİL yazın.');
         }
         self::purge((int) $member['id']);
@@ -544,14 +544,14 @@ final class Members
         return array_intersect_key($member, array_flip(['name', 'email', 'verified', 'has_password', 'google', 'apple', 'username', 'phone', 'phone_verified', 'roles']));
     }
 
-    /** Üyenin hesap sayfası adresi (dilinde), sorgu ile. */
+    /** Üyenin hesap sayfası adresi (dilinde), sorgu ile; üye portalı açıksa portalın adresi (doğrulama, şifre yenileme orada). */
     public static function pageUrl(string $locale, array $query = []): string
     {
         $base = rtrim((string) config('app.url'), '/');
         $path = '/hesap/';
         try {
             $router = Router::load(Paths::siteRoot());
-            $path = $router->url('account', $locale !== '' ? $locale : Locales::default()) ?: $path;
+            $path = $router->portal()['path'] ?? ($router->url('account', $locale !== '' ? $locale : Locales::default()) ?: $path);
         } catch (\Throwable) {
             // Derleme yoksa varsayılan adres.
         }

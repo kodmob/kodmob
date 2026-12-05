@@ -99,7 +99,7 @@ test('menü uygulama başlatıcı: noktalı düğme açar, Esc / dışı / sayfa
 
     await openMenu(page);
     await expect(menu.getByTestId('panel-version')).toContainText('kodmob panel · v');
-    await expect(menu.getByTestId('panel-source')).toHaveAttribute('href', /^https:\/\/github\.com\/kodmob\/kodmob\/tree\/v\d+\.\d+\.\d+$/);
+    await expect(menu.getByTestId('panel-source')).toHaveCount(0);
     await expect(menu.getByText('Çıkış yap')).toHaveCount(0);
     await expect(menu.getByText('Siteyi aç')).toHaveCount(0);
     // açık tema: menü yüzeyi açık (eski menü temadan bağımsız koyu kalıyordu)

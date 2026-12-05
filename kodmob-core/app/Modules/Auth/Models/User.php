@@ -56,7 +56,7 @@ class User extends Authenticatable
         return $this->isActive() && in_array($this->role, Roles::ADMINS, true);
     }
 
-    /** Geliştirici: çekirdek (sistem) ayarlarına erişen tek rol. */
+    /** Sistem Yöneticisi: çekirdek (sistem) ayarlarına erişen tek rol. */
     public function isDeveloper(): bool
     {
         return $this->isActive() && $this->role === Roles::DEVELOPER;

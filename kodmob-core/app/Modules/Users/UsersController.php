@@ -42,7 +42,7 @@ final class UsersController extends Controller
 
     public function options(Request $request): array
     {
-        // Geliştirici rolü yalnızca Geliştirici'nin listesinde (başkası veremez; UserService::assertCanAssign).
+        // Sistem Yöneticisi rolü yalnızca Sistem Yöneticisi'nin listesinde (başkası veremez; UserService::assertCanAssign).
         $roles = array_filter(Roles::all(), static fn ($r) => $r['slug'] !== Roles::DEVELOPER || $request->user()?->isDeveloper());
 
         return [

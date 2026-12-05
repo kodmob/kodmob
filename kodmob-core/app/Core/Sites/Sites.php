@@ -9,6 +9,7 @@ use App\Core\Content\ContentRepository;
 use App\Core\Content\Languages;
 use App\Core\Content\Types;
 use App\Core\Exceptions\DomainException;
+use App\Core\License\Licenses;
 use App\Core\ModuleState;
 use App\Core\Security\Roles;
 use App\Core\Settings\SettingsService;
@@ -190,6 +191,7 @@ final class Sites
         Ai::forget();
         BlogPosts::forget();
         LegalDocs::forget();
+        Licenses::forget();
         foreach (self::$forgetters as $forget) {
             $forget();
         }

@@ -429,6 +429,11 @@
             "url": "/panel/sistem-sagligi"
         },
         {
+            "name": "license",
+            "params": {},
+            "url": "/panel/lisans"
+        },
+        {
             "name": "security",
             "params": {},
             "url": "/panel/guvenlik"
@@ -888,6 +893,11 @@
             "name": "health",
             "params": {},
             "url": "/panel/health"
+        },
+        {
+            "name": "license",
+            "params": {},
+            "url": "/panel/license"
         },
         {
             "name": "security",

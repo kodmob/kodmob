@@ -14,6 +14,7 @@ use App\Modules\Domains\DomainsModule;
 use App\Modules\Files\FilesModule;
 use App\Modules\I18n\I18nModule;
 use App\Modules\Jarvis\JarvisModule;
+use App\Modules\License\LicenseModule;
 use App\Modules\Live\LiveModule;
 use App\Modules\Media\MediaModule;
 use App\Modules\Notifications\NotificationsModule;
@@ -75,6 +76,7 @@ final class Modules
         I18nModule::class,
         FilesModule::class,
         RemoteModule::class,
+        LicenseModule::class,
     ];
 
     /**

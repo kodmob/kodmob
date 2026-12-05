@@ -29,17 +29,6 @@ class AuthTest extends TestCase
         $this->getJson('/v1/me', ['Authorization' => 'Bearer '.$response->json('token')])->assertOk()->assertJsonPath('username', 'test');
     }
 
-    /** Kaynak kodu bağlantısı (AGPL md. 13): varsayılan kurulu sürümün etiketi; Kodmob'u değiştiren proje kendininkini verir. */
-    public function test_me_carries_the_source_code_link(): void
-    {
-        $token = $this->postJson('/v1/auth/token', ['username' => 'test', 'password' => ' boşluklu şifre '])->json('token');
-        $me = fn () => $this->getJson('/v1/me', ['Authorization' => 'Bearer '.$token])->json('source');
-
-        $this->assertSame('https://github.com/kodmob/kodmob/tree/v'.config('kodmob.version'), $me());
-        config(['kodmob.source_url' => 'https://git.example.com/ajans/kodmob']);
-        $this->assertSame('https://git.example.com/ajans/kodmob', $me());
-    }
-
     public function test_login_by_email_and_wrong_password(): void
     {
         $this->postJson('/v1/auth/token', ['username' => 'test@kodmob.test', 'password' => ' boşluklu şifre '])->assertOk();

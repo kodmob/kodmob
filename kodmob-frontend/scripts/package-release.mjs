@@ -48,12 +48,25 @@ const CORE_EXCLUDE = [
     // (ExtensionAssetsController); yalnızca derleme kaynakları (panel/src, site/src) ve testler geliştirmede kalır.
     /^extensions\/[^/]+\/(panel\/src|site\/src|tests)(\/|$)/,
     /^storage\/(?!.*\.gitignore$).+/,
+    // Yerel veritabanı (database/database.sqlite: geliştirmenin yöneticisi, kişisel kayıtları). Pakete girerse sunucuya
+    // taşınır; canlı SQLite kullanıyorsa güncelleme zip'i canlı veritabanının üstüne açılır.
+    /\.sqlite(-journal|-wal|-shm)?$/i, /\.db$/i,
 ];
+/** Pakete hiçbir koşulda girmeyecekler (CORE_EXCLUDE'dan kaçan olursa paketleme durur). */
+const CORE_FORBIDDEN = [/(^|\/)\.env$/, /\.sqlite(-journal|-wal|-shm)?$/i, /\.db$/i];
 
 const log = (message) => console.log(`[release] ${message}`);
 function fail(message) {
     console.error(`[release] DURDURULDU: ${message}`);
     process.exit(1);
+}
+
+/** Klasördeki bütün dosyaların göreli yolları (/ ayraçlı). */
+function listTree(dir, base = dir) {
+    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name);
+        return entry.isDirectory() ? listTree(full, base) : [path.relative(base, full).split(path.sep).join("/")];
+    });
 }
 
 function copyTree(src, dest, exclude = [], base = src) {
@@ -126,6 +139,8 @@ log(`public_html → ${siteFiles} dosya + api/ (${manifest.siteUrl}, ${manifest.
 // ------------------------------------------------------------ Laravel çekirdeği
 const coreFiles = copyTree(API, CORE, CORE_EXCLUDE);
 fs.copyFileSync(path.join(API, '.env.example'), path.join(CORE, '.env.example'));
+const forbidden = listTree(CORE).filter((rel) => CORE_FORBIDDEN.some((re) => re.test(rel)));
+if (forbidden.length) fail(`pakete gizli / yerel dosya girdi: ${forbidden.slice(0, 5).join(', ')}`);
 log(`kodmob-core → ${coreFiles} dosya; composer install --no-dev …`);
 try {
     execSync(`${COMPOSER} install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts --working-dir="${CORE}"`, { stdio: ['ignore', 'ignore', 'pipe'] });

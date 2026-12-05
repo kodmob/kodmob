@@ -648,8 +648,7 @@
   },
   "builtWith": {
     "before": "Bu proje",
-    "after": "ile geliştirildi",
-    "source": "Kaynak kodu"
+    "after": "ile geliştirildi"
   },
   "listFilter": {
     "search": "Ara",

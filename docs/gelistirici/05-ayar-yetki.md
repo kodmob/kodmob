@@ -24,11 +24,11 @@ değer `Secret::seal()` ile saklanır ve panele geri gönderilmez (`password_set
 ## Yetki ve roller
 
 - Modülün yetkisi `capabilities()`'de: anahtar `km_` ile başlar (`km_view_reports`), etiket ve grup Türkçe.
-- **Geliştirici** (`developer`) bütün yetkilere sahiptir; **Yönetici** (`admin`, müşteriye verilen) çekirdek
+- **Sistem Yöneticisi** (`developer`) bütün yetkilere sahiptir; **Yönetici** (`admin`, müşteriye verilen) çekirdek
   yetkileri (`Capability::CORE`: `km_manage_system`, yapay zekâ, yedek, SMS, sistem sağlığı, siteler, roller, güvenlik)
   dışında hepsine. İkisi de kilitlidir. Çekirdek ekranı ve ucu `km_manage_system` ister; sistem kapsamlı ayar
-  (`SettingDefinition` `scope: 'system'`) yalnızca Geliştirici'de görünür ve yazılır. Modülün yetkisi kendiliğinden
-  Yönetici'ye de gelir. İlk hesap Geliştirici'dir (`kodmob:install`, kurulum adresi, alt site); müşterinin Yönetici'si
+  (`SettingDefinition` `scope: 'system'`) yalnızca Sistem Yöneticisi'nde görünür ve yazılır. Modülün yetkisi kendiliğinden
+  Yönetici'ye de gelir. İlk hesap Sistem Yöneticisi'dir (`kodmob:install`, kurulum adresi, alt site); müşterinin Yönetici'si
   `kodmob:admin <kullanıcı> <e-posta> --manager` ya da panelden. Diğer roller panelde Kullanıcılar ve Roller'den düzenlenir. Hazır rollerdeki
   yeri çatının yetkileri için `Roles::DEFAULTS`.
 - Kapalı modülün yetkisi yoktur: yönetici dahil kimse göremez, menü ve sayfalar kendiliğinden gizlenir.

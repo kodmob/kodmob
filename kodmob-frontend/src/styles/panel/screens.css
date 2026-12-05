@@ -1,56 +1,10 @@
 /*
  * Panel ekranları (pn-*): genel bakış, listeler, düzenleyici, medya, talepler,
- * ayarlar, Jarvis. Kabuk (menü, üst bar, mobil alt menü)
+ * ayarlar, Jarvis. Kabuğun (menü, üst bar, mobil alt menü) stili ../shell.css, işaretlemesi
  * pages/panel/index.njk'de; ölçüler tokens.css'ten. Zengin metin editörü `rte-`.
  */
 @layer components {
-  /* ============================================================ kabuk */
-  .pn-body { @apply min-h-dvh bg-bg text-ink; }
-  .pn-content { @apply mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8; }
-  .pn-page { @apply flex flex-col gap-5; }
-  .pn-nav-badge { @apply ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-primary-strong px-1.5 text-[0.6875rem] font-semibold text-white; }
-
-  /* Uygulama başlatıcı (menü): üst barda logonun solundaki noktalı düğme açar; yüzen, oval, boşluklu kart.
-     Renkler yüzey belirteçlerinden: açık ve koyu temaya uyar. Bölüm başlığı açılır kapanır, sayfalar döşeme. */
-  .pn-launcher-btn { @apply grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-2 transition-[background-color,color,transform] duration-200 hover:bg-surface-subtle hover:text-ink active:scale-95; }
-  .pn-launcher-btn[aria-expanded=true] { @apply bg-primary-soft text-primary-ink; }
-  .pn-launcher-btn .icon { @apply transition-transform duration-300; }
-  .pn-launcher-btn[aria-expanded=true] .icon { @apply rotate-45; }
-  .pn-launcher-backdrop { @apply fixed inset-0 z-[25] bg-ink/10 backdrop-blur-[2px] lg:bg-transparent lg:backdrop-blur-none print:hidden; }
-  .pn-launcher {
-    @apply fixed z-[35] flex origin-top-left flex-col overflow-hidden rounded-[1.75rem] border border-line bg-surface/95 shadow-pop backdrop-blur-xl print:hidden;
-    top: calc(var(--spacing-topbar) + env(safe-area-inset-top) + 0.5rem);
-    left: 0.5rem;
-    width: min(23rem, calc(100vw - 1rem));
-    max-height: calc(100dvh - var(--spacing-topbar) - var(--spacing-bottomnav) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.5rem);
-  }
-  @media (min-width: 1024px) {
-    .pn-launcher { top: 4.5rem; left: 1rem; max-height: calc(100dvh - 5.5rem); }
-  }
-  .pn-launcher-ver { @apply text-[0.6875rem] font-medium tracking-wide text-muted; }
-  .pn-launcher-src { @apply underline-offset-2 hover:text-primary hover:underline; }
-  .pn-nav-group { @apply mt-2 rounded-[1.25rem] bg-surface-subtle/60 p-1.5; }
-  .pn-nav-head { @apply flex min-h-8 w-full items-center gap-2 rounded-full px-2.5 text-[0.6875rem] font-semibold tracking-wider text-muted uppercase transition-colors hover:text-ink; }
-  /* Genel bakış: tek satır bağlantı */
-  .pn-nav-link { @apply flex min-h-11 items-center gap-3 rounded-full px-3.5 text-[0.9375rem] font-medium text-ink transition-colors hover:bg-surface-subtle; }
-  .pn-nav-link .icon { @apply h-[1.125rem] w-[1.125rem] shrink-0 opacity-80; }
-  .pn-nav-link.is-active { @apply bg-primary-strong text-white shadow-[0_6px_16px_-6px_rgb(37_99_235/0.6)]; }
-  .pn-nav-link.is-active .icon { @apply opacity-100; }
-  .pn-nav-link.is-active .pn-nav-badge { @apply bg-white/25; }
-  /* Bölümün sayfası: simge kutusu ve altında adı */
-  .pn-app { @apply relative flex min-h-[5.25rem] flex-col items-center justify-start gap-1.5 rounded-2xl px-1 pt-2 pb-1.5 text-center text-[0.75rem] leading-tight font-medium text-ink-2 transition-[background-color,color,transform] duration-150 hover:bg-surface hover:text-ink active:scale-95; }
-  .pn-app-icon { @apply grid h-11 w-11 place-items-center rounded-2xl bg-surface text-ink shadow-card ring-1 ring-line transition-colors; }
-  .pn-app-icon .icon { @apply h-5 w-5; }
-  .pn-app-label { @apply line-clamp-2 w-full break-words; }
-  .pn-app.is-active { @apply text-primary-ink; }
-  .pn-app.is-active .pn-app-icon { @apply bg-primary-strong text-white ring-0 shadow-[0_6px_16px_-6px_rgb(37_99_235/0.6)]; }
-  .pn-app .pn-nav-badge { @apply absolute top-1 right-[calc(50%-1.9rem)] ml-0 ring-2 ring-surface; }
-
-  /* Mobil alt menü: yüzen oval çubuk; etkin öğe hap vurgu */
-  .pn-dock { @apply fixed inset-x-3 z-30 rounded-full border border-line bg-surface/90 shadow-pop backdrop-blur-xl lg:hidden print:hidden; bottom: calc(env(safe-area-inset-bottom) + 0.625rem); }
-  .pn-dock-item { @apply relative mx-0.5 my-1 flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium text-ink-2 transition-[background-color,color,transform] duration-200 active:scale-95; }
-  .pn-dock-item.is-active { @apply bg-primary-soft text-primary-ink; }
-  .pn-brand-sub { @apply rounded-md bg-primary-strong px-1.5 py-0.5 text-[0.625rem] font-bold tracking-wider text-white uppercase; }
+  /* Kabuk (üst bar, başlatıcı, sekmeler, mobil alt menü): ../shell.css (panel ve portal ortak). */
 
   /* ============================================================ giriş */
   .pn-login {
@@ -133,12 +87,6 @@
   .pn-flow-label { @apply text-xs leading-tight text-muted; }
   .is-now .pn-flow-label { @apply font-semibold text-ink; }
   .is-done .pn-flow-label { @apply text-ink-2; }
-  /* Bölüm sekmeleri (üst barın altında; yan menüde yalnızca bölümler var): alt çizgili, yatay kaydırılır. */
-  /* Sayfanın adı (index.njk `pageTitle`): üst barda logonun sağında, bağlantısız; telefonda logonun yerine (ayraçsız). */
-  .pn-page-title { @apply min-w-0 shrink truncate text-[0.9375rem] font-semibold tracking-tight text-ink sm:max-w-64 sm:border-l sm:border-line sm:pl-3 xl:max-w-96; }
-  .pn-section-tabs { @apply flex gap-1 overflow-x-auto px-2 sm:px-4 lg:px-6; scrollbar-width: none; }
-  .pn-section-tab { @apply -mb-px flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-2.5 text-sm font-semibold whitespace-nowrap text-ink-2 transition-colors hover:text-ink; }
-  .pn-section-tab[aria-current="page"] { @apply border-primary text-primary-ink; }
   .pn-tabs { @apply flex shrink-0 gap-1 rounded-control border border-line bg-surface p-1; }
   .pn-tab { @apply flex items-center gap-1.5 rounded-[9px] px-3 py-1.5 text-sm font-semibold text-ink-2 transition-colors hover:text-ink; }
   .pn-tab > span:last-child { @apply text-xs font-medium text-muted tabular-nums; }

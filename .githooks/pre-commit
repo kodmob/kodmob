@@ -1,0 +1,5 @@
+#!/bin/sh
+# Kodmob çatı koruması: ürün deposunda çatının dosyaları yalnızca kodmob:upgrade ile değişir.
+# Ayrıntı ve seçenekler: kodmob-frontend/scripts/framework-check.mjs (çatının deposunda .kodmob-source: denetim yok).
+command -v node >/dev/null 2>&1 || exit 0
+exec node kodmob-frontend/scripts/framework-check.mjs --staged

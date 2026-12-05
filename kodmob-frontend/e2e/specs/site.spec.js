@@ -26,8 +26,8 @@ test('ana sayfa: dil bağlantıları ve ayrı ikon dosyası', async ({ page }) =
     await expect(page.locator('footer [data-testid=built-with]')).toContainText('Bu proje Kodmob Core ile geliştirildi');
     // rozet çatının tanıtım sitesine (GitHub Pages), depoya değil
     await expect(page.locator('footer [data-testid=built-with]')).toHaveAttribute('href', 'https://kodmob.github.io/kodmob/');
-    // Kaynak kodu (AGPL): kurulu sürümün resmî depodaki etiketi.
-    await expect(page.locator('footer [data-testid=source-code]')).toHaveAttribute('href', /^https:\/\/github\.com\/kodmob\/kodmob\/tree\/v\d+\.\d+\.\d+$/);
+    // Alt bilgide yalnızca rozet: ayrı "Kaynak kodu" bağlantısı yok (kaynağa rozetin açtığı siteden ulaşılır).
+    await expect(page.locator('footer [data-testid=source-code]')).toHaveCount(0);
     expect(errors()).toEqual([]);
 });
 

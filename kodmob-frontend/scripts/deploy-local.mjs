@@ -6,7 +6,8 @@
  *
  *   npm run deploy:local              → ön yüzü derler (build:dev) ve dağıtır
  *   npm run deploy:local -- --no-build → derlemeden, eldeki dist ile
- *   npm run serve:local               → http://127.0.0.1:8090 (php -S + kodmob-core/dev/router.php)
+ *   npm run serve:local               → http://127.0.0.1:<port> (php -S + kodmob-core/dev/router.php; port: local-port.mjs)
+ *   npm start                         → ikisi birden, eksik bağımlılıkları kurarak (start-local.mjs)
  *
  * Hedef: LOCAL_ROOT (varsayılan <proje>/.local). API ayarları kodmob-core/.env'de
  * (SITE_ROOT ve MEDIA_ROOT bu klasörü göstermeli).
@@ -22,6 +23,7 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { localPort } from './local-port.mjs';
 
 const TV = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PROJECT = path.resolve(TV, '..');
@@ -174,5 +176,5 @@ if (process.env.KM_SKIP_I18N === '1') {
     migrateMain();
     syncLanguages();
     syncSites();
-    log('Sunucu: npm run serve:local → http://127.0.0.1:8090/');
+    log(`Sunucu: npm run serve:local → http://127.0.0.1:${await localPort()}/`);
 }

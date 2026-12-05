@@ -17,7 +17,7 @@
     padding: 0.75rem 0.875rem;
     border: 1.5px solid var(--color-line);
     border-radius: var(--radius-tile);
-    text-align: left;
+    text-align: start;
     background: var(--color-surface);
     transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
   }
@@ -29,7 +29,7 @@
   }
   .book-package-name { font-weight: 600; color: var(--color-ink); }
   .book-package-sub { grid-column: 1; font-size: 0.8125rem; color: var(--color-ink-2); }
-  .book-package-price { grid-column: 2; grid-row: 1 / span 2; align-self: center; text-align: right; white-space: nowrap; color: var(--color-ink); }
+  .book-package-price { grid-column: 2; grid-row: 1 / span 2; align-self: center; text-align: end; white-space: nowrap; color: var(--color-ink); }
   .book-package-price s { display: block; font-size: 0.75rem; color: var(--color-muted); }
 
   /* Otel: yıldız ve konum (liste kartı ve sayfa) */
@@ -149,7 +149,7 @@
     .book-backdrop { position: fixed; inset: 0; z-index: 46; background: rgb(11 22 51 / 0.45); opacity: 0; pointer-events: none; transition: opacity 0.25s; display: block; }
     .book.is-open .book-backdrop { opacity: 1; pointer-events: auto; }
     .book-grip { display: block; width: 2.5rem; height: 0.3125rem; margin: -0.25rem auto 0; border-radius: 999px; background: var(--color-line-strong); }
-    .book-close { display: grid; position: absolute; top: 0.75rem; right: 0.75rem; }
+    .book-close { display: grid; position: absolute; top: 0.75rem; inset-inline-end: 0.75rem; }
     main:has(.book) { padding-bottom: 5rem; }
   }
 
@@ -177,7 +177,7 @@
   .book-amenities li { display: flex; gap: 0.5rem; align-items: flex-start; color: var(--color-ink-2); }
   .book-amenities li svg { margin-top: 0.2rem; color: var(--color-success); flex-shrink: 0; }
   .book-itinerary { position: relative; display: flex; flex-direction: column; gap: 0.75rem; }
-  .book-itinerary::before { content: ""; position: absolute; top: 0.75rem; bottom: 0.75rem; left: 0.9375rem; width: 2px; background: var(--color-line); }
+  .book-itinerary::before { content: ""; position: absolute; top: 0.75rem; bottom: 0.75rem; inset-inline-start: 0.9375rem; width: 2px; background: var(--color-line); }
   .book-itinerary li { position: relative; display: flex; gap: 1rem; }
   .book-itinerary-no {
     position: relative;

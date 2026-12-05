@@ -120,6 +120,7 @@ export default defineConfig({
                     { text: '05 Ayar, yetki, uç', link: '/gelistirici/05-ayar-yetki' },
                     { text: '08 Bloklar', link: '/gelistirici/08-bloklar' },
                     { text: '09 Yasal belgeler', link: '/gelistirici/09-yasal-belgeler' },
+                    { text: '10 Kayıtlar ve kurallar', link: '/gelistirici/10-kayitlar' },
                     { text: 'Araç paketi', link: '/arac-paketi' },
                 ],
             },

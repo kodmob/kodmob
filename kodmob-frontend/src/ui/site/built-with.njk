@@ -1,11 +1,8 @@
 {#
   "Bu proje Kodmob Core ile geliştirildi" rozeti: profillerin site-footer.njk'si alt satırda (telif yazısının yanında)
   içerir. Profil kapatmak isterse site.config.js `builtWith: false`. Metin çatı sözlüğünde (`builtWith.*`). Bağlantı
-  çatının tanıtım ve belge sitesine (GitHub Pages: kodmob.github.io/kodmob; kaynak docs/, depo değil).
-
-  Yanındaki "Kaynak kodu" bağlantısı rozetten bağımsızdır ve kapatılamaz: Kodmob AGPL-3.0'dır, sitenin ziyaretçisi
-  kaynağa ulaşabilmelidir (LICENSE-EXCEPTION.md, Ek izin 2). Adres `sourceUrl` (vite/i18n-pages.js): varsayılan bu
-  sürümün resmî depodaki etiketi; Kodmob'u değiştiren proje site.config.js `sourceUrl` ile kendi kaynağını verir.
+  çatının tanıtım ve belge sitesine (GitHub Pages: kodmob.github.io/kodmob; kaynak docs/, depo değil). Kaynak koduna
+  oradan (sitenin üst menüsündeki GitHub bağlantısı) ulaşılır; alt bilgide ayrıca bağlantı yoktur.
 #}
 {% if builtWith %}
 <a class="built-with" href="https://kodmob.github.io/kodmob/" target="_blank" rel="noopener" data-testid="built-with">
@@ -15,4 +12,3 @@
   <span class="built-with-text">{{ t('builtWith.before') }} <strong>Kodmob Core</strong> {{ t('builtWith.after') }}</span>
 </a>
 {% endif %}
-<a class="source-code" href="{{ sourceUrl }}" target="_blank" rel="noopener" data-testid="source-code">{{ t('builtWith.source') }}</a>

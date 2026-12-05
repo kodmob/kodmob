@@ -12,20 +12,22 @@ import { readLegal, legalRoutes, legalProblems, LEGAL_GROUPS } from '../vite/leg
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.resolve(HERE, '../src');
-const LOCALES = ['tr', 'en', 'de'];
+const LOCALES = ['tr', 'en', 'de', 'ar'];
+/** Kendi adres parçası olan diller; öteki diller (ar) İngilizcesini alır (legalRoutes, LEGAL_BASE). */
+const SLUGGED = ['tr', 'en', 'de'];
 const docs = readLegal([{ dir: path.join(SRC, 'legal'), source: 'framework' }]);
 const dict = Object.fromEntries(LOCALES.map((code) => [code, JSON.parse(fs.readFileSync(path.join(SRC, 'i18n', `${code}.json`), 'utf-8'))]));
 
 /** Sunucunun şablona verdiği üst anahtarlar (LegalData + modüllerin legal()). */
 const DATA = ['site', 'controller', 'controllerCard', 'modules', 'links', 'retention', 'commerce'];
 
-test('her belge üç dilde: şablon, başlık, açıklama, adres', () => {
+test('her belge her dilde: şablon, başlık, açıklama, adres', () => {
     assert.ok(Object.keys(docs).length >= 12);
     for (const [name, doc] of Object.entries(docs)) {
         assert.deepEqual(legalProblems(doc), [], name);
         for (const code of LOCALES) {
             assert.ok(doc.templates[code], `${name}: ${code}.html yok`);
-            assert.ok(doc.paths[code], `${name}: paths.${code} yok`);
+            if (SLUGGED.includes(code)) assert.ok(doc.paths[code], `${name}: paths.${code} yok`);
             assert.equal(typeof dict[code].legal[name]?.title, 'string', `${name}: legal.${name}.title (${code})`);
             assert.equal(typeof dict[code].legal[name]?.description, 'string', `${name}: description (${code})`);
         }
@@ -48,9 +50,11 @@ test('şablonlar: bağlantılar var olan belgelere, veri bilinen anahtarlardan',
 });
 
 test('rotalar: özet sayfası ve belge başına bir rota, adresler benzersiz, modül rotada', () => {
-    const routes = legalRoutes(LOCALES, docs);
+    const routes = legalRoutes(SLUGGED, docs);
     assert.equal(routes[0].name, 'legal');
     assert.deepEqual(routes[0].paths, { tr: '/yasal/', en: '/legal/', de: '/rechtliches/' });
+    // Adres parçası olmayan dil İngilizcesini alır (Arapça: /ar/legal/privacy-policy/; dil öneki ayrı).
+    assert.equal(legalRoutes(['ar'], docs).find((r) => r.name === 'privacy').paths.ar, '/legal/privacy-policy/');
     const paths = routes.flatMap((r) => Object.values(r.paths));
     assert.equal(new Set(paths).size, paths.length);
     const shop = routes.find((r) => r.name === 'shopTerms');

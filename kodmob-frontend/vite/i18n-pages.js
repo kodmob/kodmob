@@ -41,8 +41,6 @@ import { moduleRoutePaths, siteNav } from './site-nav.js';
 /** Dinamik rotanın kabuk adresindeki yer tutucu. */
 const ENTRY = '__entry';
 
-/** Çatının sürümü (kodmob-frontend/package.json; kaynak kodu bağlantısı bu sürümün etiketine gider). */
-const FRAMEWORK_VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf-8')).version;
 
 /**
  * Çok site: `overlay` = kodmob-frontend/sites/<anahtar> (KM_SITE). Alt sitenin derlemesi ana kaynağın üstüne:
@@ -199,7 +197,8 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
         t: translator(locale),
         // Profilin rotası, yoksa modülün site sayfası (ör. bir paketin `site.routes`'u): adresi o dilde.
         routeHref: (name) => (routeByName.has(name) ? pathFor(routeByName.get(name), locale, {}) : modulePath(name, locale)),
-        accountHref: membersOn ? modulePath('account', locale) : null,
+        // Üye portalı açıksa hesap bağlantıları (kullanıcı menüsü, alt menü, kayıt) portala; Hesabım oraya yönlenir.
+        accountHref: membersOn ? (portalConfig?.basePath || modulePath('account', locale)) : null,
         memberHref: membersOn ? modulePath('member', locale, '{slug}') : null,
     });
 
@@ -422,9 +421,6 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
             year: new Date().getFullYear(),
             // Alt bilgideki "Kodmob Core ile geliştirildi" rozeti (ui/site/built-with.njk); profil `builtWith: false` ile kapatır.
             builtWith: site.builtWith !== false,
-            // Kaynak kodu bağlantısı (alt bilgi; AGPL md. 13, LICENSE-EXCEPTION.md Ek izin 2): kapatılamaz. Varsayılan bu
-            // sürümün resmî depodaki etiketi; Kodmob'u değiştiren proje site.config.js `sourceUrl` ile kendininkini verir.
-            sourceUrl: site.sourceUrl || `https://github.com/kodmob/kodmob/tree/v${FRAMEWORK_VERSION}`,
             fontPreload: fontPreloadFor(route),
             // Kullanıcı menüsü (ui/site/user-menu.njk) ve mobil alt menü (ui/site/bottom-nav.njk).
             ...navFor(locale),

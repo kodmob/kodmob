@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Geliştirici rolü (docs/gelistirici-rolu-raporu.md): çekirdek (sistem) ayarları yalnızca Geliştirici'de; müşteriye
+ * Sistem Yöneticisi rolü (docs/gelistirici-rolu-raporu.md): çekirdek (sistem) ayarları yalnızca Sistem Yöneticisi'nde; müşteriye
  * verilen Yönetici işin ekranlarını, kullanıcıları ve Proje Ayarları'nı yönetir, çekirdeğe sunucu da kapalıdır.
  */
 class DeveloperRoleTest extends TestCase
@@ -25,6 +25,19 @@ class DeveloperRoleTest extends TestCase
         $this->assertTrue(Roles::get(Roles::ADMIN)['locked']);
         $this->assertTrue(Roles::get(Roles::DEVELOPER)['locked']);
         $this->putJson('/v1/roles/admin/caps', ['caps' => $all], $this->admin())->assertStatus(409);
+    }
+
+    public function test_en_ust_rolun_adi_sistem_yoneticisi_eski_kayit_da_cevrilir(): void
+    {
+        $this->assertSame('Sistem Yöneticisi', Roles::get(Roles::DEVELOPER)['label']);
+        // Panelde düzenlenmiş (adı tabloda duran) eski kurulum: migration eski adı çevirir, elle verilen ada dokunmaz.
+        DB::table('roles')->updateOrInsert(['slug' => Roles::DEVELOPER], ['label' => 'Geliştirici', 'system' => 1]);
+        $migration = require database_path('migrations/2026_12_04_000100_rename_developer_role_label.php');
+        $migration->up();
+        $this->assertSame('Sistem Yöneticisi', DB::table('roles')->where('slug', Roles::DEVELOPER)->value('label'));
+        DB::table('roles')->where('slug', Roles::DEVELOPER)->update(['label' => 'Teknik Sorumlu']);
+        $migration->up();
+        $this->assertSame('Teknik Sorumlu', DB::table('roles')->where('slug', Roles::DEVELOPER)->value('label'));
     }
 
     public function test_musterinin_yoneticisine_cekirdek_kapali_isin_ekranlari_acik(): void

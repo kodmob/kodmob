@@ -178,6 +178,14 @@
         <a :href="$href('health')" class="btn btn-secondary btn-sm shrink-0">Sistem Sağlığı</a>
       </div>
     </template>
+    {# Lisans kilidi (oturum `license`; Core\License): deneme, yaklaşan bitiş, salt okunur ya da yasak; her sayfada. #}
+    <template x-for="l in ($store.session.me?.license || [])" :key="l.product">
+      <div class="mb-4 flex flex-col gap-2 rounded-control border px-4 py-3 text-sm sm:flex-row sm:items-center" :class="l.effect === 'blocked' ? 'border-danger/30 bg-danger-soft text-danger' : (l.effect === 'readonly' ? 'border-warning bg-warning-soft text-warning-ink' : 'border-line bg-surface-subtle text-ink-2')" role="alert" data-testid="license-notice">
+        <svg class="icon icon-sm shrink-0" aria-hidden="true"><use href="#i-key"/></svg>
+        <p class="flex-1"><span class="font-medium" x-text="l.label + ': '"></span><span x-text="l.effect === 'allow' ? l.warn : l.message + (l.effect === 'readonly' ? '. Kayıtlar salt okunur: görebilir ve dışa aktarabilirsiniz.' : '.')"></span></p>
+        <a :href="$href('license')" class="btn btn-secondary btn-sm shrink-0" x-show="$store.session.can('km_manage_license')">Lisans</a>
+      </div>
+    </template>
     {# Yetkiler yüklenene kadar iskelet; yetkisi olmayan sayfa adresle açılırsa uyarı. #}
     <template x-if="!$store.session.me">
       <div class="pn-page"><span class="skeleton h-24"></span><span class="skeleton h-64"></span></div>
@@ -217,6 +225,7 @@
         <template x-if="r.view === 'roles'">{% include "pages/panel/_roles.njk" %}</template>
         <template x-if="r.view === 'sites'">{% include "pages/panel/_sites.njk" %}</template>
         <template x-if="r.view === 'health'">{% include "pages/panel/_health.njk" %}</template>
+        <template x-if="r.view === 'license'">{% include "pages/panel/_license.njk" %}</template>
         <template x-if="r.view === 'tools'">{% include "pages/panel/_tools.njk" %}</template>
         <template x-if="r.view === 'developers'">{% include "pages/panel/_developers.njk" %}</template>
         <template x-if="r.view === 'sitePages'">{% include "pages/panel/_site-pages.njk" %}</template>

@@ -25,7 +25,7 @@
   .site-nav-link[aria-current="page"] { @apply text-primary; }
   .site-nav-link[aria-current="page"]::after {
     content: "";
-    @apply absolute right-3 -bottom-0.5 left-3 h-0.5 rounded-full bg-primary;
+    @apply absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-primary;
   }
 
   /* Mobil çekmece: header'a göre konumlu (fixed değil). Header'ın backdrop-filter'ı (ve sayfa geçişindeki
@@ -57,7 +57,7 @@
   .lang-trigger .chevron { @apply text-muted transition-transform; }
   .lang-trigger[aria-expanded="true"] .chevron { transform: rotate(180deg); }
   .lang-panel {
-    @apply absolute right-0 z-50 mt-2 w-48 origin-top-right rounded-tile border border-line bg-surface p-1.5;
+    @apply absolute end-0 z-50 mt-2 w-48 origin-top-right rtl:origin-top-left rounded-tile border border-line bg-surface p-1.5;
     box-shadow: var(--shadow-pop);
   }
   .flag { @apply h-4 w-6 shrink-0 rounded-[3px] object-cover ring-1 ring-line; }
@@ -79,7 +79,7 @@
   .hero-visual { @apply relative aspect-[5/4] rounded-[28px]; }
   /* Görselin üstünde yüzen küçük kart ("Harman · Dijital Tarım") */
   .float-card {
-    @apply absolute flex items-center gap-3 rounded-tile border border-line bg-surface/95 px-3.5 py-2.5 text-left backdrop-blur;
+    @apply absolute flex items-center gap-3 rounded-tile border border-line bg-surface/95 px-3.5 py-2.5 text-start backdrop-blur;
     box-shadow: var(--shadow-pop);
   }
   .float-card-title { @apply text-sm font-bold text-ink; }
@@ -87,7 +87,7 @@
 
   /* ============================================================ istatistik */
   .stats { @apply grid grid-cols-2 gap-y-6 sm:flex sm:flex-wrap sm:items-center sm:gap-0; }
-  .stat { @apply flex flex-col sm:px-6 sm:first:pl-0 sm:[&+&]:border-l sm:[&+&]:border-line; }
+  .stat { @apply flex flex-col sm:px-6 sm:first:ps-0 sm:[&+&]:border-s sm:[&+&]:border-line; }
   .stat-value { @apply tabular-nums text-[1.875rem] leading-none font-bold text-primary sm:text-4xl; }
   .stat-label { @apply mt-1.5 text-sm text-ink-2; }
   /* Kutulu istatistik (ikonlu) */
@@ -168,18 +168,18 @@
   @media (min-width: 64rem) {
     .step:not(:last-child)::after {
       content: "";
-      @apply absolute top-6 right-0 left-16 border-t-2 border-dashed border-primary/25;
+      @apply absolute top-6 end-0 start-16 border-t-2 border-dashed border-primary/25;
     }
   }
 
   /* ============================================================ blog */
   .blog-card { @apply flex flex-col overflow-hidden rounded-card border border-line bg-surface; box-shadow: var(--shadow-card); }
   .blog-card-media { @apply relative aspect-[16/10]; }
-  .blog-card-media .category { @apply absolute top-3 left-3; }
+  .blog-card-media .category { @apply absolute top-3 start-3; }
   .blog-card-body { @apply flex flex-1 flex-col gap-2 p-5; }
   .blog-card-title { @apply text-base leading-snug font-bold text-ink; }
   .blog-meta { @apply flex items-center gap-3 text-xs text-muted; }
-  .blog-meta > * + *::before { content: "·"; @apply mr-3; }
+  .blog-meta > * + *::before { content: "·"; @apply me-3; }
   /* Kompakt satır (mobil liste, kenar çubuğu) */
   .blog-row { @apply flex items-center gap-4 rounded-tile p-2 transition-colors hover:bg-surface-subtle; }
   .blog-row-media { @apply h-16 w-24 shrink-0 overflow-hidden rounded-control; }
@@ -199,7 +199,7 @@
   .faq { @apply flex flex-col gap-3; }
   .faq-item { @apply rounded-tile border border-line bg-surface transition-colors; }
   .faq-item:has([aria-expanded="true"]) { @apply border-primary/30; box-shadow: var(--shadow-card); }
-  .faq-q { @apply flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-[0.9375rem] font-semibold text-ink; }
+  .faq-q { @apply flex w-full items-center justify-between gap-4 px-5 py-4 text-start text-[0.9375rem] font-semibold text-ink; }
   .faq-q .icon { @apply text-primary transition-transform duration-200; }
   .faq-q[aria-expanded="true"] .icon { transform: rotate(45deg); }
   .faq-a { @apply px-5 pb-5 text-sm leading-relaxed text-ink-2; }
@@ -210,7 +210,7 @@
     @apply rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-ink-2 transition-colors hover:border-primary/40 hover:text-ink;
   }
   .pill[aria-pressed="true"], .pill[aria-current="page"] { @apply border-primary-strong bg-primary-strong text-white; }
-  .pill-count { @apply ml-1 text-xs opacity-70; }
+  .pill-count { @apply ms-1 text-xs opacity-70; }
   .pill-child { @apply text-xs; }
 
   /* ============================================================ liste süzmesi (ui/list-filter/list-filter.njk) */
@@ -247,7 +247,7 @@
   .timeline { @apply relative grid gap-6 sm:grid-cols-3; }
   .timeline::before {
     content: "";
-    @apply absolute top-3 right-0 left-0 hidden border-t-2 border-dashed border-primary/25 sm:block;
+    @apply absolute inset-x-0 top-3 hidden border-t-2 border-dashed border-primary/25 sm:block;
   }
   .timeline-item { @apply relative flex flex-col gap-1.5; }
   .timeline-dot { @apply relative z-10 h-6 w-6 rounded-full border-4 border-surface bg-primary ring-2 ring-primary/25; }
@@ -270,7 +270,7 @@
 
   /* Sağ altta sabit "Fikriniz mi var?" */
   .floating-cta {
-    @apply fixed right-4 bottom-4 z-40 flex items-center gap-3 rounded-full bg-navy py-2 pr-2 pl-5 text-sm font-semibold text-white sm:right-6 sm:bottom-6;
+    @apply fixed end-4 bottom-4 z-40 flex items-center gap-3 rounded-full bg-navy py-2 pe-2 ps-5 text-sm font-semibold text-white sm:end-6 sm:bottom-6;
     box-shadow: var(--shadow-pop);
   }
 
@@ -282,7 +282,7 @@
 
   /* Müşteri · Sektör · Süre · Platform · Dil */
   .meta-bar { @apply grid grid-cols-2 gap-4 rounded-card border border-line bg-surface p-5 sm:grid-cols-3 lg:flex lg:justify-between lg:gap-0; box-shadow: var(--shadow-card); }
-  .meta-item { @apply flex items-center gap-3 lg:px-5 lg:first:pl-0 lg:[&+&]:border-l lg:[&+&]:border-line; }
+  .meta-item { @apply flex items-center gap-3 lg:px-5 lg:first:ps-0 lg:[&+&]:border-s lg:[&+&]:border-line; }
   .meta-label { @apply text-xs text-ink-2; }
   .meta-value { @apply text-sm font-bold text-ink; }
 
@@ -296,8 +296,8 @@
   .gallery-item { @apply relative block aspect-[4/3] overflow-hidden rounded-tile ring-1 ring-line; }
   .gallery-item > img, .gallery-item > .media-ph { @apply h-full w-full object-cover transition-transform duration-500; }
   .gallery-item:hover > img, .gallery-item:hover > .media-ph { transform: scale(1.04); }
-  .gallery-caption { @apply absolute top-3 left-3 text-sm font-bold text-ink; }
-  .gallery-zoom { @apply absolute right-2.5 bottom-2.5; }
+  .gallery-caption { @apply absolute top-3 start-3 text-sm font-bold text-ink; }
+  .gallery-zoom { @apply absolute end-2.5 bottom-2.5; }
 
   .lightbox { @apply fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-navy/90 p-4 backdrop-blur-sm; }
   .lightbox-frame { @apply relative w-full max-w-5xl overflow-hidden rounded-card bg-surface; }
@@ -341,7 +341,6 @@
   .built-with:hover .built-with-mark { @apply rotate-[-8deg]; }
   .built-with-mark { @apply transition-transform; }
   /* Kaynak kodu bağlantısı (AGPL; ui/site/built-with.njk): rozetin yanında sade bağlantı. */
-  .source-code { @apply w-max text-xs text-muted underline-offset-2 hover:text-primary hover:underline; }
   .social { @apply flex items-center gap-2; }
   .social a { @apply grid h-9 w-9 place-items-center rounded-full border border-line text-ink-2 transition-colors hover:border-primary hover:bg-primary hover:text-white; }
 }
@@ -365,11 +364,11 @@
   /* Yeşil beyaz yazıyla en az 4.5:1 (WCAG AA; #0B6E3A ≈ 6.4:1, eski #128C4B 4.3:1 kalıyordu). Üstüne gelince
      koyulaşır: açılması kontrastı düşürür. */
   .wa-float {
-    @apply fixed right-6 bottom-6 z-40 flex items-center gap-3 rounded-full bg-[#0B6E3A] py-2 pr-5 pl-2 text-sm text-white transition hover:bg-[#085A2F];
+    @apply fixed end-6 bottom-6 z-40 flex items-center gap-3 rounded-full bg-[#0B6E3A] py-2 pe-5 ps-2 text-sm text-white transition hover:bg-[#085A2F];
     box-shadow: var(--shadow-pop);
   }
   .wa-float-icon { @apply relative grid h-11 w-11 place-items-center rounded-full bg-white/15; }
-  .wa-dot { @apply absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-white/60 ring-2 ring-[#0B6E3A]; }
+  .wa-dot { @apply absolute top-1 end-1 h-2.5 w-2.5 rounded-full bg-white/60 ring-2 ring-[#0B6E3A]; }
   .wa-dot.is-online { @apply bg-[#7CFFB2]; }
 
   .mobile-bar {
@@ -382,7 +381,7 @@
   }
 
   .lang-banner {
-    @apply fixed bottom-24 left-4 z-50 flex max-w-md items-center gap-3 rounded-card border border-line bg-surface p-3 pl-4 lg:bottom-6 lg:left-6;
+    @apply fixed bottom-24 start-4 z-50 flex max-w-md items-center gap-3 rounded-card border border-line bg-surface p-3 ps-4 lg:bottom-6 lg:start-6;
     box-shadow: var(--shadow-pop);
   }
 
@@ -434,12 +433,12 @@
   .prose h3 { @apply mt-[1.6em] text-xl font-semibold text-ink; }
   .prose a { @apply font-medium text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary; }
   .prose strong { @apply font-semibold text-ink; }
-  .prose ul, .prose ol { @apply pl-6; }
+  .prose ul, .prose ol { @apply ps-6; }
   .prose ul { list-style: disc; }
   .prose ol { list-style: decimal; }
   .prose li + li { margin-top: 0.4em; }
   .prose li::marker { @apply text-primary; }
-  .prose blockquote { @apply rounded-r-tile border-l-4 border-primary bg-primary-soft px-5 py-4 text-lg font-medium text-ink; }
+  .prose blockquote { @apply rounded-e-tile border-s-4 border-primary bg-primary-soft px-5 py-4 text-lg font-medium text-ink; }
   .prose blockquote p { margin: 0; }
   .prose img, .prose figure { @apply rounded-tile; }
   .prose figcaption { @apply mt-2 text-center text-sm text-muted; }
@@ -449,14 +448,14 @@
   /* İçindekiler (SEO > İçindekiler; kodmob-core Modules/Seo ContentFilters) */
   .prose .toc { @apply rounded-tile border border-line bg-surface-subtle px-5 py-4 text-[0.9375rem]; }
   .prose .toc-title { @apply m-0 text-sm font-semibold tracking-wide text-ink uppercase; }
-  .prose .toc ol { @apply mt-2 list-none pl-0; }
+  .prose .toc ol { @apply mt-2 list-none ps-0; }
   .prose .toc li + li { margin-top: 0.25em; }
-  .prose .toc li.toc-3 { @apply pl-4 text-[0.875rem]; }
+  .prose .toc li.toc-3 { @apply ps-4 text-[0.875rem]; }
   .prose .toc a { @apply font-normal no-underline hover:underline; }
   .prose h2[id], .prose h3[id] { scroll-margin-top: calc(var(--spacing-header, 4.5rem) + 1rem); }
   .prose .table-wrap { @apply overflow-x-auto rounded-tile border border-line; }
   .prose table { @apply w-full border-collapse text-[0.9375rem] leading-normal; }
-  .prose th { @apply bg-surface-subtle px-4 py-3 text-left font-semibold whitespace-nowrap text-ink; }
+  .prose th { @apply bg-surface-subtle px-4 py-3 text-start font-semibold whitespace-nowrap text-ink; }
   .prose td { @apply border-t border-line px-4 py-3 align-top; }
   .prose td code { @apply whitespace-nowrap; }
 
@@ -466,9 +465,9 @@
   .legal-nav ul { @apply space-y-0.5 text-sm; }
   .legal-nav a { @apply block rounded-control px-3 py-1.5 text-ink-2 transition-colors hover:bg-surface-subtle hover:text-primary; }
   .legal-nav a[aria-current="page"] { @apply bg-primary-soft font-semibold text-primary; }
-  .legal-toc ol { @apply space-y-1 border-l border-line text-sm md:columns-2 md:gap-8; counter-reset: toc; }
+  .legal-toc ol { @apply space-y-1 border-s border-line text-sm md:columns-2 md:gap-8; counter-reset: toc; }
   .legal-toc li { counter-increment: toc; break-inside: avoid; }
-  .legal-toc a { @apply -ml-px block border-l-2 border-transparent py-1 pl-4 text-ink-2 transition-colors hover:border-primary hover:text-primary; }
+  .legal-toc a { @apply -ms-px block border-s-2 border-transparent py-1 ps-4 text-ink-2 transition-colors hover:border-primary hover:text-primary; }
   .legal-toc a::before { content: counter(toc) ". "; @apply text-muted; }
   .legal-body { counter-reset: legal; }
   .legal-body h2 { counter-increment: legal; scroll-margin-top: 6rem; }

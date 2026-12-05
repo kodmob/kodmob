@@ -1,109 +1,29 @@
-/* 3. Arayüz (Üye & Uygulama Portalı — /app/) tasarım katmanı. */
-/* Sitenin stili (Tailwind, belirteçler, bileşenler, profilin site.css'i): modül parçaları ve kabuk aynı görünümü paylaşır. */
+/*
+ * 3. Arayüz (Üye & Uygulama Portalı — /app/) stili. Sitenin stili (Tailwind, belirteçler, bileşenler, profilin
+ * site.css'i): modül parçaları ve kabuk profilin paletini paylaşır. Kabuk (üst bar, başlatıcı, sekmeler, alt menü)
+ * panelinkiyle aynı: shell.css. Burada yalnızca portala özgü olanlar.
+ */
 @import './app.css';
+@import './shell.css';
 
-.pt-body {
-    min-height: 100dvh;
-}
+@layer components {
+  /* İçerik: alt menünün altında kalmasın (telefonda); sayfanın yerleşimi genişliği belirler. */
+  .pt-content { @apply mx-auto w-full px-4 pt-4 pb-[calc(var(--spacing-bottomnav)+env(safe-area-inset-bottom)+1.5rem)] outline-none sm:px-6 sm:pt-6 lg:px-8 lg:pb-10; }
+  .pt-layout-default { @apply max-w-5xl; }
+  .pt-layout-wide { @apply max-w-7xl; }
+  .pt-layout-full { @apply max-w-none; }
 
-.pt-shell {
-    display: flex;
-    min-height: 100dvh;
-}
+  /* Sayfa başlığı (içerikte): grubun adı küçük üst satır, sayfanın adı büyük. */
+  .pt-head { @apply mb-5 flex flex-wrap items-end gap-x-4 gap-y-1 sm:mb-6; }
+  .pt-head-eyebrow { @apply text-xs font-semibold tracking-wider text-primary uppercase; }
+  .pt-head-title { @apply text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]; }
 
-.pt-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 35;
-    background: rgb(15 23 42 / 0.45);
-    backdrop-filter: blur(2px);
-}
-
-.pt-sidebar {
-    position: fixed;
-    inset-block: 0;
-    inset-inline-start: 0;
-    z-index: 40;
-    display: flex;
-    width: 16.5rem;
-    flex-direction: column;
-    border-inline-end: 1px solid var(--color-line);
-    background: var(--color-surface);
-    transform: translateX(-100%);
-    transition: transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-
-.pt-sidebar.is-open {
-    transform: translateX(0);
-}
-
-.pt-main-col {
-    display: flex;
-    min-width: 0;
-    flex: 1;
-    flex-direction: column;
-}
-
-@media (min-width: 1024px) {
-    .pt-sidebar {
-        position: sticky;
-        top: 0;
-        height: 100dvh;
-        flex-shrink: 0;
-        transform: none;
-    }
-}
-
-.pt-nav-item {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    min-height: 2.5rem;
-    padding: 0.5rem 0.75rem;
-    border-radius: var(--radius-control);
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--color-ink-2);
-    transition: background-color 120ms ease, color 120ms ease;
-}
-
-.pt-nav-item:hover {
-    background: var(--color-surface-subtle);
-    color: var(--color-ink);
-}
-
-.pt-nav-item.is-active {
-    background: var(--color-primary-soft);
-    color: var(--color-primary);
-    font-weight: 600;
-}
-
-/* 4 Sayfa yerleşim kipi: default, wide, full, custom (custom kabuksuzdur). */
-.pt-content {
-    flex: 1;
-    width: 100%;
-}
-
-.pt-layout-default {
-    max-width: 64rem;
-    margin-inline: auto;
-    padding: 1.5rem 1rem 3rem;
-}
-
-.pt-layout-wide {
-    max-width: 82rem;
-    margin-inline: auto;
-    padding: 1.5rem 1.25rem 3rem;
-}
-
-.pt-layout-full {
-    max-width: none;
-    padding: 0;
-}
-
-@media (min-width: 1024px) {
-    .pt-layout-default,
-    .pt-layout-wide {
-        padding: 2rem 1.5rem 3.5rem;
-    }
+  /* Giriş kapısı: panelin giriş ekranıyla aynı yumuşak vurgu. */
+  .pt-auth {
+    @apply grid min-h-dvh place-items-center px-4 py-10;
+    background:
+      radial-gradient(40rem 26rem at 85% 0%, color-mix(in oklab, var(--color-primary-strong) 16%, transparent), transparent 70%),
+      radial-gradient(30rem 20rem at 0% 100%, color-mix(in oklab, var(--color-primary-strong) 8%, transparent), transparent 70%);
+  }
+  .pt-auth-card { @apply w-full max-w-md rounded-[1.75rem] border border-line bg-surface/95 p-6 shadow-pop backdrop-blur sm:p-8; }
 }

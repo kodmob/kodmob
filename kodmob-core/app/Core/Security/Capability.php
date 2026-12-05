@@ -87,7 +87,7 @@ final class Capability
     public const MANAGE_SYSTEM = 'km_manage_system';
 
     /**
-     * Çekirdek yetkileri: yalnızca Geliştirici'de (Roles::DEVELOPER). Müşteriye verilen Yönetici bunlar dışında her
+     * Çekirdek yetkileri: yalnızca Sistem Yöneticisi'nde (Roles::DEVELOPER). Müşteriye verilen Yönetici bunlar dışında her
      * şeyi yapar; çatının ayarları ve bakım işleri ondan gizlidir (docs/gelistirici-rolu-raporu.md).
      */
     public const CORE = [self::MANAGE_SYSTEM, self::MANAGE_AI, self::MANAGE_BACKUPS, self::MANAGE_SMS, self::VIEW_HEALTH, self::MANAGE_SITES, self::MANAGE_ROLES, self::MANAGE_SECURITY];

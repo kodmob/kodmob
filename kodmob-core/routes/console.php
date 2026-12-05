@@ -67,7 +67,7 @@ Artisan::command('kodmob:csp', function () {
     });
 })->purpose('İçerik Güvenliği Politikasını modüllerin dış kaynaklarıyla eşitler');
 
-Artisan::command('kodmob:admin {username} {email} {--password=} {--name=} {--manager : Müşterinin Yönetici hesabı (çekirdek ayarları görmez); varsayılan Geliştirici} {--weak : Zayıf şifreye izin (çevrim dışı kurulum): en az '.PasswordPolicy::WEAK_MIN.' karakter yeter}', function (string $username, string $email) {
+Artisan::command('kodmob:admin {username} {email} {--password=} {--name=} {--manager : Müşterinin Yönetici hesabı (çekirdek ayarları görmez); varsayılan Sistem Yöneticisi} {--weak : Zayıf şifreye izin (çevrim dışı kurulum): en az '.PasswordPolicy::WEAK_MIN.' karakter yeter}', function (string $username, string $email) {
     $min = $this->option('weak') ? PasswordPolicy::WEAK_MIN : 10;
     $password = (string) $this->option('password');
     if ($password === '') {
@@ -99,16 +99,16 @@ Artisan::command('kodmob:admin {username} {email} {--password=} {--name=} {--man
         'status' => User::ACTIVE,
         'password_changed_at' => Clock::now(),
     ])->save();
-    $rol = $this->option('manager') ? 'Yönetici' : 'Geliştirici';
+    $rol = $this->option('manager') ? 'Yönetici' : 'Sistem Yöneticisi';
     $this->info($rol.($user->wasRecentlyCreated ? ' oluşturuldu: ' : ' güncellendi: ').$user->username);
 
     return 0;
-})->purpose('Geliştirici (varsayılan) ya da --manager ile müşterinin Yönetici hesabını oluşturur, şifresini / e-postasını günceller');
+})->purpose('Sistem Yöneticisi (varsayılan) ya da --manager ile müşterinin Yönetici hesabını oluşturur, şifresini / e-postasını günceller');
 
 /*
  * Şifresiz giriş (yerel ve masaüstü kurulum): tek kullanımlık, kısa süreli geçiş anahtarıyla paneli tarayıcıda açar
  * (Auth\Services\Handoff; panel `?gecis=` ile oturum açar). Canlıda (APP_ENV=production) çalışmaz.
- *   php artisan kodmob:login              ilk etkin Geliştirici (yoksa Yönetici), varsayılan tarayıcıda
+ *   php artisan kodmob:login              ilk etkin Sistem Yöneticisi (yoksa Yönetici), varsayılan tarayıcıda
  *   php artisan kodmob:login ayse --print    bağlantıyı yazar (tarayıcı açmaz)
  */
 Artisan::command('kodmob:login {username? : Yöneticinin kullanıcı adı (boşsa ilk etkin yönetici)} {--print : Bağlantıyı yaz, tarayıcıyı açma} {--ttl=120 : Bağlantının geçerlilik süresi (saniye)}', function () {
@@ -119,7 +119,7 @@ Artisan::command('kodmob:login {username? : Yöneticinin kullanıcı adı (boşs
         return 1;
     }
     $username = (string) $this->argument('username');
-    // Önce Geliştirici (çekirdek ayarları onda), sonra Yönetici.
+    // Önce Sistem Yöneticisi (çekirdek ayarları onda), sonra Yönetici.
     $user = User::query()->whereIn('role', [User::DEVELOPER, User::ADMIN])->where('status', User::ACTIVE)
         ->when($username !== '', static fn ($q) => $q->where('username', $username))
         ->orderByRaw('case when role = ? then 0 else 1 end', [User::DEVELOPER])->orderBy('id')->first();
@@ -320,14 +320,32 @@ Artisan::command('kodmob:add {source : Paketin klasörü, zip\'i ya da katalogda
 /*
  * Çatı paketi ve güncelleme (kökteki kodmob.json; App\Core\Setup\FrameworkFiles, docs/acik-kaynak-raporu.md §5c):
  *   php artisan kodmob:pack                              çatının dosyaları + kilit → release/kodmob-<sürüm>.zip
+ *                                                        (commit'lenmemiş çatı dosyası varsa durur; --allow-dirty)
  *   php artisan kodmob:lock                              projede kurulu sürümü işaretler (kodmob.lock.json)
  *   php artisan kodmob:upgrade --from=kodmob-2.6.0.zip   projede değişmemiş çatı dosyalarını yeniler (--dry-run)
+ *   php artisan kodmob:upgrade --from=../../6.Kodmob     zip'siz, çatının kaynak deposundan (commit'lenmiş hal; --ref)
  * `--root`: deponun kökü (boşsa kodmob-core'nin bir üstü).
  */
 $frameworkRoot = static fn ($command) => rtrim((string) $command->option('root') ?: dirname(base_path()), '/\\');
 
-Artisan::command('kodmob:pack {--out= : Paketin klasörü; boşsa <kök>/release} {--root= : Deponun kökü} {--skip-module-versions : Resmî modüllerin sürüm denetimini atla}', function () use ($frameworkRoot) {
+Artisan::command('kodmob:pack {--out= : Paketin klasörü; boşsa <kök>/release} {--root= : Deponun kökü} {--skip-module-versions : Resmî modüllerin sürüm denetimini atla} {--allow-dirty : Commit\'lenmemiş çatı dosyası olsa da paketle}', function () use ($frameworkRoot) {
     $root = $frameworkRoot($this);
+    // Paket diskteki dosyaları alır: commit'lenmemiş (başka bir işin yarım kalmış) çatı dosyası projelere sızmasın.
+    if (! $this->option('allow-dirty') && is_file($root.'/'.FrameworkFiles::MANIFEST)) {
+        $dirty = FrameworkPackage::uncommitted(FrameworkFiles::load($root));
+        if ($dirty !== []) {
+            $this->error(count($dirty).' çatı dosyası commit\'lenmemiş; paket diskteki hallerini alırdı:');
+            foreach (array_slice($dirty, 0, 20) as $path) {
+                $this->line('  '.$path);
+            }
+            if (count($dirty) > 20) {
+                $this->line('  … '.(count($dirty) - 20).' dosya daha');
+            }
+            $this->line('Commit\'leyin ya da kaldırın; temiz kopya için: git worktree add --detach <klasör> v<sürüm>, sonra --root=<klasör>. Bilerek: --allow-dirty.');
+
+            return 1;
+        }
+    }
     // Değişen resmî modülün sürümü artmalı (App\Core\Setup\ModuleVersions; son etiketten bu yana).
     if (! $this->option('skip-module-versions') && is_dir($root.'/.git')) {
         try {
@@ -377,7 +395,7 @@ Artisan::command('kodmob:lock {--force : Var olan kilidin üstüne yaz} {--root=
     return 0;
 })->purpose('Projede kurulu çatı sürümünü işaretler (kodmob.lock.json)');
 
-Artisan::command('kodmob:upgrade {--from= : Çatı paketi (zip ya da açılmış klasör)} {--dry-run : Yazmadan göster} {--force : Git\'te kaydedilmemiş değişiklik varken de çalış} {--root= : Deponun kökü}', function () use ($frameworkRoot) {
+Artisan::command('kodmob:upgrade {--from= : Çatı paketi (zip, açılmış klasör ya da çatının kaynak deposu)} {--ref= : Kaynak depodan: etiket ya da commit (boşsa v<sürüm>, yoksa HEAD)} {--dry-run : Yazmadan göster} {--force : Git\'te kaydedilmemiş değişiklik varken de çalış} {--root= : Deponun kökü}', function () use ($frameworkRoot) {
     $root = $frameworkRoot($this);
     $from = (string) $this->option('from');
     if ($from === '') {
@@ -398,7 +416,7 @@ Artisan::command('kodmob:upgrade {--from= : Çatı paketi (zip ya da açılmış
     $temp = storage_path('framework');
     try {
         $project = FrameworkFiles::load($root);
-        $package = FrameworkPackage::open($from, $temp);
+        $package = FrameworkPackage::open($from, $temp, (string) $this->option('ref') ?: null);
         if ($package['lock']['name'] !== $project->manifest['name']) {
             throw ValidationException::field('from', "Paket başka bir çatının: {$package['lock']['name']}");
         }
@@ -419,7 +437,7 @@ Artisan::command('kodmob:upgrade {--from= : Çatı paketi (zip ya da açılmış
         'removed' => 'projede silinmiş (eklenmez)',
     ];
     $from = $project->lock()['version'] ?? '?';
-    $this->line("Çatı {$from} → {$package['lock']['version']}");
+    $this->line("Çatı {$from} → {$package['lock']['version']}".(isset($package['ref']) ? " (kaynak depo, {$package['ref']})" : ''));
     foreach ($plan as $step) {
         $this->line(sprintf('  %-10s %s', $step['action'], $step['path']));
     }
@@ -444,6 +462,9 @@ Artisan::command('kodmob:upgrade {--from= : Çatı paketi (zip ya da açılmış
     $cleanup();
     $this->info("Çatı {$package['lock']['version']} sürümüne güncellendi.");
     $this->line('Sıradakiler (docs/rehber/guncelleme.md):');
+    if (is_file($root.'/kodmob.project.json')) {
+        $this->line('  0. projenin paketleri: node kodmob-frontend/scripts/project-deps.mjs apply (kodmob.project.json; bağımlılık dosyalarının .kodmob-new\'i burada çözülür)');
+    }
     $this->line('  1. kodmob-core:     composer install && php artisan migrate');
     $this->line('  2. üretilenler:    php artisan kodmob:messages && php artisan kodmob:contracts');
     $this->line('  3. testler:        php artisan test · kodmob-frontend: npm ci && npm test');

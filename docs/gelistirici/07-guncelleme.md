@@ -55,6 +55,17 @@ bağlantısı eski klasörü gösteriyorsa `npm run deploy:local` onu kendiliği
 php artisan kodmob:pack        # release/kodmob-<sürüm>.zip: kodmob.json'daki çatı dosyaları + kilit
 ```
 
+Paket dosyaları **diskten** okur. Çatının dosyalarından commit'lenmemiş (değişmiş, yeni, izlenmeyen, silinmiş) biri
+varsa komut listeyi gösterip durur: aynı depoda yarım kalmış bir iş pakete ve onu alan projelere sızmasın.
+Commit'leyin ya da sürümün temiz kopyasından paketleyin:
+
+```bash
+git worktree add --detach ../kodmob-paket v4.8.2
+php artisan kodmob:pack --root=../../kodmob-paket   # sonra: git worktree remove ../kodmob-paket
+```
+
+Bilerek kirli ağaçtan paketlemek için `--allow-dirty`.
+
 ## Çatı dosyasını bilerek değiştirdiyseniz
 
 Dosyayı `kodmob.json` `project` listesine ekleyin: güncelleme onu hiç yenilemez (yenisini de yazmaz). Daha iyisi

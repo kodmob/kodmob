@@ -1,0 +1,2 @@
+# Git kancaları sh ile çalışır: Windows'ta da satır sonu LF kalmalı (CRLF ile ilk satır "#!/bin/sh<CR>" olur, kanca kırılır).
+.githooks/* text eol=lf

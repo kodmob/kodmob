@@ -13,7 +13,7 @@
         <button type="button" class="btn btn-sm btn-secondary mt-2" x-show="t.action" @click="$store.toast.act(t)" x-text="t.action?.label"></button>
         <div class="toast-timer mt-2" x-show="t.ms"><span :style="{ animationDuration: t.ms + 'ms' }"></span></div>
       </div>
-      <button type="button" class="btn-icon -mr-1 -mt-1" @click="$store.toast.dismiss(t.id)" aria-label="{{ t('common.close') }}">
+      <button type="button" class="btn-icon -me-1 -mt-1" @click="$store.toast.dismiss(t.id)" aria-label="{{ t('common.close') }}">
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg>
       </button>
     </div>

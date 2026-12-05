@@ -17,7 +17,7 @@
 </head>
 <body class="pt-body bg-bg text-ink antialiased" x-data="kmPortal" @keydown.escape.window="navOpen = false">
 {% include "shell/icons.html" %}
-<a href="#portal-main" class="sr-only z-[60] rounded-control bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">İçeriğe geç</a>
+<a href="#portal-main" class="sr-only z-[60] rounded-control bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:start-3">İçeriğe geç</a>
 
 {# ============================================================ Yükleniyor #}
 <template x-if="mode === 'loading'">
@@ -31,17 +31,17 @@
 
 {# ============================================================ Giriş Kapısı (/app/giris) #}
 <template x-if="mode === 'auth'">
-  <div class="grid min-h-dvh place-items-center px-4 py-10">
+  <div class="pt-auth">
     <div class="w-full max-w-md space-y-6">
       <div class="text-center">
         <a href="/" class="inline-flex items-center gap-2.5 text-ink">
-          <span class="grid h-10 w-10 place-items-center rounded-xl bg-primary-strong text-base font-bold text-white" x-text="(brandName || 'P').charAt(0).toLocaleUpperCase('tr')">P</span>
+          <span class="pn-brand-mark h-10 w-10 text-base" x-text="(brandName || 'P').charAt(0).toLocaleUpperCase('tr')">P</span>
           <span class="text-xl font-semibold tracking-tight" x-text="brandName"></span>
         </a>
         <p class="mt-1.5 text-sm text-ink-2" x-text="authTab === 'register' ? 'Yeni hesap oluşturun' : authTab === 'forgot' ? 'Şifrenizi yenileyin' : authTab === 'reset' ? 'Yeni şifre belirleyin' : 'Hesabınıza giriş yapın'"></p>
       </div>
 
-      <div class="card p-6 sm:p-7 space-y-5">
+      <div class="pt-auth-card space-y-5">
         <p class="rounded-control border border-primary/30 bg-primary-soft px-3.5 py-2.5 text-sm text-ink" x-show="message" x-text="message" x-cloak role="status"></p>
 
         {# E-posta / Telefon ile Giriş #}
@@ -175,10 +175,12 @@
 </template>
 
 {# ============================================================ Uygulama Çalışma Alanı (/app/<yol>) #}
+{# Kabuk panelinkiyle aynı (styles/shell.css): üst barda başlatıcı, logo ve sayfanın adı; genişte ana sayfalar üst barda,
+   telefonda yüzen alt menüde; grubun öbür sayfaları üst barın altında sekme. Menü sunucudan (rol ve yetkiyle süzülmüş). #}
 <template x-if="mode === 'app'">
   <div class="min-h-dvh">
 
-    {# 1) Tamamen özel tasarım (`layout: 'custom'`): Portal kabuğu gizlenir, sayfa tüm ekranı yönetir #}
+    {# 1) Tamamen özel tasarım (`layout: 'custom'`): kabuk gizlenir, sayfa tüm ekranı yönetir #}
     <template x-if="isCustomChrome">
       <main id="portal-main" class="min-h-dvh" tabindex="-1">
         {% for p in portalPages %}
@@ -187,113 +189,188 @@
       </main>
     </template>
 
-    {# 2) Standart Portal App Shell (`default`, `wide`, `full`) #}
+    {# 2) Standart kabuk (`default`, `wide`, `full`) #}
     <template x-if="!isCustomChrome">
-      <div class="pt-shell">
-        {# Mobil yan menü perdesi #}
-        <div class="pt-backdrop lg:hidden" x-show="navOpen" x-cloak x-transition.opacity.duration.150ms @click="navOpen = false"></div>
+      <div class="min-h-dvh">
 
-        {# Yan menü (Sidebar) #}
-        <aside class="pt-sidebar" :class="navOpen && 'is-open'" aria-label="Portal menüsü" data-testid="portal-sidebar">
-          <div class="flex h-16 items-center justify-between border-b border-line px-4">
-            <a :href="href(landing)" class="flex min-w-0 items-center gap-2.5 text-ink">
-              <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary-strong text-sm font-bold text-white" x-text="(brandName || 'P').charAt(0).toLocaleUpperCase('tr')">P</span>
-              <span class="truncate text-[0.9375rem] font-semibold tracking-tight" x-text="brandName"></span>
-            </a>
-            <button type="button" class="btn-icon lg:hidden" @click="navOpen = false" aria-label="Menüyü kapat">
+        {# ------------------------------------------------ başlatıcı (bütün sayfalar, gruplu) #}
+        <div class="pn-launcher-backdrop" x-show="navOpen" x-cloak x-transition.opacity.duration.150ms @click="navOpen = false"></div>
+        <aside class="pn-launcher" x-show="navOpen" x-cloak
+          x-transition:enter="transition duration-200 ease-[cubic-bezier(0.2,0.9,0.3,1.15)]" x-transition:enter-start="opacity-0 scale-90 -translate-y-2" x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+          x-transition:leave="transition duration-150 ease-in" x-transition:leave-start="opacity-100 scale-100 translate-y-0" x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
+          role="dialog" aria-label="Menü" id="pt-launcher" data-testid="portal-launcher">
+          <div class="flex shrink-0 items-center justify-between gap-2 px-5 pt-3.5">
+            <p class="pn-launcher-ver" x-text="brandName"></p>
+            <button type="button" class="btn-icon -me-2 h-8 w-8 rounded-full" @click="navOpen = false" aria-label="Menüyü kapat">
               <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg>
             </button>
           </div>
 
-          {# Kurum seçici (kurumlar açıksa ve üye en az 1 kurumdaysa) #}
-          <div class="border-b border-line p-3" x-show="orgs.length > 0" x-cloak>
-            <label class="sr-only" for="pt-org-select">Aktif kurum</label>
-            <select id="pt-org-select" class="input text-sm" :value="org?.id || ''" @change="switchOrg($event.target.value)">
-              <template x-for="o in orgs" :key="o.id">
-                <option :value="o.id" x-text="o.name" :selected="o.id === org?.id"></option>
-              </template>
-            </select>
-          </div>
+          {# Kurum seçici: üye birden çok kurumdaysa (ör. iki sitede dairesi olan); menü kuruma göre değişir. #}
+          <template x-if="orgs.length > 1">
+            <label class="block shrink-0 px-4 pt-2 pb-1">
+              <span class="mb-1 block text-[0.6875rem] font-semibold tracking-wider text-muted uppercase">Kurum</span>
+              <select class="input" @change="switchOrg(Number($event.target.value))" data-testid="portal-org">
+                <template x-for="o in orgs" :key="o.id"><option :value="o.id" x-text="o.name" :selected="org && o.id === org.id"></option></template>
+              </select>
+            </label>
+          </template>
 
-          {# Gruplu navigasyon #}
-          <nav class="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+          <nav class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-1 pb-3" aria-label="Bütün sayfalar">
             <template x-for="group in groups" :key="group.key">
-              <div>
-                <p class="mb-1.5 px-2.5 text-[0.6875rem] font-semibold tracking-wider uppercase text-muted" x-text="group.label"></p>
-                <ul class="space-y-0.5">
+              <div class="pn-nav-group">
+                <p class="pn-nav-head" x-text="group.label"></p>
+                <ul class="grid grid-cols-3 gap-0.5 pt-0.5">
                   <template x-for="item in group.pages" :key="item.key">
-                    <li>
-                      <a :href="href(item.path)" class="pt-nav-item" :class="activePage?.key === item.key && 'is-active'" :aria-current="activePage?.key === item.key ? 'page' : null">
-                        <svg class="icon icon-sm shrink-0" aria-hidden="true"><use :href="icon(item.icon)"/></svg>
-                        <span class="flex-1 truncate" x-text="item.label"></span>
-                        <span class="badge badge-primary text-[0.6875rem]" x-show="item.badge !== null && item.badge !== undefined && item.badge !== '' && item.badge !== 0" x-text="item.badge" x-cloak></span>
+                    <li class="flex">
+                      <a :href="href(item.path)" class="pn-app flex-1" :class="isCurrent(item) && 'is-active'" :aria-current="isCurrent(item) ? 'page' : null" :title="item.label" :data-nav="item.key">
+                        <span class="pn-app-icon"><svg class="icon" aria-hidden="true"><use :href="icon(item.icon)"/></svg></span>
+                        <span class="pn-app-label" x-text="item.label"></span>
+                        <span class="pn-nav-badge" x-show="hasBadge(item)" x-text="item.badge" x-cloak></span>
                       </a>
                     </li>
                   </template>
                 </ul>
               </div>
             </template>
+            <div class="mt-3 flex flex-col gap-0.5 border-t border-line pt-2">
+              <a href="/" class="pn-nav-link"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg><span x-text="cfg.homeLabel"></span></a>
+              <button type="button" class="pn-nav-link w-full text-danger hover:bg-danger-soft" @click="logout()" data-testid="portal-logout"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg><span>Çıkış yap</span></button>
+            </div>
           </nav>
-
-          {# Alt bağlam: Siteye dön & Çıkış #}
-          <div class="border-t border-line p-3 space-y-1">
-            <a href="/" class="pt-nav-item text-ink-2">
-              <svg class="icon icon-sm shrink-0" aria-hidden="true"><use href="#i-external"/></svg>
-              <span class="truncate" x-text="cfg.homeLabel"></span>
-            </a>
-            <button type="button" class="pt-nav-item w-full text-danger hover:bg-danger-soft" @click="logout()">
-              <svg class="icon icon-sm shrink-0" aria-hidden="true"><use href="#i-logout"/></svg>
-              <span>Çıkış yap</span>
-            </button>
-          </div>
         </aside>
 
-        {# Sağ sütun: Üst bar + İçerik #}
-        <div class="pt-main-col">
-          <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur lg:px-6">
-            <button type="button" class="btn-icon lg:hidden" @click="navOpen = !navOpen" aria-label="Menüyü aç" :aria-expanded="navOpen">
-              <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+        {# ------------------------------------------------ üst bar #}
+        <header class="pn-header">
+          <div class="pn-topbar">
+            <button type="button" class="pn-launcher-btn" @click="navOpen = !navOpen" :aria-expanded="navOpen" aria-controls="pt-launcher" aria-label="Menü" title="Menü" data-testid="portal-launcher-toggle">
+              <svg class="icon" aria-hidden="true"><use href="#i-apps"/></svg>
             </button>
-            <h1 class="min-w-0 flex-1 truncate text-base font-semibold text-ink" x-text="activePageTitle"></h1>
+            {# Logo: telefonda yalnızca açılış sayfasında (öbür sayfalarda yerinde sayfanın adı); genişte her sayfada. #}
+            <a :href="href(landing)" class="min-w-0 shrink-0 items-center gap-2 rounded-full py-1 pe-2" :class="showTitle ? 'hidden sm:flex' : 'flex'" :title="brandName" data-testid="portal-brand">
+              <span class="pn-brand-mark" x-text="brandInitial"></span>
+              <span class="max-w-40 truncate text-[0.9375rem] font-semibold tracking-tight text-ink" x-text="brandName"></span>
+            </a>
+            {# Sayfanın adı: telefonda ve orta genişlikte (genişte üst bardaki ana sayfalar onu gösterir). #}
+            <span class="pn-page-title lg:hidden" x-show="showTitle" x-cloak x-text="activePageTitle" aria-hidden="true" data-testid="portal-page-title"></span>
+            <h1 class="sr-only" x-text="activePageTitle"></h1>
 
-            <span class="badge badge-neutral hidden sm:inline-flex" x-show="primaryRoleLabel" x-text="primaryRoleLabel" x-cloak></span>
+            <nav class="pn-topnav ms-1" aria-label="Ana sayfalar" data-testid="portal-topnav">
+              <template x-for="item in primaryPages" :key="item.key">
+                <a :href="href(item.path)" class="pn-topnav-item" :class="isCurrentGroup(item) && 'is-active'" :aria-current="isCurrent(item) ? 'page' : null">
+                  <svg class="icon" aria-hidden="true"><use :href="icon(item.icon)"/></svg>
+                  <span x-text="item.label"></span>
+                  <span class="pn-nav-badge" x-show="hasBadge(item)" x-text="item.badge" x-cloak></span>
+                </a>
+              </template>
+            </nav>
+            <span class="flex-1" aria-hidden="true"></span>
 
-            <button type="button" class="btn-icon" x-data="kmTheme" @click="cycle()" aria-label="Tema değiştir" title="Tema değiştir">
-              <svg class="icon icon-sm" aria-hidden="true"><use :href="icon" href="#i-monitor"/></svg>
-            </button>
+            {# Etkin kurum (ör. site) ve üyenin oradaki rolü #}
+            <span class="hidden max-w-56 min-w-0 items-center gap-1.5 rounded-full bg-surface-subtle px-3 py-1.5 text-xs font-medium text-ink-2 md:flex" x-show="org" x-cloak :title="org?.name" data-testid="portal-org-chip">
+              <svg class="icon icon-sm shrink-0 text-muted" aria-hidden="true"><use href="#i-briefcase"/></svg>
+              <span class="truncate" x-text="org?.name"></span>
+              <span class="shrink-0 text-muted" x-show="primaryRoleLabel" x-text="'· ' + primaryRoleLabel"></span>
+            </span>
 
-            <div class="flex items-center gap-2 pl-1">
-              <span class="grid h-8 w-8 place-items-center rounded-full bg-primary-strong text-xs font-semibold text-white" x-text="initials"></span>
-              <span class="hidden max-w-36 truncate text-sm font-medium text-ink md:inline" x-text="member?.name || ''"></span>
-            </div>
-          </header>
+            {# Bildirimler: okunmamış sayısı; bildirim sayfası varsa ona gider #}
+            <a :href="bellPage ? href(bellPage.path) : '#'" class="btn-icon relative" x-show="bellPage" x-cloak :aria-label="unread ? unread + ' okunmamış bildirim' : 'Bildirimler'" title="Bildirimler" data-testid="portal-bell">
+              <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+              <span class="num absolute top-1.5 end-1.5 min-w-4.5 rounded-full bg-danger px-1 text-center text-[0.625rem] leading-4.5 font-semibold text-white" x-show="unread > 0" x-cloak x-text="unread > 99 ? '99+' : unread"></span>
+            </a>
 
-          <main id="portal-main" class="pt-content outline-none" :class="'pt-layout-' + layout" tabindex="-1">
-            <template x-if="pageError">
-              <div class="card border-danger/30 bg-danger-soft/40 p-5 text-sm text-danger" role="alert" x-text="pageError"></div>
-            </template>
-
-            <template x-if="notFound">
-              <div class="card p-10 text-center space-y-3">
-                <p class="font-semibold text-ink">Bu portal sayfası bulunamadı veya hesabınıza açık değil.</p>
-                <a :href="href(landing)" class="btn btn-primary btn-sm">Başlangıç sayfasına dön</a>
+            {# Kullanıcı menüsü #}
+            <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+              <button type="button" class="flex min-h-11 items-center gap-2 rounded-control px-1.5 hover:bg-surface-subtle" @click="open = !open" :aria-expanded="open" aria-label="Kullanıcı menüsü" data-testid="portal-user">
+                <span class="grid h-9 w-9 place-items-center rounded-full bg-primary-strong text-sm font-semibold text-white" x-text="initials"></span>
+                <span class="hidden min-w-0 flex-col text-start leading-tight lg:flex">
+                  <span class="max-w-40 truncate text-sm font-semibold text-ink" x-text="member?.name || ''"></span>
+                  <span class="max-w-40 truncate text-xs text-muted" x-text="primaryRoleLabel || 'Üye'"></span>
+                </span>
+                <svg class="icon icon-sm hidden text-muted lg:block" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+              </button>
+              <div class="pn-pop" x-show="open" x-cloak x-transition.opacity.duration.100ms role="menu">
+                <div class="border-b border-line px-3 pt-1.5 pb-2.5">
+                  <p class="truncate font-semibold text-ink" x-text="member?.name || ''"></p>
+                  <p class="truncate text-xs text-muted" x-text="member?.email || member?.phone || ''"></p>
+                  <p class="mt-1" x-show="org" x-cloak><span class="badge badge-primary max-w-full truncate" x-text="org?.name + (primaryRoleLabel ? ' · ' + primaryRoleLabel : '')"></span></p>
+                </div>
+                <div class="border-b border-line py-1" x-show="accountPages.length">
+                  <template x-for="item in accountPages" :key="item.key">
+                    <a :href="href(item.path)" class="menu-item min-h-11 text-start" role="menuitem" @click="open = false"><svg class="icon" aria-hidden="true"><use :href="icon(item.icon)"/></svg><span x-text="item.label"></span></a>
+                  </template>
+                </div>
+                <a href="/" class="menu-item mt-1 min-h-11 text-start" role="menuitem"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg><span x-text="cfg.homeLabel"></span></a>
+                <button type="button" class="menu-item min-h-11 text-start" role="menuitem" x-data="kmTheme" @click="cycle()" data-system="Tema: sistem" data-light="Tema: açık" data-dark="Tema: koyu">
+                  <svg class="icon" aria-hidden="true"><use :href="icon" href="#i-monitor"/></svg>
+                  <span x-text="$el.closest('button').dataset[mode]">Tema</span>
+                </button>
+                <button type="button" class="menu-item min-h-11 text-start text-danger hover:bg-danger-soft" role="menuitem" @click="logout()">
+                  <svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Çıkış yap
+                </button>
               </div>
-            </template>
-
-            <div class="space-y-3" x-show="loadingPage" x-cloak aria-busy="true">
-              <div class="skeleton h-10 w-56"></div>
-              <div class="skeleton h-64 rounded-card"></div>
             </div>
+          </div>
 
-            {# 1) Projenin özel sayfaları (`profiles/<ad>/portal.js`) #}
-            {% for p in portalPages %}
-            <template x-if="activePage?.key === '{{ p.key }}' && customReady && !pageError">{% include p.template %}</template>
-            {% endfor %}
+          {# Grubun sayfaları: grupta birden çok sayfa varsa sekme (ör. Site yönetimi › Daireler, Tahsilat) #}
+          <nav class="pn-section-tabs" x-show="groupTabs.length > 1" x-cloak :aria-label="activeGroup?.label" data-testid="portal-tabs">
+            <template x-for="item in groupTabs" :key="item.key">
+              <a :href="href(item.path)" class="pn-section-tab" :aria-current="isCurrent(item) ? 'page' : null">
+                <span x-text="item.label"></span>
+                <span class="pn-nav-badge" x-show="hasBadge(item)" x-text="item.badge" x-cloak></span>
+              </a>
+            </template>
+          </nav>
+        </header>
 
-            {# 2) Modül çalışma zamanı sayfaları (`GET /v1/members/portal/pages/{key}`) #}
-            <div x-show="activePage && !activePage.custom && !loadingPage && !pageError && !notFound" data-portal-module-page></div>
-          </main>
-        </div>
+        {# ------------------------------------------------ içerik #}
+        <main id="portal-main" class="pt-content" :class="'pt-layout-' + layout" tabindex="-1">
+          <template x-if="pageError">
+            <div class="card border-danger/30 bg-danger-soft/40 p-5 text-sm text-danger" role="alert" x-text="pageError"></div>
+          </template>
+
+          <template x-if="notFound">
+            <div class="card flex flex-col items-center gap-3 p-10 text-center">
+              <span class="icon-tile icon-tile-round"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-compass"/></svg></span>
+              <p class="font-semibold text-ink">Bu sayfa bulunamadı ya da hesabınıza açık değil.</p>
+              <a :href="href(landing)" class="btn btn-primary btn-sm">Başlangıç sayfasına dön</a>
+            </div>
+          </template>
+
+          <div class="space-y-3" x-show="loadingPage" x-cloak aria-busy="true">
+            <div class="skeleton h-10 w-56"></div>
+            <div class="skeleton h-64 rounded-card"></div>
+          </div>
+
+          {# 1) Projenin özel sayfaları (`profiles/<ad>/portal.js`) #}
+          {% for p in portalPages %}
+          <template x-if="activePage?.key === '{{ p.key }}' && customReady && !pageError">{% include p.template %}</template>
+          {% endfor %}
+
+          {# 2) Modül çalışma zamanı sayfaları (`GET /v1/members/portal/pages/{key}`) #}
+          <div x-show="activePage && !activePage.custom && !loadingPage && !pageError && !notFound" data-portal-module-page></div>
+        </main>
+
+        {# ------------------------------------------------ mobil alt menü (panelinkiyle aynı) #}
+        <nav class="pn-dock" aria-label="Alt menü" data-testid="portal-dock">
+          <ul class="flex h-14 px-1">
+            <template x-for="item in primaryPages" :key="item.key">
+              <li class="flex flex-1">
+                <a :href="href(item.path)" class="pn-dock-item" :class="isCurrentGroup(item) && 'is-active'" :aria-current="isCurrent(item) ? 'page' : null">
+                  <svg class="icon" aria-hidden="true"><use :href="icon(item.icon)"/></svg>
+                  <span class="max-w-full truncate px-1" x-text="item.dockLabel || item.label"></span>
+                  <span class="absolute top-1.5 start-1/2 ms-2 h-2 w-2 rounded-full bg-danger" x-show="hasBadge(item)" x-cloak></span>
+                </a>
+              </li>
+            </template>
+            <li class="flex flex-1">
+              <button type="button" class="pn-dock-item" :class="navOpen && 'is-active'" @click="navOpen = !navOpen" :aria-expanded="navOpen" aria-controls="pt-launcher">
+                <svg class="icon" aria-hidden="true"><use href="#i-apps"/></svg>
+                <span>Menü</span>
+              </button>
+            </li>
+          </ul>
+        </nav>
       </div>
     </template>
   </div>

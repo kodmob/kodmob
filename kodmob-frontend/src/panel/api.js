@@ -117,6 +117,12 @@ export const api = {
     healthErrors: () => http.get('/system/health/errors').then((r) => r.items || []),
     clearHealthErrors: () => http.delete('/system/health/errors'),
     healthReport: () => http.post('/system/health/report', {}, { timeout: 60000 }),
+    // Lisans kilidi (Core\License): durum herkese, işlemler km_manage_license.
+    license: () => http.get('/admin/license'),
+    saveLicenseKey: (key) => http.put('/admin/license/key', { key }, { timeout: 30000 }),
+    removeLicenseKey: (product) => http.delete(`/admin/license/key/${encodeURIComponent(product)}`),
+    refreshLicense: () => http.post('/admin/license/refresh', {}, { timeout: 30000 }),
+    importLicenseLease: (lease) => http.post('/admin/license/lease', { lease }),
     saveSettings: (values) => http.put('/settings', { values }),
 
     // Yedek: `personal` kişisel kayıtlar da (siparişler, talepler, aboneler; Module::backup)
@@ -237,7 +243,7 @@ export const api = {
         data.append('update', update ? '1' : '0');
         return http.post('/system/tools/upload', data, { timeout: 120000 });
     },
-    /** API'nin OpenAPI belgesi (yalnızca km_manage_system: Geliştirici). */
+    /** API'nin OpenAPI belgesi (yalnızca km_manage_system: Sistem Yöneticisi). */
     openapi: () => http.get('/system/openapi'),
     /** Üyelerin şikâyetleri (Gelenler › Şikâyetler): { items, open, types, reasons }. */
     /** Şikâyete karar: dismiss | remove | disable. */

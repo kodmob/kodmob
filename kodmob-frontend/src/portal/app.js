@@ -118,6 +118,68 @@ export function kmPortal() {
             return nonDefault || (this.org?.role ? this.org.title || this.org.role : '');
         },
 
+        get brandInitial() {
+            return (this.brandName || 'P').charAt(0).toLocaleUpperCase(lang() || 'tr');
+        },
+
+        /** Telefonda logo yalnızca açılış sayfasında; öbür sayfalarda yerinde sayfanın adı (panelin üst barı gibi). */
+        get showTitle() {
+            return !!this.activePage && this.activePage.path !== this.landing;
+        },
+
+        /** Etkin sayfanın grubu (üst bardaki ana sayfa ve sekmeler buna göre). */
+        get activeGroup() {
+            return this.groups.find((g) => g.key === this.activePage?.group) || null;
+        },
+
+        /**
+         * Ana sayfalar (genişte üst barda, telefonda alt menüde): hesap grubu dışındaki her grup bir giriş, grubun ilk
+         * sayfasını açar. Grupta tek sayfa varsa adı ve simgesi sayfanınki, birden çoksa grubunki; öbür sayfaları sekme.
+         */
+        get primaryPages() {
+            return this.groups.filter((g) => g.key !== 'account' && g.pages.length).map((g) => {
+                const first = g.pages[0];
+                const single = g.pages.length === 1;
+                const badges = g.pages.map((p) => Number(p.badge) || 0).reduce((a, b) => a + b, 0);
+                return {
+                    key: `g:${g.key}`,
+                    pageKey: first.key,
+                    group: g.key,
+                    path: first.path,
+                    label: single ? first.label : g.label,
+                    icon: single ? first.icon : g.icon || first.icon,
+                    badge: badges || null,
+                };
+            });
+        },
+
+        /** Etkin grubun sayfaları (üst barın altında sekme; tek sayfalı grupta gizli). */
+        get groupTabs() {
+            return this.activeGroup?.pages || [];
+        },
+
+        /** Hesap sayfaları (profil, güvenlik…): kullanıcı menüsünde. */
+        get accountPages() {
+            return this.pages.filter((p) => p.group === 'account');
+        },
+
+        /** Bildirimler: üye panelinin Genel bakış'ı (bildirim listesi); yoksa zil görünmez. */
+        get bellPage() {
+            return this.pages.find((p) => p.key === 'overview') || null;
+        },
+
+        isCurrent(item) {
+            return !!this.activePage && (this.activePage.key === item.key || this.activePage.key === item.pageKey);
+        },
+
+        isCurrentGroup(item) {
+            return !!this.activePage && this.activePage.group === item.group;
+        },
+
+        hasBadge(item) {
+            return item.badge !== null && item.badge !== undefined && item.badge !== '' && item.badge !== 0;
+        },
+
         async init() {
             this.initStores();
             const query = new URLSearchParams(window.location.search);
@@ -171,7 +233,10 @@ export function kmPortal() {
             }
 
             if (this.member) {
-                await this.enterApp();
+                // `?sayfa=<anahtar>`: sitenin kullanıcı menüsü ve eski Hesabım bağlantıları belirli sayfayı açar.
+                const wanted = query.get('sayfa') || '';
+                if (wanted) window.history.replaceState(null, '', window.location.pathname);
+                await this.enterApp(wanted);
             } else {
                 const kip = query.get('kip');
                 this.authTab = kip === 'kayit' && this.cfg.register ? 'register' : kip === 'sifre' ? 'forgot' : kip === 'telefon' && this.phoneSignup ? 'phone' : 'login';
@@ -248,7 +313,10 @@ export function kmPortal() {
             this.mode = 'app';
             if (preferredKey) {
                 const target = this.pages.find((p) => p.key === preferredKey);
-                if (target) return this.openPage(target, {}, false);
+                if (target) {
+                    this.replacePath(this.href(target.path));
+                    return this.openPage(target, {}, false);
+                }
             }
             await this.resolveCurrentUrl(false);
         },

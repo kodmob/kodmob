@@ -7,6 +7,7 @@ use App\Core\Setup\FrameworkFiles;
 use App\Core\Setup\FrameworkPackage;
 use App\Core\Setup\Upgrader;
 use Illuminate\Support\Facades\File;
+use Symfony\Component\Process\Process;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -173,6 +174,75 @@ class UpgradeTest extends TestCase
         $this->artisan('kodmob:upgrade', ['--root' => $base.'/project', '--from' => $zip])->assertExitCode(0);
         $this->assertSame(['a2', 'b2'], [file_get_contents($base.'/project/app/a.php'), file_get_contents($base.'/project/app/b.php')]);
         $this->assertSame([], glob($this->app->storagePath('framework').'/kodmob-upgrade-*'), 'açılan paket silinir');
+    }
+
+    /** Paket diskteki dosyaları alır: aynı depoda commit'lenmemiş (yarım kalmış) iş pakete ve projelere sızmasın. */
+    public function test_pack_refuses_uncommitted_framework_files(): void
+    {
+        $dir = $this->storage.'/dirty-'.uniqid();
+        $this->tree($dir, '1.0.0', ['app/a.php' => 'a1', 'app/Project/p.php' => 'p1']);
+        $git = static function (string ...$args) use ($dir): void {
+            $process = new Process(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'core.autocrlf=false', ...$args], $dir);
+            $process->mustRun();
+        };
+        $git('init', '-q');
+        $git('add', '-A');
+        $git('commit', '-q', '-m', 'ilk');
+        $this->assertSame([], FrameworkPackage::uncommitted(FrameworkFiles::load($dir)));
+        $this->artisan('kodmob:pack', ['--root' => $dir, '--out' => $dir.'/out', '--skip-module-versions' => true])->assertExitCode(0);
+
+        // Değişmiş ve izlenmeyen çatı dosyası durdurur; projenin dosyası (app/Project) ve paketin çıktısı sayılmaz.
+        file_put_contents($dir.'/app/a.php', 'a2-yarım');
+        File::ensureDirectoryExists($dir.'/app/yeni');
+        file_put_contents($dir.'/app/yeni/modul.php', 'yarım');
+        file_put_contents($dir.'/app/Project/p.php', 'p2');
+        $this->assertSame(['app/a.php', 'app/yeni/modul.php'], FrameworkPackage::uncommitted(FrameworkFiles::load($dir)));
+        $this->artisan('kodmob:pack', ['--root' => $dir, '--out' => $dir.'/out', '--skip-module-versions' => true])
+            ->expectsOutputToContain('2 çatı dosyası commit\'lenmemiş')->assertExitCode(1);
+        $this->artisan('kodmob:pack', ['--root' => $dir, '--out' => $dir.'/out', '--skip-module-versions' => true, '--allow-dirty' => true])->assertExitCode(0);
+
+        // Sürüm numarası (kodmob.json) da pakete girer: commit'lenmemişse durur.
+        $git('add', '-A');
+        $git('commit', '-q', '-m', 'iki');
+        file_put_contents($dir.'/kodmob.json', json_encode(['version' => '1.0.1'] + self::MANIFEST));
+        $this->assertSame(['kodmob.json'], FrameworkPackage::uncommitted(FrameworkFiles::load($dir)));
+    }
+
+    /** Zip'siz güncelleme: çatının kaynak deposu (.kodmob-source) commit'lenmiş haliyle paket olur; etiket önceliklidir. */
+    public function test_upgrade_from_source_repository_uses_committed_state(): void
+    {
+        $source = $this->storage.'/source-'.uniqid();
+        $this->tree($source, '1.0.0', ['app/a.php' => 'a1', 'app/Project/p.php' => 'kaynak']);
+        file_put_contents($source.'/'.FrameworkPackage::SOURCE_MARKER, 'kaynak');
+        $git = static function (string ...$args) use ($source): void {
+            (new Process(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'core.autocrlf=false', ...$args], $source))->mustRun();
+        };
+        $git('init', '-q');
+        $git('add', '-A');
+        $git('commit', '-q', '-m', 'ilk');
+        $git('tag', 'v1.0.0');
+        // Etiketten sonra commit'lenmiş ve commit'lenmemiş değişiklik: ikisi de v1.0.0 paketine girmez.
+        file_put_contents($source.'/app/a.php', 'a2');
+        $git('commit', '-qam', 'iki');
+        file_put_contents($source.'/app/b.php', 'yarım');
+
+        $project = $this->tree($this->storage.'/target-'.uniqid(), '0.9.0', ['app/a.php' => 'a0', 'app/Project/p.php' => 'proje']);
+        $project->writeLock($project->scan(), '0.9.0');
+
+        $package = FrameworkPackage::open($source, $this->storage);
+        $this->assertSame('v1.0.0', $package['ref']);
+        $this->assertSame('1.0.0', $package['lock']['version']);
+        $this->assertSame(['app/a.php'], array_keys($package['lock']['files']), 'proje dosyası ve yarım iş pakette yok');
+        (new Upgrader($project, $package))->apply((new Upgrader($project, $package))->plan());
+        $this->assertSame('a1', file_get_contents($project->root.'/app/a.php'));
+        $this->assertSame('proje', file_get_contents($project->root.'/app/Project/p.php'));
+        File::deleteDirectory($package['dir']);
+
+        // Açık ref: o commit'in hali.
+        $head = FrameworkPackage::open($source, $this->storage, 'HEAD');
+        $this->assertSame('a2', file_get_contents($head['dir'].'/app/a.php'));
+        $this->assertFileDoesNotExist($head['dir'].'/app/b.php');
+        File::deleteDirectory($head['dir']);
     }
 
     /** Deponun kendi kodmob.json'u: resmî modüller çatıyla gelir (güncellemede de), yerel veritabanı gelmez. */

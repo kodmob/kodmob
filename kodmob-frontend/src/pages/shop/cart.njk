@@ -26,7 +26,7 @@
               <p class="text-xs text-danger" x-show="!item.inStock">{{ t('shop.outOfStock') }}</p>
             </div>
             <input class="input w-20" type="number" min="0" max="999" :value="item.quantity" @change="setQuantity(item, $event.target.value)" :aria-label="'{{ t('shop.quantity') }}'" :disabled="busy">
-            <strong class="w-28 text-right text-ink" x-text="item.totalText"></strong>
+            <strong class="w-28 text-end text-ink" x-text="item.totalText"></strong>
             <button type="button" class="btn-icon" @click="remove(item)" :disabled="busy" aria-label="{{ t('shop.cart.remove') }}">{{ ui.icon('trash', 'icon icon-sm') }}</button>
           </li>
         </template>

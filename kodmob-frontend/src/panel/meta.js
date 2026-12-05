@@ -63,10 +63,11 @@ export const PAGES = [
     ...PROJECT_PAGES.map((p) => page(p.key, p.key, p.label, p.icon, p.group, p.can, { project: true, ...(p.section ? { section: p.section } : {}), ...(p.menu === false ? { menu: false } : {}), ...(p.hidden ? { hidden: true } : {}), ...(needsParam(p.path) ? { href: null } : {}) })),
     page('project-settings', 'projectSettings', 'Proje Ayarları', 'sliders', 'project-settings', 'km_manage_settings|km_manage_ai'),
     // Sistem: kurulumun tamamı (menünün altında).
-    // Çekirdek (sistem) sayfaları yalnızca Geliştirici'de (km_manage_system ve Capability::CORE; docs/gelistirici-rolu-raporu.md).
+    // Çekirdek (sistem) sayfaları yalnızca Sistem Yöneticisi'nde (km_manage_system ve Capability::CORE; docs/gelistirici-rolu-raporu.md).
     page('system-settings', 'settings', 'Sistem Ayarları', 'cog', 'system', 'km_manage_system|km_manage_ai|km_manage_backups|km_manage_sms'),
     page('users', 'users', 'Kullanıcılar ve Roller', 'user', 'system', 'km_view_users'),
     page('health', 'health', 'Sistem Sağlığı', 'activity', 'system', 'km_view_health'),
+    page('license', 'license', 'Lisans', 'key', 'system', 'km_manage_license', { menu: false }),
     page('tools', 'tools', 'Araç Pazarı', 'package', 'system', 'km_manage_system'),
     page('developers', 'developers', 'Geliştiriciler', 'code', 'system', 'km_manage_system'),
     // İşlemlerim hesap menüsünde; herkesin işlemleri Tüm İşlemler'den.
@@ -114,7 +115,7 @@ const SECTION_OF = {
     'site-pages': 'content', builder: 'content', media: 'content', estimate: 'content',
     orders: 'inbox', coupons: 'inbox', bookings: 'inbox', domains: 'inbox',
     seo: 'growth', languages: 'growth', texts: 'growth',
-    legal: 'settings', 'project-settings': 'settings', 'system-settings': 'settings', users: 'settings', health: 'settings',
+    legal: 'settings', 'project-settings': 'settings', 'system-settings': 'settings', users: 'settings', health: 'settings', license: 'settings',
     tools: 'settings', developers: 'settings', history: 'settings', roles: 'settings', security: 'settings', sites: 'settings',
 };
 

@@ -64,7 +64,7 @@ class UsersTest extends TestCase
         $this->as(User::ADMIN, 'ikinci');
         $second = $this->userId('ikinci');
         $this->postJson("/v1/users/$second/deactivate", [], $admin)->assertOk();
-        // Geliştirici de yönetici sayılır: geriye o kalır.
+        // Sistem Yöneticisi de yönetici sayılır: geriye o kalır.
         $this->assertSame(1, User::query()->whereIn('role', ['admin', 'developer'])->where('status', 'active')->count());
     }
 
