@@ -6,8 +6,37 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 4.12.0 — 2026-12-06
+
+### Eklendi
+
+- **Canlı paket tek zip:** `node build.mjs` → `release/<profil>-<sürüm>-canli.zip`; içi hostingdeki alan adı
+  klasörünün aynası (`public_html/`, `kodmob-core/`, `KURULUM.txt`), tek seferde açılır. `.env`, canlının `storage/`'ı
+  ve `public_html/media/` zip'te yok (güncellemede üzerine yazılmaz); gizli anahtarlar `ilk-kurulum/.env`'de kalır,
+  KURULUM.txt'de gizli değer yok. İki yarıya aynı derleme kimliği yazılır (`kodmob-core/km-build.json`,
+  `km-manifest.json` `build`: ürün, sürüm, commit, commit'lenmemiş değişiklik).
+- **`php artisan kodmob:deploy`:** yüklemeden sonraki adımlar (tablolar: çatının, paketlerin, alt projelerin; SEO ve
+  dil yapılandırması; sayfa önbelleği), ardından denetim. `--check` yalnızca denetler: sunucu, `.env` (canlıda
+  `APP_DEBUG` kapalı, `https`, kurulumdan sonra `SETUP_TOKEN` boş), paketin iki yarısı aynı derlemeden mi, tablolar,
+  yazma izinleri, ön yüz dosyaları, cron. Hata varsa çıkış kodu 1; `--json`. Kurulum adresi aynı adımları kullanır.
+- Sistem Sağlığı'nda **Kurulum** kartı: aynı denetim panelde (SSH'sız hosting).
+
+### Düzeltildi
+
+- Canlıda komut satırı (`artisan`, cron) site kökünü `kodmob-core` sanıyordu (pakette `public/` yok; `.env`'de
+  `SITE_ROOT` yoksa): cron'la çalışan otomatik yedek görselleri bulamıyordu. Artık web girişi gibi `public_html/api`
+  bulunur (çekirdek `public_html/api/_core`'daysa bir üstü).
+- "Tablo güncellemesi bekliyor" (Sistem Sağlığı, panelin üst uyarısı) paketlerin migration'larını saymıyordu.
+
+### Değişti
+
+- Canlı paketin eski iki zip'i (`kodmob-site-v…`, `kodmob-core-v…`) ve `OKUBENI.txt` kalktı (yerine tek zip ve
+  `KURULUM.txt`).
+
 ### Yükseltme
 
+- Canlıya bundan sonraki yüklemede tek zip alan adının klasörüne (`public_html`'in bir üstü) açılır; eskisi gibi iki
+  ayrı yere değil. `public_html/` içine açılırsa `kodmob-core` bulunamaz.
 - 4.11'den beri mimari testi (`ArchitectureTest`) projenin kendi paketlerini de denetler (önce yalnızca çatıyla gelen
   modülleri). Paketin site verisini tutan statik önbelleği (`private static array`) site değişiminde sıfırlanmalı:
   paketin `boot()`'unda `Sites::onForget(static fn () => Sinif::flush());` (her sınıf için ayrı çağrı).

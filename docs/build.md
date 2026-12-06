@@ -32,19 +32,26 @@ Betik sırasıyla şunları yapar: sürümleri karşılaştırır (`kodmob-front
 
 | Dosya | Nereye |
 |---|---|
-| `kodmob-site-v3.0.0.zip` | Hostinger `public_html/` içine açılır (sayfalar, panel, assets, `api/`) |
-| `kodmob-core-v3.0.0.zip` | `public_html`'in **yanına** açılır (`kodmob-core/`: Laravel + vendor) |
-| `ilk-kurulum/.env` | Yalnızca ilk kurulumda `kodmob-core/.env` olur. Gizli; silmeyin, paylaşmayın |
-| `OKUBENI.txt` | Yükleme adımları (kurulum adresi dahil) |
+| `<profil>-<sürüm>-canli.zip` | Hostingdeki alan adı klasörüne (`domains/<alan>/`) **tek seferde** açılır: içi `public_html/`, `kodmob-core/` (Laravel + vendor), `KURULUM.txt` |
+| `ilk-kurulum/.env` | Yalnızca ilk kurulumda `kodmob-core/.env` olur. Gizli: zip'e girmez; silmeyin, paylaşmayın |
+| `public_html/`, `kodmob-core/`, `KURULUM.txt` | Zip'in klasör hali (FTP ile yükleyenler için) |
 
-`release/.km-release` ve `release/ilk-kurulum/` korunur, gerisi her build'de yeniden üretilir.
+Zip'te `.env`, canlının `storage/`'ı ve `public_html/media/` yoktur: güncellemede üzerine yazılmaz. İki yarıya aynı
+derleme kimliği yazılır (`kodmob-core/km-build.json`, `public_html/km-manifest.json` `build`: ürün, sürüm, commit,
+commit'lenmemiş değişiklik var mı, tarih). `release/.km-release` ve `release/ilk-kurulum/` korunur, gerisi her
+build'de yeniden üretilir. Çatı deposunda `release/kodmob-<sürüm>.zip` ayrı şeydir: ürünlerin yükseltme paketi
+(`kodmob:pack`).
 
 ## Canlıya yükleme (özet)
 
-1. İki zip'i yukarıdaki yerlere açın. `.env`, `storage/` ve `public_html/media/` üzerine yazılmaz.
-2. İlk kurulumda `ilk-kurulum/.env` dosyasını `kodmob-core/.env` olarak koyup DB bilgilerini doldurun.
-3. Kurulum adresini bir kez açın: `https://kodmob.com/api/v1/setup?token=…` (token `OKUBENI.txt`'de). Yeni tabloları bu adım oluşturur; her sürüm geçişinde bir kez açın.
-4. Kontrol: `/tr/`, `/panel/`, `/api/v1/site`.
+1. Zip'i alan adının klasörüne açın (üzerine yazarak). `.env`, `storage/` ve `public_html/media/` korunur.
+2. İlk kurulumda `ilk-kurulum/.env` dosyasını `kodmob-core/.env` olarak koyup DB bilgilerini doldurun, kurulum
+   adresini açın: `https://alanadi/api/v1/setup?token=<.env'deki SETUP_TOKEN>`.
+3. Güncellemede: SSH varsa `kodmob-core` içinde `php artisan kodmob:deploy` (tablolar, alt projeler, SEO ve dil
+   yapılandırması, sayfa önbelleği; sonra denetim). SSH yoksa kurulum adresini bir kez açın.
+4. Denetim: `php artisan kodmob:deploy --check` (sunucu, `.env`, paketin iki yarısı aynı mı, tablolar, yazma izinleri,
+   cron; hata varsa çıkış kodu 1, `--json` izleme için) ya da panelde Sistem Sağlığı › Kurulum.
+5. Kontrol: `/`, `/panel/`, `/api/v1/site`.
 
 ## Yerel geliştirme
 
@@ -122,7 +129,7 @@ Site adresleri: varsayılan dil (Türkçe) öneksiz (`/projeler/x/`), diğerleri
 │   ├── public_html/            deploy:local çıktısı (_pages/ kabuklar, panel/, assets/) + media/
 │   └── kodmob-core → ../kodmob-core   (junction)
 │
-├── release/                    build çıktısı (zip'ler, OKUBENI.txt, ilk-kurulum/.env; git'e girmez)
+├── release/                    build çıktısı (<profil>-<sürüm>-canli.zip, KURULUM.txt, ilk-kurulum/.env; git'e girmez)
 ├── mockup/                     tasarım görselleri (git'e girmez)
 └── .agents/ · .claude/         yapay zekâ aracı yetenekleri (projeye dahil değil, git'e girmez)
 ```

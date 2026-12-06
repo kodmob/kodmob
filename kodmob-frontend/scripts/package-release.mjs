@@ -8,11 +8,15 @@
  * Sürüm: kodmob-frontend/package.json `version` ile kodmob-core/config/kodmob.php `version` aynı olmalı.
  *
  * Çıktı: <proje>/release/
- *   kodmob-site-v<sürüm>.zip   → public_html/ içine açılır: sayfalar, assets, .htaccess, api/ (index.php, render.php, .htaccess)
- *   kodmob-core-v<sürüm>.zip   → public_html'in YANINA açılır: Laravel (vendor dahil) + ilk içerik
- *   ilk-kurulum/.env  → yalnızca ilk kurulumda kodmob-core/.env olarak yüklenir (anahtarlar hazır, DB bilgisi doldurulur)
- *   public_html/, kodmob-core/   aynı içeriğin klasör hali (FTP ile yükleyenler için)
- *   OKUBENI.txt       → adımlar
+ *   <profil>-<sürüm>-canli.zip  → TEK zip, hostingdeki alan adı klasörünün aynası; oraya bir seferde açılır:
+ *       public_html/   sayfalar, panel, assets, .htaccess, api/ (index.php, render.php, .htaccess)
+ *       kodmob-core/   Laravel (vendor dahil) + ilk içerik; .env ve canlının storage'ı zip'te yok (üzerine yazılmaz)
+ *       KURULUM.txt    ilk kurulum, güncelleme, denetim (gizli değer yok)
+ *   ilk-kurulum/.env  → yalnızca ilk kurulumda kodmob-core/.env olarak yüklenir (anahtarlar hazır; gizli, zip'e girmez)
+ *   public_html/, kodmob-core/, KURULUM.txt   zip'in klasör hali (FTP ile yükleyenler için)
+ *
+ * İki yarıya aynı derleme kimliği yazılır (kodmob-core/km-build.json, public_html/km-manifest.json `build`):
+ * `php artisan kodmob:deploy --check` ve Sistem Sağlığı'nın Kurulum kartı ikisinin aynı paketten olduğunu denetler.
  *
  * İlk içerik: yerel API'nin (kodmob-core/.env) veritabanındaki içerik `kodmob:export`
  * ile kodmob-core/storage/app/backups/ilk-icerik.json ve görsel asılları media/
@@ -107,13 +111,12 @@ if (!fs.existsSync(path.join(API, 'artisan'))) fail(`kodmob-core bulunamadı: ${
 const VERSION = JSON.parse(fs.readFileSync(path.join(TV, 'package.json'), 'utf-8')).version;
 const apiVersion = (fs.readFileSync(path.join(API, 'config', 'kodmob.php'), 'utf-8').match(/'version'\s*=>\s*'([^']+)'/) || [])[1];
 if (VERSION !== apiVersion) fail(`sürümler farklı: kodmob-frontend/package.json ${VERSION}, kodmob-core/config/kodmob.php ${apiVersion}. İkisini eşitleyin (node build.mjs --bump …).`);
-const SITE_ZIP = `kodmob-site-v${VERSION}.zip`;
-const CORE_ZIP = `kodmob-core-v${VERSION}.zip`;
 log(`sürüm ${VERSION}`);
 if (fs.existsSync(OUT) && !fs.existsSync(path.join(OUT, '.km-release'))) fail(`${OUT} bu betiğin klasörü değil (içinde .km-release yok); elle kontrol edin.`);
-// Yalnızca bu betiğin ürettikleri yenilenir; ilk-kurulum/.env korunur (anahtarlar her pakette aynı kalsın).
-const outputs = fs.existsSync(OUT) ? fs.readdirSync(OUT).filter((n) => /^kodmob-(site|core)(-v[\d.]+)?\.zip$/.test(n)) : [];
-for (const name of ['public_html', 'kodmob-core', 'OKUBENI.txt', ...outputs]) {
+// Yalnızca bu betiğin ürettikleri yenilenir (eski iki zip'li düzenin çıktıları da); ilk-kurulum/.env korunur
+// (anahtarlar her pakette aynı kalsın).
+const outputs = fs.existsSync(OUT) ? fs.readdirSync(OUT).filter((n) => /^kodmob-(site|core)(-v[\d.]+)?\.zip$/.test(n) || /-canli\.zip$/.test(n)) : [];
+for (const name of ['public_html', 'kodmob-core', 'OKUBENI.txt', 'KURULUM.txt', ...outputs]) {
     fs.rmSync(path.join(OUT, name), { recursive: true, force: true });
 }
 fs.mkdirSync(OUT, { recursive: true });
@@ -129,6 +132,8 @@ const manifest = JSON.parse(fs.readFileSync(path.join(DIST, 'km-manifest.json'),
 for (const required of [`_pages/${manifest.default || 'tr'}/index.html`, '.htaccess', 'panel/index.html']) {
     if (!fs.existsSync(path.join(DIST, required))) fail(`dist/${required} yok; derleme eksik.`);
 }
+const PRODUCT = String(typeof manifest.profile === 'string' ? manifest.profile : manifest.profile?.name || 'kodmob').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'kodmob';
+const ZIP = `${PRODUCT}-${VERSION}-canli.zip`;
 const siteFiles = copyTree(DIST, SITE);
 for (const name of ['index.php', 'render.php', '.htaccess']) {
     fs.mkdirSync(path.join(SITE, 'api'), { recursive: true });
@@ -158,6 +163,29 @@ fs.writeFileSync(path.join(CORE, 'storage', 'app', 'backups', '.htaccess'), 'Req
 fs.writeFileSync(path.join(CORE, '.htaccess'), '# Çekirdek web kökünün içine (_core) konursa dışarıdan açılmasın.\nRequire all denied\n');
 fs.writeFileSync(path.join(CORE, 'VERSION'), `${VERSION}\n`);
 
+// ------------------------------------------------------------ derleme kimliği (iki yarıya aynısı)
+const git = (cmd) => {
+    try {
+        return execSync(`git ${cmd}`, { cwd: PROJECT, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    } catch {
+        return '';
+    }
+};
+const commit = git('rev-parse --short=12 HEAD');
+const BUILD = {
+    id: `${PRODUCT}-${VERSION}-${commit || 'yerel'}-${crypto.randomBytes(4).toString('hex')}`,
+    product: PRODUCT,
+    version: VERSION,
+    commit,
+    dirty: commit !== '' && git('status --porcelain') !== '',
+    built_at: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
+    content: !args.has('--no-content'),
+};
+fs.writeFileSync(path.join(CORE, 'km-build.json'), `${JSON.stringify(BUILD, null, 2)}\n`);
+const siteManifest = path.join(SITE, 'km-manifest.json');
+fs.writeFileSync(siteManifest, JSON.stringify({ ...JSON.parse(fs.readFileSync(siteManifest, 'utf-8')), build: BUILD }));
+if (BUILD.dirty) log('UYARI: depoda commit\'lenmemiş değişiklik var; paket bunu içerir (derleme bilgisinde dirty: true).');
+
 // ------------------------------------------------------------ ilk içerik
 let content = null;
 if (!args.has('--no-content')) {
@@ -182,87 +210,55 @@ if (!fs.existsSync(envFile)) {
     fs.writeFileSync(envFile, env);
     log('ilk-kurulum/.env üretildi (APP_KEY, JWT_SECRET, SETUP_TOKEN hazır)');
 }
-const setupToken = (fs.readFileSync(envFile, 'utf-8').match(/^SETUP_TOKEN=(.*)$/m) || [])[1] || '<SETUP_TOKEN>';
 
-// ------------------------------------------------------------ zip + yönerge
-const zipped = [zip(SITE, path.join(OUT, SITE_ZIP)), zip(OUT, path.join(OUT, CORE_ZIP), ['kodmob-core'])];
-
+// ------------------------------------------------------------ yönerge + zip
 // Hostinger'daki alan adı klasörü sitenin adresinden (domains/<alan adı>/).
 const HOST = (() => { try { return new URL(manifest.siteUrl).host; } catch { return '<alan-adı>'; } })();
 
-fs.writeFileSync(path.join(OUT, 'OKUBENI.txt'), `KODMOB v${VERSION} — CANLIYA YÜKLEME (Laravel) · ${new Date().toISOString().slice(0, 10)}
-Site: ${manifest.siteUrl}   (public_html ${mb(size(SITE))}, kodmob-core ${mb(size(CORE))})
+// KURULUM.txt zip'in içindedir: gizli değer (SETUP_TOKEN, anahtarlar) yazılmaz, .env'e başvurulur.
+fs.writeFileSync(path.join(OUT, 'KURULUM.txt'), `${PRODUCT} ${VERSION} — CANLIYA KURULUM · ${BUILD.built_at.slice(0, 10)}
+Site: ${manifest.siteUrl}
+Paket: ${ZIP} (public_html ${mb(size(SITE))}, kodmob-core ${mb(size(CORE))}) · derleme ${BUILD.id}
 
-Hostinger'da klasörler (dosya yöneticisi):
-  domains/${HOST}/public_html/     ← site
-  domains/${HOST}/kodmob-core/     ← Laravel (public_html'in YANINDA; web'den erişilemez)
+Zip alan adının klasörüne (Hostinger: domains/${HOST}/) TEK SEFERDE açılır:
+  domains/${HOST}/public_html/   site, panel, api/ (giriş)
+  domains/${HOST}/kodmob-core/   Laravel; .env ve storage/ burada (web'den erişilemez)
+  domains/${HOST}/KURULUM.txt    bu dosya (silinebilir)
+Hosting public_html dışına izin vermiyorsa: kodmob-core klasörünü public_html/api/_core adıyla koyun.
 
-İLK KURULUM (eski siteden geçiş)
-1) Eski site varsa (ör. WordPress) önce tam yedeğini alın (dosyalar + veritabanı; Hostinger > Yedekler).
-   Sonra public_html'deki dosyalarını bir klasöre taşıyın (ör. public_html'in yanına "eski-site"); WordPress
-   public_html/api altındaysa yalnızca o klasörün adını değiştirmek yeter. Eski veritabanı kalabilir; yeni
-   sistem ayrı tablolar kullanır.
-2) ${CORE_ZIP} → domains/${HOST}/ içine açın (kodmob-core/ klasörü oluşur).
-   Hosting public_html dışına izin vermiyorsa: kodmob-core klasörünü public_html/api/_core adıyla koyun.
-3) ilk-kurulum/.env → kodmob-core/.env olarak yükleyin ve DB_DATABASE, DB_USERNAME,
-   DB_PASSWORD alanlarını doldurun (Hostinger > Veritabanları; yeni bir MySQL veritabanı önerilir).
-   Diğer değerler (APP_KEY, JWT_SECRET, SETUP_TOKEN) hazırdır, değiştirmeyin.
-4) ${SITE_ZIP} → public_html/ içine açın (üzerine yazın). Sonuç:
-     public_html/_pages/  panel/  assets/  .htaccess  km-manifest.json
-     public_html/api/index.php  api/render.php  api/.htaccess
-5) PHP sürümü: 8.4 ya da 8.5 seçin (Hostinger > Gelişmiş > PHP Yapılandırması). Eklentiler: pdo_mysql, mbstring, gd, curl, fileinfo, openssl.
-6) Tarayıcıda açın:  ${manifest.siteUrl}/api/v1/setup?token=${setupToken}
-   Sunucu denetimi yeşilse yönetici bilgilerini yazın${content ? ' ve "Paketle gelen içeriği yükle" işaretli kalsın' : ''}; "Kurulumu tamamla".
-7) Bitince kodmob-core/.env içindeki SETUP_TOKEN satırını boşaltın (SETUP_TOKEN=).
-8) Kontrol:
-     ${manifest.siteUrl}/               ana sayfa (Türkçe, öneksiz; İngilizce /en/)
-     ${manifest.siteUrl}/panel/         giriş
-     ${manifest.siteUrl}/api/v1/site    JSON
-9) (Önerilir) Hostinger > Cron Jobs, her dakika:
+İLK KURULUM
+1) Eski site varsa önce tam yedeğini alın (dosyalar + veritabanı), public_html'deki dosyalarını bir klasöre taşıyın.
+2) Zip'i domains/${HOST}/ içine açın.
+3) ilk-kurulum/.env → kodmob-core/.env (zip'te yok: gizli). DB_DATABASE, DB_USERNAME, DB_PASSWORD doldurun;
+   APP_KEY, JWT_SECRET, SETUP_TOKEN hazır, değiştirmeyin (APP_KEY değişirse panelde girilen şifreler açılamaz).
+4) PHP 8.4 seçin; eklentiler: pdo_mysql, mbstring, gd, curl, fileinfo, openssl.
+5) Tarayıcıda: ${manifest.siteUrl}/api/v1/setup?token=<.env'deki SETUP_TOKEN>
+   Sunucu denetimi, tablolar, ilk yönetici${BUILD.content ? ' ("Paketle gelen içeriği yükle" işaretli kalsın)' : ''}.
+6) Bitince .env'de SETUP_TOKEN= satırını boşaltın.
+7) Cron (önerilir), her dakika:
      php /home/<kullanıcı>/domains/${HOST}/kodmob-core/artisan schedule:run >> /dev/null 2>&1
-   (Jarvis taramaları, eski talep ve bildirimlerin silinmesi. Cron yoksa panel açıkken çalışır.)
 
-GÜNCELLEME (sonraki sürümler: kök dizinde node build.mjs --no-content)
-- ${SITE_ZIP} ve ${CORE_ZIP}'i aynı yerlere açın (üzerine yazın). kodmob-core/.env,
-  storage/ ve public_html/media/ (yüklenen görseller) korunur; bunları silmeyin.
-- Tablo değişikliği için kurulum adresini bir kez açın (SETUP_TOKEN geçici olarak yeniden yazılır).
-- 2.0'a geçişte yeni tablolar oluşur: roller ve yetkiler, işlem geçmişi, oturumlar, güvenlik, SEO.
-  robots.txt artık panelden yönetilir (SEO > Robots); public_html/robots.txt dosyası kalsa da geçersizdir.
-- 2.1: panel adreslerinde # yok (/panel/projeler/12, /panel/ayarlar/yedekleme). public_html/.htaccess
-  mutlaka yeni haliyle yüklenmeli (panel kuralı); eski /panel/#/… bağlantılar kendiliğinden çevrilir.
-  Yeni dil kaydı tablosu (languages) ve bildirim/rol menüsü göçü kurulum adresiyle çalışır.
-- 2.2: Türkçe adreslerde /tr/ yok (/, /projeler/x/); eski /tr/… adresleri kendiliğinden 301 ile
-  yenisine gider. Sayfa kabukları public_html/_pages/ altında. Eski public_html/tr/, en/, de/
-  klasörleri silinebilir (kalsa da kullanılmaz). .htaccess mutlaka yeni haliyle yüklenmeli.
-  Kurulum adresini bir kez açın: dil kaydı yeni build ile eşitlenir.
-  Çoklu dil: içerik çevirileri (dil başına yayın, blog çeviri grupları, Jarvis ile çeviri), adresi
-  değişen kayıt 301, silinen 410, yol gösteren 404 sayfası, kırık bağlantı denetimi ve panelde
-  Çoklu Dil sayfası (/panel/diller; Sayfa metinleri oraya taşındı).
-- 2.3: arka plan işleri ve SMTP (Ayarlar > E-posta, Arka plan), iki adımlı doğrulama, çerezli oturum,
-  otomatik ve uzak yedek, SMS (NetGSM). Kurulum adresi yeni tabloları kurar (jobs, mail_log, sms_log…).
-- 2.4: Ayarlar > Kimlik (site adı, logo yazısı ya da görseli, ana renk, koyu bant rengi; boşsa eski görünüm),
-  Ayarlar > Yapay zekâ (Claude, OpenAI, Gemini; eski Jarvis anahtarı kendiliğinden taşınır), Diğer İşlemler
-  ve üst çubukta panel araması. Çok site altyapısı: alt site kurulmadıkça hiçbir şey değişmez (Yönetim >
-  Siteler). public_html/.htaccess mutlaka yeni haliyle yüklenmeli (_sites kuralı). Kurulum adresini bir kez
-  açın: yeni sütunlar (kullanıcı tercihleri, yapay zekâ yanıtları) oluşur.
-- 2.5: panel yeniden düzenlendi: üstte proje seçici, menüde Temel / Proje modülleri, altta Sistem; Proje
-  Ayarları ve Sistem Ayarları (eski /panel/ayarlar/… adresleri yenisine açılır); Tüm İşlemler üst barda; Araç
-  Pazarı (araçlar projede açılıp kapanır); SEO > Yapay zekâ; Site Sihirbazı; Kullanım Kılavuzu; Sistem Sağlığı.
-  Alt projeler e-posta / SMS / yapay zekâ ayarını ana projeden kullanır; projeler arası tek oturumla geçiş.
-  Kurulum adresini bir kez açın: yeni tablolar (seo_ai_hits, handoff_tokens) ana ve alt projelerde oluşur.
+GÜNCELLEME
+1) Yeni zip'i aynı yere, üzerine yazarak açın. kodmob-core/.env, kodmob-core/storage/ ve public_html/media/ zip'te
+   yok: korunur, silmeyin.
+2) SSH varsa kodmob-core içinde:  php artisan kodmob:deploy
+   (tablolar, alt projeler, SEO ve dil yapılandırması, sayfa önbelleği; sonra denetim)
+   SSH yoksa kurulum adresini bir kez açın (SETUP_TOKEN'ı geçici olarak yeniden yazıp sonra boşaltın).
+3) Sürüm notları: CHANGELOG.md "Yükseltme" başlıkları.
 
-E-POSTA: varsayılan "sendmail". Panelde Ayarlar > E-posta > "Deneme gönder" ile deneyin. Gelmezse aynı
-sayfada SMTP: smtp.hostinger.com, 465, SSL, kullanıcı ve şifre (info@${HOST} hesabı); şifre şifreli
-saklanır. Son gönderimler ve hataları aynı sayfada.
-
-ARKA PLAN: e-postalar kuyruktan gider; kuyruğu cron boşaltır (9. adım). Cron yoksa iş yanıttan sonra
-aynı istekte çalışır (yeniden deneme olmaz). Durum: Ayarlar > Arka plan (son cron, bekleyen ve
-başarısız işler).
+DENETİM
+- SSH:   php artisan kodmob:deploy --check   (sunucu, .env, paketin iki yarısı, tablolar, yazma izinleri, cron)
+- Panel: Sistem Sağlığı › Kurulum kartı.
 
 SORUN GİDERME
-- /api/... 500: kodmob-core/storage/logs/ içindeki günlük; .env ve klasör izinleri (storage, bootstrap/cache yazılabilir).
-- "kodmob-core klasörü bulunamadı": 2. adımdaki yer.
+- /api/... 500: kodmob-core/storage/logs; .env ve izinler (storage, bootstrap/cache yazılabilir).
+- "kodmob-core klasörü bulunamadı": zip alan adının klasörüne değil public_html'in içine açılmış.
+- Kurulum kartı "farklı paketlerden": zip'in bir yarısı açılmamış; tamamını yeniden açın.
 - Giriş sonrası oturum düşüyor: public_html/api/.htaccess yüklü mü (Authorization başlığı).
+- E-posta gelmiyor: Ayarlar › E-posta › Deneme gönder; gerekirse SMTP (smtp.hostinger.com, 465, SSL).
+- E-postalar geç gidiyor: cron yok (7. adım).
 `);
 
-log(`bitti → ${OUT}${zipped.every(Boolean) ? ` (${SITE_ZIP}, ${CORE_ZIP}, ilk-kurulum/.env, OKUBENI.txt)` : ''}`);
+const zipped = zip(OUT, path.join(OUT, ZIP), ['public_html', 'kodmob-core', 'KURULUM.txt']);
+
+log(`bitti → ${OUT}${zipped ? ` (${ZIP}; ilk kurulumda ilk-kurulum/.env)` : ''} · derleme ${BUILD.id}`);

@@ -21,9 +21,8 @@ node build.mjs --no-content
 
 | Dosya | Nereye |
 |---|---|
-| `kodmob-site-v<sürüm>.zip` | `public_html/` içine aç |
-| `kodmob-core-v<sürüm>.zip` | `public_html`'in **yanına** aç (`kodmob-core/` klasörü olur) |
-| `ilk-kurulum/.env` | yalnızca ilk kurulumda `kodmob-core/.env` olarak koy |
+| `<profil>-<sürüm>-canli.zip` | alan adının klasörüne (`domains/<alan>/`) **tek seferde** aç: `public_html/` ve `kodmob-core/` yan yana olur |
+| `ilk-kurulum/.env` | yalnızca ilk kurulumda `kodmob-core/.env` olarak koy (zip'te yok) |
 
 ::: danger `ilk-kurulum/.env` gizli
 Canlının anahtarları (`APP_KEY`, `JWT_SECRET`, `SETUP_TOKEN`) bu dosyada. Hiçbir depoya girmez; paylaşma, güvenli
@@ -51,6 +50,7 @@ php /home/<kullanıcı>/…/kodmob-core/artisan schedule:run
 ## Oldu mu?
 
 - Site açılıyor, `/panel/`'den giriş yapılıyor.
+- Panelde **Sistem Sağlığı › Kurulum** kırmızı değil (SSH varsa: `php artisan kodmob:deploy --check`).
 - Panelde **Sistem Sağlığı** kırmızı uyarı göstermiyor; cron kurduysan bir dakika sonra "Arka plan: çalışıyor".
 - Arama motorlarına açmak için `kodmob-frontend/.env.production`'da `SITE_INDEXABLE=true` (yoksa bütün sayfalar
   `noindex`), sonra yeniden paket.
@@ -58,9 +58,10 @@ php /home/<kullanıcı>/…/kodmob-core/artisan schedule:run
 ## Yeni sürümü yüklemek
 
 1. `node build.mjs --no-content` (sürümü artırmak için `--bump patch | minor`).
-2. İki zip'i aynı yerlere, üzerine yazarak aç. `kodmob-core/.env`, `kodmob-core/storage/` ve `public_html/media/`
-   korunur: **bu klasörleri silme.**
-3. Panelde Sistem Sağlığı "tablo güncellemesi bekliyor" diyorsa kurulum adresini bir kez aç.
+2. Zip'i aynı yere, üzerine yazarak aç. `kodmob-core/.env`, `kodmob-core/storage/` ve `public_html/media/` zip'te
+   yok, korunur: **bu klasörleri silme.**
+3. SSH varsa `kodmob-core` içinde `php artisan kodmob:deploy`; yoksa kurulum adresini bir kez aç (tablolar, alt
+   projeler, sayfa önbelleği).
 
 ## Sık sorunlar
 
@@ -73,4 +74,4 @@ php /home/<kullanıcı>/…/kodmob-core/artisan schedule:run
 
 ## Ayrıntı
 
-[Başvuru › Yayın](../gelistirici/06-yayin.md) · paketin içi [build.md](../build.md) · paketle gelen `OKUBENI.txt`
+[Başvuru › Yayın](../gelistirici/06-yayin.md) · paketin içi [build.md](../build.md) · paketle gelen `KURULUM.txt`

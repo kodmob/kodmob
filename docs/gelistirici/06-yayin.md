@@ -1,7 +1,7 @@
 # 06 Yayın
 
 Hedef: paylaşımlı hosting (Hostinger gibi), sunucuda derleme yok, SSH olmayabilir. Ayrıntılı adımlar:
-[docs/build.md](../build.md) ve paketle gelen `OKUBENI.txt`.
+[docs/build.md](../build.md) ve paketle gelen `KURULUM.txt`.
 
 ## Paket
 
@@ -14,15 +14,17 @@ node build.mjs --no-content          # içeriksiz güncelleme paketi
 
 | Dosya | Nereye |
 |---|---|
-| `kodmob-site-v<sürüm>.zip` | `public_html/` (derlenmiş site ve panel, `api/` giriş dosyaları, `.htaccess`) |
-| `kodmob-core-v<sürüm>.zip` | `public_html`'in yanına: `kodmob-core/` (Laravel, vendor dahil) |
-| `ilk-kurulum/.env` | yalnızca ilk kurulumda `kodmob-core/.env` (anahtarlar hazır; gizli, paylaşmayın) |
+| `<profil>-<sürüm>-canli.zip` | alan adının klasörüne tek seferde: `public_html/` (site, panel, `api/`, `.htaccess`), `kodmob-core/` (Laravel, vendor dahil), `KURULUM.txt` |
+| `ilk-kurulum/.env` | yalnızca ilk kurulumda `kodmob-core/.env` (anahtarlar hazır; gizli, zip'e girmez) |
+
+İki yarıya aynı derleme kimliği yazılır (`kodmob-core/km-build.json`, `km-manifest.json` `build`); yarım kalan
+yükleme denetimde görünür.
 
 Paket testleri (backend ve ön yüz) ve bağlantı denetimini geçmeden üretilmez.
 
 ## İlk kurulum
 
-1. İki zip'i yerlerine açın, `.env`'de veritabanı bilgilerini doldurun.
+1. Zip'i alan adının klasörüne açın, `ilk-kurulum/.env`'i `kodmob-core/.env` olarak koyup veritabanı bilgilerini doldurun.
 2. PHP 8.4 / 8.5 seçin; eklentiler: `pdo_mysql`, `mbstring`, `gd`, `curl`, `fileinfo`, `openssl`.
 3. Kurulum adresi: `https://alanadi/api/v1/setup?token=<SETUP_TOKEN>` → sunucu denetimi, tablolar, ilk yönetici.
 4. Bitince `.env`'de `SETUP_TOKEN=` boşaltın.
@@ -31,8 +33,16 @@ Paket testleri (backend ve ön yüz) ve bağlantı denetimini geçmeden üretilm
 
 ## Güncelleme
 
-Zip'leri aynı yerlere açın (`.env`, `storage/`, `public_html/media/` korunur); tablo değişikliği varsa kurulum
-adresini bir kez açın (alt projelerin tablolarını da günceller). Sürüm notları [CHANGELOG](../../CHANGELOG.md).
+Zip'i aynı yere açın (`.env`, `storage/`, `public_html/media/` zip'te yok, korunur). Sonra SSH varsa
+`php artisan kodmob:deploy` (tablolar, alt projeler, derlenen yapılandırmalar, sayfa önbelleği; ardından denetim),
+yoksa kurulum adresini bir kez açın. Sürüm notları [CHANGELOG](../../CHANGELOG.md).
+
+## Denetim
+
+`php artisan kodmob:deploy --check`: sunucu (PHP, eklentiler), `.env` (anahtarlar, canlıda `APP_DEBUG` kapalı ve
+`https`, kurulum bitince `SETUP_TOKEN` boş), paketin iki yarısı aynı derlemeden mi, tablolar (çatının, paketlerin, alt
+projelerin), yazma izinleri, ön yüz dosyaları, cron. Hata varsa çıkış kodu 1; `--json` izleme için. SSH yoksa aynı
+denetim panelde: Sistem Sağlığı › Kurulum (Kodmob 4.12).
 
 ## Alt projeler
 

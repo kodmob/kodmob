@@ -1,7 +1,8 @@
 /**
  * Kodmob — tek komutla canlı paketi üretir (ayrıntı: docs/build.md).
  *
- *   node build.mjs                    → testler (backend + ön yüz) + ön yüz + Laravel + yereldeki içerik → release/
+ *   node build.mjs                    → testler (backend + ön yüz) + ön yüz + Laravel + yereldeki içerik
+ *                                       → release/<profil>-<sürüm>-canli.zip (public_html/ + kodmob-core/ + KURULUM.txt)
  *   node build.mjs --no-content       → içeriksiz güncelleme paketi
  *   node build.mjs --bump minor       → önce sürümü yükseltir (major | minor | patch)
  *   node build.mjs --skip-tests       → backend testlerini atlar
@@ -111,8 +112,9 @@ try {
 
 // ------------------------------------------------------------ özet
 const mb = (bytes) => (bytes / 1048576).toFixed(1) + ' MB';
-const files = fs.readdirSync(OUT).filter((name) => name.endsWith('.zip') || name === 'OKUBENI.txt');
+// Canlı paket tek zip (public_html/ + kodmob-core/ + KURULUM.txt); çatının sürüm paketleri (kodmob-<sürüm>.zip) ayrı.
+const files = fs.readdirSync(OUT).filter((name) => name.endsWith('-canli.zip'));
 log(`hazır → release/  (v${VERSION})`);
-for (const name of files) console.log(`  ${name.padEnd(28)} ${mb(fs.statSync(path.join(OUT, name)).size)}`);
-console.log('  ilk-kurulum/.env             yalnızca ilk kurulumda (gizli; paylaşmayın)');
-console.log('\n  Yükleme adımları: release/OKUBENI.txt');
+for (const name of files) console.log(`  ${name.padEnd(34)} ${mb(fs.statSync(path.join(OUT, name)).size)}  alan adının klasörüne tek seferde açılır`);
+console.log('  ilk-kurulum/.env                   yalnızca ilk kurulumda (gizli; zip\'e girmez, paylaşmayın)');
+console.log('\n  Yükleme adımları: release/KURULUM.txt (zip\'in içinde de). Yüklemeden sonra: php artisan kodmob:deploy');

@@ -3,14 +3,9 @@
 namespace App\Core\Setup;
 
 use App\Core\Exceptions\NotFoundException;
-use App\Core\Sites\SiteRegistry;
-use App\Core\Sites\Sites;
 use App\Core\Support\Clock;
-use App\Core\Support\Paths;
 use App\Modules\Auth\Models\User;
 use App\Modules\Content\Backup;
-use App\Modules\I18n\I18nConfig;
-use App\Modules\Seo\Services\SeoConfig;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Artisan;
@@ -21,8 +16,9 @@ use Illuminate\Support\Facades\Log;
 /**
  * SSH'sız paylaşımlı hosting için kurulum ekranı: /api/v1/setup?token=SETUP_TOKEN
  *
- * - Her açılışta sunucu denetlenir ve tablolar oluşturulur/güncellenir
- *   (`migrate --force`; yeni sürüm yüklendikten sonra da aynı adres açılır).
+ * - Her açılışta sunucu denetlenir (DeployCheck::requirements) ve yüklemeden sonraki adımlar çalışır (Deploy::apply:
+ *   tablolar, alt projeler, derlenen yapılandırmalar; yeni sürüm yüklendikten sonra da aynı adres açılır; SSH varsa
+ *   `php artisan kodmob:deploy`).
  * - Henüz yönetici yoksa form: geliştirici (çekirdek ayarları onda), isteğe bağlı müşterinin Yönetici hesabı ve
  *   isteğe bağlı ilk içerik
  *   (pakette gelen storage/app/backups/ilk-icerik.json ve görselleri).
@@ -54,15 +50,8 @@ final class SetupController
         $sites = [];
         if (! array_filter($checks, static fn ($c) => ! $c['ok'] && $c['required'])) {
             try {
-                Artisan::call('migrate', ['--force' => true]);
-                $migrated = trim(Artisan::output());
-                // Sürüm güncellemesinde render.php'nin SEO ve dil yapılandırmaları yenilenir.
-                SeoConfig::compile();
-                I18nConfig::compile();
-                // Çok site: ana sitenin kurulum adresi alt sitelerin tablolarını da günceller.
-                if (Sites::isMain()) {
-                    $sites = SiteRegistry::migrate();
-                }
+                // Tablolar, render.php'nin SEO ve dil yapılandırması; ana sitedeyken alt projeler de.
+                ['main' => $migrated, 'sites' => $sites] = Deploy::apply();
             } catch (\Throwable $e) {
                 Log::error('[Kodmob kurulum] migrate: '.$e->getMessage());
                 $error = 'Tablolar oluşturulamadı: '.$e->getMessage();
@@ -178,37 +167,14 @@ final class SetupController
         return $count > 20;
     }
 
-    /** @return list<array{label:string,ok:bool,detail:string,required:bool}> */
+    /** @return list<array{label:string,ok:bool,detail:string,required:bool}> sunucu denetimi (DeployCheck; ekranın biçimi) */
     private function checks(): array
     {
-        $checks = [];
-        $add = static function (string $label, bool $ok, string $detail, bool $required = true) use (&$checks) {
-            $checks[] = compact('label', 'ok', 'detail', 'required');
-        };
-
-        $add('PHP sürümü', version_compare(PHP_VERSION, '8.2.0', '>='), PHP_VERSION.' (en az 8.2; 8.4 önerilir)');
-        foreach (['pdo_mysql' => 'MySQL bağlantısı', 'mbstring' => 'Türkçe metin', 'openssl' => 'Şifreleme', 'fileinfo' => 'Dosya türü', 'gd' => 'Görsel işleme', 'curl' => 'Jarvis ve indirmeler'] as $ext => $why) {
-            $add('PHP eklentisi: '.$ext, extension_loaded($ext), $why);
-        }
-        $add('WebP desteği', function_exists('imagewebp'), 'Görsellerin küçük boyutları WebP üretilir (yoksa asıl biçimde).', false);
-        $add('APP_KEY', strlen((string) config('app.key')) > 20, '.env dosyasında dolu olmalı');
-        foreach (['storage/framework' => storage_path('framework'), 'storage/logs' => storage_path('logs'), 'storage/app' => storage_path('app'), 'bootstrap/cache' => base_path('bootstrap/cache')] as $label => $dir) {
-            $add('Yazılabilir: kodmob-core/'.$label, is_dir($dir) && is_writable($dir), $dir);
-        }
-        $media = Paths::mediaRoot();
-        if (! is_dir($media)) {
-            @mkdir($media, 0755, true);
-        }
-        $add('Yazılabilir: görsel klasörü', is_dir($media) && is_writable($media), $media);
-        $add('Ön yüz (km-manifest.json)', is_file(Paths::manifest()), Paths::manifest().' — site dosyaları yüklenmeli', false);
-
-        try {
-            DB::connection()->getPdo();
-            $add('Veritabanı bağlantısı', true, (string) config('database.connections.'.config('database.default').'.database'));
-        } catch (\Throwable $e) {
-            $add('Veritabanı bağlantısı', false, '.env içindeki DB_* değerlerini kontrol edin: '.mb_substr($e->getMessage(), 0, 160));
-        }
-
-        return $checks;
+        return array_map(static fn (array $c) => [
+            'label' => $c['label'],
+            'ok' => in_array($c['level'], ['ok', 'info'], true),
+            'detail' => $c['detail'].($c['fix'] !== '' ? ' — '.$c['fix'] : ''),
+            'required' => $c['required'],
+        ], DeployCheck::requirements());
     }
 }

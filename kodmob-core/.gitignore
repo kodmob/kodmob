@@ -27,3 +27,5 @@ Thumbs.db
 /storage/sites.json
 /storage/sites.json.lock
 /storage/sites/
+# Canlı paketin derleme bilgisi (yalnızca pakette; Core\Setup\Deploy)
+/km-build.json

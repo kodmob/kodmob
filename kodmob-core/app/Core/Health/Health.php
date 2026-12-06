@@ -3,9 +3,11 @@
 namespace App\Core\Health;
 
 use App\Core\Database\DatabaseStats;
+use App\Core\Extensions\Extensions;
 use App\Core\Jobs\Background;
 use App\Core\Mail\MailLog;
 use App\Core\Modules;
+use App\Core\Setup\DeployCheck;
 use App\Core\Sites\Sites;
 use App\Core\Support\Clock;
 use App\Core\Support\Paths;
@@ -34,7 +36,7 @@ final class Health
     {
         // Her kart ayrı: biri okunamazsa (ör. veritabanı yok) yerine hata kartı çıkar, rapor düşmez.
         $sources = ['server' => fn () => [self::server()], 'speed' => fn () => [self::speed()], 'database' => fn () => [self::database()],
-            'storage' => fn () => [self::storage()], 'background' => fn () => [self::background()]];
+            'storage' => fn () => [self::storage()], 'background' => fn () => [self::background()], 'deploy' => fn () => [self::deploy()]];
         foreach (Modules::classes() as $class) {
             $sources[class_basename($class)] = fn () => (new $class)->health();
         }
@@ -176,10 +178,20 @@ final class Health
         return self::section('database', 'Veritabanı', 'database', $rows, $flags, ['list' => ['title' => 'En büyük tablolar', 'items' => $items], 'order' => 40]);
     }
 
-    /** @return list<string> çalışmamış migration'lar (panelin üst uyarısı da kullanır: ProfileController::me) */
+    /**
+     * Çalışmamış migration'lar: çatınınkiler ve kurulu paketlerinkiler (panelin üst uyarısı da kullanır:
+     * ProfileController::me; DeployCheck).
+     *
+     * @return list<string>
+     */
     public static function pendingMigrations(): array
     {
-        $files = array_map(static fn ($f) => basename($f, '.php'), glob(database_path('migrations/*.php')) ?: []);
+        $files = [];
+        foreach ([database_path('migrations'), ...Extensions::migrations()] as $dir) {
+            foreach (glob($dir.'/*.php') ?: [] as $file) {
+                $files[] = basename($file, '.php');
+            }
+        }
         try {
             $ran = DB::table('migrations')->pluck('migration')->all();
         } catch (Throwable) {
@@ -262,6 +274,27 @@ final class Health
             ['Başarısız iş', (string) $status['failed']],
             ['Gönderilemeyen e-posta (24 sa)', (string) count($failedMail)],
         ], $flags, ['link' => ['route' => 'settings', 'tab' => 'jobs', 'label' => 'Arka plan'], 'order' => 60]);
+    }
+
+    // ---------------------------------------------------------------- kurulum
+
+    /** Kurulumun canlıya hazırlığı (DeployCheck; komut satırında `php artisan kodmob:deploy --check`). */
+    private static function deploy(): array
+    {
+        // Hata ayrıntıları, HTTPS, oturum imzası ve kurulum jetonu Güvenlik kartında (SecurityModule::health): burada yok.
+        $elsewhere = ['app_debug', 'app_url', 'jwt', 'setup_token'];
+        $checks = array_values(array_filter(DeployCheck::forHealth(), static fn ($c) => ! in_array($c['key'], $elsewhere, true)));
+        $levels = ['error' => 'critical', 'warn' => 'warn', 'info' => 'info'];
+        $flags = [];
+        foreach ($checks as $check) {
+            if (isset($levels[$check['level']]) && ! ($check['level'] === 'info' && $check['group'] === 'build')) {
+                $flags[] = self::flag($levels[$check['level']], "{$check['label']}: {$check['detail']}", $check['fix']);
+            }
+        }
+        $by = array_column($checks, null, 'key');
+        $rows = [['Paket', (string) ($by['build']['detail'] ?? '')], ['Ortam', (string) ($by['app_env']['detail'] ?? '')]];
+
+        return self::section('deploy', 'Kurulum', 'package', $rows, $flags, ['note' => 'Yüklemeden sonra: php artisan kodmob:deploy (SSH yoksa kurulum adresi).', 'order' => 15]);
     }
 
     // ------------------------------------------------------------------ ortak

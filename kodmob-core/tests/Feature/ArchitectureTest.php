@@ -85,8 +85,10 @@ class ArchitectureTest extends TestCase
         'Modules.php' => ['Blog\BlogModule', 'Commerce\Booking\BookingModule', 'Commerce\CommerceModule', 'Commerce\Hotels\HotelsModule', 'Domains\DomainsModule', 'Files\FilesModule', 'I18n\I18nModule', 'Jarvis\JarvisModule', 'Live\LiveModule', 'Media\MediaModule', 'Notifications\NotificationsModule', 'Remote\RemoteModule', 'Security\SecurityModule', 'Seo\SeoModule', 'Site\SiteModule', 'System\SystemModule'],
         'Search/SearchRegistry.php' => ['Auth\Models\User'],
         'Storage/Attachments.php' => ['Auth\Models\User'],
-        'Setup/SetupController.php' => ['Auth\Models\User', 'Content\Backup', 'I18n\I18nConfig', 'Seo\Services\SeoConfig'],
-        'Sites/SiteRegistry.php' => ['Auth\Models\User', 'I18n\I18nConfig', 'Seo\Services\SeoConfig'],
+        'Setup/Deploy.php' => ['I18n\I18nConfig', 'Seo\Services\SeoConfig'],
+        'Setup/DeployCheck.php' => ['Auth\Models\User'],
+        'Setup/SetupController.php' => ['Auth\Models\User', 'Content\Backup'],
+        'Sites/SiteRegistry.php' => ['Auth\Models\User'],
         'Sites/Sites.php' => ['Auth\Services\Jwt', 'Blog\BlogPosts', 'Media\MediaLibrary', 'Site\Legal\LegalDocs'],
         'Support/SiteManifest.php' => ['Site\Render\Router'],
     ];

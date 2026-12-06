@@ -58,6 +58,18 @@ $app = Application::configure(basePath: dirname(__DIR__))
         ErrorRenderer::register($exceptions);
     })->create();
 
+// Canlıda komut satırı (artisan, cron): paketin kodmob-core'unda public/ yok. Web girişi (public/index.php) gibi
+// public_html/api bulunur: public_html'in yanında ya da çekirdek public_html/api/_core içindeyse bir üstü. Yoksa
+// site kökü kodmob-core sanılır (km-manifest, görseller, yedeğin medyası bulunamaz).
+if (! is_dir($app->publicPath())) {
+    foreach ([dirname(__DIR__, 2).'/public_html/api', dirname(__DIR__, 2)] as $candidate) {
+        if (is_file($candidate.'/index.php') && is_file($candidate.'/render.php')) {
+            $app->usePublicPath($candidate);
+            break;
+        }
+    }
+}
+
 // Windows: önbellek yolları (APP_*_CACHE; masaüstü kurulumda veri klasörü) "C:\…" biçiminde mutlak olabilir. Laravel
 // yalnızca "/" ve "\" ile başlayanı mutlak sayar; sürücü harfli yol kurulum klasörüne eklenmesin.
 if (PHP_OS_FAMILY === 'Windows') {

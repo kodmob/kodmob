@@ -5,17 +5,14 @@ namespace App\Core\Sites;
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Modules;
+use App\Core\Setup\Deploy;
 use App\Core\Support\Clock;
 use App\Core\Support\Files;
 use App\Core\Support\Secret;
 use App\Modules\Auth\Models\User;
-use App\Modules\I18n\I18nConfig;
-use App\Modules\Seo\Services\SeoConfig;
 use Illuminate\Database\Connection;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Symfony\Component\Console\Output\BufferedOutput;
 use Throwable;
 
 /**
@@ -109,7 +106,7 @@ final class SiteRegistry
         self::write(static fn (array $sites) => $sites + [$key => $entry]);
         try {
             Sites::run($key, static function () use ($admin) {
-                self::migrateCurrent();
+                Deploy::migrateHere();
                 $user = User::query()->where('username', $admin['username'])->first() ?? new User(['username' => $admin['username']]);
                 $user->fill($admin + ['role' => User::DEVELOPER, 'status' => User::ACTIVE, 'password_changed_at' => Clock::now()])->save();
             });
@@ -180,24 +177,13 @@ final class SiteRegistry
         $results = [];
         foreach ($keys as $key) {
             try {
-                $results[] = ['key' => $key, 'ok' => true, 'output' => Sites::run($key, static fn () => self::migrateCurrent())];
+                $results[] = ['key' => $key, 'ok' => true, 'output' => Sites::run($key, static fn () => Deploy::migrateHere())];
             } catch (Throwable $e) {
                 $results[] = ['key' => $key, 'ok' => false, 'output' => $e->getMessage()];
             }
         }
 
         return $results;
-    }
-
-    /** Sitenin bağlamında: tablolar, render.php'nin okuduğu SEO ve dil yapılandırması (kurulum adresiyle aynı). */
-    private static function migrateCurrent(): string
-    {
-        $output = new BufferedOutput;
-        Artisan::call('migrate', ['--force' => true], $output);
-        SeoConfig::compile();
-        I18nConfig::compile();
-
-        return trim($output->fetch());
     }
 
     // ---------------------------------------------------------------- doğrulama
