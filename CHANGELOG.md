@@ -6,6 +6,107 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+### Yükseltme
+
+- 4.11'den beri mimari testi (`ArchitectureTest`) projenin kendi paketlerini de denetler (önce yalnızca çatıyla gelen
+  modülleri). Paketin site verisini tutan statik önbelleği (`private static array`) site değişiminde sıfırlanmalı:
+  paketin `boot()`'unda `Sites::onForget(static fn () => Sinif::flush());` (her sınıf için ayrı çağrı).
+- Taşınan modüllerin panel sayfaları (ör. `maps`) artık çatının sayfa listesinde (`panel/meta.js`) değil, paketin
+  tanımından sunucuyla gelir. Profilin `MENU.hide`'ı onları yine gizler; profil testi anahtarı çatının listesinde
+  arıyorsa paketlerin tanımını da (`kodmob-core/extensions/*/kodmob-tool.json` `panel`) okusun.
+
+## 4.11.2 — 2026-12-06
+
+### Değişti
+
+- Kodmob'un paketlerinin sürümü arttı (4.11'de taşınıp değiştiler, sürümleri aynı kalmıştı; kurulum güncellemeyi
+  sürümden anlar): briefs, collab, maps, messages, news, social, tasks 1.1.0; newsletter 1.1.1; members 1.3.0. Hepsi
+  `kodmob >=4.11`.
+- `tools/yay.mjs --devam`: yarım kalan yayılımı (yükseltmesi yazılmış, commit'lenmemiş ürün) kaldığı yerden sürdürür.
+
+### Düzeltildi
+
+- Çatıyla gelen Keşfet kataloğu Kodmob'un paketlerini taşır: 4.11.0–4.11.1'de hazır tarifler (`ecommerce`: `members`,
+  `newsletter`) bağlantısız kurulumda "bilinmeyen modül" diyordu.
+
+### Yükseltme
+
+- Yükseltmenin taşıdığı paketler (eski modüllerin projedeki kopyası) eski sürümde kalır; yenisi:
+  `php artisan kodmob:add <anahtar> --update` (Keşfet'ten).
+- Projenin testi (`tests/Project`) çatının testleri gibi paketlerden yalıtılır. Taşınan pakete dayanan test (ör.
+  uçları `module:maps` arkasında) paketleri yüklesin: sınıfta `protected bool $extensions = true;`.
+
+## 4.11.1 — 2026-12-05
+
+### Düzeltildi
+
+- `kodmob:upgrade` önce kendini yeniler: paketteki yükseltici (`Core\Setup\Upgrader`) projedekinden farklıysa yerine
+  konur ve plan onunla çıkar (denemede eski hali geri gelir). 4.11.0'ın notu eksikti: 4.10'un yükselticisi eski
+  modülleri taşımayı bilmez, kullanılanları da siler.
+
+### Yükseltme
+
+- **4.10 ve öncesinden:** kurulu `kodmob:upgrade` henüz kendini yenilemiyor. Önce paketteki
+  `kodmob-core/app/Core/Setup/Upgrader.php`'yi projeye kopyalayın, sonra `php artisan kodmob:upgrade --from=<paket> --force`
+  (ağaç temizken; `--force` yalnızca bu dosya yüzünden). Kullanılan modüller (`briefs`, `tasks`, `members`…)
+  `kodmob-core/extensions/`'a taşınır. 4.11.1'den sonraki yükseltmelerde gerekmez.
+
+## 4.11.0 — 2026-12-05
+
+### Eklendi
+
+- Paketler için genel kancalar: istek kapıları (`Core\Http\RequestGates`: her API isteğine ve `module:<anahtar>`
+  uçlarına denetim), panelin üst uyarıları (`Module::panelNotices()`; oturumun `/me`'sinde `notices`, panel her
+  sayfada gösterir), alt projelerle paylaşılan ayar (`Options::share()`).
+- **Ücretli paketi anahtarla kurmak.** Keşfet kaydında lisans sunucusu (`commercial.server`, `product`) varsa
+  katalogda yalnızca vitrini durur; panelde **Anahtarla kur** ya da `kodmob:add <anahtar> --license=KML1…`: kod lisans
+  sunucusundan iner (`/v1/license/download`), özeti doğrulanır, anahtar kurulumda şifreli saklanır (güncellemede
+  sorulmaz, paket kaldırılınca silinir). Fiyat para birimine göre (`commercial.prices`; rozet hepsini gösterir).
+  Vitrin kopyası (`"shell": true`) hiçbir yoldan kurulmaz; katalogdan inen paketin anahtarı istenenle aynı olmalı.
+  Masaüstünde cihaz kimliği `KODMOB_DEVICE_ID`.
+
+### Değişti
+
+- **Lisans kilidi çatıdan çıktı: ücretli paket `license-lock`** (Keşfet; tek seferlik 20 USD / 20 EUR / 1000 TRY,
+  satın alınca anahtarla kurulur). Çatıda lisans kodu, ayarı ve ekranı yok; açık depodaki suret de kalktı. Ayarlar
+  aynı ortam değişkenleriyle (`KODMOB_LICENSE`…) ya da `config/project.php` `license` bölümüyle; modülün
+  `licenseProduct()` / `licenseUsage()` kancalarını paket okur.
+- **"Resmî modül" ayrımı kalktı: Kodmob'un modülleri de paket.** Talepler, görevler, üyeler, mesajlar, sosyal,
+  bülten, haberler, birlikte çalışma ve harita `kodmob-core/modules/`'tan `kodmob-core/extensions/`'a geçti ve
+  topluluk paketleriyle aynı kurallarla yüklenir: kurulu paket açıktır (proje başına Araç Pazarı'ndan kapanır),
+  profilin `modules`'ü onu seçmez, `Kodmob\` ad alanı ve `kind: base` ayrıcalık değildir. Paketlere kapalı olan
+  yalnızca çatının modüllerinin anahtarları. Çatı deposunda paket yok; Keşfet'ten kurulur (`kodmob:add <anahtar>`).
+  Kodmob'un paketleri Keşfet'te (`kodmob >=4.11`); `tools/kesfet.mjs` aktarır (ücretli paketi vitrin olarak, tam
+  zip'i `release/paketler/`'e), içeriği değişip sürümü artmayan paketi durdurur. Çatıyla gelen katalog da onları
+  taşır (bağlantısız kurulumda Keşfet listesi).
+- Çekirdek paket adı bilmez: Jarvis'in site özeti modüllerin `aiOverview()` kancasından (talepler paketi kendi
+  bölümünü verir), sözleşme (`docs/contracts`) ve panel metin kataloğu yalnızca çatıyı anlatır (paketlerin metinleri
+  çalışırken eklenir). Çatının testleri paketsiz geçer; paketlerin PHP ve JS testleri kendi `tests/` klasöründe.
+- `kodmob:pack` modül sürümü denetimini (`--skip-module-versions`) bıraktı: paketin sürümü Keşfet'te denetlenir.
+
+### Düzeltildi
+
+- `Modules::enabled()` kurulu olmayan paketin anahtarını açık sayıyordu (bilinmeyen anahtar = çekirdek varsayımı):
+  paket kurulmadan bülten onay belgesi, talepler bölümü ya da `module:<paket>` ucu görünebilirdi. Artık yalnızca çekirdeğin
+  modülleri ve modülsüz kayıt hep açık.
+- Modüllerin boot()'unda dolan görsel kullanımı, sayfa verisi ve kayıt sahibi listeleri her açılışta sıfırlanır:
+  kapanan paketin kancası (ör. üyelerin profil fotoğrafı) eski açılıştan kalıp tablosu olmayan sorguyu çalıştırmaz.
+
+### Kaldırıldı
+
+- `config/kodmob.php` `license`, `App\Core\License`, `App\Modules\License`, `RequireLicense`, `/v1/admin/license` uçları,
+  panelin Lisans sayfası, `/me`'nin `license` alanı (yerine `notices`), `Module::licenseProduct()` / `licenseUsage()`
+  (yöntemi yazan modül çalışır; paket kurulu değilse okunmaz).
+
+### Yükseltme
+
+- Lisans kilidini kullanan kurulum (`KODMOB_LICENSE=enforce`) yükseltir yükseltmez paketi kurar (paket 4.11 ister):
+  `php artisan kodmob:add license-lock --license=<anahtar>`. Kurulmazsa kilit kalkar (her şey açık); lisans deposu
+  (`license_store`) veritabanında kalır, paket kurulunca yeniden okunur.
+- `kodmob:upgrade` projenin kullandığı eski modülleri (profilin `modules`'ü, `.env` `KODMOB_MODULES` ve takıldıkları)
+  `kodmob-core/modules/<anahtar>`'dan `kodmob-core/extensions/<anahtar>`'a taşır (plan satırı "taşınır"); kullanılmayanlar
+  silinir. Sonra yeni sürümleri için: `php artisan kodmob:add <anahtar> --update`.
+
 ## 4.10.0 — 2026-12-05
 
 ### Eklendi

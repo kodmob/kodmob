@@ -19,7 +19,7 @@ class RecipesTest extends TestCase
         return dirname(base_path());
     }
 
-    /** Geçici kök: gerçek başlangıç profilinin site.config.js'i, tarifler ve modül tanımları. */
+    /** Geçici kök: gerçek başlangıç profilinin site.config.js'i, tarifler ve kurulu paketlerin tanımları. */
     private function root(): string
     {
         $root = $this->storage.'/recipes-'.uniqid();
@@ -30,8 +30,8 @@ class RecipesTest extends TestCase
         File::copyDirectory($repo.'/kodmob-core/resources/recipes', $root.'/kodmob-core/resources/recipes');
         File::ensureDirectoryExists($root.'/mobile');
         copy($repo.'/mobile/app.config.example.json', $root.'/mobile/app.config.example.json');
-        foreach (glob($repo.'/kodmob-core/modules/*/kodmob-tool.json') as $file) {
-            $dir = $root.'/kodmob-core/modules/'.basename(dirname($file));
+        foreach (glob($repo.'/kodmob-core/extensions/*/kodmob-tool.json') ?: [] as $file) {
+            $dir = $root.'/kodmob-core/extensions/'.basename(dirname($file));
             File::ensureDirectoryExists($dir);
             copy($file, $dir.'/kodmob-tool.json');
         }

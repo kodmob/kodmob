@@ -8,13 +8,13 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Yedekte kişisel kayıtlar (Module::backup; docs/done-commerce-raporu.md K5): siparişler, talepler, aboneler indirilen
- * yedeğe yalnızca istenince girer, geri yüklemede ayrıca seçilir; kimlikler (sipariş numarası) korunur, siparişteki
+ * Yedekte kişisel kayıtlar (Module::backup; docs/done-commerce-raporu.md K5): siparişler (paketlerin kişisel kayıtları da:
+ * talepler, aboneler; paket testleri) indirilen yedeğe yalnızca istenince girer, geri yüklemede ayrıca seçilir; kimlikler (sipariş numarası) korunur, siparişteki
  * ürün geri yüklenen ürünün yeni kimliğine bağlanır.
  */
 class PersonalBackupTest extends TestCase
 {
-    private const ENV = 'blog,briefs,estimate,jarvis,domains,sms,sites,commerce,newsletter';
+    private const ENV = 'blog,estimate,jarvis,domains,sms,sites,commerce';
 
     private const ORDERS = 'Siparişler, ödemeler ve kuponlar';
 
@@ -54,8 +54,6 @@ class PersonalBackupTest extends TestCase
         $product = (int) $this->postJson('/v1/admin/content/products', ['status' => 'publish', 'price' => '100', 'i18n' => ['tr' => ['title' => 'Kupa']]], $h)->assertCreated()->json('id');
         DB::table('commerce_coupons')->insert(['code' => 'YAZ', 'type' => 'percent', 'value' => 10, 'active' => true, 'created_at' => $now, 'updated_at' => $now]);
         $first = $this->order('ayse@ornek.test', $product);
-        DB::table('briefs')->insert(['locale' => 'tr', 'name' => 'Ali', 'email' => 'ali@ornek.test', 'services' => '[]', 'message' => 'Merhaba', 'ip_hash' => str_repeat('a', 64), 'created_at' => $now, 'updated_at' => $now]);
-        DB::table('newsletter_subscribers')->insert(['email' => 'veli@ornek.test', 'locale' => 'tr', 'status' => 'active', 'token' => str_repeat('b', 64), 'source' => 'site', 'created_at' => $now, 'updated_at' => $now, 'confirmed_at' => $now]);
 
         // Çatının kişisel parçaları + projenin modüllerinin kişisel parçaları (config/project.php `modules`; proje kendi
         // kişisel verisini yedeğe katabilir, çatının testi bununla kırılmaz).
@@ -68,7 +66,7 @@ class PersonalBackupTest extends TestCase
             }
         }
         $this->assertEqualsCanonicalizing([
-            'Talepler (iletişim ve teklif formları)', self::ORDERS, 'Bülten aboneleri ve bültenler', 'Dosya ekleri (kayıt listesi; dosyalar sunucuda)', ...$project,
+            self::ORDERS, 'Dosya ekleri (kayıt listesi; dosyalar sunucuda)', ...$project,
         ], $this->getJson('/v1/admin/backups', $h)->assertOk()->json('personal'));
         $plain = $this->getJson('/v1/admin/backup', $h)->assertOk()->json();
         // Projenin kişisel olmayan modül parçası (ör. drone filosu) yedekte olabilir; kişisel olan hiç yok.
@@ -76,8 +74,6 @@ class PersonalBackupTest extends TestCase
         $full = $this->getJson('/v1/admin/backup?personal=1', $h)->assertOk()->json();
         $this->assertSame(3, $full['records']['commerce']['count'], 'kupon, sipariş, kalemi');
         $this->assertTrue($full['records']['commerce']['personal']);
-        $this->assertSame(1, $full['records']['briefs']['count']);
-        $this->assertSame(1, $full['records']['newsletter']['count']);
 
         // Yedekten sonra: ilk sipariş silindi, yenisi geldi.
         DB::table('commerce_order_items')->delete();
@@ -86,12 +82,12 @@ class PersonalBackupTest extends TestCase
 
         // Kişisel kayıtlar seçilmeden: içerik geri gelir, siparişler olduğu gibi kalır.
         $skipped = $this->postJson('/v1/admin/backup', $full, $h)->assertOk()->json('records.skipped');
-        $this->assertEqualsCanonicalizing(['Talepler (iletişim ve teklif formları)', self::ORDERS, 'Bülten aboneleri ve bültenler', 'Dosya ekleri (kayıt listesi; dosyalar sunucuda)', ...$project], $skipped);
+        $this->assertEqualsCanonicalizing([self::ORDERS, 'Dosya ekleri (kayıt listesi; dosyalar sunucuda)', ...$project], $skipped);
         $this->assertSame(['yeni@ornek.test'], DB::table('commerce_orders')->pluck('customer_email')->all());
 
         // Seçilince: yedekteki siparişler aynı kimlik ve numarayla; ürün bağı geri yüklenen ürüne.
         $result = $this->postJson('/v1/admin/backup', $full + ['personal' => true], $h)->assertOk()
-            ->assertJsonPath('counts.commerce', 3)->assertJsonPath('counts.briefs', 1)->json();
+            ->assertJsonPath('counts.commerce', 3)->json();
         $this->assertContains(self::ORDERS, $result['records']['restored']);
         $this->assertSame([$first], DB::table('commerce_orders')->pluck('id')->map(fn ($id) => (int) $id)->all());
         $this->assertSame('S-'.substr(md5('ayse@ornek.test'), 0, 8), DB::table('commerce_orders')->value('number'));
@@ -99,7 +95,6 @@ class PersonalBackupTest extends TestCase
         $this->assertNotSame($product, $restored, 'ürün yeni kimlikle geri yüklendi');
         $this->assertSame($restored, (int) DB::table('commerce_order_items')->value('product_id'));
         $this->assertTrue((bool) DB::table('commerce_coupons')->where('code', 'YAZ')->value('active'));
-        $this->assertSame(1, DB::table('newsletter_subscribers')->where('email', 'veli@ornek.test')->count());
         $this->assertGreaterThan($first, $this->order('sonra@ornek.test'), 'kimlik sayacı yedekteki en büyük kimliğin üstünde');
 
         // Geri yükleme öncesi anlık yedek kişisel kayıtları da taşır (geri alınabilsin).

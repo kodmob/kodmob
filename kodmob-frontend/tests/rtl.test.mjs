@@ -15,11 +15,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FRONT = path.resolve(HERE, '..');
 const CORE = path.resolve(FRONT, '../kodmob-core');
 
-/** Sitenin dosyaları: çatının stilleri, bileşenleri, blokları, düzeni, site sayfaları; resmî modüllerin site kaynakları. */
+/** Sitenin dosyaları: çatının stilleri, bileşenleri, blokları, düzeni, site sayfaları; kurulu paketlerin site kaynakları. */
 const ROOTS = [
     ...['styles', 'ui', 'blocks', 'layouts', 'shell', 'macros', 'pages'].map((d) => path.join(FRONT, 'src', d)),
-    ...(fs.existsSync(path.join(CORE, 'modules'))
-        ? fs.readdirSync(path.join(CORE, 'modules')).flatMap((m) => ['site/src', 'blocks'].map((d) => path.join(CORE, 'modules', m, d)))
+    ...(fs.existsSync(path.join(CORE, 'extensions'))
+        ? fs.readdirSync(path.join(CORE, 'extensions')).flatMap((m) => ['site/src', 'blocks'].map((d) => path.join(CORE, 'extensions', m, d)))
         : []),
 ].filter((d) => fs.existsSync(d));
 const SKIPPED = new Set(['panel', '_ui-panel', 'portal', 'grid', 'calendar', 'chart', 'attachments']);

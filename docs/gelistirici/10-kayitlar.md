@@ -42,7 +42,7 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
 - Sayfa herkese aynı (önbellekte, kenar önbelleğinde de: `Core\Content\EdgeCache`); üyeye özel kısım ayrı istekle
   (üye bağlantısı: Site üyeliği modülünün `site.header` yuvası, `km_member_hint` çerezi). Ağır iş `Background::dispatch()` (görsel boyutları `MakeImageSizes`);
   sürücü yalnızca .env (`CACHE_STORE`, `QUEUE_CONNECTION`, `KODMOB_QUEUE_WORKER`)
-- Site üyesi: resmî modül `members` (`kodmob-core/modules/members`, `Kodmob\Members`; oturum `km_member` çerezi, panelden
+- Site üyesi: paket `members` (`kodmob-core/extensions/members`, `Kodmob\Members`; oturum `km_member` çerezi, panelden
   ayrı), site sayfası Hesabım `account` (modülün `site/`'ı); üyeye bildirim `SendPush::to('member', …)`. Profil `MemberProfile` (kullanıcı
   adı, telefon, fotoğraf, `config/project.php` `member_fields`, alan başına gizlilik), herkese açık sayfası rota `member`
   (`/uye/:slug/`). İçerik türü olmayan sayfanın verisi ve <head>'i modülden: `PageData::provide()`. Üyeye bildirim
@@ -58,10 +58,10 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
   `Kodmob\Members\Organizations` (ayar `members.orgs`; roller owner | manager | member; modülün ucu
   `Organizations::context()`, silinirken `onDelete()`); panelde Gelenler › Kurumlar. Panel hesabını üyeye taşıma
   `kodmob:users-to-members`
-- Mesajlar ve güvenlik: resmî modül `messages` (`Kodmob\Messages\Conversations`; Hesabım › Mesajlar ve profilde "Mesaj
+- Mesajlar ve güvenlik: paket `messages` (`Kodmob\Messages\Conversations`; Hesabım › Mesajlar ve profilde "Mesaj
   gönder" yuvalarla: `account.sections`, `member.actions`); engel `Kodmob\Members\MemberBlocks`, şikâyet `MemberReports` (şikâyet edilebilen konu modülün `boot()`'unda
   `MemberReports::subject()`; panelde Gelenler › Şikâyetler, `km_moderate_members`). Silinen üyenin mesajı "silinmiş üye".
-  Sosyal: resmî modül `social` (`Kodmob\Social\Posts`; site Akış `/akis/`, profilde bölüm, panelde İçerik › Gönderiler). Aracın
+  Sosyal: paket `social` (`Kodmob\Social\Posts`; site Akış `/akis/`, profilde bölüm, panelde İçerik › Gönderiler). Aracın
   kaydı (şikâyet konusu, profil bölümü) araç adıyla yapılır: kapalı araçta görünmez
 - Bildirim: `NotificationService::notifyCapable()` (zil + anlık bildirimi açık cihazlar, kendiliğinden); panel dışı
   anlık bildirim `Core\Push\SendPush::to('user' | 'member', $id, [...])` (abonelik `push_subscriptions`, türü `kind`:
@@ -83,12 +83,12 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
   (render.php `storage/framework/csp.json`, site kökü `.htaccess` satırı; `kodmob:csp`). Betik / stil genişlemez
 - Çakışma koruması: kayıt formu açtığı sürümü (`modified`) `If-Match` ile gönderir, uç kaydetmeden önce
   `Core\Http\EditGuard::assertFresh($request, $şimdiki, $konu, $id)` (412 `km_edit_conflict`; içerik düzenleyicisi
-  kullanır). Birlikte çalışma (kim burada): resmî modül `collab` (`Kodmob\Collab\Presence`; panelin her sayfasında
+  kullanır). Birlikte çalışma (kim burada): paket `collab` (`Kodmob\Collab\Presence`; panelin her sayfasında
   `panel_shell`, oda = adresin anahtarı, `km-page` olayı; aralıklar Sistem Ayarları'nda)
 - Form belleği (kişinin önceki değerleri): `formMemory('<modül>.<form>')` (`services/form-memory.js`, SDK'da da) →
   `values` (varsayılan alanların son değeri: yeni kayıtta doldur), `history(alan)` (öneri listesi: `<datalist>`),
   `remember(değerler, varsayılanAlanlar)`; sunucu `Auth\Services\FormMemory` (`users.preferences`)
-- Görevler: resmî modül `tasks` (`Kodmob\Tasks\Tasks`; görünürlük, durum `todo|doing|review|done`, onay, yorum);
+- Görevler: paket `tasks` (`Kodmob\Tasks\Tasks`; görünürlük, durum `todo|doing|review|done`, onay, yorum);
   projenin ek alanları `config/project.php` `task_fields` (`type: location` konum: haritadan seçilir, Harita araçlarında katman); panelde İş yönetimi (bölüm `work`): Görevler (liste + pano),
   Takvim, Onaylar
 - Genel bakış kart türleri (`Module::widgets()` `type`): `kpi` (üst şerit: `value`, `delta`, `progress`, `sub`), `stats`,
@@ -106,7 +106,7 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
   HMAC, `allowSend` saatlik sınır); tabloyu kullanan servis tutar
 - Harita ve konum: çatıda `geo` (SDK; okuma NCN/CSV/KML/GPX/GeoJSON, `transform` TUREF/ITRF96 TM, UTM, ED50,
   `defineCrs`, alan / uzunluk) ve `kmMap` (Leaflet, ilk açılışta yüklenir; `onReady`, `onPick`, `onMeasure`); altlık
-  ayarları, CSP izni ve Harita araçları sayfası resmî modül `maps`'te (`GET /maps/config`)
+  ayarları, CSP izni ve Harita araçları sayfası paket `maps`'te (`GET /maps/config`)
 - Yapay zekâ sağlayıcısı: `AiProvider` + `Ai::PROVIDERS`; Jarvis aracı: modülün `boot()`'unda
   `SkillRegistry::requires(yetki, new Skill…)`, sohbet kuralları `SkillRegistry::guide()`. Panel ucundan araç:
   `Jarvis\Skills\ContractTools`'a `RouteSkill` (uç kullanıcının adına çağrılır; `write: true` onaylı, Operatör).
@@ -115,8 +115,8 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
   `module:<ad>` + site sayfası rotada `module: '<ad>'`. Araç projede çalışma anında kapanır (Araç Pazarı,
   `Core\ModuleState`); kurulu olanlar profilden ve Keşfet'ten eklenenler (`Modules::installed()`, `ModuleState::added()`).
   Aracın site sayfası her derlemede (`kodmob-frontend/vite/framework-routes.js` `toolRoutes()`; araç kapalıyken 404)
-- Modül (tek sözleşme; docs/modul-sozlesmesi-raporu.md): resmî `kodmob-core/modules/<anahtar>/` (`Kodmob\…`; çatıyla gelir,
-  ör. newsletter, members, messages, social, news) ya da topluluk paketi `kodmob-core/extensions/<anahtar>/`. Site sayfası tanımın
+- Modül (tek sözleşme; docs/modul-sozlesmesi-raporu.md): paket `kodmob-core/extensions/<anahtar>/` (Kodmob'unkiler
+  `Kodmob\…`, ör. newsletter, members, messages, social, news; Keşfet'ten kurulur). Site sayfası tanımın
   `site.routes`'u (temanın genel modül kabuğu `pages/module`), başka sayfaya parça `site.slots` (yuva `<!--km:slot ad-->`),
   blok `blocks/`, sözlük `i18n/<dil>.json` (`client` istemci metinleri), istek şeması `Module::schemas()`, statik önbellek
   sıfırlama `Sites::onForget()`; site SDK'sı `/sdk/site.js`, panel SDK'sı `/panel/sdk.js`

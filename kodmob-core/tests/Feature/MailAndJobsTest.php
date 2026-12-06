@@ -65,21 +65,9 @@ class MailAndJobsTest extends TestCase
         $this->postJson('/v1/system/mail/test', ['to' => 'adres-degil'], $h)->assertStatus(422);
     }
 
-    public function test_brief_mails_use_the_site_template(): void
+    /** Sitenin e-posta şablonu (modüllerin e-postaları da bununla; ör. Talepler paketinin testi). */
+    public function test_site_mail_template_escapes_and_names_the_site(): void
     {
-        Mail::fake();
-        $this->admin();
-        $this->postJson('/v1/briefs', [
-            'name' => 'Ayşe Deneme', 'email' => 'ayse@example.com', 'services' => ['web'],
-            'message' => 'Kurumsal web sitesi için teklif almak istiyoruz, teşekkürler.', 'consent' => true, 'locale' => 'en',
-        ])->assertCreated();
-
-        Mail::assertSent(SiteMail::class, fn (SiteMail $m) => $m->hasTo('yonetici@kodmob.test') && $m->hasReplyTo('ayse@example.com')
-            && str_contains($m->subjectLine, 'Yeni talep: Ayşe Deneme · Web Sitesi') && $m->action['url'] !== '');
-        Mail::assertSent(SiteMail::class, fn (SiteMail $m) => $m->hasTo('ayse@example.com') && $m->subjectLine === 'We received your request · Kodmob'
-            && $m->lines[0] === 'Hi Ayşe Deneme,' && $m->mailLocale === 'en');
-        $this->assertSame(2, DB::table('mail_log')->where('status', 'sent')->count());
-
         // Şablon HTML'i ve düz metni: kaçışlı, site adıyla.
         $html = (new SiteMail('Konu', ['A & <b>'], facts: ['E-posta' => 'x@y.z']))->render();
         $this->assertStringContainsString('A &amp; &lt;b&gt;', $html);

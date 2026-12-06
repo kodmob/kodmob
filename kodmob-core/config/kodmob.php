@@ -11,31 +11,11 @@
 return [
     // Uygulama sürümü (kodmob-frontend/package.json ile aynı olmalı; paketleme betiği denetler).
     // 1.x: WordPress (tv-core + eklentiler) · 2.0: Laravel, çok kullanıcılı panel, SEO.
-    'version' => '4.10.0',
+    'version' => '4.11.2',
 
     // Araç Pazarı › Keşfet'in topluluk kataloğu (github.com/kodmob/kodmob-explore; Core\Extensions\Marketplace). Birkaç
     // saatte bir okunur, okunamazsa son kopya ya da çatıyla gelen resources/marketplace/catalog.json. Boş: dışarı istek yok.
     'marketplace_url' => env('KODMOB_MARKETPLACE_URL', 'https://raw.githubusercontent.com/kodmob/kodmob-explore/main/catalog.json'),
-
-    // Lisans kilidi (App\Core\License; docs/lisans-kilidi-raporu.md). Projenin ürünü config/project.php `license`'ta,
-    // modülünkü `license.modules`'ta ya da Module::licenseProduct()'ta. `mode`: boş ya da `off` kapalı (yerel
-    // geliştirme, testler), `enforce` açık (masaüstü paketi ve canlı paket yazar; panelden kapatılamaz).
-    // `public_key`: lisans sunucusunun Ed25519 açık
-    // anahtarı (base64); `server`: kira yenileme adresi. `device`: masaüstünün cihaz kimliği (yoksa kurulumun kendi
-    // kimliği), `trial_from`: denemenin başladığı gün (masaüstü veri klasöründe saklar; veritabanı geri yüklense de
-    // deneme baştan başlamaz).
-    'license' => [
-        'mode' => env('KODMOB_LICENSE', ''),
-        'public_key' => env('KODMOB_LICENSE_PUBLIC_KEY', ''),
-        // Projenin ürünü config/project.php `license.product`'ta; yoksa buradan (masaüstü paketi, yerel deneme).
-        'product' => env('KODMOB_LICENSE_PRODUCT', ''),
-        'server' => env('KODMOB_LICENSE_SERVER', 'https://lisans.kodmob.com/api'),
-        'device' => env('KODMOB_DEVICE_ID', ''),
-        'trial_from' => env('KODMOB_LICENSE_TRIAL_FROM', ''),
-        'trial_days' => 30,
-        'lease_days' => 30,
-        'grace_days' => 30,
-    ],
 
     // Çok site: bu isteğin sitesi (`main` ya da storage/sites.json'daki alt site anahtarı). Elle
     // yazılmaz; alan adından ya da KODMOB_SITE'tan seçilir (App\Core\Sites).
@@ -65,10 +45,13 @@ return [
     // Araç paketlerinin klasörü (Core\Extensions\Extensions; boşsa kodmob-core/extensions). Klasördeki paket
     // kuruludur; Araç Pazarı'nda proje başına kapanır.
     'extensions_path' => env('KODMOB_EXTENSIONS'),
-    // Resmî modüllerin klasörü (boş: kodmob-core/modules; testler değiştirir).
-    'modules_path' => env('KODMOB_MODULES_PATH'),
     // Araç Pazarı › Zip'ten yükle (WordPress'teki gibi; K14). false: panelden yalnızca katalogdaki paket kurulur.
     'package_upload' => (bool) env('KODMOB_PACKAGE_UPLOAD', true),
+
+    // Lisans sunucusunun gördüğü cihaz (ücretli paketin indirilmesi; boş: kurulumun APP_KEY'inden türer). Masaüstü
+    // programı kendi cihaz kimliğini verir.
+    'device_id' => env('KODMOB_DEVICE_ID', ''),
+
     // Uçtan uca testlerin başvuru kurulumu (yalnızca APP_ENV=e2e): projenin yapılandırması ve uçları yüklenmez
     // (kodmob-frontend/e2e/run.mjs projede çatının senaryolarını böyle koşar; AppServiceProvider::e2eReference).
     'e2e_reference' => (bool) env('KODMOB_E2E_REFERENCE', false),

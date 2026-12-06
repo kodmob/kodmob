@@ -46,6 +46,12 @@ final class PageData
     /** @var array<string,\Closure> rota adı → sayfa verisini veren modül (provide) */
     private static array $providers = [];
 
+    /** Yeni açılış (AppServiceProvider): kaynakları modüllerin boot()'u yeniden yazar; kapanan modülünki kalmaz. */
+    public static function reset(): void
+    {
+        self::$providers = [];
+    }
+
     /**
      * Kayıt türü olmayan, adresinde `:slug` taşıyan çatı sayfasının verisini modül verir (ör. üye profili, rota
      * `member`; Modules\Members boot()). Sağlayıcı `($locale, $slug)` alır; null: bulunamadı. Dönen dizide sayfa verisi

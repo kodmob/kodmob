@@ -4,7 +4,6 @@ namespace App\Core;
 
 use App\Core\Content\ContentType;
 use App\Core\Extensions\Extensions;
-use App\Core\Extensions\ToolManifest;
 use App\Core\Support\SiteManifest;
 use App\Modules\Blog\BlogModule;
 use App\Modules\Commerce\Booking\BookingModule;
@@ -14,7 +13,6 @@ use App\Modules\Domains\DomainsModule;
 use App\Modules\Files\FilesModule;
 use App\Modules\I18n\I18nModule;
 use App\Modules\Jarvis\JarvisModule;
-use App\Modules\License\LicenseModule;
 use App\Modules\Live\LiveModule;
 use App\Modules\Media\MediaModule;
 use App\Modules\Notifications\NotificationsModule;
@@ -39,10 +37,10 @@ use App\Modules\System\SystemModule;
  * - İçerik türleri (projenin: kodmob.com'da projeler, hizmetler, referanslar; kodmob:module ile
  *   eklenenler) `config/project.php` → `content_types`'tadır; blog bir içerik türü gibi davranır ama
  *   `blog` modülüne bağlıdır.
- * - Sözleşmeli modüller (Core\Extensions\Extensions; docs/modul-sozlesmesi-raporu.md): resmî modüller
- *   (`kodmob-core/modules/<anahtar>/`, `source: official`) çatının araçları gibi profilden ya da Araç Pazarı'ndan
- *   kurulur; topluluk paketleri (`kodmob-core/extensions/<anahtar>/`, `source: extension`) klasörde olup yüklenebiliyorsa
- *   kuruludur. İkisi de proje başına kapanır. OPTIONAL, modüller sözleşmeye taşındıkça küçülür.
+ * - Paketler (Core\Extensions\Extensions; docs/modul-sozlesmesi-raporu.md): `kodmob-core/extensions/<anahtar>/`
+ *   klasöründe olup yüklenebiliyorsa kuruludur (Keşfet'ten, zip'ten ya da klasörden `kodmob:add`); Kodmob'un
+ *   yayımladıkları da (members, briefs, tasks…) aynı yoldan. Proje başına kapanır. OPTIONAL, modüller pakete
+ *   taşındıkça küçülür.
  */
 final class Modules
 {
@@ -76,7 +74,6 @@ final class Modules
         I18nModule::class,
         FilesModule::class,
         RemoteModule::class,
-        LicenseModule::class,
     ];
 
     /**
@@ -164,14 +161,11 @@ final class Modules
     public static function installed(): array
     {
         $wanted = [...array_map('strval', (array) (config('kodmob.modules') ?? SiteManifest::profile()['modules'] ?? self::LEGACY)), ...ModuleState::added()];
-        $loaded = Extensions::modules();
-        $official = array_keys(array_filter($loaded, static fn (array $m) => $m['source'] === ToolManifest::OFFICIAL));
-        $known = [...array_keys(self::OPTIONAL), ...$official];
 
-        // Sıra profildeki (ya da listedeki) sıradır: modüller bu sırayla açılır (boot, kancalar).
+        // Çatının modülleri profildeki (ya da listedeki) sırayla açılır (boot, kancalar); paketler ardından, ad sırasıyla.
         return [
-            ...array_values(array_unique(array_filter($wanted, static fn ($key) => in_array($key, $known, true)))),
-            ...array_keys(array_diff_key($loaded, array_flip($official))),
+            ...array_values(array_unique(array_filter($wanted, static fn ($key) => isset(self::OPTIONAL[$key])))),
+            ...array_keys(Extensions::modules()),
         ];
     }
 
@@ -219,9 +213,27 @@ final class Modules
         return array_merge(...array_map(static fn (string $class) => (new $class)->contentTypes(), self::classes()));
     }
 
+    /**
+     * Modül bu projede açık mı. İsteğe bağlı modül ve kurulu paket listedeyse açık; çekirdeğin modülleri (`seo`, `site`…;
+     * app/Modules klasörleri) ve modülsüz kayıt (`''`) hep açık. Başka anahtar kurulu olmayan pakettir: kapalı (ör.
+     * paket kurulmadan bülten belgesi, talepler bloğu, `module:maps` ucu görünmez).
+     */
     public static function enabled(string $key): bool
     {
-        return ! isset(self::optional()[$key]) || in_array($key, self::keys(), true);
+        if (isset(self::optional()[$key])) {
+            return in_array($key, self::keys(), true);
+        }
+
+        return $key === '' || isset(self::coreKeys()[$key]);
+    }
+
+    /** @var array<string,true>|null çekirdeğin modül anahtarları (app/Modules klasörleri, küçük harfle) */
+    private static ?array $coreKeys = null;
+
+    /** @return array<string,true> */
+    private static function coreKeys(): array
+    {
+        return self::$coreKeys ??= array_fill_keys(array_map(static fn (string $dir) => strtolower(basename($dir)), glob(app_path('Modules/*'), GLOB_ONLYDIR) ?: []), true);
     }
 
     /** @return list<class-string<Module>> yüklenecek modül sınıfları: çekirdek + açık olanlar + projeninkiler */
@@ -239,10 +251,10 @@ final class Modules
         return array_map(static fn (string $class) => new $class, self::classes());
     }
 
-    /** Modül çatıyla mı geliyor (OPTIONAL ya da resmî): projeye Araç Pazarı'ndan eklenir, çıkarılır; paketi silinmez. */
+    /** Modül çatıyla mı geliyor (OPTIONAL): projeye Araç Pazarı'ndan eklenir, çıkarılır; paket değildir. */
     public static function framework(array $module): bool
     {
-        return in_array($module['source'] ?? 'framework', ['framework', ToolManifest::OFFICIAL], true);
+        return ($module['source'] ?? 'framework') === 'framework';
     }
 
     /** Panel ve tanılama: her isteğe bağlı modül ve durumu. */

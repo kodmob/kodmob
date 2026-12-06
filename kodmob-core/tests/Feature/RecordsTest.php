@@ -41,17 +41,4 @@ class RecordsTest extends TestCase
         $this->postJson('/v1/records/restore', ['type' => 'post', 'id' => $first], $admin)->assertOk();
         $this->assertSame('ayni-baslik-2', DB::table('posts')->where('id', $first)->value('slug'));
     }
-
-    public function test_brief_delete_is_permanent(): void
-    {
-        $admin = $this->admin();
-        $id = $this->postJson('/v1/briefs', [
-            'name' => 'Ayşe Deneme', 'email' => 'ayse@example.com', 'services' => ['web'], 'message' => 'Bir web sitesi istiyoruz, görüşelim.', 'consent' => true, 'locale' => 'tr',
-        ])->assertCreated()->json('id');
-        $this->getJson("/v1/records/plan?type=brief&id=$id", $admin)->assertOk()->assertJsonPath('permanent', true);
-        $this->postJson('/v1/records/hide', ['type' => 'brief', 'id' => $id], $this->as('sales'))->assertForbidden();
-        $this->postJson('/v1/records/hide', ['type' => 'brief', 'id' => $id], $admin)->assertOk()->assertJsonPath('permanent', true);
-        $this->assertSame(0, DB::table('briefs')->count());
-        $this->postJson('/v1/records/restore', ['type' => 'brief', 'id' => $id], $admin)->assertStatus(409);
-    }
 }

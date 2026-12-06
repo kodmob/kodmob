@@ -28,7 +28,7 @@ const ICON = /^[a-z][a-z0-9-]{0,40}$/;
 const KEY = /^[a-z][a-z0-9-]{1,40}$/;
 
 /**
- * Resmî modüllerin ve topluluk paketlerinin site rotaları (kodmob-tool.json `site.routes`): ad → dil → yol.
+ * Paketlerin site rotaları (kodmob-tool.json `site.routes`): ad → dil → yol.
  * Modül rotaları derlemenin rotaları arasında değildir (sunucu çalışma anında ekler); menü onların adresini buradan alır.
  *
  * @param {string[]} dirs  modül klasörlerinin üst klasörleri (kodmob-core/modules, kodmob-core/extensions)

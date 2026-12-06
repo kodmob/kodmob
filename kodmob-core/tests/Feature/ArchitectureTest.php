@@ -24,9 +24,8 @@ class ArchitectureTest extends TestCase
     /** Kurallar bütün isteğe bağlı modüllerle denetlenir (yetkileri ve olayları yalnızca açıkken tanımlı). */
     protected function setUp(): void
     {
-        // Uygulama açılmadan: eski kayıt ve resmî modüllerin klasörleri (kodmob-core/modules/<anahtar>).
-        $official = array_map(static fn (string $file) => basename(dirname($file)), glob(__DIR__.'/../../modules/*/kodmob-tool.json') ?: []);
-        $all = implode(',', [...array_keys(Modules::OPTIONAL), ...$official]);
+        // Uygulama açılmadan: çatının bütün isteğe bağlı modülleri (kurulu paketler zaten açık).
+        $all = implode(',', array_keys(Modules::OPTIONAL));
         putenv('KODMOB_MODULES='.$all);
         $_ENV['KODMOB_MODULES'] = $_SERVER['KODMOB_MODULES'] = $all;
         parent::setUp();
@@ -83,7 +82,7 @@ class ArchitectureTest extends TestCase
         'Content/MediaPayload.php' => ['Media\ImageProcessor', 'Media\MediaLibrary'],
         'Content/Types.php' => ['Blog\BlogPosts'],
         'Jobs/Scheduler.php' => ['Content\AutoBackup'],
-        'Modules.php' => ['Blog\BlogModule', 'Commerce\Booking\BookingModule', 'Commerce\CommerceModule', 'Commerce\Hotels\HotelsModule', 'Domains\DomainsModule', 'Files\FilesModule', 'I18n\I18nModule', 'Jarvis\JarvisModule', 'License\LicenseModule', 'Live\LiveModule', 'Media\MediaModule', 'Notifications\NotificationsModule', 'Remote\RemoteModule', 'Security\SecurityModule', 'Seo\SeoModule', 'Site\SiteModule', 'System\SystemModule'],
+        'Modules.php' => ['Blog\BlogModule', 'Commerce\Booking\BookingModule', 'Commerce\CommerceModule', 'Commerce\Hotels\HotelsModule', 'Domains\DomainsModule', 'Files\FilesModule', 'I18n\I18nModule', 'Jarvis\JarvisModule', 'Live\LiveModule', 'Media\MediaModule', 'Notifications\NotificationsModule', 'Remote\RemoteModule', 'Security\SecurityModule', 'Seo\SeoModule', 'Site\SiteModule', 'System\SystemModule'],
         'Search/SearchRegistry.php' => ['Auth\Models\User'],
         'Storage/Attachments.php' => ['Auth\Models\User'],
         'Setup/SetupController.php' => ['Auth\Models\User', 'Content\Backup', 'I18n\I18nConfig', 'Seo\Services\SeoConfig'],
@@ -138,6 +137,8 @@ class ArchitectureTest extends TestCase
         'AccountPages' => 'üye paneli sayfalarının koşulları kodla tanımlanır (modüllerin boot()\'u)',
         'Organizations' => 'kurum silinirken çalışan işlevler kodla tanımlanır (modüllerin boot()\'u)',
         'PageData' => 'modüllerin sayfa verisi sağlayıcıları kodla tanımlanır (boot())',
+        'Modules' => 'çekirdeğin modül anahtarları kod klasörlerinden (app/Modules); siteye bağlı değil',
+        'RequestGates' => 'paketlerin istek kapıları kodla eklenir (modüllerin boot()\'u)',
         'MemberProfile' => 'profilin bölümleri kodla tanımlanır (modüllerin boot()\'u)',
         'PulseFile' => 'istek sonunda yazılan canlı şerit kuyruğu',
         'RdapBootstrap' => 'IANA RDAP listesi, siteden bağımsız',
@@ -183,16 +184,16 @@ class ArchitectureTest extends TestCase
         return str_contains(implode('', $lines), 'Activity::type(');
     }
 
-    /** @return array<string,string> çatının PHP dosyaları (app/ ve resmî modüller modules/): kod kökünden yol → içerik */
+    /** @return array<string,string> denetlenen PHP dosyaları (app/ ve kurulu paketler extensions/): kod kökünden yol → içerik */
     private function frameworkFiles(): array
     {
         $out = [];
         foreach ($this->phpFiles(app_path()) as $file => $code) {
             $out["app/{$file}"] = $code;
         }
-        if (is_dir(base_path('modules'))) {
-            foreach ($this->phpFiles(base_path('modules')) as $file => $code) {
-                $out["modules/{$file}"] = $code;
+        if (is_dir(base_path('extensions'))) {
+            foreach ($this->phpFiles(base_path('extensions')) as $file => $code) {
+                $out["extensions/{$file}"] = $code;
             }
         }
 
@@ -297,7 +298,7 @@ class ArchitectureTest extends TestCase
     /**
      * Tek modül sözleşmesi (docs/modul-sozlesmesi-raporu.md): çekirdek (app/Core ve çekirdek modülleri) isteğe bağlı
      * modülün ne sınıfını ne anahtarını (`Modules::enabled('x')`) bilir; modül kendini kancalarla katar. Bugünkü
-     * bağlar OPTIONAL_KNOWN'da; modüller `modules/`'e taşındıkça liste küçülür, yenisi eklenmez.
+     * bağlar OPTIONAL_KNOWN'da; modüller pakete (`extensions/`) taşındıkça liste küçülür, yenisi eklenmez.
      */
     public function test_core_does_not_know_optional_modules(): void
     {
@@ -349,7 +350,7 @@ class ArchitectureTest extends TestCase
     {
         $found = [];
         foreach ($this->frameworkFiles() as $file => $code) {
-            if (! str_starts_with($file, 'app/Core/') && ! str_starts_with($file, 'app/Modules/') && ! str_starts_with($file, 'modules/')) {
+            if (! str_starts_with($file, 'app/Core/') && ! str_starts_with($file, 'app/Modules/') && ! str_starts_with($file, 'extensions/')) {
                 continue;
             }
             foreach (token_get_all($code) as $token) {
@@ -372,17 +373,17 @@ class ArchitectureTest extends TestCase
         foreach ($this->phpFiles(app_path()) as $file => $code) {
             $files["app/{$file}"] = $code;
         }
-        // Resmî modüller: sıfırlama modülün boot()'unda (Sites::onForget; çekirdek modülün sınıfını bilmez).
+        // Paketler: sıfırlama paketin boot()'unda (Sites::onForget; çekirdek paketin sınıfını bilmez).
         $modules = [];
-        foreach (glob(base_path('modules/*'), GLOB_ONLYDIR) ?: [] as $dir) {
+        foreach (glob(base_path('extensions/*'), GLOB_ONLYDIR) ?: [] as $dir) {
             foreach ($this->phpFiles($dir) as $file => $code) {
-                $files['modules/'.basename($dir)."/{$file}"] = $code;
+                $files['extensions/'.basename($dir)."/{$file}"] = $code;
                 $modules[basename($dir)] = ($modules[basename($dir)] ?? '').$code;
             }
         }
         foreach ($files as $file => $code) {
             if (preg_match('/private static \??array \$\w+/', $code) && preg_match('/^(?:final |abstract )?class (\w+)/m', $code, $class) && $class[1] !== 'Sites') {
-                $module = str_starts_with($file, 'modules/') ? explode('/', $file)[1] : null;
+                $module = str_starts_with($file, 'extensions/') ? explode('/', $file)[1] : null;
                 $own = $module !== null && preg_match('/Sites::onForget\([^;]*'.$class[1].'::/s', $modules[$module]);
                 if (! isset(self::STATIC_NOT_SITE_DATA[$class[1]]) && ! str_contains($reset, $class[1].'::') && ! $own) {
                     $missing[] = "{$class[1]} ({$file})";

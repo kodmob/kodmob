@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Core\Extensions\Extensions;
+use App\Core\Extensions\PackageLicenses;
 use App\Core\Security\Capability;
 use App\Core\Security\Roles;
 use Illuminate\Http\UploadedFile;
@@ -16,7 +17,8 @@ use ZipArchive;
 /**
  * Derlemesiz paket kurulumu (Araç Pazarı › Keşfet › Kur; ToolInstaller::fromCatalog, K11–K12): yalnızca katalogdaki
  * paket, indirilenin özeti tutmalı; kurulunca anında araç olur ve tabloları kurulur; güncelleme ve kaldırma (tablolar
- * kalır).
+ * kalır). Ücretli paket lisans anahtarıyla, kodu lisans sunucusunun verdiği adresten (PackageLicenses); vitrin kopyası
+ * kurulmaz.
  */
 class PackageInstallTest extends TestCase
 {
@@ -47,19 +49,20 @@ class PackageInstallTest extends TestCase
     {
         File::deleteDirectory($this->root);
         @unlink($this->catalog);
+        @unlink(storage_path('app/package-licenses.json'));
         putenv('KODMOB_EXTENSIONS');
         unset($_ENV['KODMOB_EXTENSIONS'], $_SERVER['KODMOB_EXTENSIONS']);
         Extensions::forget();
         parent::tearDown();
     }
 
-    /** Örnek paketin zip'i: `version` ve tablosuyla. */
-    private function package(string $version): string
+    /** Örnek paketin zip'i: `version` ve tablosuyla (`$fields` tanımı değiştirir). */
+    private function package(string $version, array $fields = []): string
     {
-        $dir = $this->root.'/kaynak-'.$version;
+        $dir = $this->root.'/kaynak-'.$version.'-'.uniqid();
         File::copyDirectory(self::FIXTURE, $dir);
         $manifest = json_decode((string) file_get_contents($dir.'/kodmob-tool.json'), true);
-        file_put_contents($dir.'/kodmob-tool.json', json_encode(['version' => $version] + $manifest));
+        file_put_contents($dir.'/kodmob-tool.json', json_encode($fields + ['version' => $version] + $manifest));
         File::ensureDirectoryExists($dir.'/database/migrations');
         file_put_contents($dir.'/database/migrations/2026_01_01_000000_create_merhaba_notes.php', <<<'PHP'
             <?php
@@ -85,7 +88,7 @@ class PackageInstallTest extends TestCase
             };
             PHP);
         $zip = new ZipArchive;
-        $zip->open($file = $this->root.'/merhaba-'.$version.'.zip', ZipArchive::CREATE);
+        $zip->open($file = $dir.'.zip', ZipArchive::CREATE);
         foreach (File::allFiles($dir) as $f) {
             $zip->addFile($f->getPathname(), 'merhaba-main/'.str_replace('\\', '/', $f->getRelativePathname()));
         }
@@ -139,6 +142,91 @@ class PackageInstallTest extends TestCase
         $this->assertDirectoryDoesNotExist($this->root.'/extensions/merhaba');
         $this->assertSame(1, DB::table('merhaba_notes')->count());
         $this->deleteJson('/v1/system/tools/blog/package', [], $h)->assertStatus(422);
+    }
+
+    /** Ücretli paketin katalog kaydı: vitrin (shell) indirmesi ve lisans sunucusu. */
+    private function publishPaid(string $version, string $shell): void
+    {
+        file_put_contents($this->catalog, json_encode(['tools' => [[
+            'key' => 'merhaba', 'label' => 'Merhaba', 'description' => 'Ücretli örnek', 'version' => $version, 'kodmob' => '>=2.4',
+            'download' => 'https://paket.test/merhaba-vitrin.zip', 'sha256' => hash('sha256', $shell), 'verified' => true,
+            'commercial' => [
+                'price' => 1000, 'currency' => 'TRY', 'prices' => ['USD' => 20, 'EUR' => 20, 'GBP' => 5], 'period' => 'once',
+                'purchase_url' => 'https://satis.test/merhaba', 'server' => 'https://lisans.test/api/', 'product' => 'merhaba',
+            ],
+        ]]]));
+    }
+
+    public function test_paid_package_installs_with_a_license_key_from_the_license_server(): void
+    {
+        $h = $this->admin();
+        $key = 'KML1.eyJjb2RlIjoiQUJDIn0.aW16YQ';
+        $full = $this->package('1.0.0');
+        $grant = ['status' => 200, 'body' => ['url' => 'https://paket.test/merhaba-1.0.0.zip', 'sha256' => hash('sha256', $full), 'version' => '1.0.0', 'product' => 'merhaba']];
+        Http::fake(['lisans.test/*' => function () use (&$grant) {
+            return Http::response($grant['body'], $grant['status']);
+        }]);
+        $this->download = $full;
+        $this->publishPaid('1.0.0', 'vitrin');
+
+        // Keşfet: anahtarla kurulur; fiyatlar para birimine göre (bilinmeyen birim düşer).
+        $row = collect($this->getJson('/v1/system/tools', $h)->assertOk()->json('catalog'))->firstWhere('key', 'merhaba');
+        $this->assertTrue($row['licensed']);
+        $this->assertTrue($row['downloadable']);
+        $this->assertSame(['TRY' => 1000, 'USD' => 20, 'EUR' => 20], $row['commercial']['prices']);
+        $this->assertSame(['https://lisans.test/api', 'merhaba', 'once'], [$row['commercial']['server'], $row['commercial']['product'], $row['commercial']['period']]);
+
+        // Anahtarsız ya da bozuk anahtarla kurulmaz; katalogdaki vitrin hiç indirilmez.
+        $this->putJson('/v1/system/tools/merhaba/package', [], $h)->assertStatus(422)->assertJsonPath('details.fields.license', fn ($m) => str_contains($m, 'https://satis.test/merhaba'));
+        $this->putJson('/v1/system/tools/merhaba/package', ['license' => 'anahtar-değil'], $h)->assertStatus(422);
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'merhaba-vitrin'));
+
+        // Lisans sunucusu reddederse iletisiyle.
+        $grant = ['status' => 403, 'body' => ['code' => 'km_license_device_limit', 'message' => 'Cihaz sınırı aşıldı.']];
+        $this->putJson('/v1/system/tools/merhaba/package', ['license' => $key], $h)->assertStatus(422)
+            ->assertJsonPath('details.fields.license', fn ($m) => str_contains($m, 'Cihaz sınırı aşıldı.'));
+
+        // Özet tutmazsa kurulmaz.
+        $grant = ['status' => 200, 'body' => ['url' => 'https://paket.test/merhaba-1.0.0.zip', 'sha256' => str_repeat('0', 64)]];
+        $this->putJson('/v1/system/tools/merhaba/package', ['license' => $key], $h)->assertStatus(422);
+        $this->assertDirectoryDoesNotExist($this->root.'/extensions/merhaba');
+
+        // Kurulur: sunucuya anahtar, cihaz ve ürün gider; anahtar şifreli saklanır (düz yazı yok).
+        $grant = ['status' => 200, 'body' => ['url' => 'https://paket.test/merhaba-1.0.0.zip', 'sha256' => hash('sha256', $full), 'version' => '1.0.0']];
+        $this->putJson('/v1/system/tools/merhaba/package', ['license' => $key], $h)->assertOk()->assertJsonPath('installed.version', '1.0.0');
+        $this->assertDirectoryExists($this->root.'/extensions/merhaba');
+        Http::assertSent(fn ($request) => $request->url() === 'https://lisans.test/api/v1/license/download'
+            && $request['key'] === $key && $request['product'] === 'merhaba' && preg_match('/^[0-9a-f]{32}$/', $request['device']));
+        $stored = (string) file_get_contents(storage_path('app/package-licenses.json'));
+        $this->assertStringNotContainsString($key, $stored);
+        $this->assertSame($key, PackageLicenses::key('merhaba'));
+
+        // Güncelleme anahtarı yeniden sormaz; kaldırınca saklanan anahtar da gider.
+        $newer = $this->package('1.1.0');
+        $this->download = $newer;
+        $grant['body'] = ['url' => 'https://paket.test/merhaba-1.1.0.zip', 'sha256' => hash('sha256', $newer), 'version' => '1.1.0'];
+        $this->publishPaid('1.1.0', 'vitrin');
+        $this->putJson('/v1/system/tools/merhaba/package', [], $h)->assertOk()->assertJsonPath('installed.version', '1.1.0')->assertJsonPath('installed.updated', true);
+        $this->deleteJson('/v1/system/tools/merhaba/package', [], $h)->assertOk();
+        $this->assertNull(PackageLicenses::key('merhaba'));
+        $this->assertFileDoesNotExist(storage_path('app/package-licenses.json'));
+    }
+
+    public function test_shell_copy_and_a_different_package_are_never_installed(): void
+    {
+        $h = $this->admin();
+        // Vitrin kopyası (shell: true) zip'ten de kurulmaz.
+        $shell = $this->package('1.0.0', ['shell' => true]);
+        $this->upload($h, '1.0.0', false, $shell)->assertStatus(422)->assertJsonPath('details.fields.file', fn ($m) => str_contains($m, 'vitrin'));
+        $this->publish('1.0.0', $shell);
+        $this->putJson('/v1/system/tools/merhaba/package', [], $h)->assertStatus(422);
+        $this->assertDirectoryDoesNotExist($this->root.'/extensions/merhaba');
+
+        // Katalogda "merhaba" diye indirilen başka anahtarlı paket kurulmaz.
+        $other = $this->package('1.0.0', ['key' => 'baska-paket', 'namespace' => 'KodmobTools\\BaskaPaket', 'panel' => []]);
+        $this->publish('1.0.0', $other);
+        $this->putJson('/v1/system/tools/merhaba/package', [], $h)->assertStatus(422)->assertJsonPath('details.fields.source', fn ($m) => str_contains($m, 'baska-paket'));
+        $this->assertDirectoryDoesNotExist($this->root.'/extensions/baska-paket');
     }
 
     /** Yüklenen zip (panelin Zip'ten yükle'si gibi). */

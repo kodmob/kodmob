@@ -45,9 +45,9 @@ stok-takibi/
 | `version` | Paketin sürümü, `x.y.z`. |
 | `kodmob` | Uyumlu çatı sürümü: `">=3.0 <4"`, `"^3.0"`. Uyumsuz paket yüklenmez, Araç Pazarı'nda nedeni yazar. |
 | `author`, `license`, `homepage` | Yazar, lisans (paketin lisansı sizindir, [ek izin](../LICENSE-EXCEPTION.md); topluluk kataloğu için MIT önerilir), adres. |
-| `namespace` | PHP ad alanı, ör. `KodmobTools\\StokTakibi` (JSON'da çift ters eğik çizgi). `App`, `Tests`, `Illuminate`… olamaz; `Kodmob\` öneki resmî modüllerindir (`kodmob-core/modules/`). |
+| `namespace` | PHP ad alanı, ör. `KodmobTools\\StokTakibi` (JSON'da çift ters eğik çizgi). `App`, `Tests`, `Illuminate`… olamaz. Yayımcıya göre ayrıcalık yok: Kodmob'un paketleri (`Kodmob\…`) de aynı kurallarla yüklenir. |
 | `module` | `php/`'deki modül sınıfının adı (`App\Core\Module`'ü genişletir). |
-| `kind` | (isteğe bağlı) `tool` (varsayılan; Araç Pazarı'nda açılıp kapanır). `base` (temel yapı) yalnızca resmî modülde. |
+| `kind` | (isteğe bağlı) `tool` (varsayılan; Araç Pazarı'nda açılıp kapanır). `base` (temel yapı): kurulu olduğu sürece açık, proje başına kapanmaz. |
 | `table_prefix` | (isteğe bağlı, 4.7.1) tabloların kısa öneki, ör. `"apt_"`; yoksa tablo adı anahtarla (ya da tekiliyle) başlar. |
 | `requires` | (isteğe bağlı) takıldığı modüller, ör. `["commerce"]`: o modül açık değilken paket çalışmaz. |
 | `panel` | (isteğe bağlı) derlemesiz panel sayfaları: `key`, `path`, `label`, `icon`, `section` (content, inbox, growth, settings), `can`, `guide`, `hint`, `menu`, `script` (`panel/*.js`), `template` (`panel/*.html`), `style` (`panel/*.css`). §3 Panel. |
@@ -77,7 +77,7 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   Yol ve adres için `storage_path()`, `Paths::…`; istek içi statik önbellek tutmayın (site değişince kalır).
 - **Panel:** sayfalar tanımın `panel` listesinde; panel açılırken öğrenir (`GET /api/v1/extensions`), sayfa ilk
   açılınca dosyaları `GET /api/v1/extensions/<anahtar>/panel/…` adresinden iner (sürümlü, önbellekli). Sitenin
-  derlemesi modüle dokunmaz; resmî modüller de aynı yoldan gelir.
+  derlemesi modüle dokunmaz; Kodmob'un paketleri de aynı yoldan gelir.
 
   ```json
   "panel": [{ "key": "stok-takibi", "path": "stok-takibi/:tab?", "label": "Stok takibi", "icon": "package",
@@ -313,10 +313,25 @@ doldurup bir avukata inceletin.
 
 - **Ad:** "<Ürününüzün adı> — Kodmob modülü"; "Kodmob X" değil ([TRADEMARK.md](../TRADEMARK.md)).
 - **Dağıtım:** zip'i (`kodmob:tool pack`) satış sonrası müşteriye verin; Araç Pazarı › Zip'ten yükle ile kurulur.
-  Herkese açık kataloğa ücretli paketin indirme adresi konmaz. İsterseniz Keşfet kataloğundaki girdiye isteğe bağlı
-  `commercial` alanı eklenebilir (`{ "price": 499, "currency": "TRY", "period": "monthly", "purchase_url": "https://…" }`):
-  Keşfet kartında fiyat rozeti ve **Satın al** düğmesi görünür (`return_url` ile); lisans doğrulaması paketin kendi içindedir,
-  çatıya koruma kodu girmez.
+  Herkese açık kataloğa ücretli paketin kodu konmaz. Keşfet kataloğundaki girdiye isteğe bağlı `commercial` alanı
+  eklenebilir: Keşfet kartında fiyat rozeti ve **Satın al** düğmesi görünür (`return_url` ile).
+
+  ```json
+  "commercial": {
+      "price": 1000, "currency": "TRY", "prices": { "TRY": 1000, "USD": 20, "EUR": 20 }, "period": "once",
+      "purchase_url": "https://…", "server": "https://lisans.ornek.com/api", "product": "stok-pro"
+  }
+  ```
+
+  `prices` para birimine göre fiyatlardır (rozet hepsini gösterir); `period` `monthly`, `yearly` ya da `once`.
+- **Anahtarla kurulum (lisans sunucusu):** `server` ve `product` varsa Keşfet'te paketin yalnızca **vitrini** durur
+  (`"shell": true`: tanım, README, LICENSE, sözleşme ve boş modül sınıfı; katalog başka dosyayı reddeder). Satın alan
+  müşteri lisans anahtarıyla kurar: panelde **Anahtarla kur**, komutla `php artisan kodmob:add stok-pro --license=KML1…`.
+  Çatı `POST {server}/v1/license/download { key, device, product }` ile indirme adresini ve özeti alır, indirileni
+  özetle doğrular; anahtar kurulumda şifreli saklanır (`storage/app/package-licenses.json`), güncellemede yeniden
+  sorulmaz. `device` masaüstünde `KODMOB_DEVICE_ID`, sunucuda kurulumun APP_KEY'inden türer (lisansın cihaz sınırı
+  buna göre sayılır). Vitrin kopyası hiçbir yoldan kurulmaz, klasörde de yüklenmez. Çalışırken lisans denetimi
+  (gerekiyorsa) paketin kendi içindedir; çatıya koruma kodu girmez.
 - **Bağımlılık:** pakete eklediğiniz kütüphanelerin lisansı kapalı kaynak dağıtıma uygun olmalı (MIT, BSD, Apache;
   GPL değil).
 

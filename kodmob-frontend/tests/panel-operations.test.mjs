@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CARDS, DEFAULT_QUICK, ITEMS, QUICK_MAX, RESOLVED, cardsFor, itemFor } from '../src/panel/operations.js';
-import { PAGES, TYPES } from '../src/panel/meta.js';
+import { PACKAGE_PAGES, PAGES, TYPES } from '../src/panel/meta.js';
 import { match } from '../src/panel/routes.js';
 
 console.error = () => {};
@@ -37,7 +37,8 @@ test('menüdeki her sayfa bir kartta; içerik türlerinin listesi ve "Yeni …" 
 
 test('varsayılan Hızlı İşlemler katalogda; yetkiye göre süzme', () => {
     assert.ok(DEFAULT_QUICK.length <= QUICK_MAX);
-    for (const key of DEFAULT_QUICK) assert.ok(ITEMS.has(key), key);
+    // Paketin sayfası (kurulu değilse) katalogda yoktur; kısayolu görünmez.
+    for (const key of DEFAULT_QUICK) assert.ok(ITEMS.has(key) || PACKAGE_PAGES.includes(key), key);
 
     // Hiç yetkisi olmayan: yalnızca herkese açık bağlantılar (kendi işlem geçmişi, Profilim, Bildirimler, Kullanım Kılavuzu) kalır.
     assert.deepEqual(cardsFor(() => false).map((c) => [c.key, c.links.map((l) => l.key)]), [['admin', ['history']], ['account', ['profile', 'notifications', 'guide']]]);

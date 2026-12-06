@@ -2,6 +2,8 @@
 
 namespace App\Core\Http;
 
+use App\Core\Extensions\Extensions;
+
 /**
  * Sunucunun kullanıcıya giden mesajları, kodlu: her mesajın sabit kodu metninden türer (`km_m_` + 8 hane), çok dilli
  * panel çeviriyi bu kodla bulur (Modules\System\PanelLanguage, frontend-lang.json). Hata yanıtı `message_code`, alan
@@ -18,10 +20,23 @@ final class MessageCatalog
         return 'km_m_'.hash('crc32b', $message);
     }
 
-    /** Çatının kataloğu: uygulama ve resmî modüller (kodmob-core/modules; topluluk paketi kendi metnini taşır). */
+    /** Çatının kataloğu (resources/messages.json): uygulamanın mesajları. Kurulu paketlerinki packages()'te. */
     public static function framework(): array
     {
-        return self::scan(app_path(), ...(is_dir(base_path('modules')) ? [base_path('modules')] : []));
+        return self::scan(app_path());
+    }
+
+    /**
+     * Kurulu paketlerin mesajları (kodmob-core/extensions/<anahtar>/php): çalışırken taranır, çatının kataloğuna eklenir
+     * (çok dilli panelin çeviri dosyası).
+     *
+     * @return array<string,string> kod → mesaj (sıralı)
+     */
+    public static function packages(): array
+    {
+        $dirs = array_values(array_filter(array_map(static fn ($tool) => $tool->dir.'/php', Extensions::loaded()), 'is_dir'));
+
+        return $dirs ? self::scan(...$dirs) : [];
     }
 
     /** @return array<string,string> kod → mesaj (sıralı) */

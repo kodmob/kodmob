@@ -3,20 +3,10 @@
 "Yapıldı, **ama**…" listesi. Her madde: durum → risk → ne yapmalı.
 Çatının bilinen sınırları; projenin kendi "yapıldı, ama…" notları da buraya yazılır.
 
-## Lisans kilidi, L1 (4 Aralık)
+## Lisans kilidi (4.11'den beri paket)
 
-- **Kilit yalnızca `KODMOB_LICENSE=enforce` iken çalışır.** Yerelde ve testlerde kapalı; masaüstü (L2) ve canlı paket
-  bu satırı yazacak, henüz yazmıyor → bugün hiçbir kurulum kilitli değil.
-- **Kilit dürüst kullanıcıyı korur, kodu değiştireni durdurmaz** (AGPL: kaynak açık, kontrol silinebilir). Asıl
-  koruma satış sözleşmesi, güncelleme ve destek; rapor §3.
-- **Yedeği geri yüklemek lisans deposunu (`license_store`) da geri alır.** Eski yedek eski kirayı ve deneme
-  başlangıcını getirir; masaüstünde deneme başlangıcı programdan geldiği için (`KODMOB_LICENSE_TRIAL_FROM`) deneme
-  uzatılamaz, web kurulumunda uzatılabilir → web'de lisansı satarken deneme yerine doğrudan anahtar verin.
-- **Saat geri alınınca kilit salt okunur olur** (son görülen günden bir günden fazla geri). Bilgisayarın saati
-  düzelince kendiliğinden açılır.
-- **Sunucunun lisans yükünde `customer` müşterinin numarası** (ad değil): Lisans ekranı "Lisans sahibi: 12" gösterir.
-  Ad gösterilecekse lisans sunucusu yüke müşterinin adını (kişisel veri olmayan ünvanı) eklemeli (L3).
-- **Ayrı lisanslı modülün sitedeki sayfaları açık kalır**; kilit yalnızca panel uçlarında (karar K3).
+- **Lisans kilidi çatıda değil:** ücretli paket `license-lock` (Keşfet; satın alınca anahtarla kurulur). Bilinen
+  sınırları paketin README'sinde (yedekten dönen lisans deposu, saat geri alma, ayrı lisanslı modülün site sayfaları).
 - **ContractsTest, ArchitectureTest'le aynı süreçte koşunca düşer** ("Bu adda bir rol var"); temiz HEAD'de de böyle,
   lisans işinden önce var. Tam takımda sıra bunu tetiklemiyor.
 
@@ -318,11 +308,11 @@ Dört proje (3.4 / 3.6 / 3.7 → 4.1.0) yükseltilirken bulunan üç çatı hata
 - **Teslim edilebilirlik alan adının ayarına bağlı:** Gmail ve Yahoo toplu gönderende SPF, DKIM ve DMARC ister; bunlar alan adının DNS'inde (Hostinger › E-posta) yapılır. Bülten e-postaları List-Unsubscribe ve tek tık çıkma başlığını taşır.
 - **Türkiye'de ticari elektronik ileti:** onay kutusu ve çift onay ispatı tutulur (onay tarihi, IP özeti), ama İYS'ye (İleti Yönetim Sistemi) kayıt ya da aktarım yapılmaz. Yükümlülüğünüz varsa onayları İYS'ye siz aktarırsınız. Onay metni bloğun "Onay metni" alanından değişir.
 - **Aboneler ve bültenler yedekte kişisel kayıt** (talepler ve siparişler gibi; geri yüklemede ayrıca seçilir). Abone içe aktarma yok (onay ispatı olmayan liste yasal risk); panelden eklenen kişiye de onay e-postası gider.
-- **Onay ve çıkma bağlantısı sitenin Bülten sayfasına gider** (`/bulten/`, `/en/newsletter/`). Bülten artık resmî modül
-  (`kodmob-core/modules/newsletter`): sayfası modülden gelir, profilin `toolPages: false`'u onu etkilemez. Adresi
+- **Onay ve çıkma bağlantısı sitenin Bülten sayfasına gider** (`/bulten/`, `/en/newsletter/`). Bülten bir paket
+  (`kodmob-core/extensions/newsletter`): sayfası paketten gelir, profilin `toolPages: false`'u onu etkilemez. Adresi
   değiştirmek isteyen tema aynı adlı (`newsletter`) rotayı kendisi yazar (o zaman sayfanın şablonu da temanındır).
 - **Modül sayfasının adresi değişirse eski adres 301 almaz:** adres geçmişi (`url-history.json`) yalnızca derlemenin
-  rotalarını izler. Resmî modüllerin adresleri bu yüzden sürümler arasında değiştirilmez; değişmesi gerekirse modülün
+  rotalarını izler. Paketlerin adresleri bu yüzden sürümler arasında değiştirilmez; değişmesi gerekirse modülün
   `boot()`'unda eski adres yönlendirmesi yazılır.
 - **Modül sayfaları panel açılırken bir kez okunur:** Araç Pazarı'nda modül eklenince, kapatılınca ya da paket
   kurulunca panel olduğu adreste kendiliğinden yeniden açılır (bildirim ardından görünür). Başka sekmede açık kalan
@@ -487,7 +477,7 @@ Dört proje (3.4 / 3.6 / 3.7 → 4.1.0) yükseltilirken bulunan üç çatı hata
 - **Uygulama tarafı ayrıca hazırlanmalı.** Site SDK'sı FCM'e yalnızca sayfa Capacitor köprüsünü görüyorsa kaydolur (`Capacitor.isNativePlatform()` ve `@capacitor/push-notifications` eklentisi); uygulamanın açtığı uzak adres köprüye izinli olmalı, `google-services.json` uygulamada olmalı. Köprü yoksa düğme tarayıcı aboneliğini dener ve WebView'da çalışmaz.
 - **Kurum rolleri sabit üç düzey (sahip, yönetici, üye).** Modül ince yetki isterse rolün üstüne kendi tablosunu kurar. Kurumun kendi alan adı gerekiyorsa kurum yerine Kodmob alt sitesi açılır (her alt sitenin üyeleri ayrıdır).
 - **Seçili kurum tarayıcıda hatırlanır (`localStorage`), ama karar her istekte sunucuda.** Üye o kurumda değilse ilk kurumu açılır; kurumun sayfası ve uçları rolü yetmeyene 404 / 403 döner.
-- **Topluluk paketinin üye paneli parçasındaki Tailwind sınıfları sitenin stiline girmez** (site yalnızca resmî modüllerin `site/`'ını tarar). Paket ya sitede zaten olan sınıfları kullanır ya da kendi `site/<page>.css`'ini verir.
+- **Paketin Tailwind sınıfları sitenin stiline yalnızca proje derlenince girer** (site ve panel stili `kodmob-core/extensions/*/{site,blocks,panel}`'i tarar). Derlemeden (Araç Pazarı'ndan) kurulan paketin yeni sınıfları bir sonraki derlemeye kadar yoktur: paket ya sitede zaten olan sınıfları kullanır ya da kendi `site/<page>.css`'ini verir.
 - **Eski Hesabım yuvası (`account.sections`) yaşıyor, ama yalnızca Genel bakış'ta görünür.** Hesabım'a bölüm ekleyen eski paket çalışır; kendi sayfası için tanıma `account` yazılmalı.
 
 ## Yeni içerik türü (iskelet)

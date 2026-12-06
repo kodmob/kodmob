@@ -4,6 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { moduleRoutePaths, siteNav } from '../vite/site-nav.js';
@@ -72,9 +73,10 @@ test('üyenin baş harfleri ve ipucu çerezi', () => {
     assert.equal(hasHint('km_member_hint='), false);
 });
 
-test('modül rotaları: Site üyeliğinin Hesabım ve üye profili adresleri', () => {
-    const core = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../kodmob-core');
-    const routes = moduleRoutePaths([path.join(core, 'modules')]);
+const EXTENSIONS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../kodmob-core/extensions');
+
+test('paket rotaları: Site üyeliğinin Hesabım ve üye profili adresleri (members kuruluysa)', { skip: !fs.existsSync(path.join(EXTENSIONS, 'members')) }, () => {
+    const routes = moduleRoutePaths([EXTENSIONS]);
     assert.equal(routes.get('account').tr, '/hesap/');
     assert.match(routes.get('member').tr, /:slug/);
 });

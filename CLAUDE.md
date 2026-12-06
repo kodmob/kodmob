@@ -57,9 +57,9 @@ PHP PATH'te değilse yerel betikler `KM_PHP` ortam değişkenine bakar (Windows'
 
 ## Mimari kurallar
 
-**Katmanlar.** `app/Core` çatıdır (her projede aynı); `app/Modules` çatının modülleri; resmî modüller
-`kodmob-core/modules/<anahtar>/`, topluluk paketleri `kodmob-core/extensions/<anahtar>/`. Çekirdekten modüle yeni
-bağımlılık eklenmez; kayıt / kanca kullanılır. `ArchitectureTest` izin listesini denetler (docs/gelistirici/02-mimari.md).
+**Katmanlar.** `app/Core` çatıdır (her projede aynı); `app/Modules` çatının modülleri; paketler
+`kodmob-core/extensions/<anahtar>/` (Kodmob'unkiler de: yayımcıya göre ayrıcalık yok, Keşfet'ten kurulur; çatı
+deposunda paket yok). Çekirdek paket adı bilmez, testleri paketsiz geçer. Çekirdekten modüle yeni bağımlılık eklenmez; kayıt / kanca kullanılır. `ArchitectureTest` izin listesini denetler (docs/gelistirici/02-mimari.md).
 
 **Proje kodu ayrı** (çatı güncellemesi dokunmaz): `app/Project/` (`App\Project`), kayıtları `config/project.php`, uçları
 `routes/project.php`, testleri `tests/Project/`; site ve panel uzantısı `kodmob-frontend/src/profiles/<ad>/`. Çatı

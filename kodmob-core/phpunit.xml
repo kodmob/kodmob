@@ -15,11 +15,8 @@
         <testsuite name="Project">
             <directory>tests/Project</directory>
         </testsuite>
-        <!-- Resmî modüllerin testleri (kodmob-core/modules/<anahtar>/tests; çatıyla gelir, her zaman çalışır). -->
-        <testsuite name="Modules">
-            <directory>modules/*/tests</directory>
-        </testsuite>
-        <!-- Kurulu araç paketlerinin testleri (kodmob-core/extensions/<anahtar>/tests). -->
+        <!-- Kurulu paketlerin testleri (kodmob-core/extensions/<anahtar>/tests; çatının deposunda Kodmob'un bütün paketleri). -->
+
         <testsuite name="Extensions">
             <directory>extensions/*/tests</directory>
         </testsuite>

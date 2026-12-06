@@ -173,14 +173,13 @@ class AiTest extends TestCase
     public function test_site_overview_tool_runs_for_a_user_and_without_one(): void
     {
         $this->admin();
-        $this->postJson('/v1/briefs', ['name' => 'Ayşe Deneme', 'email' => 'ayse@example.com', 'services' => ['web'], 'message' => 'Kurumsal web sitesi için teklif almak istiyoruz, teşekkürler.', 'consent' => true, 'locale' => 'tr', 'started_at' => (time() - 60) * 1000])->assertCreated();
         Auth::setUser(User::query()->where('username', 'yonetici')->firstOrFail());
         $out = SkillRegistry::get('site_overview')->run([]);
         $this->assertArrayHasKey('projects', $out['counts']);
-        $this->assertSame(1, $out['briefs']['new']);
+        $this->assertIsArray($out['recent_content']);
 
-        // Zamanlanmış işte kullanıcı yok: araç yine çalışır, talepler gösterilmez.
+        // Zamanlanmış işte kullanıcı yok: araç yine çalışır (modüllerin yetki isteyen bölümleri boş; paket testleri).
         Auth::forgetUser();
-        $this->assertSame(0, SkillRegistry::get('site_overview')->run([])['briefs']['new']);
+        $this->assertSame([], SkillRegistry::get('site_overview')->run(['include_recent' => false])['recent_content']);
     }
 }

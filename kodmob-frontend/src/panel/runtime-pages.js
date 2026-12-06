@@ -24,7 +24,7 @@ const STYLES = new Set();
 
 const TIMEOUT = 4000;
 
-/** Sayfa listesini doğrudan verir (Node testleri: resmî modüllerin tanımından; tarayıcıda sunucu verir). */
+/** Sayfa listesini doğrudan verir (Node testleri: paketlerin tanımından; tarayıcıda sunucu verir). */
 export function useRuntimePages(pages) {
     PAGES = pages;
 }

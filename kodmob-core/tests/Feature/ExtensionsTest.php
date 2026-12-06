@@ -102,7 +102,7 @@ class ExtensionsTest extends TestCase
         $this->assertContains($this->get('/v1/extensions/merhaba/panel/../kodmob-tool.json')->status(), [403, 404]);
         $this->get('/v1/extensions/merhaba/panel/merhaba.php')->assertNotFound();
         $this->putJson('/v1/system/tools/merhaba', ['enabled' => false], $this->admin())->assertOk();
-        // Kapalı paketin sayfası listede yok (resmî modüllerin sayfaları kalır).
+        // Kapalı paketin sayfası listede yok.
         $this->assertNotContains('merhaba', array_column($this->getJson('/v1/extensions')->json('pages') ?? [], 'key'));
         $this->get('/v1/extensions/merhaba/panel/merhaba.js')->assertNotFound();
     }
@@ -113,22 +113,17 @@ class ExtensionsTest extends TestCase
         $this->rewrite($this->temp.'/eski', ['key' => 'eski', 'kodmob' => '>=1.0 <2', 'panel' => []]);
         File::copyDirectory(self::FIXTURES.'/merhaba', $this->temp.'/jarvis');
         $this->rewrite($this->temp.'/jarvis', ['key' => 'jarvis', 'panel' => []]);
-        // Resmî modülün (modules/newsletter) anahtarı da topluluğa kapalı.
-        File::copyDirectory(self::FIXTURES.'/merhaba', $this->temp.'/newsletter');
-        $this->rewrite($this->temp.'/newsletter', ['key' => 'newsletter', 'panel' => [], 'site' => []]);
         File::ensureDirectoryExists($this->temp.'/bozuk');
         file_put_contents($this->temp.'/bozuk/kodmob-tool.json', '{"key": "bozuk"');
         File::ensureDirectoryExists($this->temp.'/tanimsiz'); // tanımı olmayan klasör paket sayılmaz
 
         config(['kodmob.extensions_path' => $this->temp]);
         Extensions::forget();
-        $this->assertSame([], array_filter(Extensions::loaded(), static fn (ToolManifest $t) => $t->source === ToolManifest::COMMUNITY));
-        $this->assertSame(ToolManifest::OFFICIAL, Extensions::loaded()['newsletter']->source);
+        $this->assertSame([], Extensions::loaded());
         $problems = Extensions::problems();
-        $this->assertSame(['bozuk', 'eski', 'jarvis', 'newsletter'], array_keys($problems));
+        $this->assertSame(['bozuk', 'eski', 'jarvis'], array_keys($problems));
         $this->assertStringContainsString('uyumsuz', $problems['eski']);
         $this->assertStringContainsString('çakışıyor', $problems['jarvis']);
-        $this->assertStringContainsString('çakışıyor', $problems['newsletter']);
         $this->assertStringContainsString('bozuk', $problems['bozuk']);
     }
 
@@ -185,41 +180,34 @@ class ExtensionsTest extends TestCase
     }
 
     /**
-     * Tek modül sözleşmesi (docs/modul-sozlesmesi-raporu.md): `modules/`'teki resmî modül aynı yükleyiciden gelir;
-     * profilden ya da Araç Pazarı'ndan projeye eklenir, paket gibi kaldırılmaz; anahtarı ve ad alanı topluluğa kapalıdır.
+     * Tek modül sözleşmesi (docs/modul-sozlesmesi-raporu.md): yayımcıya göre ayrıcalık yok. Kodmob'un paketi de
+     * (`Kodmob\` ad alanı, temel yapı) aynı klasörden aynı kurallarla yüklenir, kurulu olduğu sürece kuruludur ve
+     * kaldırılabilir. Paketlere kapalı olan yalnızca çatının kendi modüllerinin anahtarlarıdır (Modules::OPTIONAL).
      */
-    public function test_official_modules_load_from_the_same_loader(): void
+    public function test_kodmob_packages_have_no_special_treatment(): void
     {
-        ToolScaffold::create($this->temp.'/modules', 'resmi', 'Resmî deneme');
-        foreach (File::allFiles($this->temp.'/modules/resmi') as $file) {
+        ToolScaffold::create($this->temp, 'resmi', 'Resmî deneme');
+        foreach (File::allFiles($this->temp.'/resmi') as $file) {
             file_put_contents($file->getPathname(), str_replace('KodmobTools\\', 'Kodmob\\', (string) file_get_contents($file->getPathname())));
         }
-        File::ensureDirectoryExists($this->temp.'/ext');
-        File::copyDirectory($this->temp.'/modules/resmi', $this->temp.'/ext/resmi');
-        $this->rewrite($this->temp.'/ext/resmi', ['namespace' => 'Baskasi\\Resmi']);
-        config(['kodmob.modules_path' => $this->temp.'/modules', 'kodmob.extensions_path' => $this->temp.'/ext', 'kodmob.modules' => []]);
+        $this->rewrite($this->temp.'/resmi', ['kind' => 'base']);
+        config(['kodmob.extensions_path' => $this->temp]);
         Extensions::forget();
         $h = $this->admin();
 
-        $this->assertSame(ToolManifest::OFFICIAL, Extensions::loaded()['resmi']->source);
-        $this->assertStringContainsString('çakışıyor', Extensions::problems()['resmi'], 'topluluk paketi resmî anahtarı alamaz');
-        $this->assertTrue(Extensions::reserved('resmi'));
-        $this->assertNotContains('resmi', Modules::installed(), 'resmî modül profilde yoksa kurulu değil');
+        $tool = Extensions::loaded()['resmi'] ?? null;
+        $this->assertNotNull($tool, json_encode(Extensions::problems(), JSON_UNESCAPED_UNICODE));
+        $this->assertSame([ToolManifest::COMMUNITY, 'Kodmob\\Resmi'], [$tool->source, $tool->data['namespace']]);
+        $this->assertFalse(Extensions::reserved('resmi'));
+        $this->assertTrue(Extensions::reserved('jarvis'), 'çatının modülünün anahtarı paketlere kapalı');
+        $this->assertContains('resmi', Modules::installed());
 
         $item = collect($this->getJson('/v1/system/tools', $h)->json('items'))->firstWhere('key', 'resmi');
-        $this->assertSame(['official', false], [$item['source'], $item['installed']]);
-        $this->putJson('/v1/system/tools/resmi/install', ['installed' => true], $h)->assertOk();
-        $this->assertContains('resmi', Modules::keys());
-        $this->deleteJson('/v1/system/tools/resmi/package', [], $h)->assertStatus(422);
-        $this->putJson('/v1/system/tools/resmi/install', ['installed' => false], $h)->assertOk();
-        $this->assertNotContains('resmi', Modules::installed());
-
-        // Topluluk paketi Kodmob\ ad alanını ve temel yapı (`base`) türünü alamaz; resmî modül Kodmob\ ile başlamalı.
-        $this->rewrite($this->temp.'/ext/resmi', ['key' => 'resmi', 'namespace' => 'Kodmob\\Resmi']);
-        $this->assertThrows(fn () => ToolManifest::read($this->temp.'/ext/resmi'), ValidationException::class, 'Kodmob');
-        $this->rewrite($this->temp.'/ext/resmi', ['namespace' => 'Baskasi\\Resmi', 'kind' => 'base']);
-        $this->assertThrows(fn () => ToolManifest::read($this->temp.'/ext/resmi'), ValidationException::class, 'Temel yapı');
-        $this->assertThrows(fn () => ToolManifest::read($this->temp.'/ext/resmi', true, ToolManifest::OFFICIAL), ValidationException::class, 'Kodmob');
+        $this->assertSame(['extension', true, 'base'], [$item['source'], $item['installed'], $item['kind']]);
+        $this->putJson('/v1/system/tools/resmi', ['enabled' => false], $h)->assertStatus(422);
+        $this->putJson('/v1/system/tools/resmi/install', ['installed' => false], $h)->assertStatus(422);
+        $this->deleteJson('/v1/system/tools/resmi/package', [], $h)->assertOk();
+        $this->assertDirectoryDoesNotExist($this->temp.'/resmi');
     }
 
     public function test_manifest_rules_and_version_constraints(): void
@@ -342,8 +330,11 @@ class ExtensionsTest extends TestCase
         $this->assertSame([
             'price' => 499.0,
             'currency' => 'TRY',
+            'prices' => ['TRY' => 499.0],
             'period' => 'monthly',
             'purchase_url' => 'https://lisans.hakki.xyz/buy/sosyal-studyo',
+            'server' => '',
+            'product' => '',
         ], $tools[0]['commercial']);
         $this->assertNull($tools[1]['commercial'], 'https olmayan satın alma adresi yok sayılır');
     }

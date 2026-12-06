@@ -3,6 +3,7 @@
 namespace App\Core\Setup;
 
 use App\Core\Exceptions\ValidationException;
+use App\Core\Extensions\Marketplace;
 use App\Core\Modules;
 
 /**
@@ -89,7 +90,8 @@ final class Recipes
     }
 
     /**
-     * Çatıyla gelen isteğe bağlı modüller ve bağımlılıkları: Modules::OPTIONAL + kodmob-core/modules/<anahtar>.
+     * Bilinen modüller ve bağımlılıkları: çatının isteğe bağlı modülleri (Modules::OPTIONAL), kurulu paketler
+     * (kodmob-core/extensions/<anahtar>) ve Keşfet kataloğundakiler (kurulu değilse `kodmob:add <anahtar>` ile gelir).
      *
      * @return array<string,list<string>> anahtar → gerektirdikleri
      */
@@ -99,14 +101,32 @@ final class Recipes
         foreach (Modules::OPTIONAL as $key => $module) {
             $known[$key] = $module['requires'] ?? [];
         }
-        foreach (glob($this->root.'/kodmob-core/modules/*/kodmob-tool.json') ?: [] as $file) {
-            $data = json_decode((string) file_get_contents($file), true);
-            if (is_array($data) && is_string($data['key'] ?? null)) {
-                $known[$data['key']] = array_values((array) ($data['requires'] ?? []));
-            }
+        foreach (Marketplace::tools() as $tool) {
+            $known[$tool['key']] ??= $tool['requires'];
+        }
+        foreach ($this->installedPackages() as $key => $requires) {
+            $known[$key] = $requires;
         }
 
         return $known;
+    }
+
+    /**
+     * Kurulu paketler (kodmob-core/extensions/<anahtar>/kodmob-tool.json).
+     *
+     * @return array<string,list<string>> anahtar → gerektirdikleri
+     */
+    public function installedPackages(): array
+    {
+        $out = [];
+        foreach (glob($this->root.'/kodmob-core/extensions/*/kodmob-tool.json') ?: [] as $file) {
+            $data = json_decode((string) file_get_contents($file), true);
+            if (is_array($data) && is_string($data['key'] ?? null)) {
+                $out[$data['key']] = array_values(array_map('strval', (array) ($data['requires'] ?? [])));
+            }
+        }
+
+        return $out;
     }
 
     /**
@@ -148,6 +168,10 @@ final class Recipes
         file_put_contents($file, $updated);
 
         $done = ["tarif: {$recipe['label']} → modüller: ".($recipe['modules'] ? implode(', ', $recipe['modules']) : 'yok')];
+        $missing = array_values(array_filter($recipe['modules'], fn ($key) => ! isset(Modules::OPTIONAL[$key]) && ! isset($this->installedPackages()[$key])));
+        if ($missing) {
+            $done[] = 'Keşfet paketleri (kurulu değil): '.implode(' ', array_map(static fn ($key) => "php artisan kodmob:add {$key}", $missing));
+        }
         if ($density) {
             $done[] = "panel görünümü: {$density}";
         }

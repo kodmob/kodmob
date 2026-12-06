@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GUIDES, NAV_TEXT, SECTION_TEXT, tourSteps } from '../src/panel/guide.js';
-import { PAGES, SECTIONS, buildSections } from '../src/panel/meta.js';
+import { PACKAGE_PAGES, PAGES, SECTIONS, buildSections } from '../src/panel/meta.js';
 import { ROUTES, TAB_SLUGS, TYPE_SLUGS } from '../src/panel/routes.js';
 
 const GUIDE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/panel/guides');
@@ -26,7 +26,8 @@ test('tur: karşılama, üst bar, yan menünün bölümleri sırasıyla, kapanı
     assert.equal(new Set(steps.map((s) => s.id)).size, steps.length, 'aynı adım iki kez');
     const nav = steps.filter((s) => s.area === 'nav' && s.id !== 'project');
     assert.equal(steps.find((s) => s.area === 'nav').id, 'project', 'menü adımları proje seçiciyle başlar');
-    assert.deepEqual(nav.map((s) => s.id), SECTIONS.map((s) => s.key));
+    // Sayfası olmayan bölüm (ör. paketleri kurulu değilken İş) menüde ve turda yok.
+    assert.deepEqual(nav.map((s) => s.id), buildSections(all).map((s) => s.key));
     for (const key of SECTIONS.map((s) => s.key)) assert.ok(SECTION_TEXT[key], `bölüm metni yok: ${key}`);
     for (const s of nav) {
         assert.equal(s.target, `nav-${s.id}`);
@@ -43,7 +44,7 @@ test('tur yetkiye göre: Jarvis düğmesi ve yetkisiz sayfalar yok', () => {
 });
 
 test('rehberler: dosya var, bölümler benzersiz, panel bağlantıları rota tablosunda', () => {
-    const routes = new Set(ROUTES.map((r) => r.name));
+    const routes = new Set([...ROUTES.map((r) => r.name), ...PACKAGE_PAGES]);
     assert.equal(new Set(GUIDES.map((g) => g.key)).size, GUIDES.length);
     for (const g of GUIDES) {
         const file = path.join(GUIDE_DIR, `${g.key}.html`);

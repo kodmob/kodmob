@@ -3,8 +3,6 @@
 namespace App\Core\Contracts;
 
 use App\Core\Activity\ActivityCatalog;
-use App\Core\Extensions\Extensions;
-use App\Core\Extensions\ToolManifest;
 use App\Core\Module;
 use App\Core\Modules;
 use App\Core\Security\Capability;
@@ -100,12 +98,7 @@ final class Contracts
         foreach (Modules::OPTIONAL as $key => $def) {
             $add($key, $def['label'], $def['kind'], $def['class'], (array) ($def['requires'] ?? []));
         }
-        // Resmî modüller (kodmob-core/modules) çatının sözleşmesindedir; topluluk paketleri girmez.
-        foreach (Extensions::modules() as $key => $def) {
-            if ($def['source'] === ToolManifest::OFFICIAL) {
-                $add($key, $def['label'], $def['kind'], $def['class'], $def['requires']);
-            }
-        }
+        // Paketler (kodmob-core/extensions) çatının sözleşmesine girmez: yayımcısı kim olursa olsun kendi tanımlarını taşır.
         foreach ((array) config('project.modules', []) as $class) {
             $add(lcfirst(preg_replace('/Module$/', '', class_basename($class)) ?? ''), class_basename($class), 'project', $class);
         }
@@ -131,8 +124,8 @@ final class Contracts
         /** @var Route $route */
         foreach (Router::getRoutes()->getRoutes() as $route) {
             $action = $route->getActionName();
-            if ($action !== 'Closure' && ! str_starts_with($action, 'App\\') && ! str_starts_with($action, ToolManifest::OFFICIAL_NAMESPACE.'\\')) {
-                continue; // topluluk paketleri sözleşmeye girmez
+            if ($action !== 'Closure' && ! str_starts_with($action, 'App\\')) {
+                continue; // paketler sözleşmeye girmez
             }
             $middleware = $route->gatherMiddleware();
             $caps = [];

@@ -29,9 +29,9 @@
 @source "../../panel";
 @source "../../ui";
 @source "../../domain";
-/* Resmî modüllerin panel şablonları (kodmob-core/modules/<anahtar>/panel; çatıyla gelir). Topluluk paketi derlemeye
-   girmez: çatıda olmayan sınıfı kendi stiliyle (`style`) getirir. */
-@source "../../../../kodmob-core/modules/*/panel/**";
+/* Kurulu paketlerin panel şablonları (kodmob-core/extensions/<anahtar>/panel): derlenen projede sınıfları üretilir.
+   Derlemesiz kurulan paket çatıda olmayan sınıfı kendi stiliyle (`style`) getirir. */
+@source "../../../../kodmob-core/extensions/*/panel/**";
 /* Projelerin panel sayfaları (profilin panel.js `PAGES` şablonları, src/profiles/<ad>/panel). */
 @source "../../profiles/*/panel/**";
 @source "../../shell/icons.html";

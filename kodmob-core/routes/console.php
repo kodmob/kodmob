@@ -23,7 +23,6 @@ use App\Core\Setup\Installer;
 use App\Core\Setup\LocalDefaults;
 use App\Core\Setup\ModuleGenerator;
 use App\Core\Setup\ModuleIntent;
-use App\Core\Setup\ModuleVersions;
 use App\Core\Setup\Recipes;
 use App\Core\Setup\SetupController;
 use App\Core\Setup\Upgrader;
@@ -229,7 +228,8 @@ Artisan::command('kodmob:module {name? : API adı, İngilizce çoğul (products)
  *   php artisan kodmob:tool check stok-takibi                        tanım, uyum ve kural denetimi (klasör yolu da olur; --strict uyarıyı hata sayar)
  *   php artisan kodmob:tool list                                     kurulu ve yüklenemeyen paketler
  *   php artisan kodmob:tool pack ../explore/kodmob-stripe-integration --out=../explore/dist   paketin zip'i ve özeti
- *   php artisan kodmob:add <klasör | zip | katalogdaki anahtar>      paketi kurar (--update: üstüne yazar)
+ *   php artisan kodmob:add <klasör | zip | katalogdaki anahtar>      paketi kurar (--update: üstüne yazar; ücretli
+ *                                                                   paket --license=<KML1 anahtarı> ile)
  */
 Artisan::command('kodmob:tool {action : new | check | list | pack} {key?} {--label= : Aracın adı} {--author= : Yazar (LICENSE ve tanım)} {--ticari : new: ücretli modül (MIT yerine ticari LICENSE + LISANS-SOZLESMESI.md şablonu)} {--path= : Paketlerin klasörü; boşsa kodmob-core/extensions} {--out= : pack: zip\'in yazılacağı klasör} {--json : pack: sonucu JSON olarak yaz} {--strict : check: kural uyarılarını (tablo öneki, yedek) hata say}', function (string $action, ?string $key = null) {
     $root = rtrim((string) $this->option('path') ?: Extensions::path(), '/\\');
@@ -303,9 +303,10 @@ Artisan::command('kodmob:tool {action : new | check | list | pack} {key?} {--lab
     return 1;
 })->purpose('Araç paketi: iskelet, denetim, liste');
 
-Artisan::command('kodmob:add {source : Paketin klasörü, zip\'i ya da katalogdaki anahtarı} {--update : Kurulu paketin üstüne yaz} {--path= : Paketlerin klasörü; boşsa kodmob-core/extensions}', function (string $source) {
+Artisan::command('kodmob:add {source : Paketin klasörü, zip\'i ya da katalogdaki anahtarı} {--update : Kurulu paketin üstüne yaz} {--path= : Paketlerin klasörü; boşsa kodmob-core/extensions} {--license= : Ücretli paketin lisans anahtarı (KML1…); bir kez verilir, kurulumda saklanır}', function (string $source) {
     try {
-        $result = ToolInstaller::add($source, (string) $this->option('path') ?: Extensions::path(), (bool) $this->option('update'));
+        $license = trim((string) $this->option('license'));
+        $result = ToolInstaller::add($source, (string) $this->option('path') ?: Extensions::path(), (bool) $this->option('update'), null, false, $license !== '' ? $license : null);
     } catch (ValidationException $e) {
         $this->error($e->getMessage());
 
@@ -315,7 +316,7 @@ Artisan::command('kodmob:add {source : Paketin klasörü, zip\'i ya da katalogda
     $this->line('Sıradakiler: `php artisan migrate` (tabloları varsa; canlıda kurulum adresi), `cd ../kodmob-frontend && npm run build` (panel sayfası), paketi yükleyin. Araç Pazarı\'nda her projede açılıp kapanır.');
 
     return 0;
-})->purpose('Araç paketini kurar: klasör, zip ya da katalog (sha256 denetimli)');
+})->purpose('Araç paketini kurar: klasör, zip ya da katalog (sha256 denetimli; ücretli paket lisans anahtarıyla)');
 
 /*
  * Çatı paketi ve güncelleme (kökteki kodmob.json; App\Core\Setup\FrameworkFiles, docs/acik-kaynak-raporu.md §5c):
@@ -328,7 +329,7 @@ Artisan::command('kodmob:add {source : Paketin klasörü, zip\'i ya da katalogda
  */
 $frameworkRoot = static fn ($command) => rtrim((string) $command->option('root') ?: dirname(base_path()), '/\\');
 
-Artisan::command('kodmob:pack {--out= : Paketin klasörü; boşsa <kök>/release} {--root= : Deponun kökü} {--skip-module-versions : Resmî modüllerin sürüm denetimini atla} {--allow-dirty : Commit\'lenmemiş çatı dosyası olsa da paketle}', function () use ($frameworkRoot) {
+Artisan::command('kodmob:pack {--out= : Paketin klasörü; boşsa <kök>/release} {--root= : Deponun kökü} {--allow-dirty : Commit\'lenmemiş çatı dosyası olsa da paketle}', function () use ($frameworkRoot) {
     $root = $frameworkRoot($this);
     // Paket diskteki dosyaları alır: commit'lenmemiş (başka bir işin yarım kalmış) çatı dosyası projelere sızmasın.
     if (! $this->option('allow-dirty') && is_file($root.'/'.FrameworkFiles::MANIFEST)) {
@@ -342,23 +343,6 @@ Artisan::command('kodmob:pack {--out= : Paketin klasörü; boşsa <kök>/release
                 $this->line('  … '.(count($dirty) - 20).' dosya daha');
             }
             $this->line('Commit\'leyin ya da kaldırın; temiz kopya için: git worktree add --detach <klasör> v<sürüm>, sonra --root=<klasör>. Bilerek: --allow-dirty.');
-
-            return 1;
-        }
-    }
-    // Değişen resmî modülün sürümü artmalı (App\Core\Setup\ModuleVersions; son etiketten bu yana).
-    if (! $this->option('skip-module-versions') && is_dir($root.'/.git')) {
-        try {
-            $stale = ModuleVersions::stale($root);
-        } catch (RuntimeException $e) {
-            $this->warn('Modül sürümleri denetlenemedi: '.$e->getMessage());
-            $stale = [];
-        }
-        if ($stale !== []) {
-            foreach ($stale as $m) {
-                $this->error("{$m['key']} {$m['version']}: {$m['changed']} dosyası değişti, sürümü aynı (kodmob-core/modules/{$m['key']}/kodmob-tool.json).");
-            }
-            $this->line('Sürümü artırın (düzeltme: x.y.Z, yeni özellik: x.Y.0) ya da --skip-module-versions.');
 
             return 1;
         }
@@ -420,6 +404,34 @@ Artisan::command('kodmob:upgrade {--from= : Çatı paketi (zip, açılmış klas
         if ($package['lock']['name'] !== $project->manifest['name']) {
             throw ValidationException::field('from', "Paket başka bir çatının: {$package['lock']['name']}");
         }
+        // Yükseltici önce kendini yeniler: planı yeni sürümün kuralı çıkarsın (ör. 4.11'de eski modüllerin taşınması).
+        // Paketteki Upgrader projedekinden farklıysa yerine konur ve komut yeni süreçte yeniden çalışır; denemede
+        // ya da hata olursa eski hali geri yazılır. (Ağaç yukarıda temiz bulundu: alt süreç --force ile.)
+        $self = 'kodmob-core/app/Core/Setup/Upgrader.php';
+        $fresh = $package['dir'].'/'.$self;
+        $mine = $root.'/'.$self;
+        if (getenv('KODMOB_UPGRADER_FRESH') !== '1' && is_file($fresh) && is_file($mine) && hash_file('sha256', $fresh) !== hash_file('sha256', $mine)) {
+            $original = (string) file_get_contents($mine);
+            copy($fresh, $mine);
+            $this->line('Yükseltici paketteki sürümüyle yenilendi; plan onunla çıkar.');
+            $argv = [PHP_BINARY, 'artisan', 'kodmob:upgrade', '--from='.(realpath($from) ?: $from), '--force', '--root='.$root];
+            if ((string) $this->option('ref') !== '') {
+                $argv[] = '--ref='.$this->option('ref');
+            }
+            if ($this->option('dry-run')) {
+                $argv[] = '--dry-run';
+            }
+            $run = Process::path(base_path())->env(['KODMOB_UPGRADER_FRESH' => '1'])->forever()
+                ->run($argv, fn (string $type, string $output) => $this->output->write($output));
+            if ($this->option('dry-run') || ! $run->successful()) {
+                file_put_contents($mine, $original);
+            }
+            if ($package['temp']) {
+                File::deleteDirectory($package['dir']);
+            }
+
+            return $run->exitCode() ?? 1;
+        }
         $upgrader = new Upgrader($project, $package);
         $plan = $upgrader->plan();
     } catch (ValidationException $e) {
@@ -435,11 +447,23 @@ Artisan::command('kodmob:upgrade {--from= : Çatı paketi (zip, açılmış klas
         'regenerate' => 'üretilen dosya, yenisi yazılır: sonra php artisan kodmob:messages',
         'orphan' => 'çatıdan kalktı ama projede değişmiş (elle silin)',
         'removed' => 'projede silinmiş (eklenmez)',
+        'adopt' => 'eski resmî modülün dosyası: projede kullanıldığı için paket olarak extensions/\'a taşınır',
     ];
     $from = $project->lock()['version'] ?? '?';
     $this->line("Çatı {$from} → {$package['lock']['version']}".(isset($package['ref']) ? " (kaynak depo, {$package['ref']})" : ''));
     foreach ($plan as $step) {
-        $this->line(sprintf('  %-10s %s', $step['action'], $step['path']));
+        $this->line(sprintf('  %-10s %s', $step['action'], $step['path'].(isset($step['to']) ? ' → '.$step['to'] : '')));
+    }
+    // 4.11: çatıyla gelen modüller Keşfet paketi oldu. Taşınanlar ve silinenler (kullanılmıyordu) ayrıca söylenir.
+    $legacy = static fn (string $action) => array_values(array_unique(array_filter(array_map(
+        static fn ($step) => $step['action'] === $action && preg_match('#^'.preg_quote(Upgrader::LEGACY_MODULES, '#').'([a-z][a-z0-9-]*)/#', $step['path'], $m) ? $m[1] : null,
+        $plan,
+    ))));
+    if ($adopted = $legacy('adopt')) {
+        $this->line('  Paket olarak taşınan modüller (kodmob-core/extensions): '.implode(', ', $adopted).'. Güncellemeleri artık Keşfet\'ten: php artisan kodmob:add <anahtar> --update');
+    }
+    if ($dropped = $legacy('delete')) {
+        $this->line('  Kullanılmadığı için kalkan modüller: '.implode(', ', $dropped).'. Panelden eklediyseniz: php artisan kodmob:add <anahtar> (tablolar ve veri yerinde kalır)');
     }
     $counts = array_count_values(array_column($plan, 'action'));
     foreach ($labels as $action => $label) {

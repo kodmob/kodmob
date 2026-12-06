@@ -12,15 +12,8 @@ import { register } from 'node:module';
 process.env.KM_PROFILE_DIR ||= path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'profile');
 register('./profile-resolve.mjs', import.meta.url);
 
-// Resmî modüllerin panel sayfaları (kodmob-core/modules/<anahtar>/kodmob-tool.json `panel`): tarayıcıda sunucu verir
-// (GET /api/v1/extensions), testte tanımdan; panel adres tablosu, menü ve kataloglar gerçek hâliyle.
-const { useRuntimePages } = await import('../src/panel/runtime-pages.js');
-const modules = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'kodmob-core', 'modules');
-useRuntimePages(fs.readdirSync(modules).flatMap((key) => {
-    const file = path.join(modules, key, 'kodmob-tool.json');
-    if (!fs.existsSync(file)) return [];
-    return (JSON.parse(fs.readFileSync(file, 'utf8')).panel || []).map((p) => ({ ...p, tool: key, script: '', template: '' }));
-}));
+// Paketlerin panel sayfaları (kodmob-core/extensions/<anahtar>/kodmob-tool.json `panel`) tarayıcıda sunucudan gelir
+// (GET /api/v1/extensions). Çatının testleri kurulu paketlere bağlı değildir: adres tablosu yalnızca çatınınkidir.
 await import('../src/panel/types.js');
 // Projenin ve modüllerin sayfaları adres tablosunda (tarayıcıda panelin giriş dosyası yükler).
 await import('../src/panel/project.js');

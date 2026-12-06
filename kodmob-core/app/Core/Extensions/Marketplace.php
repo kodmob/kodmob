@@ -11,15 +11,19 @@ use Throwable;
  * (github.com/kodmob/kodmob-explore, `config('kodmob.marketplace_url')`): depoya araç eklenince CI kataloğu üretir,
  * kurulumlar en çok 6 saatte bir okur ve son kopyayı saklar (`storage/framework/marketplace.json`). Okunamazsa son
  * kopya, o da yoksa çatıyla gelen `resources/marketplace/catalog.json` kullanılır; adres boşsa dışarı hiç istek atılmaz.
- * İndirilen paketin `sha256` özeti katalogdakiyle aynı olmalı (ToolInstaller).
+ * İndirilen paketin `sha256` özeti katalogdakiyle aynı olmalı (ToolInstaller). Ücretli paketin kaydında lisans sunucusu
+ * (`commercial.server`, `product`) varsa katalogdaki yalnızca vitrindir: kod anahtarla gelir (PackageLicenses).
  */
 final class Marketplace
 {
     /** Uzak kataloğun tazelik süresi (saniye). */
     private const TTL = 6 * 3600;
 
+    /** Ücretli paketin fiyat verebileceği para birimleri. */
+    private const CURRENCIES = ['TRY', 'USD', 'EUR'];
+
     /**
-     * @return list<array{key:string,label:string,description:string,author:string,license:string,version:string,kodmob:string,repository:string,download:string,sha256:string,verified:bool,commercial:?array{price:float,currency:string,period:string,purchase_url:string}}>
+     * @return list<array{key:string,label:string,description:string,author:string,license:string,version:string,kodmob:string,repository:string,download:string,sha256:string,verified:bool,commercial:?array{price:float,currency:string,prices:array<string,float>,period:string,purchase_url:string,server:string,product:string}}>
      */
     public static function tools(?string $file = null): array
     {
@@ -36,6 +40,7 @@ final class Marketplace
                 'author' => $text('author'), 'license' => $text('license'), 'version' => $text('version'), 'kodmob' => $text('kodmob'),
                 'repository' => $text('repository'), 'download' => $text('download'), 'sha256' => strtolower($text('sha256')),
                 'verified' => (bool) ($tool['verified'] ?? false),
+                'requires' => array_values(array_filter(array_map('strval', (array) ($tool['requires'] ?? [])), static fn ($key) => (bool) preg_match(ToolManifest::KEY, $key))),
                 'commercial' => self::commercial($tool['commercial'] ?? null),
             ];
         }
@@ -44,9 +49,11 @@ final class Marketplace
     }
 
     /**
-     * İsteğe bağlı ticari listeleme bilgisi (yalnızca geçerli https satın alma adresi ve pozitif fiyatla).
+     * İsteğe bağlı ticari listeleme bilgisi (yalnızca geçerli https satın alma adresi ve pozitif fiyatla). `prices`:
+     * para birimine göre fiyatlar (ör. TRY, USD, EUR; ana fiyat hep içinde); `server` + `product`: lisans sunucusu ve
+     * ürün kodu (ikisi de varsa paket anahtarla kurulur).
      *
-     * @return array{price:float,currency:string,period:string,purchase_url:string}|null
+     * @return array{price:float,currency:string,prices:array<string,float>,period:string,purchase_url:string,server:string,product:string}|null
      */
     private static function commercial(mixed $raw): ?array
     {
@@ -59,13 +66,27 @@ final class Marketplace
             return null;
         }
         $currency = strtoupper(trim((string) ($raw['currency'] ?? 'TRY')));
+        $currency = in_array($currency, self::CURRENCIES, true) ? $currency : 'TRY';
         $period = strtolower(trim((string) ($raw['period'] ?? 'monthly')));
+        $prices = [$currency => $price];
+        foreach ((array) ($raw['prices'] ?? []) as $code => $amount) {
+            $code = strtoupper(trim((string) $code));
+            if (in_array($code, self::CURRENCIES, true) && $code !== $currency && is_numeric($amount) && (float) $amount > 0) {
+                $prices[$code] = round((float) $amount, 2);
+            }
+        }
+        $server = rtrim(trim((string) ($raw['server'] ?? '')), '/');
+        $product = trim((string) ($raw['product'] ?? ''));
+        $licensed = str_starts_with($server, 'https://') && preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/', $product);
 
         return [
             'price' => $price,
-            'currency' => in_array($currency, ['TRY', 'USD', 'EUR'], true) ? $currency : 'TRY',
+            'currency' => $currency,
+            'prices' => $prices,
             'period' => in_array($period, ['monthly', 'yearly', 'once'], true) ? $period : 'monthly',
             'purchase_url' => $url,
+            'server' => $licensed ? $server : '',
+            'product' => $licensed ? $product : '',
         ];
     }
 

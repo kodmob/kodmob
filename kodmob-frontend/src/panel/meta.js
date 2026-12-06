@@ -67,7 +67,6 @@ export const PAGES = [
     page('system-settings', 'settings', 'Sistem Ayarları', 'cog', 'system', 'km_manage_system|km_manage_ai|km_manage_backups|km_manage_sms'),
     page('users', 'users', 'Kullanıcılar ve Roller', 'user', 'system', 'km_view_users'),
     page('health', 'health', 'Sistem Sağlığı', 'activity', 'system', 'km_view_health'),
-    page('license', 'license', 'Lisans', 'key', 'system', 'km_manage_license', { menu: false }),
     page('tools', 'tools', 'Araç Pazarı', 'package', 'system', 'km_manage_system'),
     page('developers', 'developers', 'Geliştiriciler', 'code', 'system', 'km_manage_system'),
     // İşlemlerim hesap menüsünde; herkesin işlemleri Tüm İşlemler'den.
@@ -100,6 +99,12 @@ export const GROUPS = [
  * tıklayınca ilk yetkili sayfası açılır; bölümün sayfaları içerik alanının üstünde sekme olur (`buildSections`).
  * Sayfanın adresi değişmez.
  */
+/**
+ * Çatının metinlerinde (rehberler, varsayılan Hızlı İşlemler) adı geçen paket sayfaları. Paket kurulu değilse
+ * sayfa yoktur: kısayol görünmez, rehberdeki bağlantı düz metin olur. Testler bu listeyi bilinen sayar.
+ */
+export const PACKAGE_PAGES = ['briefs'];
+
 export const SECTIONS = [
     { key: 'overview', label: 'Genel bakış', icon: 'home' },
     { key: 'content', label: 'İçerik', icon: 'layers' },
@@ -115,7 +120,7 @@ const SECTION_OF = {
     'site-pages': 'content', builder: 'content', media: 'content', estimate: 'content',
     orders: 'inbox', coupons: 'inbox', bookings: 'inbox', domains: 'inbox',
     seo: 'growth', languages: 'growth', texts: 'growth',
-    legal: 'settings', 'project-settings': 'settings', 'system-settings': 'settings', users: 'settings', health: 'settings', license: 'settings',
+    legal: 'settings', 'project-settings': 'settings', 'system-settings': 'settings', users: 'settings', health: 'settings',
     tools: 'settings', developers: 'settings', history: 'settings', roles: 'settings', security: 'settings', sites: 'settings',
 };
 

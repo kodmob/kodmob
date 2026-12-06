@@ -34,17 +34,19 @@ içerik, renk, logo panelden değişir.
 
 - **Çekirdek** (her zaman açık): sistem, site, medya, bildirimler, canlı şerit, güvenlik, SEO, çoklu dil; ayrıca
   kullanıcılar, roller, işlem geçmişi, yedek.
-- **İsteğe bağlı**: sözleşmeli resmî modüller (`kodmob-core/modules/<anahtar>/`, ör. `newsletter`; tek modül sözleşmesi:
-  tanım `kodmob-tool.json`, PHP, tablolar, panel ve site sayfaları, bloklar, sözlük; derlemesiz) ve henüz taşınmamış
-  eski kayıtlar (`Modules::OPTIONAL`: `blog`, `briefs` (talepler), `estimate`, `jarvis`, `domains`, `sms`, `sites`,
-  Mağaza ve takılıları). İkisi de profilin `site.config.js` `profile.modules`'ünden kurulur. `kind: base` temel yapı, `kind: tool` araç (Araç Pazarı'nda
+- **İsteğe bağlı**: çatının modülleri (`Modules::OPTIONAL`: `blog`, `estimate`, `jarvis`, `domains`, `sms`, `sites`,
+  Mağaza ve takılıları; profilin `site.config.js` `profile.modules`'ünden ya da Keşfet'ten eklenir) ve kurulu paketler
+  (aşağıda; kurulu olduğu sürece açık). `kind: base` temel yapı, `kind: tool` araç (Araç Pazarı'nda
   proje başına kapanır, `Core\ModuleState`; çatının aracı Keşfet'ten derlemesiz eklenir: `ModuleState::added()`,
   `Modules::installed()` = profil + eklenenler). Araçların site rotaları her derlemede (`kodmob-frontend/vite/framework-routes.js`
   `toolRoutes()`; profil `toolPages: false` ile almaz). Kapalı modülün sınıfı yüklenmez: yetkisi, ayarı, menüsü, uçları (404,
   `module:` ara katmanı) ve site sayfası (rotanın `module`'ü) yoktur.
 - **Projenin modülleri** (`config/project.php` `modules`): her zaman açık.
-- **Topluluk paketleri** (`kodmob-core/extensions/<anahtar>/`): klasördeki geçerli paket; resmî modülle aynı sözleşme ve yükleyici
-  (`Core\Extensions`), anahtarı ve `Kodmob\` ad alanı resmî modüllere kapalı (docs/arac-paketi.md).
+- **Paketler** (`kodmob-core/extensions/<anahtar>/`; tek modül sözleşmesi: tanım `kodmob-tool.json`, PHP, tablolar,
+  panel ve site sayfaları, bloklar, sözlük; derlemesiz): klasördeki geçerli paket, tek yükleyici (`Core\Extensions`).
+  Kodmob'un paketleri (talepler, görevler, üyeler, bülten…) de topluluk paketleri gibi Keşfet'ten kurulur; yayımcıya
+  göre ayrıcalık yok. Paketlere kapalı olan yalnızca çatının modüllerinin anahtarları (docs/arac-paketi.md). Çekirdek
+  paket adı bilmez (kanca ve kayıtla bağlanır); çatının testleri paketsiz geçer, paketin testleri paketin klasöründe.
 
 Modül ne katar: [03 Modül](03-modul.md).
 

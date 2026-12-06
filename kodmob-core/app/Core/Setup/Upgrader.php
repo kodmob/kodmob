@@ -11,7 +11,8 @@ use App\Core\Exceptions\ValidationException;
  *   projede değişmemiş            → yeni sürümle değişir (yoksa eklenir)
  *   projede değişmiş, çatıda da   → dokunulmaz; yenisi yanına `<dosya>.kodmob-new` (elle birleştirilir)
  *   projede değişmiş, çatıda değil → dokunulmaz
- *   yeni sürümden kalkmış         → projede değişmemişse silinir, değişmişse bırakılır (uyarı)
+ *   yeni sürümden kalkmış         → projede değişmemişse silinir, değişmişse bırakılır (uyarı); eski resmî modülün
+ *                                   projede kullanılan dosyası `extensions/`'a taşınır (LEGACY_MODULES)
  *   projenin dosyası (kodmob.json `project`) → hiç dokunulmaz
  *   birleştirilen dosya (kodmob.json `merge`, .gitignore) → çatının eksik satırları sona eklenir (yoksa eklenir)
  *   üretilen dosya (kodmob.json `generated`) → çakışma yerine yenisi; proje yeniden üretir
@@ -23,11 +24,20 @@ final class Upgrader
 {
     public const NEW_SUFFIX = '.kodmob-new';
 
+    /**
+     * 4.11'e kadar çatıyla gelen modüllerin klasörü. 4.11'den beri bu modüller Keşfet paketidir: güncellemede projenin
+     * kullandıkları (profilin `modules` listesi, `.env` KODMOB_MODULES ve bunların `requires`'ı) silinmez, `extensions/`'a
+     * taşınır (`adopt`); kullanılmayanlar silinir, gerekirse `php artisan kodmob:add <anahtar>` ile gelir.
+     */
+    public const LEGACY_MODULES = 'kodmob-core/modules/';
+
+    public const PACKAGES = 'kodmob-core/extensions/';
+
     /** @param array{dir:string,lock:array{name:string,version:string,files:array<string,string>}} $package */
     public function __construct(private readonly FrameworkFiles $project, private readonly array $package) {}
 
     /**
-     * @return list<array{path:string,action:string}> action: add | update | merge | regenerate | conflict | keep | delete | orphan | removed
+     * @return list<array{path:string,action:string,to?:string}> action: add | update | merge | regenerate | conflict | keep | delete | orphan | removed | adopt (`to`: yeni yeri)
      */
     public function plan(): array
     {
@@ -77,12 +87,19 @@ final class Upgrader
                 $plan[] = ['path' => $path, 'action' => 'merge'];
             }
         }
+        $adopt = $this->adoptedModules($oldFiles, $newFiles);
         foreach ($oldFiles as $path => $before) {
             if (isset($newFiles[$path]) || in_array($path, $merge, true) || FrameworkFiles::matches($path, $projectPatterns)) {
                 continue;
             }
             $local = $this->localHash($path);
             if ($local === null) {
+                continue;
+            }
+            $module = self::legacyModule($path);
+            if ($module !== null && in_array($module, $adopt, true)) {
+                $plan[] = ['path' => $path, 'action' => 'adopt', 'to' => self::PACKAGES.substr($path, strlen(self::LEGACY_MODULES))];
+
                 continue;
             }
             $plan[] = ['path' => $path, 'action' => $local === $before ? 'delete' : 'orphan'];
@@ -123,6 +140,18 @@ final class Upgrader
                 case 'delete':
                     @unlink($target);
                     break;
+                case 'adopt':
+                    $to = $root.'/'.$step['to'];
+                    @mkdir(dirname($to), 0755, true);
+                    if (is_file($target) && @rename($target, $to)) {
+                        self::removeEmptyParents(dirname($target), $root.'/'.rtrim(self::LEGACY_MODULES, '/'));
+                    }
+                    break;
+            }
+        }
+        foreach ($plan as $step) {
+            if ($step['action'] === 'delete' && str_starts_with($step['path'], self::LEGACY_MODULES)) {
+                self::removeEmptyParents(dirname($root.'/'.$step['path']), $root.'/'.rtrim(self::LEGACY_MODULES, '/'));
             }
         }
         // Çatının tanımı yeni sürümünkidir; projenin eklediği proje desenleri korunur.
@@ -173,6 +202,86 @@ final class Upgrader
         $head = rtrim($project, "\r\n");
 
         return ($head === '' ? '' : $head.$eol.$eol).implode($eol.$eol, $blocks).$eol;
+    }
+
+    /** `kodmob-core/modules/<anahtar>/…` yolundaki modülün anahtarı (değilse null). */
+    private static function legacyModule(string $path): ?string
+    {
+        return str_starts_with($path, self::LEGACY_MODULES) && preg_match('#^([a-z][a-z0-9-]*)/.#', substr($path, strlen(self::LEGACY_MODULES)), $m) ? $m[1] : null;
+    }
+
+    /**
+     * Yeni sürümde çatıdan kalkan, projenin kullandığı ve henüz paket olarak kurulmamış eski modüller (bağımlılıklarıyla).
+     *
+     * @param  array<string,string>  $oldFiles
+     * @param  array<string,string>  $newFiles
+     * @return list<string>
+     */
+    private function adoptedModules(array $oldFiles, array $newFiles): array
+    {
+        $gone = [];
+        foreach (array_keys($oldFiles) as $path) {
+            $key = self::legacyModule($path);
+            if ($key !== null && ! isset($newFiles[$path]) && is_file($this->project->root.'/'.self::LEGACY_MODULES.$key.'/kodmob-tool.json')) {
+                $gone[$key] = true;
+            }
+        }
+        $queue = array_values(array_filter($this->usedModules(), static fn ($key) => isset($gone[$key])));
+        $adopt = [];
+        while ($queue !== []) {
+            $key = array_shift($queue);
+            if (isset($adopt[$key]) || is_dir($this->project->root.'/'.self::PACKAGES.$key)) {
+                continue;
+            }
+            $adopt[$key] = true;
+            $manifest = json_decode((string) @file_get_contents($this->project->root.'/'.self::LEGACY_MODULES.$key.'/kodmob-tool.json'), true);
+            foreach ((array) ($manifest['requires'] ?? []) as $needed) {
+                if (isset($gone[(string) $needed])) {
+                    $queue[] = (string) $needed;
+                }
+            }
+        }
+
+        return array_keys($adopt);
+    }
+
+    /**
+     * Projenin açtığı modüller: profillerin `modules` listesi (kodmob-frontend/src/profiles/<ad>/site.config.js) ve
+     * `.env` KODMOB_MODULES. Panelden eklenen (veritabanındaki) modül burada görünmez: Keşfet'ten kurulur.
+     *
+     * @return list<string>
+     */
+    private function usedModules(): array
+    {
+        $root = $this->project->root;
+        $keys = [];
+        foreach (glob($root.'/kodmob-frontend/src/profiles/*/site.config.js') ?: [] as $file) {
+            if (preg_match_all('/\bmodules\s*:\s*\[([^\]]*)\]/', (string) file_get_contents($file), $lists)) {
+                foreach ($lists[1] as $list) {
+                    preg_match_all('/[\'"]([a-z][a-z0-9-]*)[\'"]/', $list, $m);
+                    array_push($keys, ...$m[1]);
+                }
+            }
+        }
+        if (preg_match('/^KODMOB_MODULES=(.*)$/m', (string) @file_get_contents($root.'/kodmob-core/.env'), $m)) {
+            array_push($keys, ...array_filter(array_map('trim', explode(',', trim($m[1], " \t\r\"'")))));
+        }
+
+        return array_values(array_unique($keys));
+    }
+
+    /** Boşalan klasörleri `$stop`'a kadar yukarı doğru siler ($stop da boşsa o da gider). */
+    private static function removeEmptyParents(string $dir, string $stop): void
+    {
+        $stop = rtrim(str_replace('\\', '/', $stop), '/');
+        $dir = rtrim(str_replace('\\', '/', $dir), '/');
+        while (str_starts_with($dir, $stop) && is_dir($dir) && (scandir($dir) ?: []) === ['.', '..']) {
+            @rmdir($dir);
+            if ($dir === $stop) {
+                break;
+            }
+            $dir = dirname($dir);
+        }
     }
 
     private function localHash(string $path): ?string

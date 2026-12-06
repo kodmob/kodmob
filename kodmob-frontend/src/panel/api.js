@@ -117,12 +117,6 @@ export const api = {
     healthErrors: () => http.get('/system/health/errors').then((r) => r.items || []),
     clearHealthErrors: () => http.delete('/system/health/errors'),
     healthReport: () => http.post('/system/health/report', {}, { timeout: 60000 }),
-    // Lisans kilidi (Core\License): durum herkese, işlemler km_manage_license.
-    license: () => http.get('/admin/license'),
-    saveLicenseKey: (key) => http.put('/admin/license/key', { key }, { timeout: 30000 }),
-    removeLicenseKey: (product) => http.delete(`/admin/license/key/${encodeURIComponent(product)}`),
-    refreshLicense: () => http.post('/admin/license/refresh', {}, { timeout: 30000 }),
-    importLicenseLease: (lease) => http.post('/admin/license/lease', { lease }),
     saveSettings: (values) => http.put('/settings', { values }),
 
     // Yedek: `personal` kişisel kayıtlar da (siparişler, talepler, aboneler; Module::backup)
@@ -234,7 +228,8 @@ export const api = {
     /** Çatının aracını derlemesiz ekler / çıkarır: { items, with } (`with`: birlikte eklenen takıldığı araçlar). */
     installTool: (key, installed) => http.put(`/system/tools/${key}/install`, { installed }),
     /** Topluluk paketi: katalogdan kur / güncelle, kaldır (derlemesiz; yalnızca ana projede). */
-    installPackage: (key) => http.put(`/system/tools/${key}/package`, {}, { timeout: 120000 }),
+    // Ücretli paket ilk kurulumda lisans anahtarıyla (sonra kurulumda saklanan kullanılır).
+    installPackage: (key, license = '') => http.put(`/system/tools/${key}/package`, license ? { license } : {}, { timeout: 120000 }),
     removePackage: (key) => http.delete(`/system/tools/${key}/package`),
     /** Zip'ten paket (WordPress'teki gibi): kuruluysa `update` olmadan 409 `km_package_installed` (details.package). */
     uploadPackage: (file, update = false) => {

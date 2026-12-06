@@ -21,7 +21,6 @@ use App\Modules\History\HistoryController;
 use App\Modules\I18n\Http\LanguagesController;
 use App\Modules\Jarvis\Http\AssistantController;
 use App\Modules\Jarvis\Http\JarvisController;
-use App\Modules\License\LicenseController;
 use App\Modules\Live\Http\ChangesController;
 use App\Modules\Media\MediaController;
 use App\Modules\Notifications\NotificationController;
@@ -240,17 +239,6 @@ Route::prefix('v1')->group(function () use ($content) {
             Route::get('health/errors', [HealthController::class, 'errors']);
             Route::delete('health/errors', [HealthController::class, 'clearErrors'])->name('health.errors_cleared');
             Route::post('health/report', [HealthController::class, 'report'])->middleware('throttle:5,1')->name('health.reported');
-        });
-
-        // Lisans kilidi (Core\License, App\Modules\License): durum herkese (üst şerit), yönetim km_manage_license.
-        Route::prefix('admin/license')->group(function () {
-            Route::get('/', [LicenseController::class, 'show']);
-            Route::middleware('cap:km_manage_license')->group(function () {
-                Route::put('key', [LicenseController::class, 'saveKey'])->middleware('throttle:20,1')->name('license.key_saved');
-                Route::delete('key/{product}', [LicenseController::class, 'removeKey'])->where('product', '[A-Za-z0-9._-]{1,80}')->name('license.key_removed');
-                Route::post('refresh', [LicenseController::class, 'refresh'])->middleware('throttle:10,1')->name('license.refreshed');
-                Route::post('lease', [LicenseController::class, 'importLease'])->middleware('throttle:20,1')->name('license.lease_imported');
-            });
         });
 
         // Kodmob Remote (KRP v1) & 5 Katmanlı AI-Native Çekirdek uçları (App\Core\AiNative, App\Modules\Remote)

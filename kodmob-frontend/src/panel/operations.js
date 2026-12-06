@@ -133,7 +133,6 @@ export const CARDS = [
             page('security', 'Güvenlik denetimi ve durum.'),
             page('sites', 'Projeler (aynı kurulumda): yeni proje, alan adları, modüller, tabloları güncelleme.'),
             page('health', 'Sunucu, güvenlik, hız, veritabanı, depolama, arka plan ve yedek özeti; hata kodları; teknik servise bildirme.'),
-            page('license', 'Lisans anahtarı, deneme süresi, yenileme ve internetsiz kira dosyası.'),
             page('tools', 'Projede kurulu araçları açma ve kapatma; eklenebilecek araçlar ve sayfa blokları.'),
             page('developers', 'API adresleri (aranabilir liste), OpenAPI belgesi ve geliştirici komutları.'),
             shortcut('security-sessions', 'security', 'Açık oturumlar', ['security', { tab: 'sessions' }], 'Herkesin açık oturumları; oturum kapatma.'),

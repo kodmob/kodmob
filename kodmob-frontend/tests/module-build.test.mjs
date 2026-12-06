@@ -83,11 +83,11 @@ test('site sayfası: dil başına HTML parçası (sözlük, adres, bölge), beti
     fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('resmî modüllerin derlenmiş dosyaları kaynakla güncel (kodmob-core/modules; npm run module:build)', async () => {
-    const root = fileURLToPath(new URL('../../kodmob-core/modules', import.meta.url));
+test('kurulu paketlerin derlenmiş dosyaları kaynakla güncel (kodmob-core/extensions; npm run module:build)', async () => {
+    const root = fileURLToPath(new URL('../../kodmob-core/extensions', import.meta.url));
     for (const name of fs.existsSync(root) ? fs.readdirSync(root) : []) {
         const dir = path.join(root, name);
         if (!fs.existsSync(path.join(dir, 'kodmob-tool.json'))) continue;
-        assert.deepEqual(await build(dir, { check: true }), [], `${name}: npm run module:build -- ../kodmob-core/modules/${name}`);
+        assert.deepEqual(await build(dir, { check: true }), [], `${name}: npm run module:build -- ../kodmob-core/extensions/${name}`);
     }
 });

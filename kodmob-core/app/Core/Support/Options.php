@@ -20,8 +20,25 @@ use Illuminate\Support\Facades\DB;
  */
 final class Options
 {
-    /** Alt projelerin ana projeden aldığı ayarlar (MailSettings, SmsSettings, AiSettings; lisans kilidi: Core\License). */
-    public const SHARED = ['mail_settings', 'sms_settings', 'ai_settings', 'panel_languages', 'license_store'];
+    /** Alt projelerin ana projeden aldığı ayarlar (MailSettings, SmsSettings, AiSettings); paketlerinki share() ile. */
+    public const SHARED = ['mail_settings', 'sms_settings', 'ai_settings', 'panel_languages'];
+
+    /** @var array<string,true> paketlerin paylaşılan ayarları (modülün boot()'unda share(); her açılışta sıfırlanır) */
+    private static array $shared = [];
+
+    /** Paketin ayarı kurulumun tamamının: alt projede ana projeden okunur, yazılmaz (ör. lisans kilidinin deposu). */
+    public static function share(string ...$names): void
+    {
+        foreach ($names as $name) {
+            self::$shared[$name] = true;
+        }
+    }
+
+    /** Yeni açılış (AppServiceProvider): paketlerin paylaşılan ayarları boot()'larında yeniden yazılır. */
+    public static function resetShared(): void
+    {
+        self::$shared = [];
+    }
 
     /** @var array<string,mixed> */
     private static array $cache = [];
@@ -59,7 +76,7 @@ final class Options
     /** Paylaşılan ayar mı ve şu an alt projede miyiz (ana projenin veritabanı okunur). */
     public static function inherited(string $name): bool
     {
-        return in_array($name, self::SHARED, true) && ! Sites::isMain() && (string) config('kodmob.main_connection') !== '';
+        return (in_array($name, self::SHARED, true) || isset(self::$shared[$name])) && ! Sites::isMain() && (string) config('kodmob.main_connection') !== '';
     }
 
     private static function table(string $name): Builder

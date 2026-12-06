@@ -18,7 +18,11 @@ use ZipArchive;
  * - paketin klasörü (kodmob-tool.json kökte ya da tek alt klasörde),
  * - paketin zip'i (GitHub'ın "Download ZIP"i gibi tek üst klasörlü olabilir),
  * - Keşfet kataloğundaki anahtar (github.com/kodmob/kodmob-explore; Marketplace): `download` adresinden indirilir,
- *   `sha256` özeti tutmazsa kurulmaz.
+ *   `sha256` özeti tutmazsa kurulmaz. Ücretli paket (lisans sunucusu tanımlı) anahtarla: kod lisans sunucusunun
+ *   verdiği adresten gelir (PackageLicenses); anahtar kurulumda saklanır, güncellemede yeniden sorulmaz.
+ *
+ * Katalogdaki vitrin kopyası (`"shell": true`: ücretli paketin tanımı ve belgeleri, kodu yok) hiçbir kaynaktan kurulmaz;
+ * indirilen paketin anahtarı istenenle aynı olmalı.
  *
  * Tanım denetlenir (ToolManifest), çatı sürümüyle uyumu ve anahtarın çatının modülleriyle çakışmadığı
  * bakılır; paket `extensions/<anahtar>/`'a kopyalanır. Kurulu paketin üstüne yalnızca `--update` ile.
@@ -35,13 +39,20 @@ final class ToolInstaller
     /**
      * @return array{key:string,version:string,dir:string,updated:bool}
      */
-    public static function add(string $source, string $root, bool $update = false, ?string $catalog = null, bool $catalogOnly = false): array
+    public static function add(string $source, string $root, bool $update = false, ?string $catalog = null, bool $catalogOnly = false, ?string $license = null): array
     {
         $temp = storage_path('framework/kodmob-tool-'.bin2hex(random_bytes(4)));
         try {
-            $dir = self::locate(self::fetch($source, $temp, $catalog, $catalogOnly));
+            [$fetched, $usedLicense] = self::fetch($source, $temp, $catalog, $catalogOnly, $license);
+            $dir = self::locate($fetched);
             $tool = ToolManifest::read($dir, false);
             $key = $tool->key();
+            if (! empty($tool->data['shell'])) {
+                throw ValidationException::field('source', "{$tool->data['label']}: bu ücretli paketin vitrin kopyası (kodu yok); satın alınca lisans anahtarıyla kurulur.");
+            }
+            if (preg_match(ToolManifest::KEY, $source) && ! is_dir($source) && ! is_file($source) && $key !== $source) {
+                throw ValidationException::field('source', "İndirilen paket başka bir paket ({$key}); kurulmadı.");
+            }
             if (Extensions::reserved($key)) {
                 throw ValidationException::field('key', "\"{$key}\" çatının bir modülü; paket kurulamaz.");
             }
@@ -62,6 +73,9 @@ final class ToolInstaller
             }
             self::copy($dir, $target);
             Extensions::forget();
+            if ($usedLicense !== null) {
+                PackageLicenses::remember($key, $usedLicense);
+            }
 
             return ['key' => $key, 'version' => $tool->data['version'], 'dir' => $target, 'updated' => $exists];
         } finally {
@@ -74,12 +88,12 @@ final class ToolInstaller
      *
      * @return array{key:string,version:string,dir:string,updated:bool,migrations:list<array{site:string,ok:bool,output:string}>}
      */
-    public static function fromCatalog(string $key, bool $update = false): array
+    public static function fromCatalog(string $key, bool $update = false, ?string $license = null): array
     {
         if (! preg_match(ToolManifest::KEY, $key)) {
             throw ValidationException::field('key', 'Geçersiz paket anahtarı.');
         }
-        $result = self::add($key, Extensions::path(), $update, null, true);
+        $result = self::add($key, Extensions::path(), $update, null, true, $license);
 
         return $result + ['migrations' => self::migrate($result['dir'])];
     }
@@ -96,6 +110,9 @@ final class ToolInstaller
             $tool = ToolManifest::read(self::locate(self::unzip($zip, $temp.'/paket')), false);
             if (Extensions::reserved($tool->key())) {
                 throw ValidationException::field('file', "\"{$tool->key()}\" çatının bir modülü; paket olarak kurulamaz.");
+            }
+            if (! empty($tool->data['shell'])) {
+                throw ValidationException::field('file', "{$tool->data['label']}: bu ücretli paketin vitrin kopyası (kodu yok); satın alınca lisans anahtarıyla kurulur.");
             }
             $installed = Extensions::loaded()[$tool->key()] ?? null;
 
@@ -167,6 +184,7 @@ final class ToolInstaller
         }
         File::deleteDirectory($dir);
         Extensions::forget();
+        PackageLicenses::forget($key);
     }
 
     /**
@@ -207,14 +225,19 @@ final class ToolInstaller
             + array_intersect_key($tool->data, array_flip(['label', 'description', 'author', 'license', 'kodmob', 'homepage']));
     }
 
-    /** Kaynağı okunur bir klasöre çevirir (zip açılır, katalogdaki paket indirilir). `$catalogOnly`: yalnızca katalog. */
-    private static function fetch(string $source, string $temp, ?string $catalog, bool $catalogOnly = false): string
+    /**
+     * Kaynağı okunur bir klasöre çevirir (zip açılır, katalogdaki paket indirilir). `$catalogOnly`: yalnızca katalog.
+     * Ücretli paket anahtarla (verilen ya da saklanan): indirme adresini ve özeti lisans sunucusu verir.
+     *
+     * @return array{0:string,1:?string} klasör, kullanılan lisans anahtarı
+     */
+    private static function fetch(string $source, string $temp, ?string $catalog, bool $catalogOnly = false, ?string $license = null): array
     {
         if (! $catalogOnly && is_dir($source)) {
-            return $source;
+            return [$source, null];
         }
         if (! $catalogOnly && is_file($source)) {
-            return self::unzip($source, $temp.'/paket');
+            return [self::unzip($source, $temp.'/paket'), null];
         }
         if (! preg_match(ToolManifest::KEY, $source)) {
             throw ValidationException::field('source', "Klasör, zip ya da katalogdaki bir anahtar olmalı: {$source}");
@@ -226,20 +249,31 @@ final class ToolInstaller
         if ($entry === null) {
             throw ValidationException::field('source', "Katalogda yok: {$source} (klasör ya da zip ile kurulabilir).");
         }
-        if (! str_starts_with($entry['download'], 'https://') || ! preg_match('/^[0-9a-f]{64}$/', $entry['sha256'])) {
-            throw ValidationException::field('source', "Katalog kaydı eksik: {$source} (https indirme adresi ve sha256 gerekli).");
+        $used = null;
+        if (PackageLicenses::required($entry)) {
+            $used = trim((string) $license) !== '' ? trim((string) $license) : PackageLicenses::key($source);
+            if ($used === null) {
+                throw ValidationException::field('license', "{$entry['label']} ücretli: satın alın ({$entry['commercial']['purchase_url']}), gelen lisans anahtarıyla kurun (panelde Anahtarla kur; komutla --license=).");
+            }
+            $grant = PackageLicenses::grant($entry, $used);
+            [$url, $sha, $from] = [$grant['url'], $grant['sha256'], 'lisans sunucusunun verdiğiyle'];
+        } else {
+            if (! str_starts_with($entry['download'], 'https://') || ! preg_match('/^[0-9a-f]{64}$/', $entry['sha256'])) {
+                throw ValidationException::field('source', "Katalog kaydı eksik: {$source} (https indirme adresi ve sha256 gerekli).");
+            }
+            [$url, $sha, $from] = [$entry['download'], $entry['sha256'], 'katalogdakiyle'];
         }
-        $response = Http::timeout(60)->get($entry['download']);
+        $response = Http::timeout(60)->get($url);
         if (! $response->successful()) {
-            throw ValidationException::field('source', "Paket indirilemedi ({$response->status()}): {$entry['download']}");
+            throw ValidationException::field('source', "Paket indirilemedi ({$response->status()}): {$url}");
         }
-        if (! hash_equals($entry['sha256'], hash('sha256', $response->body()))) {
-            throw ValidationException::field('source', 'İndirilen paketin özeti katalogdakiyle aynı değil; kurulmadı.');
+        if (! hash_equals($sha, hash('sha256', $response->body()))) {
+            throw ValidationException::field('source', "İndirilen paketin özeti {$from} aynı değil; kurulmadı.");
         }
         File::ensureDirectoryExists($temp);
         file_put_contents($zip = $temp.'/paket.zip', $response->body());
 
-        return self::unzip($zip, $temp.'/paket');
+        return [self::unzip($zip, $temp.'/paket'), $used];
     }
 
     private static function unzip(string $file, string $dir): string

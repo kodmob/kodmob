@@ -1,6 +1,6 @@
 /**
  * Modül derleyici (docs/arac-paketi.md): modülün panel ve site kaynaklarını sunucunun doğrudan verdiği dosyalara çevirir.
- * Sitenin derlemesi modüle dokunmaz; modül yazarı (ya da çatı, resmî modüller için) bunu bir kez çalıştırır, çıktı
+ * Sitenin derlemesi modüle dokunmaz; modül yazarı (Kodmob paketleri için Kodmob) bunu bir kez çalıştırır, çıktı
  * modülle birlikte gelir.
  *
  *   npm run module:build -- <modül klasörü>            derler

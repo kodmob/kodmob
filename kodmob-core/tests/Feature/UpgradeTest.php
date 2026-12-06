@@ -156,6 +156,58 @@ class UpgradeTest extends TestCase
         $this->assertFileDoesNotExist($base.'/project/app/messages.json'.Upgrader::NEW_SUFFIX);
     }
 
+    /**
+     * 4.11: çatıyla gelen modüller pakete döndü. Projenin kullandığı (profil, .env ve `requires`) modül silinmez,
+     * extensions/'a taşınır (projedeki değişikliğiyle); kullanılmayan ve zaten paket olarak kurulu olan silinir.
+     */
+    public function test_upgrade_adopts_used_legacy_modules_as_packages(): void
+    {
+        $base = $this->storage.'/upgrade-'.uniqid();
+        $manifest = static fn (string $dir, string $version) => file_put_contents($dir.'/kodmob.json', json_encode(
+            ['version' => $version, 'name' => 'kodmob', 'framework' => ['app/**', 'kodmob-core/modules/**'], 'project' => [], 'exclude' => []]
+        ));
+        $tool = static fn (string $key, array $requires = []) => json_encode(['key' => $key, 'requires' => $requires]);
+        $v1 = [
+            'app/a.php' => 'a1',
+            'kodmob-core/modules/members/kodmob-tool.json' => $tool('members'),
+            'kodmob-core/modules/members/php/MembersModule.php' => 'm1',
+            'kodmob-core/modules/messages/kodmob-tool.json' => $tool('messages', ['members']),
+            'kodmob-core/modules/messages/php/MessagesModule.php' => 'g1',
+            'kodmob-core/modules/news/kodmob-tool.json' => $tool('news'),
+            'kodmob-core/modules/news/php/NewsModule.php' => 'n1',
+            'kodmob-core/modules/tasks/kodmob-tool.json' => $tool('tasks'),
+        ];
+        $this->tree($base.'/v1', '1.0.0', $v1);
+        $manifest($base.'/v1', '1.0.0');
+        $one = FrameworkPackage::build(FrameworkFiles::load($base.'/v1'), $base.'/out');
+        $this->tree($base.'/project', '1.0.0', $v1 + [
+            'kodmob-frontend/src/profiles/ofis/site.config.js' => "export const SITE = {\n    modules: ['blog', 'messages'],\n};\n",
+            'kodmob-core/.env' => "APP_ENV=local\nKODMOB_MODULES=tasks\n",
+            'kodmob-core/extensions/tasks/kodmob-tool.json' => $tool('tasks'),
+        ]);
+        $manifest($base.'/project', '1.0.0');
+        $project = FrameworkFiles::load($base.'/project');
+        $project->writeLock(FrameworkPackage::open($one['file'], $base.'/tmp')['lock']['files'], '1.0.0');
+        file_put_contents($base.'/project/kodmob-core/modules/members/php/MembersModule.php', 'm-proje');
+
+        $this->tree($base.'/v2', '2.0.0', ['app/a.php' => 'a2']);
+        $manifest($base.'/v2', '2.0.0');
+        $two = FrameworkPackage::build(FrameworkFiles::load($base.'/v2'), $base.'/out');
+        $upgrader = new Upgrader(FrameworkFiles::load($base.'/project'), FrameworkPackage::open($two['file'], $base.'/tmp'));
+        $plan = array_column($upgrader->plan(), 'action', 'path');
+        $this->assertSame('adopt', $plan['kodmob-core/modules/messages/php/MessagesModule.php']);
+        $this->assertSame('adopt', $plan['kodmob-core/modules/members/php/MembersModule.php'], 'messages members\'a takılı; değişmiş dosyası da taşınır');
+        $this->assertSame('delete', $plan['kodmob-core/modules/news/php/NewsModule.php'], 'kullanılmayan modül');
+        $this->assertSame('delete', $plan['kodmob-core/modules/tasks/kodmob-tool.json'], 'paket olarak zaten kurulu');
+
+        $upgrader->apply($upgrader->plan());
+        $this->assertSame('m-proje', file_get_contents($base.'/project/kodmob-core/extensions/members/php/MembersModule.php'));
+        $this->assertFileExists($base.'/project/kodmob-core/extensions/messages/kodmob-tool.json');
+        $this->assertDirectoryDoesNotExist($base.'/project/kodmob-core/extensions/news');
+        $this->assertDirectoryDoesNotExist($base.'/project/kodmob-core/modules', 'boşalan eski klasör kalkar');
+        $this->assertSame('a2', file_get_contents($base.'/project/app/a.php'));
+    }
+
     /** Komutlar: paket, kilit, deneme (yazmadan), güncelleme; --root ile başka bir depoda. */
     public function test_commands_pack_lock_and_upgrade(): void
     {
@@ -176,6 +228,32 @@ class UpgradeTest extends TestCase
         $this->assertSame([], glob($this->app->storagePath('framework').'/kodmob-upgrade-*'), 'açılan paket silinir');
     }
 
+    /**
+     * Yükseltici önce kendini yeniler: paketteki Upgrader projedekinden farklıysa yerine konur, plan yeni süreçte onunla
+     * çıkar (4.10 → 4.11'de eski yükseltici kullanılan modülleri taşımayı bilmiyordu). Denemede eski hali geri gelir.
+     */
+    public function test_upgrade_renews_the_upgrader_first(): void
+    {
+        $base = $this->storage.'/upgrade-'.uniqid();
+        $self = 'kodmob-core/app/Core/Setup/Upgrader.php';
+        $manifest = ['name' => 'kodmob', 'framework' => ['app/**', 'kodmob-core/**'], 'project' => [], 'exclude' => []];
+        foreach (['project' => ['1.0.0', 'eski'], 'v2' => ['2.0.0', 'yeni']] as $dir => [$version, $upgrader]) {
+            $this->tree($base.'/'.$dir, $version, ['app/a.php' => 'a'.$version, $self => $upgrader]);
+            file_put_contents($base.'/'.$dir.'/kodmob.json', json_encode(['version' => $version] + $manifest));
+        }
+        $this->artisan('kodmob:lock', ['--root' => $base.'/project'])->assertExitCode(0);
+        $this->artisan('kodmob:pack', ['--root' => $base.'/v2', '--out' => $base.'/out'])->assertExitCode(0);
+        $zip = $base.'/out/kodmob-2.0.0.zip';
+
+        $this->artisan('kodmob:upgrade', ['--root' => $base.'/project', '--from' => $zip, '--dry-run' => true])
+            ->expectsOutputToContain('Yükseltici paketteki sürümüyle yenilendi')->assertExitCode(0);
+        $this->assertSame(['eski', 'a1.0.0'], [file_get_contents($base.'/project/'.$self), file_get_contents($base.'/project/app/a.php')], 'denemede hiçbir şey değişmez');
+
+        $this->artisan('kodmob:upgrade', ['--root' => $base.'/project', '--from' => $zip])->assertExitCode(0);
+        $this->assertSame(['yeni', 'a2.0.0'], [file_get_contents($base.'/project/'.$self), file_get_contents($base.'/project/app/a.php')]);
+        $this->assertSame('2.0.0', json_decode((string) file_get_contents($base.'/project/kodmob.lock.json'), true)['version']);
+    }
+
     /** Paket diskteki dosyaları alır: aynı depoda commit'lenmemiş (yarım kalmış) iş pakete ve projelere sızmasın. */
     public function test_pack_refuses_uncommitted_framework_files(): void
     {
@@ -189,7 +267,7 @@ class UpgradeTest extends TestCase
         $git('add', '-A');
         $git('commit', '-q', '-m', 'ilk');
         $this->assertSame([], FrameworkPackage::uncommitted(FrameworkFiles::load($dir)));
-        $this->artisan('kodmob:pack', ['--root' => $dir, '--out' => $dir.'/out', '--skip-module-versions' => true])->assertExitCode(0);
+        $this->artisan('kodmob:pack', ['--root' => $dir, '--out' => $dir.'/out'])->assertExitCode(0);
 
         // Değişmiş ve izlenmeyen çatı dosyası durdurur; projenin dosyası (app/Project) ve paketin çıktısı sayılmaz.
         file_put_contents($dir.'/app/a.php', 'a2-yarım');
@@ -197,9 +275,9 @@ class UpgradeTest extends TestCase
         file_put_contents($dir.'/app/yeni/modul.php', 'yarım');
         file_put_contents($dir.'/app/Project/p.php', 'p2');
         $this->assertSame(['app/a.php', 'app/yeni/modul.php'], FrameworkPackage::uncommitted(FrameworkFiles::load($dir)));
-        $this->artisan('kodmob:pack', ['--root' => $dir, '--out' => $dir.'/out', '--skip-module-versions' => true])
+        $this->artisan('kodmob:pack', ['--root' => $dir, '--out' => $dir.'/out'])
             ->expectsOutputToContain('2 çatı dosyası commit\'lenmemiş')->assertExitCode(1);
-        $this->artisan('kodmob:pack', ['--root' => $dir, '--out' => $dir.'/out', '--skip-module-versions' => true, '--allow-dirty' => true])->assertExitCode(0);
+        $this->artisan('kodmob:pack', ['--root' => $dir, '--out' => $dir.'/out', '--allow-dirty' => true])->assertExitCode(0);
 
         // Sürüm numarası (kodmob.json) da pakete girer: commit'lenmemişse durur.
         $git('add', '-A');
@@ -245,14 +323,16 @@ class UpgradeTest extends TestCase
         File::deleteDirectory($head['dir']);
     }
 
-    /** Deponun kendi kodmob.json'u: resmî modüller çatıyla gelir (güncellemede de), yerel veritabanı gelmez. */
-    public function test_repository_manifest_owns_official_modules(): void
+    /** Deponun kendi kodmob.json'u: paketler çatının değil (Keşfet'ten kurulur), yerel veritabanı gelmez. */
+    public function test_repository_manifest_keeps_packages_out_of_the_framework(): void
     {
         $framework = FrameworkFiles::load(dirname(base_path()));
-        foreach (glob(base_path('modules/*/kodmob-tool.json')) ?: [] as $file) {
-            $path = 'kodmob-core/modules/'.basename(dirname($file)).'/kodmob-tool.json';
-            $this->assertTrue($framework->owns($path), "{$path} çatının dosyası olmalı");
+        // Paketler (Kodmob'unkiler dahil) çatının dosyası değildir: Keşfet'ten kurulur, kodmob:upgrade dokunmaz.
+        foreach (glob(base_path('extensions/*/kodmob-tool.json')) ?: [] as $file) {
+            $path = 'kodmob-core/extensions/'.basename(dirname($file)).'/kodmob-tool.json';
+            $this->assertFalse($framework->owns($path), "{$path} çatının dosyası olmamalı");
         }
+        $this->assertTrue($framework->owns('kodmob-core/extensions/README.md'));
         // Modüllerin içe aktardığı SDK'lar ve service worker çatınındır (güncellemede gelmezse yeni araçlar projede yok).
         foreach (['kodmob-frontend/public/sdk/site.js', 'kodmob-frontend/public/panel/sdk.js', 'kodmob-frontend/public/sw.js', 'kodmob-frontend/public/offline.html'] as $path) {
             $this->assertTrue($framework->owns($path), "{$path} çatının dosyası olmalı");

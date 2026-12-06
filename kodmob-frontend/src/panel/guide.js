@@ -14,7 +14,7 @@
 import { tour } from './tour.js';
 import { buildSections } from './meta.js';
 import { PROJECT_PAGES } from './project.js';
-import { href, navigate } from './routes.js';
+import { ROUTES, href, navigate } from './routes.js';
 import { toast } from '../ui/toast.js';
 
 /** Yan menünün bölümleri: turda ne anlatılır. Anahtar meta.js SECTIONS `key`. */
@@ -55,7 +55,6 @@ export const NAV_TEXT = {
     'tools-add': 'Projeye yeni araç eklemek için: Araç Pazarı › Keşfet. Çatının araçları "Projeye ekle" ile derlemesiz eklenir.',
     developers: 'Sitenize bağlanacak uygulama ve entegrasyonlar için: bütün API adresleri (ne yaptığı, istediği yetki), Postman / Swagger\'a aktarılacak OpenAPI belgesi ve geliştirici komutları.',
     health: 'Kurulumun tek bakışta özeti: sunucu, güvenlik, hız, veritabanı, depolama, arka plan ve yedek; dikkat gerekenler en üstte. Kullanıcı bir hata kodu (ör. DB-3F9A1C) iletince ayrıntısı burada. Bildir özeti teknik servise e-postayla gönderir.',
-    license: 'Programın lisansı: anahtarı girme, deneme süresi, bitiş tarihi ve yenileme. İnternet yoksa kira dosyasıyla yenilenir. Lisans biterse kayıtlar silinmez: okunur ve dışa aktarılır, yalnızca değişiklik durur.',
 };
 
 // Projenin özel sayfaları kendi metnini getirir (profilin panel.js PAGES `guide`); içerik türleri `TYPES[…].guide`.
@@ -144,6 +143,11 @@ function prepare(raw) {
     const doc = new DOMParser().parseFromString(raw, 'text/html');
     doc.querySelectorAll('a[data-route]').forEach((a) => {
         const { route, tab, type } = a.dataset;
+        // Paketin sayfası (meta.js PACKAGE_PAGES), paket kurulu değil: bağlantı düz metin olur.
+        if (!ROUTES.some((r) => r.name === route)) {
+            a.replaceWith(doc.createTextNode(a.textContent));
+            return;
+        }
         a.setAttribute('href', href(route, { ...(tab ? { tab } : {}), ...(type ? { type } : {}) }));
     });
     return {

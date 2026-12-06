@@ -35,7 +35,6 @@ class AccessTest extends TestCase
         $this->deleteJson("/v1/admin/content/posts/$id", [], $author)->assertForbidden()->assertJsonPath('details.capability', Capability::DELETE_CONTENT);
         $this->getJson('/v1/admin/content/projects', $author)->assertForbidden();
         $this->getJson('/v1/users', $author)->assertForbidden()->assertJsonPath('code', 'km_forbidden');
-        $this->getJson('/v1/briefs', $author)->assertForbidden();
         $this->getJson('/v1/security', $author)->assertForbidden();
         $this->getJson('/v1/roles', $this->as('editor'))->assertForbidden();
     }
@@ -73,8 +72,8 @@ class AccessTest extends TestCase
         $admin = $this->admin();
         $this->putJson('/v1/roles/sales/menu', ['groups' => [['label' => 'Satış', 'items' => ['javascript:alert(1)']]]], $admin)
             ->assertStatus(422);
-        $this->putJson('/v1/roles/sales/menu', ['groups' => [['label' => 'Satış', 'items' => ['#/briefs', 'domains', 'briefs', '#/jarvis/domains']]]], $admin)
-            ->assertOk()->assertJsonPath('menu.0.items', ['briefs', 'domains']);
+        $this->putJson('/v1/roles/sales/menu', ['groups' => [['label' => 'Satış', 'items' => ['#/users', 'domains', 'users', '#/jarvis/domains']]]], $admin)
+            ->assertOk()->assertJsonPath('menu.0.items', ['users', 'domains']);
         $this->getJson('/v1/me', $this->as('sales'))->assertJsonPath('menu.0.label', 'Satış');
 
         // Başlıksız grup (varsayılan menüdeki Genel bakış, Proje Ayarları gibi) kaydedilir.

@@ -7,14 +7,13 @@ use App\Core\Module;
 use App\Core\Modules;
 
 /**
- * Modül yükleyici (tek modül sözleşmesi; docs/modul-sozlesmesi-raporu.md). İki kök, aynı sözleşme (`kodmob-tool.json`):
+ * Modül yükleyici (tek modül sözleşmesi; docs/modul-sozlesmesi-raporu.md): `kodmob-core/extensions/<anahtar>/`'daki
+ * paketler (`kodmob-tool.json`). Araç Pazarı ya da `kodmob:add` kurar (Keşfet kataloğu, zip, klasör), `kodmob:upgrade`
+ * dokunmaz. Kodmob'un yayımladığı paketler (members, briefs, tasks…) de topluluk paketleriyle aynı kurallarla yüklenir;
+ * yayımcıya göre ayrıcalık yok.
  *
- * - `kodmob-core/modules/<anahtar>/`: resmî modüller (`source: official`); çatıyla gelir, `kodmob:upgrade` günceller,
- *   panelden kaldırılamaz (kapatılır).
- * - `kodmob-core/extensions/<anahtar>/`: kurulan topluluk paketleri (`source: extension`); Araç Pazarı ya da
- *   `kodmob:add` kurar, `kodmob:upgrade` dokunmaz. Resmî modülle aynı anahtarı alamaz.
- *
- * Klasörde olan, tanımı geçerli, çatı sürümüyle uyumlu ve anahtarı çatının modülleriyle çakışmayan paket
+ * Klasörde olan, tanımı geçerli, çatı sürümüyle uyumlu, anahtarı çatının modülleriyle ve hesap sayfaları başka
+ * paketinkilerle çakışmayan paket
  * yüklenir: ad alanı `php/`'ye bağlanır (PSR-4), modülü isteğe bağlı bir araç olur (Core\Modules; Araç
  * Pazarı'nda proje başına açılıp kapanır), uçları `php/routes.php`'den `/v1` altında `module:<anahtar>` ile,
  * tabloları `database/migrations`'tan. Yüklenmeyenin nedeni Araç Pazarı'nda görünür (`problems()`).
@@ -29,16 +28,10 @@ final class Extensions
     /** @var array<string,string> bağlanmış ad alanı → php klasörü */
     private static array $autoload = [];
 
-    /** Topluluk paketlerinin klasörü (KODMOB_EXTENSIONS ile değişir; testler). */
+    /** Paketlerin klasörü (KODMOB_EXTENSIONS ile değişir; testler). */
     public static function path(): string
     {
         return rtrim((string) (config('kodmob.extensions_path') ?: base_path('extensions')), '/\\');
-    }
-
-    /** Resmî modüllerin klasörü (KODMOB_MODULES_PATH ile değişir; testler). */
-    public static function officialPath(): string
-    {
-        return rtrim((string) (config('kodmob.modules_path') ?: base_path('modules')), '/\\');
     }
 
     /**
@@ -57,10 +50,10 @@ final class Extensions
         return md5(implode('|', array_map(static fn (ToolManifest $t) => $t->key().'@'.$t->data['version'].'@'.$t->dir, self::loaded())));
     }
 
-    /** Anahtar çatınındır (eski kayıt ya da `modules/`'teki resmî modül): topluluk paketi bu anahtarla kurulamaz. */
+    /** Anahtar çatının bir modülünündür (Modules::OPTIONAL): paket bu anahtarla kurulamaz. */
     public static function reserved(string $key): bool
     {
-        return isset(Modules::OPTIONAL[$key]) || is_file(self::officialPath().'/'.$key.'/'.ToolManifest::FILE);
+        return isset(Modules::OPTIONAL[$key]);
     }
 
     /**
@@ -129,46 +122,52 @@ final class Extensions
     /** @return array{loaded:array<string,ToolManifest>,problems:array<string,string>} */
     private static function scan(): array
     {
-        $roots = [self::officialPath() => ToolManifest::OFFICIAL, self::path() => ToolManifest::COMMUNITY];
-        $id = implode('|', array_keys($roots));
-        if (isset(self::$scanned[$id])) {
-            return self::$scanned[$id];
+        $root = self::path();
+        if (isset(self::$scanned[$root])) {
+            return self::$scanned[$root];
         }
-        $loaded = $problems = [];
+        $loaded = $problems = $accountKeys = [];
         $version = (string) config('kodmob.version');
-        foreach ($roots as $root => $source) {
-            $dirs = is_dir($root) ? (glob($root.'/*', GLOB_ONLYDIR) ?: []) : [];
-            sort($dirs);
-            foreach ($dirs as $dir) {
-                $name = basename($dir);
-                if (! is_file($dir.'/'.ToolManifest::FILE)) {
-                    continue;
-                }
-                try {
-                    $tool = ToolManifest::read($dir, true, $source);
-                } catch (ValidationException $e) {
-                    $problems[$name] = $e->getMessage();
+        $dirs = is_dir($root) ? (glob($root.'/*', GLOB_ONLYDIR) ?: []) : [];
+        sort($dirs);
+        foreach ($dirs as $dir) {
+            $name = basename($dir);
+            if (! is_file($dir.'/'.ToolManifest::FILE)) {
+                continue;
+            }
+            try {
+                $tool = ToolManifest::read($dir, true);
+            } catch (ValidationException $e) {
+                $problems[$name] = $e->getMessage();
+
+                continue;
+            }
+            // Hesap sayfası anahtarı paketler arasında tektir: önce yüklenenin (ad sırası) kalır.
+            $taken = array_values(array_filter(array_column($tool->accountPages, 'key'), static fn ($key) => isset($accountKeys[$key])));
+            if (isset(Modules::OPTIONAL[$name])) {
+                $problems[$name] = "Anahtar çatının \"{$name}\" modülüyle çakışıyor; paket yüklenmedi.";
+            } elseif ($tool->data['shell']) {
+                $problems[$name] = 'Ücretli paketin vitrin kopyası (kodu yok); satın alınca lisans anahtarıyla kurulur: kodmob:add '.$name.' --license=…';
+            } elseif (! $tool->compatible($version)) {
+                $problems[$name] = "Çatının {$version} sürümüyle uyumsuz (paket: {$tool->data['kodmob']}).";
+            } elseif ($taken !== []) {
+                $problems[$name] = 'Hesap sayfası anahtarı başka paketin ('.implode(', ', array_map(static fn ($key) => "{$key}: {$accountKeys[$key]}", $taken)).'); paket yüklenmedi.';
+            } else {
+                self::autoload($tool->data['namespace'], $dir.'/php');
+                if (! is_subclass_of($tool->moduleClass(), Module::class)) {
+                    $problems[$name] = "{$tool->moduleClass()} bir App\\Core\\Module olmalı.";
 
                     continue;
                 }
-                if (isset(Modules::OPTIONAL[$name]) || isset($loaded[$name])) {
-                    $problems[$name] = "Anahtar çatının \"{$name}\" modülüyle çakışıyor; paket yüklenmedi.";
-                } elseif (! $tool->compatible($version)) {
-                    $problems[$name] = "Çatının {$version} sürümüyle uyumsuz (paket: {$tool->data['kodmob']}).";
-                } else {
-                    self::autoload($tool->data['namespace'], $dir.'/php');
-                    if (! is_subclass_of($tool->moduleClass(), Module::class)) {
-                        $problems[$name] = "{$tool->moduleClass()} bir App\\Core\\Module olmalı.";
-
-                        continue;
-                    }
-                    $loaded[$name] = $tool;
+                $loaded[$name] = $tool;
+                foreach (array_column($tool->accountPages, 'key') as $key) {
+                    $accountKeys[$key] = $name;
                 }
             }
         }
         ksort($loaded);
 
-        return self::$scanned[$id] = ['loaded' => $loaded, 'problems' => $problems];
+        return self::$scanned[$root] = ['loaded' => $loaded, 'problems' => $problems];
     }
 
     /** Ad alanını paketin php/ klasörüne bağlar (Composer gerekmez: sunucuda komut çalıştırılamayabilir). */

@@ -32,6 +32,12 @@ final class MediaUsage
     /** @var array<string,array{used:Closure,where:Closure,release:?Closure}> */
     private static array $sources = [];
 
+    /** Yeni açılış (AppServiceProvider): kaynakları modüllerin boot()'u yeniden yazar; kapanan modülünki kalmaz. */
+    public static function reset(): void
+    {
+        self::$sources = [];
+    }
+
     /**
      * @param  Closure():iterable<int>  $used
      * @param  Closure(int):list<array{source:string,title:string,url?:?string,trashed?:bool}>  $where

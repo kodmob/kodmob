@@ -51,109 +51,6 @@
             "url": "/panel/blog/yeni"
         },
         {
-            "name": "briefs",
-            "params": {},
-            "url": "/panel/talepler"
-        },
-        {
-            "name": "tasks",
-            "params": {},
-            "url": "/panel/gorevler"
-        },
-        {
-            "name": "tasks",
-            "params": {
-                "id": 7
-            },
-            "url": "/panel/gorevler/7"
-        },
-        {
-            "name": "tasks",
-            "params": {},
-            "query": {
-                "yeni": 1,
-                "tarih": "2026-11-20"
-            },
-            "url": "/panel/gorevler?yeni=1&tarih=2026-11-20"
-        },
-        {
-            "name": "tasks-calendar",
-            "params": {},
-            "url": "/panel/takvim"
-        },
-        {
-            "name": "tasks-approvals",
-            "params": {},
-            "url": "/panel/onaylar"
-        },
-        {
-            "name": "maps",
-            "params": {},
-            "url": "/panel/harita"
-        },
-        {
-            "name": "maps",
-            "params": {},
-            "query": {
-                "ek": 5,
-                "ad": "olcum.ncn"
-            },
-            "url": "/panel/harita?ek=5&ad=olcum.ncn"
-        },
-        {
-            "name": "newsletter",
-            "params": {},
-            "url": "/panel/bulten"
-        },
-        {
-            "name": "newsletter",
-            "params": {
-                "tab": "subscribers"
-            },
-            "url": "/panel/bulten/aboneler"
-        },
-        {
-            "name": "news",
-            "params": {},
-            "url": "/panel/haber-kaynaklari"
-        },
-        {
-            "name": "members",
-            "params": {},
-            "url": "/panel/uyeler"
-        },
-        {
-            "name": "members-reports",
-            "params": {},
-            "url": "/panel/sikayetler"
-        },
-        {
-            "name": "members-orgs",
-            "params": {},
-            "url": "/panel/kurumlar"
-        },
-        {
-            "name": "social",
-            "params": {},
-            "url": "/panel/gonderiler"
-        },
-        {
-            "name": "briefs",
-            "params": {
-                "id": 12
-            },
-            "url": "/panel/talepler/12"
-        },
-        {
-            "name": "briefs",
-            "params": {},
-            "query": {
-                "status": "new",
-                "page": 2
-            },
-            "url": "/panel/talepler?status=new&page=2"
-        },
-        {
             "name": "jarvis",
             "params": {},
             "url": "/panel/jarvis"
@@ -429,11 +326,6 @@
             "url": "/panel/sistem-sagligi"
         },
         {
-            "name": "license",
-            "params": {},
-            "url": "/panel/lisans"
-        },
-        {
             "name": "security",
             "params": {},
             "url": "/panel/guvenlik"
@@ -515,109 +407,6 @@
                 "id": 0
             },
             "url": "/panel/posts/new"
-        },
-        {
-            "name": "briefs",
-            "params": {},
-            "url": "/panel/briefs"
-        },
-        {
-            "name": "tasks",
-            "params": {},
-            "url": "/panel/tasks"
-        },
-        {
-            "name": "tasks",
-            "params": {
-                "id": 7
-            },
-            "url": "/panel/tasks/7"
-        },
-        {
-            "name": "tasks",
-            "params": {},
-            "query": {
-                "yeni": 1,
-                "tarih": "2026-11-20"
-            },
-            "url": "/panel/tasks?yeni=1&tarih=2026-11-20"
-        },
-        {
-            "name": "tasks-calendar",
-            "params": {},
-            "url": "/panel/tasks-calendar"
-        },
-        {
-            "name": "tasks-approvals",
-            "params": {},
-            "url": "/panel/tasks-approvals"
-        },
-        {
-            "name": "maps",
-            "params": {},
-            "url": "/panel/maps"
-        },
-        {
-            "name": "maps",
-            "params": {},
-            "query": {
-                "ek": 5,
-                "ad": "olcum.ncn"
-            },
-            "url": "/panel/maps?ek=5&ad=olcum.ncn"
-        },
-        {
-            "name": "newsletter",
-            "params": {},
-            "url": "/panel/newsletter"
-        },
-        {
-            "name": "newsletter",
-            "params": {
-                "tab": "subscribers"
-            },
-            "url": "/panel/newsletter/subscribers"
-        },
-        {
-            "name": "news",
-            "params": {},
-            "url": "/panel/news"
-        },
-        {
-            "name": "members",
-            "params": {},
-            "url": "/panel/members"
-        },
-        {
-            "name": "members-reports",
-            "params": {},
-            "url": "/panel/members-reports"
-        },
-        {
-            "name": "members-orgs",
-            "params": {},
-            "url": "/panel/members-orgs"
-        },
-        {
-            "name": "social",
-            "params": {},
-            "url": "/panel/social"
-        },
-        {
-            "name": "briefs",
-            "params": {
-                "id": 12
-            },
-            "url": "/panel/briefs/12"
-        },
-        {
-            "name": "briefs",
-            "params": {},
-            "query": {
-                "status": "new",
-                "page": 2
-            },
-            "url": "/panel/briefs?status=new&page=2"
         },
         {
             "name": "jarvis",
@@ -895,11 +684,6 @@
             "url": "/panel/health"
         },
         {
-            "name": "license",
-            "params": {},
-            "url": "/panel/license"
-        },
-        {
             "name": "security",
             "params": {},
             "url": "/panel/security"
@@ -1042,14 +826,6 @@
         {
             "hash": "#/posts/new",
             "url": "/panel/blog/yeni"
-        },
-        {
-            "hash": "#/briefs",
-            "url": "/panel/talepler"
-        },
-        {
-            "hash": "#/briefs/12",
-            "url": "/panel/talepler/12"
         },
         {
             "hash": "#/jarvis",

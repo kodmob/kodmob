@@ -17,6 +17,12 @@ final class Owners
     /** @var array<string,array{names:Closure,key:?Closure,find:?Closure}> */
     private static array $resolvers = [];
 
+    /** Yeni açılış (AppServiceProvider): kaynakları modüllerin boot()'u yeniden yazar; kapanan modülünki kalmaz. */
+    public static function reset(): void
+    {
+        self::$resolvers = [];
+    }
+
     /**
      * @param  Closure(list<int>):array<int,string>  $names
      * @param  (Closure(int):?string)|null  $key

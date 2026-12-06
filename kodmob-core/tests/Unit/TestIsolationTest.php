@@ -6,20 +6,18 @@ use PHPUnit\Framework\TestCase as PlainTestCase;
 use Tests\TestCase;
 
 /**
- * Çatının testleri kurulu araç paketlerinden yalıtılır (TestCase::isFrameworkTest): resmî modüllerin testleri de
- * (`Kodmob\…\Tests`). Önceden yalnızca `Tests\` yalıtılıyordu; Hesabım'a sayfa ekleyen paket kurulu projede Site
- * üyeliğinin testleri düşüyordu (4.7.1).
+ * Çatının testleri (`Tests\`) kurulu paketlerden yalıtılır (TestCase::isFrameworkTest). Paketlerin testleri, yayımcısı
+ * kim olursa olsun (Kodmob'unkiler de: `Kodmob\…\Tests`), kurulu paketlerle birlikte çalışır: gerçek kurulumun hâli.
  */
 class TestIsolationTest extends PlainTestCase
 {
-    public function test_official_module_tests_are_framework_tests(): void
+    public function test_package_tests_are_not_framework_tests(): void
     {
-        $modules = glob(dirname(__DIR__, 2).'/modules/*/kodmob-tool.json') ?: [];
-        $this->assertNotEmpty($modules);
-        foreach ($modules as $file) {
+        foreach (glob(dirname(__DIR__, 2).'/extensions/*/kodmob-tool.json') ?: [] as $file) {
             $namespace = (string) (json_decode((string) file_get_contents($file), true)['namespace'] ?? '');
-            $this->assertTrue(TestCase::isFrameworkTest($namespace.'\\Tests\\OrnekTest'), "{$file}: resmî modülün testi paketlerden yalıtılmalı");
+            $this->assertFalse(TestCase::isFrameworkTest($namespace.'\\Tests\\OrnekTest'), "{$file}: paketin testi paketlerle çalışır");
         }
+        $this->assertFalse(TestCase::isFrameworkTest('Kodmob\\Members\\Tests\\MembersTest'));
     }
 
     public function test_package_and_framework_namespaces(): void

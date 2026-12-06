@@ -42,7 +42,6 @@ const VIEWS = {
     security: all(grid, mod(() => import('./security.js'), 'kmSecurity')),
     sites: mod(() => import('./sites.js'), 'kmSites'),
     health: mod(() => import('./health.js'), 'kmHealth'),
-    license: mod(() => import('./license.js'), 'kmLicense'),
     tools: all(grid, mod(() => import('./tools.js'), 'kmTools')),
     developers: all(grid, mod(() => import('./developers.js'), 'kmDevelopers')),
     profile: all(mod(() => import('./profile.js'), 'kmProfile'), mod(() => import('./two-factor.js'), 'kmTwoFactor'), mod(() => import('./passkeys.js'), 'kmPasskeys'), mod(() => import('./panel-languages.js'), 'kmPanelLanguagePicker')),

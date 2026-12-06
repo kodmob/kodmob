@@ -185,7 +185,7 @@ export function kmTools(route = {}) {
                             on: (r) => self.switchedOn(r),
                             text: (r) => STATE[r.state].label,
                             // Temel yapı profilden açılıp kapanır; ipucu nedenini söyler.
-                            locked: (r) => (r.kind === 'base' ? 'Temel yapı: projenin profilinden açılıp kapanır' : self.busy !== null),
+                            locked: (r) => (r.kind === 'base' && r.source !== 'extension' ? 'Temel yapı: projenin profilinden açılıp kapanır' : self.busy !== null),
                         },
                     },
                 ],
@@ -208,7 +208,7 @@ export function kmTools(route = {}) {
                     ...self.available.map((t) => ({ ...t, id: `core-${t.key}`, origin: 'official' })),
                     ...self.catalog.map((t) => ({ ...t, id: `pkg-${t.key}`, origin: 'community' })),
                 ], { search: ['label', 'description', 'author'], facets: ['origin'] })(q),
-                empty: { title: 'Eklenecek araç yok', text: 'Çatının bütün araçları bu projede kurulu; topluluk kataloğunda da yeni araç yok.', icon: 'compass' },
+                empty: { title: 'Eklenecek araç yok', text: 'Çatının bütün araçları bu projede kurulu; Keşfet kataloğunda da yeni paket yok.', icon: 'compass' },
                 columns: [
                     { key: 'icon', label: 'Simge', format: 'image', icon: (r) => (r.origin === 'community' ? 'package' : self.icon(r)), export: false },
                     { ...title, sub: (r) => [r.description, self.discoverNote(r)].filter(Boolean).join(' ') },
@@ -217,12 +217,14 @@ export function kmTools(route = {}) {
                 ],
                 filters: [
                     { key: 'q', type: 'search', placeholder: 'Araç adı, açıklama ya da yazar' },
-                    { key: 'origin', type: 'tabs', label: 'Kaynak', options: [{ value: 'official', label: 'Resmi' }, { value: 'community', label: 'Topluluk' }] },
+                    { key: 'origin', type: 'tabs', label: 'Kaynak', options: [{ value: 'official', label: 'Çatı' }, { value: 'community', label: 'Keşfet' }] },
                 ],
                 rowActions: [
                     { key: 'install', label: 'Projeye ekle', icon: 'plus', tone: 'primary', inline: true, when: (r) => r.origin === 'official' },
                     { key: 'buy', label: 'Satın al', icon: 'cart', tone: 'primary', inline: true, when: (r) => r.origin === 'community' && !!r.commercial?.purchase_url },
-                    { key: 'package', label: 'Kur', icon: 'download', tone: 'primary', inline: true, when: (r) => r.origin === 'community' && self.installable && r.compatible !== false && r.downloadable !== false },
+                    { key: 'package', label: 'Kur', icon: 'download', tone: 'primary', inline: true, when: (r) => r.origin === 'community' && self.installable && r.compatible !== false && r.downloadable !== false && !r.licensed },
+                    // Ücretli paket: satın alınca gelen lisans anahtarıyla; kod lisans sunucusundan iner.
+                    { key: 'license', label: 'Anahtarla kur', icon: 'key', inline: true, when: (r) => r.origin === 'community' && self.installable && r.compatible !== false && !!r.licensed },
                     { key: 'repository', label: 'Kaynak kodu', icon: 'external', when: (r) => r.origin === 'community' && !!r.repository },
                 ],
             };
@@ -263,6 +265,7 @@ export function kmTools(route = {}) {
                 case 'install': return this.install(tool);
                 case 'package':
                 case 'update': return this.installPackage(row);
+                case 'license': return this.installPackage(row, true);
                 case 'buy': return this.openPurchase(row);
                 case 'remove-package': return this.removePackage(row);
                 case 'repository': return window.open(row.repository, '_blank', 'noopener');
@@ -277,27 +280,29 @@ export function kmTools(route = {}) {
             const chips = [item.kind === 'base'
                 ? { label: 'Temel', tone: 'neutral', title: 'Projenin profilinden açılıp kapanır' }
                 : { label: 'Araç', tone: 'primary', title: 'Buradan açılıp kapanır' }];
-            if (item.source === 'extension') chips.push({ label: 'Topluluk', tone: 'muted', title: 'Araç paketi (kodmob-core/extensions)' });
-            if (item.source === 'official') chips.push({ label: 'Resmi', tone: 'success', title: 'Kodmob ile gelir (kodmob-core/modules)' });
+            if (item.source === 'extension') chips.push({ label: 'Paket', tone: 'muted', title: 'Kurulu paket (kodmob-core/extensions; Keşfet)' });
             return chips;
         },
 
         originChips(item) {
-            if (item.origin === 'official') return [{ label: 'Resmi', tone: 'success', title: 'Kodmob ile gelir; tek tıkla eklenir' }];
+            if (item.origin === 'official') return [{ label: 'Çatı', tone: 'success', title: 'Çatıyla gelir; tek tıkla eklenir' }];
             return [
-                { label: 'Topluluk', tone: 'primary', title: 'Topluluk kataloğu (github.com/kodmob/kodmob-explore)' },
+                { label: 'Keşfet', tone: 'primary', title: 'Keşfet kataloğu (github.com/kodmob/kodmob-explore)' },
                 item.commercial ? { label: this.commercialBadge(item.commercial), tone: 'warning', title: 'Ücretli modül' } : null,
                 item.verified ? { label: 'Doğrulanmış', tone: 'success', title: 'İncelenen sürüm' } : null,
                 item.compatible === false ? { label: 'Uyumsuz', tone: 'warning', title: `Uyumlu çatı: ${item.kodmob}` } : null,
             ];
         },
 
+        /** "Ücretli · 1000 ₺ · 20 $ · 20 €" (+ "/ay", "/yıl"; tek seferlikte "tek sefer"). */
         commercialBadge(c) {
-            const sym = { TRY: '₺', USD: '$', EUR: '€' }[c.currency] || c.currency;
             const per = { monthly: '/ay', yearly: '/yıl', once: '' }[c.period] ?? '';
-            const num = Number(c.price);
-            const fmt = Number.isInteger(num) ? String(num) : num.toFixed(2);
-            return `Ücretli · ${fmt} ${sym}${per}`;
+            const prices = c.prices && Object.keys(c.prices).length ? c.prices : { [c.currency]: c.price };
+            const amounts = Object.entries(prices).map(([code, value]) => {
+                const num = Number(value);
+                return `${Number.isInteger(num) ? String(num) : num.toFixed(2)} ${{ TRY: '₺', USD: '$', EUR: '€' }[code] || code}${per}`;
+            });
+            return ['Ücretli', ...amounts, c.period === 'once' ? 'tek sefer' : ''].filter(Boolean).join(' · ');
         },
 
         openPurchase(row) {
@@ -342,10 +347,17 @@ export function kmTools(route = {}) {
          * Topluluk paketini katalogdan kurar ya da günceller: indirilir, özeti doğrulanır, tabloları her projede kurulur;
          * derleme gerekmez. Paket kurulumun tamamınındır (her projede Araç Pazarı'ndan kapatılabilir).
          */
-        async installPackage(row) {
+        /** Keşfet › Kur / Anahtarla kur (`withKey`: ücretli paket, lisans anahtarı sorulur) ya da Kurulu › Güncelle. */
+        async installPackage(row, withKey = false) {
             if (this.busy) return;
             const update = row.source === 'extension';
-            const ok = await confirmAction({
+            const field = withKey ? { label: 'Lisans anahtarı (KML1…)', type: 'text', value: '' } : null;
+            const ok = await confirmAction(withKey ? {
+                title: `${row.label} lisans anahtarıyla kurulsun mu?`,
+                message: 'Satın alınca e-postayla gelen anahtarı girin. Paket lisans sunucusundan indirilir, bütünlüğü doğrulanır ve hemen çalışır; anahtar bu kurulumda şifreli saklanır, güncellemede yeniden sorulmaz.',
+                confirmText: 'Kur',
+                field,
+            } : {
                 title: update ? `${row.label} güncellensin mi?` : `${row.label} kurulsun mu?`,
                 message: update
                     ? `v${this.updates[row.key]} topluluk kataloğundan indirilip kurulur; ayarları ve verisi korunur.`
@@ -353,9 +365,14 @@ export function kmTools(route = {}) {
                 confirmText: update ? 'Güncelle' : 'Kur',
             });
             if (!ok) return;
+            const license = field ? field.value.trim() : '';
+            if (field && !license) {
+                toast.error('Lisans anahtarı girilmedi.');
+                return;
+            }
             this.busy = `package:${row.key}`;
             try {
-                const res = await api.installPackage(row.key);
+                const res = await api.installPackage(row.key, license);
                 this.apply(res);
                 this.reload(['installed', 'discover']);
                 const failed = res.installed?.failed || [];

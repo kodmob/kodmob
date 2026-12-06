@@ -1,5 +1,5 @@
 /**
- * Harita araçları (resmî modül `maps`) ve görev ekleri: NCN dosyası aç (TM33), noktalar tablosu ve dönüşüm, koordinat
+ * Harita araçları (Kodmob paketi `maps`) ve görev ekleri: NCN dosyası aç (TM33), noktalar tablosu ve dönüşüm, koordinat
  * sorgusu, haritaya tıklama; göreve ölçüm dosyası ekle → Haritada göster. Altlık döşemeleri ağdan istenmez (CSP ve
  * çevrimdışı CI): istekler boş görselle karşılanır. Görüntüler .e2e/shots/.
  */

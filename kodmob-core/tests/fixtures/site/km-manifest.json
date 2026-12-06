@@ -22,7 +22,6 @@
     "profile": {
         "modules": [
             "blog",
-            "briefs",
             "estimate",
             "jarvis",
             "domains",
@@ -456,7 +455,6 @@
             "sites": "siteler",
             "tools": "araclar/:tab?",
             "health": "sistem-sagligi",
-            "license": "lisans",
             "developers": "gelistiriciler",
             "profile": "profilim",
             "notifications": "bildirimler",
@@ -489,7 +487,6 @@
             "sites": "sites",
             "tools": "tools/:tab?",
             "health": "health",
-            "license": "license",
             "developers": "developers",
             "profile": "profile",
             "notifications": "notifications",

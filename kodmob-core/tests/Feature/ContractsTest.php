@@ -50,22 +50,22 @@ class ContractsTest extends TestCase
     {
         $contract = Contracts::build();
         $modules = $contract['modules'];
-        // Kapalı modüller de listelenir; araç paketleri girmez.
-        $this->assertSame('tool', $modules['newsletter']['kind']);
+        // Kapalı modüller de listelenir; paketler girmez.
+        $this->assertSame('tool', $modules['commerce']['kind']);
         $this->assertSame(['booking'], $modules['hotels']['requires']);
         $this->assertSame('main', $modules['sites']['scope']);
-        $send = collect($modules['newsletter']['routes'])->firstWhere('path', '/v1/admin/newsletter/campaigns/{id}/send');
-        $this->assertSame(['POST', true, ['km_manage_newsletter'], 'Bülten gönderimi başladı'], [$send['method'], $send['auth'], $send['caps'], $send['summary']]);
-        $public = collect($modules['newsletter']['routes'])->firstWhere('path', '/v1/newsletter');
+        $status = collect($modules['commerce']['routes'])->firstWhere('path', '/v1/admin/commerce/orders/{id}/status');
+        $this->assertSame(['POST', true, ['km_manage_orders'], 'Sipariş durumu değişti'], [$status['method'], $status['auth'], $status['caps'], $status['summary']]);
+        $public = collect($modules['commerce']['routes'])->first(static fn ($r) => $r['path'] === '/v1/shop/cart/coupon' && $r['method'] === 'POST');
         $this->assertFalse($public['auth']);
-        $this->assertSame('10/1', $public['throttle']);
-        $this->assertSame('* * * * *', $modules['newsletter']['schedule']['newsletter:send']);
+        $this->assertSame('20/1', $public['throttle']);
+        $this->assertSame('40 3 * * *', $modules['commerce']['schedule']['commerce:carts']);
         $this->assertArrayHasKey('km_manage_legal', $contract['capabilities']);
         // İçerik türlerinin yetkileri projeye göre değişir: tek işaret.
         $content = collect($modules['content']['routes'])->firstWhere('path', '/v1/admin/content/{type}');
         $this->assertSame(['@content'], $content['caps']);
         // Gizli ayarın varsayılanı yazılmaz.
-        $secret = collect($modules['members']['settings'])->firstWhere('format', 'secret');
+        $secret = collect($modules['notifications']['settings'])->firstWhere('format', 'secret');
         $this->assertArrayNotHasKey('default', $secret);
     }
 

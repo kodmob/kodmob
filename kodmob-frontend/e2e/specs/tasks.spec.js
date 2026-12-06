@@ -1,5 +1,5 @@
 /**
- * İş yönetimi (resmî modül `tasks`) ve yeni Genel bakış: sayı kartları, Görevlerim'de işaretleme, yaklaşan teslimler,
+ * İş yönetimi (Kodmob paketi `tasks`) ve yeni Genel bakış: sayı kartları, Görevlerim'de işaretleme, yaklaşan teslimler,
  * onay kartı; Görevler (liste, pano, çekmece), Takvim, Onaylar. Görüntüler .e2e/shots/ altına (açık ve koyu tema).
  */
 import { test, expect } from '@playwright/test';

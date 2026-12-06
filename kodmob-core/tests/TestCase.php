@@ -41,16 +41,16 @@ abstract class TestCase extends BaseTestCase
     protected string $storage;
 
     /**
-     * Kurulu araç paketleri (kodmob-core/extensions) yüklensin mi. Çatının testleri paketlerden bağımsızdır (paket
-     * eklemek onları bozmasın): `Tests\` ve resmî modüllerin testleri (`Kodmob\…`, kodmob-core/modules). Paketin
-     * kendi testleri ve bunu true yapan test (ArchitectureTest: paketler de kurallara uyar) paketleri yükler.
+     * Kurulu paketler (kodmob-core/extensions) yüklensin mi. Çatının testleri (`Tests\`) paketlerden bağımsızdır (paket
+     * eklemek onları bozmasın). Paketlerin kendi testleri (yayımcısı kim olursa olsun: Kodmob\…, KodmobTools\…) ve bunu
+     * true yapan test (ArchitectureTest: paketler de kurallara uyar) paketleri yükler.
      */
     protected bool $extensions = false;
 
-    /** Çatının testi mi (paketlerden yalıtılır): `Tests\` ya da resmî modülün (`Kodmob\` ad alanı paketlere yasak). */
+    /** Çatının testi mi (paketlerden yalıtılır): `Tests\` ad alanı. Paketin testi kendi ad alanındadır. */
     public static function isFrameworkTest(string $class): bool
     {
-        return str_starts_with($class, 'Tests\\') || str_starts_with($class, 'Kodmob\\');
+        return str_starts_with($class, 'Tests\\');
     }
 
     private bool $withoutExtensions = false;
@@ -142,10 +142,15 @@ abstract class TestCase extends BaseTestCase
         parent::tearDown();
     }
 
-    /** Kurulumun migration sayısı: çatınınkiler ve resmî modüllerinkiler (kodmob-core/modules/<anahtar>/database/migrations). */
+    /** Kurulumun migration sayısı: çatınınkiler ve yüklü paketlerinkiler (Extensions::migrations). */
     protected function migrationCount(): int
     {
-        return count(glob(base_path('database/migrations/*.php')) ?: []) + count(glob(base_path('modules/*/database/migrations/*.php')) ?: []);
+        $count = count(glob(base_path('database/migrations/*.php')) ?: []);
+        foreach (Extensions::migrations() as $dir) {
+            $count += count(glob($dir.'/*.php') ?: []);
+        }
+
+        return $count;
     }
 
     /** Tam yetkili hesap (Sistem Yöneticisi: çekirdek ayarları dahil) oluşturur; Bearer başlığını döner. */

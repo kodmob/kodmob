@@ -79,8 +79,8 @@ class ContentTest extends TestCase
     public function test_settings_carry_their_scope(): void
     {
         $scopes = collect($this->getJson('/v1/settings', $this->admin())->assertOk()->json('items'))->pluck('scope', 'key');
-        $this->assertSame(['project', 'project', 'project', 'system', 'system'], [
-            $scopes['site.name'], $scopes['site.phone'], $scopes['brief.notify_email'], $scopes['health.report_to'], $scopes['security.waf'],
+        $this->assertSame(['project', 'project', 'system', 'system'], [
+            $scopes['site.name'], $scopes['site.phone'], $scopes['health.report_to'], $scopes['security.waf'],
         ]);
         $this->expectException(\InvalidArgumentException::class);
         new SettingDefinition('x.y', 'string', '', 'X', scope: 'galaxy');

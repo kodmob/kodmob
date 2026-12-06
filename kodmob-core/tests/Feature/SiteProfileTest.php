@@ -11,7 +11,6 @@ use App\Modules\Seo\Services\SeoHead;
 use App\Modules\Site\Render\Router;
 use App\Modules\Site\Render\SitePage;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -24,18 +23,10 @@ class SiteProfileTest extends TestCase
     {
         $this->assertSame('Web Sitesi', Types::get('projects')->shared()['categories']['options']['web']);
         $this->assertSame('Website', SiteManifest::vocab('projectCategories', 'en')['web']);
-        $this->assertSame(['web', 'mobile', 'ecommerce', 'ai', 'custom', 'consulting', 'other'], array_keys(SiteManifest::vocab('briefServices')));
 
         $h = $this->admin();
         $id = $this->postJson('/v1/admin/content/projects', ['status' => 'publish', 'categories' => ['web', 'uydurma'], 'i18n' => ['tr' => ['title' => 'Tarla']]], $h)->assertCreated()->json('id');
         $this->assertSame(['web'], Types::get('projects')->find($id)->data['categories'], 'sözlükte olmayan kategori düşer');
-
-        $this->postJson('/v1/briefs', [
-            'name' => 'Ayşe Deneme', 'email' => 'ayse@example.com', 'services' => ['web', 'uydurma'],
-            'message' => 'Kurumsal web sitesi için teklif almak istiyoruz, teşekkürler.', 'consent' => true, 'locale' => 'tr',
-        ])->assertCreated();
-        $this->assertSame(['web'], json_decode((string) DB::table('briefs')->value('services'), true));
-        $this->getJson('/v1/admin/briefs', $h)->assertJsonPath('items.0.service_labels', ['Web Sitesi']);
     }
 
     public function test_values_are_kept_when_the_build_has_no_vocabulary(): void

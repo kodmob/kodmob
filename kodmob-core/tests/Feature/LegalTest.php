@@ -37,7 +37,7 @@ class LegalTest extends TestCase
     {
         // Modüller uygulama açılırken seçilir: Mağaza açık senaryosu ortamı önceden verir.
         if (str_contains($this->name(), 'module_documents')) {
-            $this->env('blog,briefs,commerce,newsletter');
+            $this->env('blog,commerce');
         }
         parent::setUp();
     }
@@ -72,17 +72,19 @@ class LegalTest extends TestCase
 
         [$status, $html] = $this->render('/yasal/gizlilik-politikasi/');
         $this->assertSame(200, $status);
-        // Veri sorumlusu kutusu kaçışlı; ayarlar ve modüllerin verisi (Güvenlik 90 gün, Talepler 24 ay).
+        // Veri sorumlusu kutusu kaçışlı; ayarlar ve modüllerin verisi (Güvenlik 90 gün).
         $this->assertStringContainsString('<strong>Ayşe Yılmaz &amp; Ortakları</strong>', $html);
         $this->assertStringContainsString('KEP: ornek@hs01.kep.tr', $html);
         $this->assertStringContainsString('Güvenlik kayıtları 90 gün.', $html);
-        $this->assertStringContainsString('Talepler 24 ay.', $html);
         $this->assertStringContainsString('Mahkeme: Adana', $html);
         // Mağaza kapalı: bölümü ve belgesi yok.
         $this->assertStringNotContainsString('Alışveriş', $html);
         // Başlıklara kimlik, içindekiler; şablondaki tablo kutusu iki kez sarılmaz; güncelleme tarihi dilin ay adıyla.
         $this->assertStringContainsString('<h2 id="veri-sorumlusu">Veri sorumlusu</h2>', $html);
-        $this->assertStringContainsString('<li><a href="#bize-yazdiginizda">Bize yazdığınızda</a></li>', $html);
+        $this->assertStringContainsString('<li><a href="#ziyaret">Ziyaret</a></li>', $html);
+        // Kurulu olmayan paketin (talepler) bölümü ve belgesi (bülten) yok.
+        $this->assertStringNotContainsString('Bize yazdığınızda', $html);
+        $this->assertStringNotContainsString('/yasal/bulten-aydinlatma-ve-onay/', $html);
         $this->assertSame(1, substr_count($html, 'table-wrap'));
         $this->assertStringContainsString('<time datetime="2026-10-21">21 Ekim 2026</time>', $html);
         // Yan menü: açık belgeler, açık olan işaretli.
@@ -122,12 +124,10 @@ class LegalTest extends TestCase
         $this->assertSame(200, $status);
         $this->assertMatchesRegularExpression('/Kargo: [^<]*50,00/u', $terms);
         $this->assertStringNotContainsString('ücretsiz', $terms);
-        $this->assertSame(200, $this->render('/yasal/bulten-aydinlatma-ve-onay/')[0]);
 
         [, $hub] = $this->render('/yasal/');
         $this->assertStringContainsString('<h2>Alışveriş</h2>', $hub);
         $this->assertStringContainsString('data-legal="shopTerms"', $hub);
-        $this->assertStringContainsString('data-legal="newsletterConsent"', $hub);
     }
 
     public function test_panel_customizes_per_language_and_resets_to_the_template(): void

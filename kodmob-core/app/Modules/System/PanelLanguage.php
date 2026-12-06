@@ -3,6 +3,7 @@
 namespace App\Modules\System;
 
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Clock;
 use App\Core\Support\Options;
 use App\Core\Support\Paths;
@@ -11,7 +12,8 @@ use App\Core\Support\Paths;
  * Çok dilli panel: panelin bütün metinleri ve sunucunun mesajları tek dosyayla (frontend-lang.json) başka dile geçer.
  *
  * - Katalog: panelin metinleri derlemeden (`km-panel-strings.json`, kodmob-frontend/vite/panel-strings.js) ve sunucunun
- *   kodlu mesajları (`resources/messages.json`, `php artisan kodmob:messages`). Anahtar Türkçe metnin kendisidir.
+ *   kodlu mesajları (`resources/messages.json`, `php artisan kodmob:messages`; kurulu paketlerinki çalışırken taranır).
+ *   Anahtar Türkçe metnin kendisidir.
  * - Dışa aktar: seçilen dilin dosyası; çevrilmiş olanlar dolu, eksikler boş. Doldurulan dosya içe aktarılınca dil
  *   kurulur ya da güncellenir. Türkçe kaynaktır, içe aktarılmaz.
  * - Diller kurulumun tamamınındır (Options::SHARED): alt projeler ana projeninkini kullanır. Kişi dilini Profilim'den
@@ -30,7 +32,7 @@ final class PanelLanguage
     {
         $file = Paths::siteRoot().'/km-panel-strings.json';
         $strings = is_file($file) ? (array) (json_decode((string) file_get_contents($file), true)['strings'] ?? []) : [];
-        $messages = is_file($path = resource_path('messages.json')) ? (array) json_decode((string) file_get_contents($path), true) : [];
+        $messages = (is_file($path = resource_path('messages.json')) ? (array) json_decode((string) file_get_contents($path), true) : []) + MessageCatalog::packages();
 
         return ['strings' => array_values(array_filter($strings, 'is_string')), 'messages' => array_filter($messages, 'is_string')];
     }

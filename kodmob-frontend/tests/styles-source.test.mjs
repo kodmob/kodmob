@@ -1,5 +1,5 @@
 /**
- * Tailwind'in taradığı yerler (`@source`): desen dosyayla eşleşir, klasörle değil. `modules/*\/panel` "panel" adlı
+ * Tailwind'in taradığı yerler (`@source`): desen dosyayla eşleşir, klasörle değil. `extensions/*\/panel` "panel" adlı
  * dosya arar ve hiçbir şey bulmaz (modül ve profil şablonlarının sınıfları üretilmez); desenli yol `/**` ya da dosya
  * deseniyle biter. Desensiz yol (`../../ui`) klasörün tamamıdır.
  */
@@ -20,8 +20,8 @@ test('desenli @source yolları dosyayla eşleşir (son parça desen)', () => {
     }
 });
 
-test('panel modüllerin ve profillerin panel şablonlarını tarar', () => {
+test('panel paketlerin ve profillerin panel şablonlarını tarar', () => {
     const css = fs.readFileSync(new URL('../src/styles/panel/index.css', import.meta.url), 'utf8');
-    assert.match(css, /@source "\.\.\/\.\.\/\.\.\/\.\.\/kodmob-core\/modules\/\*\/panel\/\*\*"/);
+    assert.match(css, /@source "\.\.\/\.\.\/\.\.\/\.\.\/kodmob-core\/extensions\/\*\/panel\/\*\*"/);
     assert.match(css, /@source "\.\.\/\.\.\/profiles\/\*\/panel\/\*\*"/);
 });

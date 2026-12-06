@@ -4,8 +4,8 @@ use App\Core\Activity\LogActivity;
 use App\Core\AiNative\Http\PropagateCausalContext;
 use App\Core\Http\ErrorRenderer;
 use App\Core\Http\Middleware\ApiResponse;
-use App\Core\Http\Middleware\RequireLicense;
 use App\Core\Http\Middleware\RequireModule;
+use App\Core\Http\Middleware\RunRequestGates;
 use App\Core\Http\Middleware\ThrottleRequests;
 use App\Core\Sites\SiteContext;
 use App\Modules\Auth\Http\Middleware\AuthenticateJwt;
@@ -40,8 +40,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->remove([ConvertEmptyStringsToNull::class, TrimStrings::class]);
         // Her API isteği: JSON yanıt biçimi, nedensellik iz kimliği, sonra IP engeli + saldırı kalıbı süzgeci + güvenlik başlıkları.
         $middleware->api(prepend: [ApiResponse::class, PropagateCausalContext::class, GuardRequest::class]);
-        // Lisans kilidi (Core\License): kilit açıkken panel isteği projenin lisansına göre salt okunur ya da kapalı.
-        $middleware->api(append: [RequireLicense::class]);
+        // Paketlerin istek kapıları (Core\Http\RequestGates; ör. lisans kilidi paketi: lisanssız panel salt okunur).
+        $middleware->api(append: [RunRequestGates::class]);
         $middleware->alias([
             'auth.jwt' => AuthenticateJwt::class,
             'cap' => RequireCapability::class,

@@ -2,7 +2,7 @@
  * Birlikte çalışma (docs/birlikte-calisma-raporu.md):
  * - Çakışma koruması (çekirdek, her kurulumda): aynı yazıyı iki pencerede açıp ikisi de kaydedince ikincisi durur,
  *   pencere kimin kaydettiğini söyler; "Vazgeç" formu bırakır, "Yine de kaydet" üstüne yazar.
- * - Kim burada (resmî modül `collab`, isteğe bağlı): aynı yazıyı açan iki kişi üst barda birbirini görür, birinin
+ * - Kim burada (Kodmob paketi `collab`, isteğe bağlı): aynı yazıyı açan iki kişi üst barda birbirini görür, birinin
  *   odaklandığı alan ötekinde işaretlenir.
  */
 import { test, expect } from '@playwright/test';

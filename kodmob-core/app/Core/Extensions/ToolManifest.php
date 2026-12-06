@@ -5,7 +5,7 @@ namespace App\Core\Extensions;
 use App\Core\Exceptions\ValidationException;
 
 /**
- * Modülün tanımı (`kodmob-tool.json`; docs/arac-paketi.md): resmî modül ve topluluk paketi aynı biçimde. Tek klasör:
+ * Modülün tanımı (`kodmob-tool.json`; docs/arac-paketi.md): Kodmob'un ve topluluğun paketleri aynı biçimde. Tek klasör:
  *
  *   kodmob-tool.json   key, label, description, version, kodmob (uyumlu çatı), author, license, namespace, module
  *   php/               ad alanının kökü (PSR-4): Module sınıfı, controller'lar; php/routes.php (isteğe bağlı)
@@ -33,13 +33,8 @@ final class ToolManifest
 
     public const KEY = '/^[a-z][a-z0-9-]{1,30}$/';
 
-    /** Modülün kaynağı: çatıyla gelen resmî modül (`modules/`) ya da kurulan topluluk paketi (`extensions/`). */
-    public const OFFICIAL = 'official';
-
+    /** Modülün kaynağı: kurulan paket (`extensions/`). Bütün paketler aynı kurallarla yüklenir; yayımcıya göre ayrıcalık yok. */
     public const COMMUNITY = 'extension';
-
-    /** Resmî modüllerin ad alanı öneki. */
-    public const OFFICIAL_NAMESPACE = 'Kodmob';
 
     /** Panel sayfasının isteyebileceği çatı bileşenleri (yalnızca isteyene yüklenir). */
     public const PAGE_USES = ['richtext'];
@@ -72,7 +67,7 @@ final class ToolManifest
      * @param  array<string,string>  $publicRoutes  herkese açık uçlar ("POST v1/yol" → gerekçe; ör. ödeme sağlayıcısının
      *                                              imzalı bildirimi). Mimari testi bu listeyi çatınınkine ekler.
      * @param  list<array<string,mixed>>  $panelPages  derlemesiz panel sayfaları (`panel`; dosya yolları paketin köküne göre)
-     * @param  string  $source  OFFICIAL (çatının `modules/`'ü) ya da COMMUNITY (`extensions/`)
+     * @param  string  $source  COMMUNITY (`extensions/`)
      * @param  list<array<string,mixed>>  $sitePages  site sayfaları (`site.routes`; denetlenmiş)
      * @param  array<string,string>  $siteSlots  yuva → parça (`site.slots`)
      * @param  list<array{key:string,path:string,page:string,label:array<string,string>,icon:string,group:string,layout:string,can:string,order:int}>  $accountPages
@@ -85,7 +80,7 @@ final class ToolManifest
      * Klasördeki tanımı okur ve denetler; hata: alan → Türkçe ileti. `$folder`: klasörün adı anahtarla aynı
      * olmalı (kurulu paket; kurulmadan önce açılan zip'te değil).
      */
-    public static function read(string $dir, bool $folder = true, string $source = self::COMMUNITY): self
+    public static function read(string $dir, bool $folder = true): self
     {
         $dir = rtrim($dir, '/\\');
         $file = $dir.'/'.self::FILE;
@@ -100,8 +95,11 @@ final class ToolManifest
         $account = $data['account'] ?? [];
         $portal = $data['portal'] ?? [];
         $shell = $data['panel_shell'] ?? [];
+        // Ücretli paketin Keşfet'teki vitrin kopyası (tanım ve belgeler; kod lisansla gelir): kurulmaz, yüklenmez.
+        $vitrine = ($data['shell'] ?? false) === true;
         $data = array_map(static fn ($v) => is_scalar($v) ? trim((string) $v) : '', array_intersect_key($data, array_flip(['key', 'label', 'description', 'version', 'kodmob', 'author', 'license', 'namespace', 'module', 'homepage', 'icon', 'kind', 'table_prefix'])))
             + ['key' => '', 'label' => '', 'description' => '', 'version' => '', 'kodmob' => '', 'author' => '', 'license' => '', 'namespace' => '', 'module' => '', 'homepage' => '', 'icon' => '', 'kind' => '', 'table_prefix' => ''];
+        $data['shell'] = $vitrine;
         $errors = [];
         // Tabloların kısa öneki (isteğe bağlı, ör. "apt_"): yoksa tablo adı anahtarla başlar (ToolLint).
         if ($data['table_prefix'] !== '' && ! preg_match('/^[a-z][a-z0-9]{1,15}_$/', $data['table_prefix'])) {
@@ -166,7 +164,7 @@ final class ToolManifest
             }
             foreach ($entries as $i => $entry) {
                 $entry = is_array($entry) ? $entry : [];
-                $problem = self::accountProblem($dir, $data['key'], $entry, $source)
+                $problem = self::accountProblem($dir, $entry)
                     ?? (isset($accountKeys[$entry['key']]) ? "{$entry['key']} iki kez." : null);
                 if ($problem !== null) {
                     $errors[$sectionName] = "{$sectionName}[{$i}]: {$problem}";
@@ -206,9 +204,6 @@ final class ToolManifest
         if ($data['kind'] !== '' && ! in_array($data['kind'], self::KINDS, true)) {
             $errors['kind'] = 'kind, "base" (temel yapı) ya da "tool" (araç) olmalı.';
         }
-        if ($data['kind'] === 'base' && $source !== self::OFFICIAL) {
-            $errors['kind'] = 'Temel yapı ("base") yalnızca çatının resmî modülü olabilir.';
-        }
         if (! preg_match(self::KEY, $data['key'])) {
             $errors['key'] = 'Anahtar küçük harf, rakam ve tire olmalı (2–31 karakter), ör. "stok-takibi".';
         }
@@ -225,11 +220,6 @@ final class ToolManifest
         }
         if (! preg_match(self::NAMESPACE_PATTERN, $data['namespace']) || in_array(explode('\\', $data['namespace'])[0], self::RESERVED, true)) {
             $errors['namespace'] = 'Ad alanı kendi adınızla başlamalı, ör. "KodmobTools\\StokTakibi" (App, Tests, Illuminate… olamaz).';
-        } elseif (($source === self::OFFICIAL) !== str_starts_with($data['namespace'], self::OFFICIAL_NAMESPACE.'\\')) {
-            // Resmî modülün ad alanı Kodmob\…; topluluk paketi bu öneki alamaz (çatının sınıfıyla karışmasın).
-            $errors['namespace'] = $source === self::OFFICIAL
-                ? 'Resmî modülün ad alanı "Kodmob\\" ile başlamalı, ör. "Kodmob\\Newsletter".'
-                : 'Ad alanı "Kodmob\\" ile başlayamaz (resmî modüllerin); kendi adınızı kullanın, ör. "KodmobTools\\StokTakibi".';
         }
         if (! preg_match('/^[A-Z][A-Za-z0-9]*$/', $data['module'])) {
             $errors['module'] = 'Modül sınıfının adı yazılmalı, ör. "StokTakibiModule".';
@@ -243,21 +233,19 @@ final class ToolManifest
             throw ValidationException::fields($errors, 'Araç tanımı geçersiz ('.self::FILE.'): '.implode(' ', $errors));
         }
 
-        return new self($dir, $data, array_values(array_unique($requires)), $public, $pages, $source, $sitePages, $siteSlots, $accountPages, $panelShell);
+        return new self($dir, $data, array_values(array_unique($requires)), $public, $pages, self::COMMUNITY, $sitePages, $siteSlots, $accountPages, $panelShell);
     }
 
     /**
-     * Üye paneli sayfasının sorunu (yoksa null). Topluluk paketinin anahtarı paketin anahtarıyla başlar (resmî
-     * modüller çatının ortak sayfalarını da verir: profil, güvenlik…).
+     * Üye paneli sayfasının sorunu (yoksa null). Anahtarı paketin anahtarıyla başlatmak önerilir (`nobet-oda`); ortak
+     * sayfaları veren paket (members: profil, güvenlik…) öneksiz anahtar kullanabilir. İki kurulu paket aynı anahtarı
+     * isterse ikincisi yüklenmez (Extensions).
      */
-    private static function accountProblem(string $dir, string $tool, array $entry, string $source): ?string
+    private static function accountProblem(string $dir, array $entry): ?string
     {
         $key = (string) ($entry['key'] ?? '');
         if (! preg_match('/^[a-z][a-z0-9-]{1,40}$/', $key)) {
             return "anahtar (key) küçük harf, rakam ve tire olmalı ({$key}).";
-        }
-        if ($source !== self::OFFICIAL && $key !== $tool && ! str_starts_with($key, $tool.'-')) {
-            return "{$key}: anahtar aracın anahtarıyla başlamalı ({$tool} ya da {$tool}-…).";
         }
         $page = (string) ($entry['page'] ?? '');
         if (! preg_match('/^[a-z][a-z0-9-]{0,40}$/', $page) || ! glob($dir.'/site/'.$page.'.*.html')) {

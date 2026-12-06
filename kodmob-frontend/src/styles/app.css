@@ -17,7 +17,8 @@
 @source not "../pages/_ui-panel";
 @source not "../styles/panel";
 @source not "../profiles/*/panel/**";
-/* Resmî modüllerin site sayfaları ve blokları (kodmob-core/modules/<anahtar>; çatıyla gelir). Topluluk paketi derlemeye
-   girmez: çatıda olmayan sınıfı kendi stiliyle (site/<sayfa>.css, block.css) getirir. */
-@source "../../../kodmob-core/modules/*/site/**";
-@source "../../../kodmob-core/modules/*/blocks/**";
+/* Kurulu paketlerin site sayfaları ve blokları (kodmob-core/extensions/<anahtar>): derlenen projede sınıfları üretilir.
+   Derlemesiz kurulan (canlıda Araç Pazarı'ndan) paket çatıda olmayan sınıfı kendi stiliyle (site/<sayfa>.css,
+   block.css) getirir. */
+@source "../../../kodmob-core/extensions/*/site/**";
+@source "../../../kodmob-core/extensions/*/blocks/**";

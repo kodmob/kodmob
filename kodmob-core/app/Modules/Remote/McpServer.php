@@ -22,7 +22,7 @@ use Throwable;
  * Standart Model Context Protocol (MCP, JSON-RPC 2.0) sunucusu.
  *
  * Tek kaynaktan (`CapabilityRegistry`, `OracleRegistry`, `CausalLedger`, `AutonomyPolicyEngine`)
- * beslenir; açık olan çekirdek, resmî, topluluk ve proje modüllerinin tüm AI-Native yeteneklerini
+ * beslenir; açık olan çekirdek, çatı, paket ve proje modüllerinin tüm AI-Native yeteneklerini
  * harici yapay zekâ ajanlarına (`tools/list`, `tools/call`, `resources/list`, `resources/read`) sunar.
  */
 final class McpServer

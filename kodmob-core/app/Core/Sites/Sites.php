@@ -9,7 +9,7 @@ use App\Core\Content\ContentRepository;
 use App\Core\Content\Languages;
 use App\Core\Content\Types;
 use App\Core\Exceptions\DomainException;
-use App\Core\License\Licenses;
+use App\Core\Modules;
 use App\Core\ModuleState;
 use App\Core\Security\Roles;
 use App\Core\Settings\SettingsService;
@@ -191,8 +191,7 @@ final class Sites
         Ai::forget();
         BlogPosts::forget();
         LegalDocs::forget();
-        Licenses::forget();
-        foreach (self::$forgetters as $forget) {
+        foreach (self::$forgettersBoot === Modules::bootId() ? self::$forgetters : [] as $forget) {
             $forget();
         }
     }
@@ -200,12 +199,19 @@ final class Sites
     /** @var list<\Closure():void> modüllerin istek içi önbelleklerini unutanlar (onForget) */
     private static array $forgetters = [];
 
+    /** Listenin doldurulduğu açılış (Modules::bootId): eski açılışın (kapanan modülün) kancası çalışmaz, birikmez. */
+    private static int $forgettersBoot = -1;
+
     /**
      * Modülün istek içi statik önbelleği site değişince unutulsun (modülün `boot()`'unda; çekirdek modülün sınıfını bilmez):
      * `Sites::onForget(static fn () => Stok::forget())`.
      */
     public static function onForget(\Closure $forget): void
     {
+        if (self::$forgettersBoot !== Modules::bootId()) {
+            self::$forgetters = [];
+            self::$forgettersBoot = Modules::bootId();
+        }
         self::$forgetters[] = $forget;
     }
 

@@ -11,13 +11,13 @@ use App\Core\Security\Capability;
 use App\Core\Sites\Sites;
 use App\Core\Support\Paths;
 use App\Core\Support\SiteManifest;
+use App\Modules\Jarvis\JarvisModule;
 use App\Modules\Site\Render\Renderer;
 use App\Modules\Site\Render\Router;
 use App\Modules\Site\Render\SitePage;
 use App\Providers\AppServiceProvider;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Kodmob\Briefs\BriefsModule;
 use Tests\Support\Portfolio\ServiceType;
 use Tests\TestCase;
 
@@ -27,7 +27,7 @@ use Tests\TestCase;
  */
 class ModulesTest extends TestCase
 {
-    private const ALL = ['blog', 'briefs', 'estimate', 'jarvis', 'domains', 'sms', 'sites'];
+    private const ALL = ['blog', 'estimate', 'jarvis', 'domains', 'sms', 'sites'];
 
     /** Profili verilen (ya da profilsiz) geçici site derlemesi. */
     private function site(?array $profile): void
@@ -52,20 +52,20 @@ class ModulesTest extends TestCase
     public function test_profile_selects_the_modules(): void
     {
         $this->assertSame(self::ALL, Modules::keys());
-        $this->assertContains(BriefsModule::class, Modules::classes());
+        $this->assertContains(JarvisModule::class, Modules::classes());
         $this->assertArrayHasKey('posts', Types::editable());
-        foreach (['km_view_briefs', 'km_use_jarvis', 'km_use_domains', 'km_manage_sms', 'km_manage_sites', 'km_manage_estimate', 'km_manage_posts'] as $cap) {
+        foreach (['km_use_jarvis', 'km_use_domains', 'km_manage_sms', 'km_manage_sites', 'km_manage_estimate', 'km_manage_posts'] as $cap) {
             $this->assertContains($cap, Capability::keys());
         }
         $this->assertSame(self::ALL, $this->getJson('/v1/me', $this->admin())->json('modules'));
 
         // Ortam (ya da yapılandırma) profilin üstündedir; bilinmeyen anahtar yok sayılır; çekirdek hep açık.
-        config(['kodmob.modules' => ['briefs', 'olmayan']]);
-        $this->assertSame(['briefs'], Modules::keys());
+        config(['kodmob.modules' => ['jarvis', 'olmayan']]);
+        $this->assertSame(['jarvis'], Modules::keys());
         $this->assertTrue(Modules::enabled('seo'));
-        $this->assertFalse(Modules::enabled('jarvis'));
+        $this->assertFalse(Modules::enabled('domains'));
         $enabled = array_column(Modules::view(), 'enabled', 'key');
-        $this->assertSame([false, true], [$enabled['blog'], $enabled['briefs']]);
+        $this->assertSame([false, true], [$enabled['blog'], $enabled['jarvis']]);
     }
 
     public function test_without_profile_everything_stays_on(): void
@@ -76,9 +76,10 @@ class ModulesTest extends TestCase
         // Blok sayfaları (Site modülü) çatının türü: her projede.
         $this->assertSame(['projects', 'services', 'references', 'pages'], array_keys(Types::all()));
 
-        // Yeni projenin profili sade başlangıcı açıkça yazar.
+        // Yeni projenin profili sade başlangıcı açıkça yazar. Paketlerin anahtarı (talepler, görevler) profilde olsa da
+        // paket kurulu değilse modül yok: paket profilden değil kurulumdan gelir (kodmob:add).
         $this->site(['modules' => Modules::STARTER]);
-        $this->assertSame(['blog', 'briefs', 'tasks'], Modules::keys());
+        $this->assertSame(['blog'], Modules::keys());
         foreach (['km_use_jarvis', 'km_use_domains', 'km_manage_sms', 'km_manage_sites', 'km_manage_estimate'] as $cap) {
             $this->assertNotContains($cap, Capability::keys());
         }
@@ -87,7 +88,7 @@ class ModulesTest extends TestCase
     public function test_domains_sms_and_sites_close_on_their_own(): void
     {
         $h = $this->admin();
-        $this->modules(['briefs', 'jarvis']);
+        $this->modules(['jarvis']);
         $this->getJson('/v1/jarvis', $h)->assertOk()->assertJsonPath('jobs', []);
         $this->getJson('/v1/jarvis/domains/options', $h)->assertNotFound();
         $this->postJson('/v1/jarvis/tick', [], $h)->assertNotFound();
@@ -123,7 +124,7 @@ class ModulesTest extends TestCase
     public function test_framework_runs_without_project_types(): void
     {
         config(['project.content_types' => []]);
-        $this->site(['modules' => ['blog', 'briefs']]);
+        $this->site(['modules' => ['blog']]);
         $this->assertSame(['pages'], array_keys(Types::all()), 'çatının türü (blok sayfaları) kalır');
         $this->assertSame(['pages', 'posts'], array_keys(Types::editable()));
         $this->getJson('/v1/page-data?route=home&locale=tr&needs=projects,posts')->assertOk()->assertJsonMissingPath('projects')->assertJsonPath('posts', []);
@@ -139,7 +140,7 @@ class ModulesTest extends TestCase
     /** Araç Pazarı: kurulu araç bu projede çalışma anında kapanır / açılır; kurulu olmayan açılamaz. */
     public function test_tools_toggle_per_project_at_runtime(): void
     {
-        $this->site(['modules' => ['blog', 'briefs', 'domains', 'jarvis']]);
+        $this->site(['modules' => ['blog', 'domains', 'jarvis']]);
         $h = $this->admin();
         $catalog = collect($this->getJson('/v1/system/tools', $h)->assertOk()->json('items'))->keyBy('key');
         $this->assertSame([true, true, 'tool'], [$catalog['domains']['installed'], $catalog['domains']['enabled'], $catalog['domains']['kind']]);
@@ -168,7 +169,7 @@ class ModulesTest extends TestCase
     /** Araç Pazarı › Keşfet: çatının aracı derlemesiz eklenir (takıldıklarıyla birlikte), panelden eklenen çıkarılır. */
     public function test_framework_tools_are_added_and_removed_from_the_panel(): void
     {
-        $this->site(['modules' => ['blog', 'briefs']]);
+        $this->site(['modules' => ['blog']]);
         $h = $this->admin();
         $this->assertFalse(Modules::enabled('hotels'));
         $this->putJson('/v1/system/tools/hotels', ['enabled' => true], $h)->assertStatus(422)->assertJsonPath('details.fields.key', "Oteller bu projede kurulu değil; önce Keşfet'ten ekleyin.");

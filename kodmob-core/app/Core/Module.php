@@ -28,7 +28,7 @@ use Illuminate\Console\Scheduling\Schedule;
  * - `aiCapabilities()`: AI-Native 5 katmanlı yetenekler (Core\AiNative\CapabilityRegistry; Remote, Jarvis ve MCP'de otomatik görünür).
  * - `oracles()`: AI-Native doğrulama orakılları (Core\AiNative\OracleRegistry; sağlık, sözleşme, iş kuralı).
  * - `portalRoles()` / `portalGroups()` / `portalPages()`: 3. Arayüz (Üye & Uygulama Portalı; Core\Portal\PortalRegistry).
- * - `licenseProduct()` / `licenseUsage()`: lisans kilidi (Core\License): modülün ürünü ve sınırlarla karşılaştırılan sayılar.
+ * - `panelNotices()`: panelin her sayfasında üst uyarı (ör. lisans kilidi paketi: deneme bitiyor).
  *
  * Modül listesi: App\Core\Modules (çekirdek + açık isteğe bağlılar + config/project.php 'modules').
  */
@@ -156,6 +156,18 @@ abstract class Module
     }
 
     /**
+     * Jarvis'in site özetine (site_overview aracı) modülün bölümü: anahtar → veri. Yapay zekâ sağlayıcısına gider:
+     * kişisel veri (ad, e-posta, telefon, mesaj) konmaz. Zamanlanmış işte kullanıcı yoktur, `$can` hep false döner.
+     *
+     * @param  \Closure(string):bool  $can
+     * @return array<string,mixed>
+     */
+    public function aiOverview(\Closure $can): array
+    {
+        return [];
+    }
+
+    /**
      * Panel menüsündeki rozet (GET /me/badges): sayfa anahtarı → `['can' => yetki, 'count' => fn (): int, 'pulse' =>
      * canlı şerit türü]` (tür değişince panel rozeti tazeler; Core\Live).
      *
@@ -233,23 +245,13 @@ abstract class Module
     }
 
     /**
-     * Lisans kilidi (Core\License; docs/lisans-kilidi-raporu.md): modül ayrı satılıyorsa lisans sunucusundaki ürünün
-     * anahtarı (ör. `'sosyal-studyo'`). Kilit açıkken (`KODMOB_LICENSE=enforce`) lisanssız modülün panel uçları salt
-     * okunur, yasaklıysa kapalı; sitedeki sayfaları açık kalır. Boş: modül projenin lisansına tabidir. Proje de
-     * kod yazmadan seçebilir: config/project.php `license.modules` (modül → ürün; bu kancanın üstüne yazar).
-     */
-    public function licenseProduct(): ?string
-    {
-        return null;
-    }
-
-    /**
-     * Lisansın sınırlarıyla karşılaştırılacak sayılar (Core\License\LicenseAudit): anahtar → sayı, ör.
-     * `['kadastro_files' => 120]`. Yalnızca sayı; kişisel veri verilmez (lisans sunucusuna da gider).
+     * Panelin her sayfasında üst uyarı (oturumun `/me`'si `notices`; ör. lisans kilidi paketi: deneme bitiyor, salt
+     * okunur). `tone`: neutral | warning | danger; `link`: panel sayfası (`route`, `label`, isteğe bağlı `can`).
+     * Her istekte hesaplanır: ucuz tutun.
      *
-     * @return array<string,int>
+     * @return list<array{key:string,tone:string,icon?:string,title:string,text:string,link?:array{route:string,label:string,can?:string}}>
      */
-    public function licenseUsage(): array
+    public function panelNotices(): array
     {
         return [];
     }

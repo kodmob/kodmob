@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CORE_MODULES = path.resolve(ROOT, '../kodmob-core/modules');
+const CORE_MODULES = path.resolve(ROOT, '../kodmob-core/extensions');
 const BOOLEAN = ['disabled', 'required', 'readonly', 'checked', 'selected', 'hidden', 'multiple', 'open', 'inert', 'autofocus'];
 const BINDING = new RegExp(`(?:\\s:|\\sx-bind:)(${BOOLEAN.join('|')})="([^"]*)"`, 'g');
 const MEMBER = /^[\w$]+(?:\??\.[\w$]+)+$/;

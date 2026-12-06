@@ -48,18 +48,18 @@ class PanelUrlTest extends TestCase
 
     public function test_absolute_url_uses_app_url(): void
     {
-        $this->assertSame('https://kodmob.test/panel/talepler/12', PanelUrl::absolute('briefs', ['id' => 12]));
+        $this->assertSame('https://kodmob.test/panel/kullanicilar/12', PanelUrl::absolute('users', ['id' => 12]));
     }
 
     public function test_migration_converts_stored_hash_links_and_role_menus(): void
     {
-        DB::table('notifications')->insert(['user_id' => 1, 'type' => 'brief.received', 'title' => 'T', 'url' => '#/briefs/5', 'created_at' => now()]);
-        DB::table('roles')->updateOrInsert(['slug' => 'sales'], ['label' => 'Satış', 'menu' => json_encode([['key' => 'g1', 'label' => 'Satış', 'items' => ['#/', '#/briefs', '#/jarvis/domains', '#/olmayan/alt', 'briefs']]])]);
+        DB::table('notifications')->insert(['user_id' => 1, 'type' => 'users.created', 'title' => 'T', 'url' => '#/users?id=5', 'created_at' => now()]);
+        DB::table('roles')->updateOrInsert(['slug' => 'sales'], ['label' => 'Satış', 'menu' => json_encode([['key' => 'g1', 'label' => 'Satış', 'items' => ['#/', '#/users', '#/jarvis/domains', '#/olmayan/alt', 'users']]])]);
 
         (require base_path('database/migrations/2026_10_15_000300_panel_paths.php'))->up();
 
-        $this->assertSame('/panel/talepler/5', DB::table('notifications')->value('url'));
-        $this->assertSame(['overview', 'briefs', 'domains'], json_decode((string) DB::table('roles')->where('slug', 'sales')->value('menu'), true)[0]['items']);
+        $this->assertSame('/panel/kullanicilar/5', DB::table('notifications')->value('url'));
+        $this->assertSame(['overview', 'users', 'domains'], json_decode((string) DB::table('roles')->where('slug', 'sales')->value('menu'), true)[0]['items']);
     }
 
     public function test_without_manifest_every_link_is_panel_root(): void

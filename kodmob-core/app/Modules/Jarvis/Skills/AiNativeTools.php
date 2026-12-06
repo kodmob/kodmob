@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Auth;
 /**
  * 5 Katmanlı AI-Native Çekirdek <-> Jarvis köprüsü.
  *
- * Çekirdek, resmî modüller, araç paketleri ve proje modüllerinin `aiCapabilities()` ile
+ * Çekirdek, çatının modülleri, paketler ve proje modüllerinin `aiCapabilities()` ile
  * bildirdiği tüm yetenekleri + durum/nedensellik grafiği ve geri alma araçlarını Jarvis'e açar.
  */
 final class AiNativeTools

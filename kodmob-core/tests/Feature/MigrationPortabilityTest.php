@@ -15,7 +15,7 @@ class MigrationPortabilityTest extends TestCase
     public function test_no_not_null_timestamp_without_default(): void
     {
         $bad = [];
-        $files = array_merge(glob(base_path('database/migrations/*.php')) ?: [], glob(base_path('modules/*/database/migrations/*.php')) ?: []);
+        $files = array_merge(glob(base_path('database/migrations/*.php')) ?: [], glob(base_path('extensions/*/database/migrations/*.php')) ?: []);
         foreach ($files as $file) {
             foreach (file($file) ?: [] as $no => $line) {
                 if (! preg_match('/->timestamp(?:Tz)?\(\s*[\'"]([a-z_]+)[\'"]/', $line, $m)) {

@@ -8,6 +8,7 @@ use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Extensions\Extensions;
 use App\Core\Extensions\Marketplace;
+use App\Core\Extensions\PackageLicenses;
 use App\Core\Extensions\ToolInstaller;
 use App\Core\Extensions\ToolManifest;
 use App\Core\Http\Controller;
@@ -31,7 +32,8 @@ use Illuminate\Http\UploadedFile;
  *                             (kendi durumları korunur, yeniden açılınca döner)
  *   PUT /system/tools/{key}/install   { installed } çatının aracını bu projeye ekler / çıkarır (derleme değişmez;
  *                             aracın kodu her kurulumda, site sayfaları her derlemede kapalı durur)
- *   PUT    /system/tools/{key}/package   topluluk paketini katalogdan kurar ya da günceller (derlemesiz; K11)
+ *   PUT    /system/tools/{key}/package   { license? } paketi katalogdan kurar ya da günceller (derlemesiz; K11); ücretli
+ *                                 paket lisans anahtarıyla (ilk kurulumda; sonra kurulumda saklanan kullanılır)
  *   DELETE /system/tools/{key}/package   paketi kaldırır (klasörü silinir; tabloları ve verisi kalır)
  *
  *   POST   /system/tools/upload   (multipart `file`, `update`) zip'ten paket kurar (WordPress'teki gibi; K14): önce tanım
@@ -67,7 +69,9 @@ final class ToolsController extends Controller
             'catalog' => array_values(array_map(
                 static fn ($tool) => [
                     'compatible' => ToolManifest::satisfies($tool['kodmob'], $version),
-                    'downloadable' => $tool['download'] !== '',
+                    // Ücretli paket katalogdan değil, lisans sunucusundan iner (anahtarla).
+                    'downloadable' => $tool['download'] !== '' || PackageLicenses::required($tool),
+                    'licensed' => PackageLicenses::required($tool),
                 ] + array_diff_key($tool, array_flip(['download', 'sha256'])),
                 array_filter(Marketplace::tools(), static fn ($tool) => ! isset($optional[$tool['key']]))
             )),
@@ -82,13 +86,14 @@ final class ToolsController extends Controller
         ];
     }
 
-    /** Keşfet › Kur ya da Kurulu › Güncelle: katalogdaki paket (derlemesiz). */
-    public function installPackage(string $key): array
+    /** Keşfet › Kur (ücretliyse Anahtarla kur) ya da Kurulu › Güncelle: katalogdaki paket (derlemesiz). */
+    public function installPackage(Request $request, string $key): array
     {
         self::mainOnly();
         self::adminOnly();
+        $license = trim((string) $request->input('license', ''));
         $installed = isset(Extensions::loaded()[$key]);
-        $result = ToolInstaller::fromCatalog($key, $installed);
+        $result = ToolInstaller::fromCatalog($key, $installed, $license !== '' ? $license : null);
         PageCache::flush();
         ModulePages::syncAll();
         $failed = array_values(array_filter($result['migrations'], static fn ($m) => ! $m['ok']));
@@ -198,7 +203,7 @@ final class ToolsController extends Controller
             throw ValidationException::field('key', "{$item['label']} bu projede kurulu değil; önce Keşfet'ten ekleyin.");
         }
         if ($item['kind'] === 'base') {
-            throw ValidationException::field('key', "{$item['label']} temel bir yapı; projenin profilinden açılıp kapanır.");
+            throw ValidationException::field('key', "{$item['label']} temel bir yapı: projede hep açıktır (çatınınki profilden, paketinki kurulumla gelir).");
         }
         $enabled = (bool) ($this->input($request)['enabled'] ?? false);
         // Modülün modülü: takıldığı modül açık değilse açılamaz (önce o açılır).
