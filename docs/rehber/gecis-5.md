@@ -86,6 +86,7 @@ Paketin `schemas()` eşlemesi artık okunmaz (sözleşmeye yalnızca çatının 
 | Nerede | Ne değişir |
 |---|---|
 | Profilin `routes.config.js`'i | `import { bookingRoutes, commerceRoutes, hotelRoutes } from '../../../vite/commerce-routes.js'` ve `...commerceRoutes(…)`, `...bookingRoutes(…)`, `...hotelRoutes(…)` satırları silinir (başlangıç profilinden kurulan her projede vardır). Rotalar paketlerin |
+| Profilin iletişim sayfası (4.12 ve öncesinden gelen proje) | `pages/contact/main.js`'te `import { contactForm } from '@/features/contact-form.js'` ve `components: { contactForm }` silinir (kalmadıysa `startPage();`): form Talepler paketinden yuvayla gelir (`<!--km:slot contact.form-->`). Atlanırsa `npm test` "profillerin içe aktarmaları" testinde durur |
 | Teklif hesaplayıcı sayfası | `@/features/estimator.js` ya da `estimate-config.js`'e dayanan sayfa kalkar; paketin sayfası (`/teklif-hesapla/`) ya da Sayfa düzenleyicideki **Teklif hesaplayıcı** bloğu kullanılır. Seçenek adlarını Sayfa metinleri'nde değiştirdiysen blokta yeniden yaz. Profilin rotasını da sil: şablondaki `url('estimate')` paketin sayfasına gider (5.0.1). Hesabı okuyan kendi formun varsa oturum belleğinin anahtarı `km_estimate`; seçilen tür `type` alanında |
 | Rezervasyonlu türün sayfası | `pages/shop/_booking-box.njk` ve `_booking-sections.njk` yerine `<!--km:slot booking.box-->`, `<!--km:slot booking.sections-->` |
 | PHP: Mağaza sınıfları | `App\Modules\Commerce\…` → `Kodmob\Commerce\…` (`Kodmob\Booking`, `Kodmob\Hotels`) |
@@ -133,7 +134,7 @@ Zip'i eskisinin üzerine açma: 4.x'ten kalan dosyalar (`app/Modules/Commerce/`�
 
 | Belirti | Çözüm |
 |---|---|
-| "Çatının modülünün tanımı yok ya da bozuk: app/Modules/…/kodmob-tool.json" | 4.x'ten kalan modül klasörü (canlıda üzerine açılan zip, yerelde `orphan`). Klasörü sil. |
+| "Çatının modülünün tanımı yok ya da bozuk: app/Modules/…/kodmob-tool.json" | 4.x'ten kalan modül klasörü (canlıda üzerine açılan zip, yerelde `orphan`). Klasörü sil. İçi boş kalmış klasör (ör. eski `app/Modules/License/`, yalnızca boş alt klasörleri olan `Briefs/`) 5.0.1'e kadar da durdurur; sonraki sürüm onu atlar. |
 | Araç Pazarı: "Kodmob 5.0 öncesi modül: settings() için ProvidesSettings … arayüzü eksik" | Kodmob'un paketiyse `kodmob:add <anahtar> --update`; kendi paketinse 3. adım. |
 | Araç Pazarı: "Çatının 5.0.0 sürümüyle uyumsuz (paket: >=4.11 <5)"; paketin testleri "sınıf bulunamadı" | 4.x sürümü: `kodmob:add <anahtar> --update`; kendi paketinse `kodmob-tool.json`'da `">=5.0 <6"` (3. adım). |
 | `ArchitectureTest`: "… arayüzü eksik" | Projenin modül sınıfı: 3. adımdaki komut. |

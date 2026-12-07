@@ -63,10 +63,8 @@ final class Modules
     public static function framework(): array
     {
         if (self::$framework === null) {
-            $dirs = glob(dirname(__DIR__).'/Modules/*', GLOB_ONLYDIR) ?: [];
-            sort($dirs);
             $out = [];
-            foreach ($dirs as $dir) {
+            foreach (self::moduleDirs(dirname(__DIR__).'/Modules') as $dir) {
                 $module = ModuleDescriptor::of(ToolManifest::framework($dir));
                 $out[$module->key] = $module;
             }
@@ -74,6 +72,28 @@ final class Modules
         }
 
         return self::$framework;
+    }
+
+    /**
+     * Modül klasörleri, adıyla sıralı. İçinde hiç dosya olmayan klasör (eski bir sürümden boş kalmış, ör.
+     * `app/Modules/Briefs/`; git boş klasörü izlemez) modül sayılmaz; dosyası olup tanımı olmayan klasör ise
+     * ToolManifest::framework'te hata verir.
+     *
+     * @return list<string>
+     */
+    public static function moduleDirs(string $base): array
+    {
+        $dirs = array_values(array_filter(glob($base.'/*', GLOB_ONLYDIR) ?: [], static function (string $dir): bool {
+            $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+            foreach ($files as $file) {
+                return true;
+            }
+
+            return false;
+        }));
+        sort($dirs);
+
+        return $dirs;
     }
 
     /** @return array<string,ModuleDescriptor> çekirdek modüller (her projede açık) */

@@ -6,6 +6,20 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+### Düzeltildi
+
+- **İçi boş modül klasörü açılışı durdurmaz:** eski bir sürümden boş kalan `app/Modules/<Klasör>/` (git boş klasörü
+  izlemez; ör. 4.x'in `Briefs`, `License` klasörü) modül sayılmaz (`Modules::moduleDirs`). 5.0.0–5.0.1'de "Çatının
+  modülünün tanımı yok ya da bozuk" diye açılış duruyordu. Dosyası olup tanımı olmayan klasör yine hata verir.
+
+- **Site üyeliği 2.0.1:** paketin testi Mağaza paketi kurulu olmayan projede de geçer (Siparişlerim'in örnek siparişi
+  yalnızca `commerce_orders` tablosu varsa yazılır). Kod aynı.
+
+### Değişti
+
+- **Geçiş rehberi (4.x → 5.0):** 4.12 ve öncesinden gelen projenin iletişim sayfası adımı (`@/features/contact-form.js`
+  4.13'te kalktı; form Talepler paketinin yuvasıyla gelir).
+
 ## 5.0.1 — 2026-12-07
 
 ### Değişti

@@ -292,7 +292,8 @@ class ArchitectureTest extends TestCase
      */
     public function test_every_module_folder_is_a_module_with_a_definition(): void
     {
-        $folders = array_map(static fn (string $dir) => strtolower(basename($dir)), glob(app_path('Modules/*'), GLOB_ONLYDIR) ?: []);
+        // İçi boş klasör (eski sürümden kalan) modül sayılmaz: Modules::moduleDirs.
+        $folders = array_map(static fn (string $dir) => strtolower(basename($dir)), Modules::moduleDirs(app_path('Modules')));
         $modules = Modules::framework();
         sort($folders);
         $keys = array_keys($modules);
@@ -304,6 +305,24 @@ class ArchitectureTest extends TestCase
         }
         $this->assertNotEmpty(Modules::core());
         $this->assertSame(['blog', 'jarvis', 'sites', 'sms'], array_keys(Modules::bundled()));
+    }
+
+    /** Eski sürümden içi boş kalan klasör (git izlemez) modül sayılmaz, açılışı durdurmaz; dosyası olan sayılır. */
+    public function test_empty_leftover_module_folder_is_skipped(): void
+    {
+        $base = storage_path('framework/testing/modules-'.bin2hex(random_bytes(4)));
+        foreach (['Bos', 'BosAlti/Alt', 'Dolu/php'] as $dir) {
+            mkdir($base.'/'.$dir, 0755, true);
+        }
+        file_put_contents($base.'/Dolu/php/X.php', '<?php');
+        try {
+            $this->assertSame([$base.'/Dolu'], Modules::moduleDirs($base));
+        } finally {
+            unlink($base.'/Dolu/php/X.php');
+            foreach (['Dolu/php', 'Dolu', 'BosAlti/Alt', 'BosAlti', 'Bos', ''] as $dir) {
+                rmdir(rtrim($base.'/'.$dir, '/'));
+            }
+        }
     }
 
     /**
