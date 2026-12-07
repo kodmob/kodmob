@@ -3,15 +3,19 @@
 namespace Tests\Feature;
 
 use App\Core\Content\PageCache;
+use App\Core\Exceptions\ValidationException;
+use App\Core\Extensions\Extensions;
+use App\Core\Extensions\ToolManifest;
+use App\Core\ModuleState;
 use App\Core\Settings\SettingsService;
 use App\Core\Support\Paths;
-use App\Modules\Commerce\CommerceModule;
 use App\Modules\Content\Backup;
 use App\Modules\Site\Legal\LegalPages;
 use App\Modules\Site\Render\Router;
 use App\Modules\Site\Render\SitePage;
 use App\Modules\Site\SiteModule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 /**
@@ -21,31 +25,26 @@ use Tests\TestCase;
  */
 class LegalTest extends TestCase
 {
-    private function env(?string $modules): void
-    {
-        if ($modules === null) {
-            putenv('KODMOB_MODULES');
-            unset($_ENV['KODMOB_MODULES'], $_SERVER['KODMOB_MODULES']);
-
-            return;
-        }
-        putenv('KODMOB_MODULES='.$modules);
-        $_ENV['KODMOB_MODULES'] = $_SERVER['KODMOB_MODULES'] = $modules;
-    }
-
-    protected function setUp(): void
-    {
-        // Modüller uygulama açılırken seçilir: Mağaza açık senaryosu ortamı önceden verir.
-        if (str_contains($this->name(), 'module_documents')) {
-            $this->env('blog,commerce');
-        }
-        parent::setUp();
-    }
-
     protected function tearDown(): void
     {
+        if ($this->packages !== null) {
+            File::deleteDirectory($this->packages);
+            config(['kodmob.extensions_path' => null]);
+            Extensions::forget();
+        }
         parent::tearDown();
-        $this->env(null);
+    }
+
+    private ?string $packages = null;
+
+    /** Kurulu paket: test paketi (merhaba) ve yasal klasörü (tests/fixtures/legal-package: belge + parçalar). */
+    private function withLegalPackage(): void
+    {
+        $this->packages = sys_get_temp_dir().'/km-legal-'.uniqid();
+        File::copyDirectory(__DIR__.'/../fixtures/extensions/merhaba', $this->packages.'/merhaba');
+        File::copyDirectory(__DIR__.'/../fixtures/legal-package', $this->packages.'/merhaba/legal');
+        config(['kodmob.extensions_path' => $this->packages]);
+        Extensions::forget();
     }
 
     private function render(string $path): array
@@ -77,8 +76,6 @@ class LegalTest extends TestCase
         $this->assertStringContainsString('KEP: ornek@hs01.kep.tr', $html);
         $this->assertStringContainsString('Güvenlik kayıtları 90 gün.', $html);
         $this->assertStringContainsString('Mahkeme: Adana', $html);
-        // Mağaza kapalı: bölümü ve belgesi yok.
-        $this->assertStringNotContainsString('Alışveriş', $html);
         // Başlıklara kimlik, içindekiler; şablondaki tablo kutusu iki kez sarılmaz; güncelleme tarihi dilin ay adıyla.
         $this->assertStringContainsString('<h2 id="veri-sorumlusu">Veri sorumlusu</h2>', $html);
         $this->assertStringContainsString('<li><a href="#ziyaret">Ziyaret</a></li>', $html);
@@ -107,27 +104,73 @@ class LegalTest extends TestCase
         $this->assertStringContainsString('Write to kvkk@ornek.test.', $en);
     }
 
-    public function test_module_documents_and_sections_appear_when_the_module_is_on(): void
+    public function test_package_document_and_parts_join_without_a_build(): void
     {
         $this->legalSettings();
-        SettingsService::instance()->set(CommerceModule::SHIPPING_FEE, 50.0);
-        SettingsService::instance()->set(CommerceModule::BANK_ENABLED, true);
-        SettingsService::instance()->set(CommerceModule::BANK_IBAN, 'TR00 0000 0000 0000 0000 0000 00');
+        $this->withLegalPackage();
 
-        [$status, $html] = $this->render('/yasal/gizlilik-politikasi/');
+        // Paketin belgesi derlemede yok: paketin legal/'ından, derlemenin yasal belge kabuğunda.
+        [$status, $html] = $this->render('/yasal/merhaba-aydinlatma-metni/');
         $this->assertSame(200, $status);
-        $this->assertStringContainsString('<h2 id="alisveris">Alışveriş</h2>', $html);
-        $this->assertStringContainsString('Havale', $html);
-        $this->assertStringContainsString('<a href="/yasal/mesafeli-satis-sozlesmesi/">Sözleşme</a>', $html);
+        $this->assertStringContainsString('<h1>Merhaba aydınlatma metni</h1>', $html);
+        $this->assertStringContainsString('<p class="lead">Merhaba formuna yazdığınızda verileriniz.</p>', $html);
+        $this->assertMatchesRegularExpression('#<title>Merhaba aydınlatma metni[^<]*</title>#u', $html);
+        $this->assertStringContainsString('<meta name="description" content="Merhaba formunda işlenen veriler.">', $html);
+        $this->assertStringContainsString('<link rel="canonical" href="https://kodmob.test/yasal/merhaba-aydinlatma-metni/">', $html);
+        $this->assertStringContainsString('<body data-route="merhabaNotice"', $html);
+        $this->assertStringContainsString('<h2 id="merhaba-verileri">Merhaba verileri</h2>', $html);
+        $this->assertStringContainsString('<a href="/yasal/gizlilik-politikasi/">Gizlilik politikası</a>', $html);
+        $this->assertStringContainsString('<time datetime="2026-12-06">6 Aralık 2026</time>', $html);
+        $this->assertStringContainsString('<a href="/yasal/merhaba-aydinlatma-metni/" aria-current="page">Merhaba aydınlatma metni</a>', $html);
 
-        [$status, $terms] = $this->render('/yasal/mesafeli-satis-sozlesmesi/');
-        $this->assertSame(200, $status);
-        $this->assertMatchesRegularExpression('/Kargo: [^<]*50,00/u', $terms);
-        $this->assertStringNotContainsString('ücretsiz', $terms);
+        // Parçası genel belgenin yerine, belgesine bağlantısıyla; Mağaza kapalı: Mağaza'nın parçasındaki yere kattığı yok.
+        [, $privacy] = $this->render('/yasal/gizlilik-politikasi/');
+        $this->assertStringContainsString('<h2 id="merhaba-ile-yazdiginizda">Merhaba ile yazdığınızda</h2>', $privacy);
+        $this->assertStringContainsString('<a href="/yasal/merhaba-aydinlatma-metni/">Ayrıntılar</a>', $privacy);
+        $this->assertStringNotContainsString('Merhaba Öde', $privacy);
+        $this->assertStringContainsString('data-legal="merhabaNotice"', $this->render('/yasal/')[1]);
+        [, $sitemap] = (new SitePage(Router::load(Paths::siteRoot())))->render(['kind' => 'sitemap', 'part' => ''], '/sitemap.xml');
+        $this->assertStringContainsString('<loc>https://kodmob.test/yasal/merhaba-aydinlatma-metni/</loc>', $sitemap);
+        $item = collect($this->getJson('/v1/admin/legal', $this->admin())->assertOk()->json('items'))->firstWhere('name', 'merhabaNotice');
+        $this->assertSame(['merhaba', 'Merhaba aydınlatma metni', '/yasal/merhaba-aydinlatma-metni/'], [$item['module'], $item['title'], $item['locales']['tr']['url']]);
 
-        [, $hub] = $this->render('/yasal/');
-        $this->assertStringContainsString('<h2>Alışveriş</h2>', $hub);
-        $this->assertStringContainsString('data-legal="shopTerms"', $hub);
+        // Paket kapalı: belgesi 404, parçası ve bağlantısı yok.
+        ModuleState::set('merhaba', false);
+        PageCache::flush();
+        $this->assertSame(404, $this->render('/yasal/merhaba-aydinlatma-metni/')[0]);
+        [, $privacy] = $this->render('/yasal/gizlilik-politikasi/');
+        $this->assertStringNotContainsString('Merhaba', $privacy);
+    }
+
+    public function test_package_with_a_broken_legal_folder_is_not_loaded(): void
+    {
+        $dir = sys_get_temp_dir().'/km-legal-bad-'.uniqid().'/merhaba';
+        File::copyDirectory(__DIR__.'/../fixtures/extensions/merhaba', $dir);
+        File::copyDirectory(__DIR__.'/../fixtures/legal-package', $dir.'/legal');
+        try {
+            $this->assertSame('merhaba', ToolManifest::read($dir)->data['key']);
+            foreach ([
+                'privacy/sections.html' => 'parça <yer>.<dil>.html',
+                'privacy/data.tr.html' => 'kapanmıyor',
+                'merhabaNotice/doc.json' => 'paths',
+            ] as $file => $problem) {
+                $backup = is_file("{$dir}/legal/{$file}") ? (string) file_get_contents("{$dir}/legal/{$file}") : null;
+                file_put_contents("{$dir}/legal/{$file}", match ($file) {
+                    'privacy/data.tr.html' => '<tr>{{#modules.commerce}}<td>x</td></tr>',
+                    'merhabaNotice/doc.json' => '{"group": "general", "order": 1, "updated": "2026-12-06", "paths": {"tr": "Büyük Harf"}, "title": {"tr": "X"}}',
+                    default => '<p>x</p>',
+                });
+                try {
+                    ToolManifest::read($dir);
+                    $this->fail("bozuk yasal klasör okunmamalı: {$file}");
+                } catch (ValidationException $e) {
+                    $this->assertStringContainsString($problem, (string) $e->details()['fields']['legal']);
+                }
+                $backup === null ? unlink("{$dir}/legal/{$file}") : file_put_contents("{$dir}/legal/{$file}", $backup);
+            }
+        } finally {
+            File::deleteDirectory(dirname($dir));
+        }
     }
 
     public function test_panel_customizes_per_language_and_resets_to_the_template(): void

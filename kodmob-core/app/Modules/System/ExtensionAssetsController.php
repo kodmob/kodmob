@@ -2,6 +2,7 @@
 
 namespace App\Modules\System;
 
+use App\Core\Content\Types;
 use App\Core\Extensions\Extensions;
 use App\Core\Extensions\ToolManifest;
 use App\Core\Http\Controller;
@@ -34,7 +35,14 @@ final class ExtensionAssetsController extends Controller
     {
         $pages = [];
         $shell = [];
+        $types = [];
         foreach (self::enabled() as $key => $tool) {
+            // Paketin içerik türleri (tanımın `types`'ı): yalnızca modülün açtığı tür (Types; profil süzer).
+            foreach ($tool->panelTypes as $name => $type) {
+                if (Types::get($name) !== null) {
+                    $types[$name] ??= ['tool' => $key] + $type;
+                }
+            }
             $url = static fn (string $file) => self::url($key, $file, $tool->data['version']);
             if ($tool->panelShell !== []) {
                 $shell[] = ['tool' => $key] + array_map($url, $tool->panelShell);
@@ -51,7 +59,7 @@ final class ExtensionAssetsController extends Controller
             }
         }
 
-        return $this->noStore(['pages' => $pages, 'shell' => $shell]);
+        return $this->noStore(['pages' => $pages, 'shell' => $shell, 'types' => (object) $types]);
     }
 
     public function file(string $key, string $path): BinaryFileResponse|JsonResponse

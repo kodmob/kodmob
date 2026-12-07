@@ -58,14 +58,14 @@ test('çakışma: ikinci kayıt durur; vazgeç formu bırakır, yine de kaydet �
 
 test('kim burada: aynı yazıyı açan iki kişi birbirini görür, odaklanılan alan işaretlenir', async ({ browser, request }) => {
     test.setTimeout(120000);
-    await requires(request, { modules: ['blog'] });
+    await requires(request, { modules: ['blog'], packages: ['collab'] });
     const api = await apiClient(request);
     const s = stamp();
     const username = `ortak${s}`.slice(0, 30);
     const pass = `Ortak-${s}-Sifre9`;
-    const installed = await api.put('/system/tools/collab/install', { installed: true });
-    expect(installed.status, JSON.stringify(installed.json)).toBe(200);
-    await api.put('/system/tools/collab', { enabled: true });
+    // Paket kurulu (requires); açık değilse açılır.
+    const enabled = await api.put('/system/tools/collab', { enabled: true });
+    expect(enabled.status, JSON.stringify(enabled.json)).toBe(200);
     const user = await api.post('/users', { username, email: `${username}@example.com`, display_name: 'Ortak Personel', role: 'editor', password: pass });
     expect(user.status, JSON.stringify(user.json)).toBe(201);
 
@@ -98,6 +98,7 @@ test('kim burada: aynı yazıyı açan iki kişi birbirini görür, odaklanılan
         await a.close();
         await b.close();
         await api.del(`/users/${user.json.id}`);
-        await api.put('/system/tools/collab/install', { installed: false });
+        // Profilde yok: kapalı başlamıştı, kapalı bırakılır.
+        await api.put('/system/tools/collab', { enabled: false });
     }
 });

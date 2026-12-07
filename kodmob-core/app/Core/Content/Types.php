@@ -2,13 +2,14 @@
 
 namespace App\Core\Content;
 
+use App\Core\Hooks\ProvidesContentTypes;
 use App\Core\Modules;
 use App\Core\Support\SiteManifest;
 use App\Modules\Blog\BlogPosts;
 
 /**
  * İçerik türlerinin tek kaydı. Türler projenin kaydındandır (`config/project.php` → `content_types`;
- * kodmob.com'un projeler, hizmetler, referanslar türleri app/Project'te) ve açık modüllerin
+ * projenin türleri app/Project'te) ve açık modüllerin
  * `contentTypes()`'ındandır (Mağaza'nın ürünleri gibi; modülle açılıp kapanır). Sitenin profili
  * (kodmob-frontend/src/profiles/<ad>/site.config.js `profile.contentTypes`) hangilerinin açık olduğunu söyler, vermezse
  * hepsi açıktır. Çatı belirli bir türü bilmez: türe özgü davranış türün kancalarındadır (ContentType:
@@ -40,7 +41,7 @@ final class Types
                     self::$types[$type->name()] = $type;
                 }
             }
-            // Açık modüllerin türleri (Module::contentTypes; profil listesine bağlı değil). Ad çakışırsa projeninki kalır.
+            // Açık modüllerin türleri (ProvidesContentTypes; profil listesine bağlı değil). Ad çakışırsa projeninki kalır.
             foreach (Modules::contentTypes() as $class) {
                 $type = new $class;
                 self::$types[$type->name()] ??= $type;
@@ -76,8 +77,8 @@ final class Types
             self::$known[$postType] = null;
             $classes = (array) config('project.content_types', []);
             foreach (Modules::optional() as $module) {
-                if (! empty($module['class']) && class_exists($module['class'])) {
-                    array_push($classes, ...(new $module['class'])->contentTypes());
+                if (is_subclass_of($module->class, ProvidesContentTypes::class)) {
+                    array_push($classes, ...(new $module->class)->contentTypes());
                 }
             }
             foreach ([...$classes, ...Modules::contentTypes()] as $class) {

@@ -81,7 +81,7 @@ final class SkillRegistry
         }
     }
 
-    /** Beceriler ayrı bir yetkiyle: `SkillRegistry::requires(Capability::USE_DOMAINS, new DomainCheckSkill, …)`. */
+    /** Beceriler ayrı bir yetkiyle: `SkillRegistry::requires(DomainsModule::USE, new DomainCheckSkill, …)` (Domain arama paketi). */
     public static function requires(string $capability, Skill ...$skills): void
     {
         foreach ($skills as $skill) {

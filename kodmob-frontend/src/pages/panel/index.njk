@@ -1,7 +1,6 @@
 {#
   Yönetim paneli (/panel/): giriş, genel bakış, içerik listeleri ve formları,
-  sayfa metinleri, teklif hesaplayıcı, talepler, Jarvis (asistan, domain
-  arama), ayarlar, işlem geçmişi, kullanıcılar, roller ve izinler, güvenlik,
+  sayfa metinleri, teklif hesaplayıcı, talepler, Jarvis (asistan), ayarlar, işlem geçmişi, kullanıcılar, roller ve izinler, güvenlik,
   profilim. Menü ve sayfalar role göre süzülür ($store.session). Tek sayfa; ekranlar adrese (/panel/…; rota tablosu panel/routes.js) göre çizilir. Mantık
   src/panel/*.js'te, alan makrosu _fields.njk'de. Türkçe; arama motorlarına
   kapalıdır (robots + .htaccess X-Robots-Tag).
@@ -178,7 +177,7 @@
         <a :href="$href('health')" class="btn btn-secondary btn-sm shrink-0">Sistem Sağlığı</a>
       </div>
     </template>
-    {# Modüllerin üst uyarıları (oturum `notices`; Module::panelNotices, ör. lisans kilidi paketi); her sayfada. #}
+    {# Modüllerin üst uyarıları (oturum `notices`; ProvidesPanelNotices, ör. lisans kilidi paketi); her sayfada. #}
     <template x-for="n in ($store.session.me?.notices || [])" :key="n.key">
       <div class="mb-4 flex flex-col gap-2 rounded-control border px-4 py-3 text-sm sm:flex-row sm:items-center" :class="n.tone === 'danger' ? 'border-danger/30 bg-danger-soft text-danger' : (n.tone === 'warning' ? 'border-warning bg-warning-soft text-warning-ink' : 'border-line bg-surface-subtle text-ink-2')" role="alert" data-testid="panel-notice">
         <svg class="icon icon-sm shrink-0" aria-hidden="true"><use :href="'#i-' + (n.icon || 'info')"/></svg>
@@ -212,13 +211,8 @@
         <template x-if="r.view === 'texts'">{% include "pages/panel/_texts.njk" %}</template>
         <template x-if="r.view === 'languages'">{% include "pages/panel/_languages.njk" %}</template>
         <template x-if="r.view === 'builder'">{% include "pages/panel/_builder.njk" %}</template>
-        <template x-if="r.view === 'estimate'">{% include "pages/panel/_estimate.njk" %}</template>
-        <template x-if="r.view === 'orders'">{% include "pages/panel/_orders.njk" %}</template>
-        <template x-if="r.view === 'coupons'">{% include "pages/panel/_coupons.njk" %}</template>
         <template x-if="r.view === 'legal'">{% include "pages/panel/_legal.njk" %}</template>
-        <template x-if="r.view === 'bookings'">{% include "pages/panel/_bookings.njk" %}</template>
         <template x-if="r.view === 'jarvis'">{% include "pages/panel/_jarvis.njk" %}</template>
-        <template x-if="r.view === 'domains'">{% include "pages/panel/_domains.njk" %}</template>
         <template x-if="r.view === 'projectSettings'">{% include "pages/panel/_project-settings.njk" %}</template>
         <template x-if="r.view === 'settings'">{% include "pages/panel/_settings.njk" %}</template>
         <template x-if="r.view === 'seo'">{% include "pages/panel/_seo.njk" %}</template>

@@ -21,7 +21,7 @@ export const TYPES = {
  *
  *     {
  *         key: 'reports', path: 'raporlar/:tab?', label: 'Raporlar', icon: 'chart', group: 'project',
- *         can: 'km_view_reports',                       // projenin modülü verir: Module::capabilities()
+ *         can: 'km_view_reports',                       // projenin modülü verir: ProvidesCapabilities
  *         guide: 'Turdaki kısa tanıtım.',
  *         load: () => import('./panel/reports.js'),     // export function kmReports() { return { … } }
  *         template: 'panel/_reports.njk',               // bu klasörde: <div x-data="kmReports">…</div>

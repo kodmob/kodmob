@@ -2,6 +2,8 @@
 
 namespace App\Modules\Site\Render;
 
+use App\Core\Content\PageCache;
+use App\Core\Content\Types;
 use App\Core\Extensions\Extensions;
 use App\Core\Extensions\ToolManifest;
 use App\Core\Modules;
@@ -10,6 +12,7 @@ use App\Core\Sites\Sites;
 use App\Core\Support\Paths;
 use App\Core\Support\SiteManifest;
 use App\Modules\Site\Blocks\Template;
+use App\Modules\Site\Legal\LegalRoutes;
 use App\Modules\System\ExtensionAssetsController;
 
 /**
@@ -27,6 +30,13 @@ use App\Modules\System\ExtensionAssetsController;
  * - Rota tablosu Laravel'siz okunur (render.php): açık modüllerin rotaları `storage/framework/module-routes.json`'a
  *   yazılır (sync); modül açılıp kapanınca, kurulup kaldırılınca ve tablo eskiyse ilk Laravel isteğinde.
  * - Bölgeler Sayfa düzenleyicide (BlockLibrary: `zones`, `pages`); düzenlenmemiş bölge modülün ilk bloklarıyla çizilir.
+ * - Kayıt sayfası: `"dynamic": "<kayıt adı>"` (paketin içerik türünün kaydı, ör. `product`) ve adreste `:slug`: derlenen
+ *   profilin kayıt sayfası gibi (SiteManifest::pageRoutes sayar; veri, başlık ve yapısal veri türün kancasından).
+ *   `"dynamic": true`: kaydı modülün PHP'si verir (PageData::provide). `fallback`: kayıt bulunmayınca dönülecek rota.
+ * - Sayfanın `#km-i18n`'ine paket rotalarının adresleri, kayıt kalıpları ve liste → kayıt rotası eşlemesi eklenir
+ *   (clientRoutes): tarayıcıdaki `url`, dil seçici ve listelerin bağlantıları derlenmiş rotalarınki gibi.
+ * - Paketlerin yasal belgeleri de bu tabloya girer (Site\Legal\LegalRoutes: derlemenin yasal belge kabuğunda).
+ * - Derlenmiş her sayfadaki `km://route/<rota>` bağlantısı da çizerken adrese çevrilir (routeLinks).
  */
 final class ModulePages
 {
@@ -97,10 +107,11 @@ final class ModulePages
                     continue;
                 }
                 $dynamic = ! empty($route['dynamic']);
+                $kind = is_string($route['dynamic'] ?? null) ? $route['dynamic'] : 'module';
                 $out[] = [
                     'name' => $name,
                     'locale' => $locale,
-                    ...($dynamic ? ['pattern' => $path, 'dynamic' => 'module', 'fallback' => 'home'] : ['path' => $path]),
+                    ...($dynamic ? ['pattern' => $path, 'dynamic' => $kind, 'fallback' => (string) ($route['fallback'] ?? 'home')] : ['path' => $path]),
                     'shell' => (string) $shells[$locale],
                     'needs' => array_values(array_filter((array) ($route['needs'] ?? []), 'is_string')),
                     'module' => $key,
@@ -114,7 +125,8 @@ final class ModulePages
             }
         }
 
-        return $out;
+        // Paketlerin yasal belgeleri (paketin legal/'ı): derlemenin yasal belge kabuğunda.
+        return [...$out, ...LegalRoutes::runtime($manifest)];
     }
 
     /** Parça dosyası: dilinki, yoksa varsayılan dilinki, yoksa ilk bulunan. */
@@ -173,7 +185,7 @@ final class ModulePages
             if ($route['locale'] === $default || ! isset($byName[$route['name']]['label'])) {
                 $byName[$route['name']]['label'] = $route['title'];
             }
-            $byName[$route['name']]['dynamic'] = ! empty($route['dynamic']) ? 'module' : null;
+            $byName[$route['name']]['dynamic'] = ! empty($route['dynamic']) ? (string) $route['dynamic'] : null;
         }
         $defined = self::defined();
         $out = [];
@@ -185,19 +197,47 @@ final class ModulePages
         return $out;
     }
 
-    /** Laravel'siz okunan tablo (render.php; Router::load): yalnızca değiştiyse yazılır. */
-    public static function sync(): void
+    /**
+     * Laravel'siz okunan tablo (render.php; Router::load): yalnızca değiştiyse yazılır. Değiştiyse önbellekteki sayfalar
+     * eski tabloyla üretilmiştir (ör. henüz tabloda olmayan modül sayfasının 404'ü): silinir. Değişti mi döner.
+     */
+    public static function sync(): bool
     {
         $file = storage_path(self::FILE);
         $routes = self::routes();
         $json = json_encode(['routes' => $routes], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         if (! is_file($file) && $routes === []) {
-            return;
+            return false;
         }
-        if (! is_file($file) || file_get_contents($file) !== $json) {
-            @mkdir(dirname($file), 0755, true);
-            file_put_contents($file, $json, LOCK_EX);
+        if (is_file($file) && file_get_contents($file) === $json) {
+            return false;
         }
+        @mkdir(dirname($file), 0755, true);
+        file_put_contents($file, $json, LOCK_EX);
+        PageCache::flush();
+
+        return true;
+    }
+
+    /**
+     * render.php: adres Laravel'siz okunan tabloda aranmıştı. Tablo eşitlenirken değiştiyse (sync) adres yeni tabloda
+     * yeniden aranır: eski tabloda olmayan modül sayfası genel blok sayfası kalıbına (`/:slug/`, durum 200) düşmüş, ya da
+     * kapanan modülün sayfası bulunmuş olabilir. Tablo aynıysa yalnızca bulunamayan adres yeniden aranır.
+     *
+     * @param  array<string,mixed>  $match  eski tablodaki eşleşme (Router::match)
+     * @return array<string,mixed>
+     */
+    public static function rematch(array $match, string $path, Router $router, bool $changed): array
+    {
+        if (! $changed && ($match['status'] ?? 200) !== 404) {
+            return $match;
+        }
+        $again = $router->match($path);
+        if ($again['kind'] !== 'page' || (! $changed && $again['status'] === 404)) {
+            return $match;
+        }
+
+        return $again;
     }
 
     /** Modül kurulunca, kaldırılınca, açılıp kapanınca: bu projenin ve (ana projeden) alt projelerin tablosu. */
@@ -229,7 +269,87 @@ final class ModulePages
         $html = str_replace(self::HEAD, self::assetTags((array) ($route['assets'] ?? [])), $html);
         $html = self::withStrings($html, [(string) ($route['module'] ?? '')], $locale, $router);
 
-        return (string) preg_replace('/<body data-route="[^"]*"/', '<body data-route="'.Template::escape((string) $route['name']).'"', $html, 1);
+        return self::named($html, (string) $route['name']);
+    }
+
+    /**
+     * Ortak kabuğun rota adı (`<body data-route>`) çalışma anındaki sayfanınki olur; kayıt sayfasında kayıt adı da
+     * (`data-dynamic`; tarayıcının içerik deposu kaydın adreslerini ondan kurar).
+     */
+    public static function named(string $html, string $name, string $dynamic = ''): string
+    {
+        $extra = $dynamic !== '' && $dynamic !== 'module' ? ' data-dynamic="'.Template::escape($dynamic).'"' : '';
+
+        return (string) preg_replace('/<body data-route="[^"]*"/', '<body data-route="'.Template::escape($name).'"'.$extra, $html, 1);
+    }
+
+    /**
+     * Paketlerin kayıt rotaları: kayıt adı → rota adı (SiteManifest::pageRoutes derlemeninkilere ekler).
+     *
+     * @return array<string,string>
+     */
+    public static function records(): array
+    {
+        $out = [];
+        foreach (self::routes() as $route) {
+            $kind = (string) ($route['dynamic'] ?? '');
+            if ($kind !== '' && $kind !== 'module' && ! isset($route['runtime'])) {
+                $out[$kind] ??= (string) $route['name'];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Sayfanın tarayıcı bilgisine (`#km-i18n`: routes, patterns, records, lists) paket rotaları: derlemede olmayan
+     * sayfanın adresi, kayıt sayfasının dil başına kalıbı, içerik türü listesinin (ör. `products`) kayıt rotası.
+     * Derlemenin aynı adlı rotası değişmez.
+     */
+    public static function clientRoutes(string $html, string $locale, Router $router): string
+    {
+        if (! preg_match('#(<script type="application/json" id="km-i18n">)(.*?)(</script>)#s', $html, $m, PREG_OFFSET_CAPTURE)) {
+            return $html;
+        }
+        $runtime = array_filter(self::routes(), static fn (array $r) => ! isset($r['runtime']));
+        if ($runtime === []) {
+            return $html;
+        }
+        $info = json_decode($m[2][0], true);
+        if (! is_array($info)) {
+            return $html;
+        }
+        $kinds = [];
+        foreach ($runtime as $route) {
+            $name = (string) $route['name'];
+            $kind = (string) ($route['dynamic'] ?? '');
+            $at = (string) ($route['pattern'] ?? $route['path'] ?? '');
+            if ($route['locale'] === $locale) {
+                $info['routes'][$name] ??= $at;
+            }
+            if ($kind !== '' && $kind !== 'module') {
+                $info['patterns'][$name][$route['locale']] ??= $at;
+                $info['records'][$kind] ??= $name;
+                $kinds[$kind] = $name;
+            }
+        }
+        foreach (Types::all() as $type) {
+            if (isset($kinds[$type->recordKind()])) {
+                $info['lists'][$type->name()] ??= $kinds[$type->recordKind()];
+            }
+        }
+        $json = (string) json_encode($info, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
+
+        return substr_replace($html, $m[1][0].$json.$m[3][0], $m[0][1], strlen($m[0][0]));
+    }
+
+    /**
+     * Derlenmiş sayfadaki `km://route/<rota>[/<kayıt>]` bağlantıları: derlemede olmayan, çalışma anında eklenen rotaya
+     * (paketin sayfası ya da yasal belgesi) bağlanmak için; sitenin o dildeki adresi, rota yoksa dilin ana sayfası.
+     */
+    public static function routeLinks(string $html, string $locale, Router $router): string
+    {
+        return str_contains($html, 'km://route/') ? self::links($html, $locale, $router) : $html;
     }
 
     /**

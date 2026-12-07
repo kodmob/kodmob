@@ -75,7 +75,7 @@ final class PanelUrl
         return match (true) {
             $head === '' => self::to('overview'),
             isset($types[$head]) => $id !== null ? self::to('editor', ['type' => $head, 'id' => $id === 'new' ? 0 : ($num($id) ?? 0)]) : self::to('list', ['type' => $head]),
-            $head === 'jarvis' => $id === 'domains' ? self::to('domains', ['job' => $num($q['job'] ?? null)]) : self::to('jarvis', ['id' => $num($id)]),
+            $head === 'jarvis' => self::to('jarvis', ['id' => $num($id)]),
             $head === 'history' => self::to('history', ['tab' => ($q['scope'] ?? '') === 'all' ? 'all' : null, 'id' => $num($q['id'] ?? null)], ['user_id' => $q['user_id'] ?? null]),
             $head === 'users' => self::to('users', ['id' => $num($q['id'] ?? null)]),
             // Ayarlar ikiye ayrıldı: sistem sekmesi Sistem Ayarları'na, gerisi Proje Ayarları'na.
@@ -159,6 +159,10 @@ final class PanelUrl
             $config = is_array($manifest['panel'] ?? null) ? $manifest['panel'] : [];
             // Modüllerin panel sayfaları derlemede yok (panel açılırken sunucudan gelir): adresleri ve sekmeleri tanımdan.
             foreach (Extensions::loaded() as $tool) {
+                // Paketin içerik türleri (tanımın `types`'ı): `:type` parçası (/panel/urunler).
+                foreach ($tool->panelTypes as $name => $type) {
+                    $config['types'][$name] ??= (string) $type['slug'];
+                }
                 foreach ($tool->panelPages as $page) {
                     $config['routes'][$page['key']] ??= $page['path'];
                     $config['routesEn'][$page['key']] ??= self::enPattern($page['key'], (string) $page['path']);

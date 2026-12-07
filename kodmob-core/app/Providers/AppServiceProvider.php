@@ -2,12 +2,23 @@
 
 namespace App\Providers;
 
+use App\Core\Activity\ActivityCatalog;
 use App\Core\Activity\EventGroups;
 use App\Core\AiNative\CapabilityRegistry;
 use App\Core\AiNative\OracleRegistry;
 use App\Core\Content\Owners;
 use App\Core\Events\EventCatalog;
 use App\Core\Extensions\Extensions;
+use App\Core\Hooks\Boots;
+use App\Core\Hooks\ProvidesAiCapabilities;
+use App\Core\Hooks\ProvidesCapabilities;
+use App\Core\Hooks\ProvidesEvents;
+use App\Core\Hooks\ProvidesOracles;
+use App\Core\Hooks\ProvidesPortalGroups;
+use App\Core\Hooks\ProvidesPortalPages;
+use App\Core\Hooks\ProvidesPortalRoles;
+use App\Core\Hooks\ProvidesSearch;
+use App\Core\Hooks\ProvidesSettings;
 use App\Core\Http\RequestGates;
 use App\Core\Jobs\Scheduler;
 use App\Core\Modules;
@@ -33,7 +44,7 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * Kodmob modüllerini açar: ayar tanımları, olay adları, dinleyiciler ve
- * zamanlanmış görevler (Core\Module). Rotalar routes/api.php'dedir.
+ * zamanlanmış görevler (modülün uyguladığı Core\Hooks arayüzleri). Rotalar routes/api.php'dedir.
  */
 class AppServiceProvider extends ServiceProvider
 {
@@ -45,6 +56,10 @@ class AppServiceProvider extends ServiceProvider
         // yapılandırması (modüller, içerik türleri, roller, portal) ve uçları yok; kurulum açık depodaki gibi.
         if (self::e2eReference()) {
             config(['project' => []]);
+        }
+        // Çatının uçtan uca senaryolarının içerik türleri (deneme türleri; run.mjs KODMOB_E2E_TYPES).
+        if (config('app.env') === 'e2e' && config('kodmob.e2e_types')) {
+            config(['project.content_types' => config('kodmob.e2e_types')]);
         }
         $this->app->singleton(SettingsService::class);
         $this->app->singleton(Jwt::class, fn () => Jwt::fromConfig());
@@ -59,7 +74,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Çekirdek + config/kodmob.php 'modules' listesinde açık olanlar (Core\Modules).
-        $modules = array_map(static fn (string $class) => new $class, Modules::classes());
+        $modules = Modules::instances();
         Modules::booting();
         SettingsRegistry::reset();
         SearchRegistry::reset();
@@ -76,29 +91,41 @@ class AppServiceProvider extends ServiceProvider
         Owners::reset();
         RequestGates::reset();
         Options::resetShared();
+        // Panel işlemlerinin okunur adları (çekirdeğin); modüllerin `events()`'i ardından (aynı türü modül değiştirir).
+        ActivityCatalog::register();
         foreach ($modules as $module) {
-            SettingsRegistry::define(...$module->settings());
-            SearchRegistry::add(...$module->search());
-            Capability::define($module->capabilities());
-            foreach ($module->events() as $type => $definition) {
-                EventCatalog::define($type, $definition[0], $definition[1] ?? 'primary', $definition[2] ?? null);
+            if ($module instanceof ProvidesSettings) {
+                SettingsRegistry::define(...$module->settings());
             }
-            if ($oracles = $module->oracles()) {
-                OracleRegistry::register(...$oracles);
+            if ($module instanceof ProvidesSearch) {
+                SearchRegistry::add(...$module->search());
             }
-            if ($aiCapabilities = $module->aiCapabilities()) {
-                CapabilityRegistry::register(...$aiCapabilities);
+            if ($module instanceof ProvidesCapabilities) {
+                Capability::define($module->capabilities(), $module::class);
             }
-            if ($portalRoles = $module->portalRoles()) {
-                PortalRegistry::defineRoles($portalRoles);
+            if ($module instanceof ProvidesEvents) {
+                foreach ($module->events() as $type => $definition) {
+                    EventCatalog::define($type, $definition[0], $definition[1] ?? 'primary', $definition[2] ?? null);
+                }
             }
-            if ($portalGroups = $module->portalGroups()) {
-                PortalRegistry::defineGroups($portalGroups);
+            if ($module instanceof ProvidesOracles) {
+                OracleRegistry::register(...$module->oracles());
             }
-            if ($portalPages = $module->portalPages()) {
-                PortalRegistry::definePages($portalPages);
+            if ($module instanceof ProvidesAiCapabilities) {
+                CapabilityRegistry::register(...$module->aiCapabilities());
             }
-            $module->boot();
+            if ($module instanceof ProvidesPortalRoles) {
+                PortalRegistry::defineRoles($module->portalRoles());
+            }
+            if ($module instanceof ProvidesPortalGroups) {
+                PortalRegistry::defineGroups($module->portalGroups());
+            }
+            if ($module instanceof ProvidesPortalPages) {
+                PortalRegistry::definePages($module->portalPages());
+            }
+            if ($module instanceof Boots) {
+                $module->boot();
+            }
         }
         // Politika dosyası yoksa ya da açık modüller değiştiyse (araç eklendi / kaldırıldı) yeniden yazılır.
         Csp::ensure();

@@ -8,7 +8,7 @@
  * - Çalışma alanı (`/app/<yol>`): sunucudan gelen gruplu menü, rol bazlı açılış sayfası (`landing`), kurum seçici,
  *   canlı bildirim/rozet sayaçları ve 4 sayfa yerleşimi (`default`, `wide`, `full`, `custom`).
  * - İki sayfa kaynağı birleşir:
- *     1) Modül sayfaları (`kodmob-tool.json` `portal`/`account` veya PHP `Module::portalPages()`): Site SDK `mount()` ile.
+ *     1) Modül sayfaları (`kodmob-tool.json` `portal`/`account` veya PHP `ProvidesPortalPages`): Site SDK `mount()` ile.
  *     2) Projeye özel iş sayfaları (`profiles/<ad>/portal.js` `PAGES`): derlenmiş Nunjucks şablonu + dinamik `load()`.
  */
 import Alpine from 'alpinejs';
@@ -18,9 +18,11 @@ import { clearHint, initials } from '@/ui/site/member-hint.js';
 import { lang } from '@/i18n/client.js';
 import { PAGES as RAW_PROJECT_PAGES, PORTAL as PROFILE_PORTAL } from '@profile-portal';
 import { portalProjectPages } from './extension.js';
-import { canAccess, matchPortalRoute, portalHref } from './routes.js';
+import { authTabFor, canAccess, matchPortalRoute, portalHref } from './routes.js';
 
 const ORG_KEY = 'km_portal_org';
+/** Kod gönderilemedi (SMS sağlayıcıları hata verdi ya da SMS kapalı): giriş e-posta ve şifreyle sürer. */
+const SMS_FAILED = ['km_sms_failed', 'km_sms_off', 'km_member_sms_off', 'km_member_phone_off'];
 const PROJECT_PAGES = portalProjectPages(RAW_PROJECT_PAGES);
 const PROJECT_PAGE_MAP = new Map(PROJECT_PAGES.map((p) => [p.key, p]));
 const LOADED_CUSTOM = new Set();
@@ -77,6 +79,8 @@ export function kmPortal() {
         form: { name: '', email: '', password: '', consent: false, website: '', phone: '', code: '' },
         errors: {},
         message: '',
+        // Son isteğin hatası (run): kodu ve ayrıntısı.
+        failure: null,
         busy: false,
         token: '',
         startedAt: Date.now(),
@@ -239,7 +243,7 @@ export function kmPortal() {
                 await this.enterApp(wanted);
             } else {
                 const kip = query.get('kip');
-                this.authTab = kip === 'kayit' && this.cfg.register ? 'register' : kip === 'sifre' ? 'forgot' : kip === 'telefon' && this.phoneSignup ? 'phone' : 'login';
+                this.authTab = authTabFor(kip, { phoneSignup: this.phoneSignup, register: this.cfg.register });
                 this.mode = 'auth';
                 this.replacePath(portalHref(this.cfg.loginSegment, this.cfg.basePath));
             }
@@ -501,11 +505,13 @@ export function kmPortal() {
             this.busy = true;
             this.errors = {};
             this.message = '';
+            this.failure = null;
             try {
                 const res = await fn();
                 if (success) this.message = success;
                 return res;
             } catch (error) {
+                this.failure = error;
                 this.errors = fieldErrors(error);
                 if (!Object.keys(this.errors).length) this.message = error?.message || 'İşlem tamamlanamadı.';
                 return null;
@@ -538,8 +544,7 @@ export function kmPortal() {
 
         async phoneStep() {
             if (!this.phoneSent) {
-                const sent = await this.run(() => http.post('/members/phone/start', { phone: this.form.phone, locale: document.documentElement.lang || 'tr' }), 'Doğrulama kodu SMS olarak gönderildi.');
-                if (sent) this.phoneSent = true;
+                if (await this.phoneCode()) this.phoneSent = true;
                 return;
             }
             const body = { phone: this.form.phone, code: this.form.code, locale: document.documentElement.lang || 'tr' };
@@ -558,6 +563,22 @@ export function kmPortal() {
                 this.errors = {};
                 this.message = 'Yeni kayıt için adınızı yazıp onay kutusunu işaretleyin.';
             }
+        },
+
+        /**
+         * Kod ister (ilk kez ya da yeniden: sunucu yeniden isteneni yedek SMS sağlayıcısından gönderir). SMS hiç
+         * gönderilemezse (sağlayıcılar hata verdi ya da SMS kapandı) e-posta ve şifre formuna geçer.
+         */
+        async phoneCode(again = false) {
+            const success = again ? 'Yeni kod gönderildi; 10 dakika geçerli.' : 'Doğrulama kodu SMS olarak gönderildi.';
+            const sent = await this.run(() => http.post('/members/phone/start', { phone: this.form.phone, locale: document.documentElement.lang || 'tr' }), success);
+            if (!sent && SMS_FAILED.includes(this.failure?.code)) {
+                this.phoneSent = this.phoneNew = false;
+                this.authTab = 'login';
+                this.errors = {};
+                this.message = 'SMS gönderilemedi. E-posta ve şifrenizle girin ya da biraz sonra telefonla yeniden deneyin.';
+            }
+            return sent;
         },
 
         async forgot() {
@@ -602,7 +623,7 @@ export function kmPortal() {
             this.groups = [];
             this.activePage = null;
             this.mode = 'auth';
-            this.authTab = 'login';
+            this.authTab = this.phoneSignup ? 'phone' : 'login';
             this.replacePath(this.href(this.cfg.loginSegment));
         },
 

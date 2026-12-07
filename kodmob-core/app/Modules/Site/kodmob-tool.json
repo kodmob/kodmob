@@ -1,0 +1,8 @@
+{
+    "key": "site",
+    "label": "Site",
+    "description": "İletişim bilgileri, WhatsApp, çalışma saatleri, sosyal medya, yasal belgeler; site sayfalarının üretimi ve Sayfa düzenleyici.",
+    "kind": "core",
+    "namespace": "App\\Modules\\Site",
+    "module": "SiteModule"
+}

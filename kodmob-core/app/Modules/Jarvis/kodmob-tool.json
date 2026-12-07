@@ -1,0 +1,8 @@
+{
+    "key": "jarvis",
+    "label": "Jarvis",
+    "description": "Yapay zekâ asistanı: sohbet ve açık modüllerin araçları.",
+    "kind": "tool",
+    "namespace": "App\\Modules\\Jarvis",
+    "module": "JarvisModule"
+}

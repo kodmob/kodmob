@@ -4,7 +4,7 @@
  *
  * Adresler `/panel/…` yollarıdır (History API; rota tablosu routes.js): /panel/ genel
  * bakış · /panel/projeler liste · /panel/projeler/yeni · /panel/projeler/12 düzenle ·
- * /panel/talepler/12 · /panel/jarvis/5 · /panel/jarvis/domain-arama/3 ·
+ * /panel/talepler/12 · /panel/jarvis/5 ·
  * /panel/seo/yonlendirmeler · /panel/ayarlar/yedekleme · /panel/islem-gecmisi/tumu …
  * Bilinmeyen adres "Sayfa bulunamadı" görünümüdür. Eski `/panel/#/…` adresleri (e-postalar,
  * yer imleri) açılışta yenisine çevrilir.

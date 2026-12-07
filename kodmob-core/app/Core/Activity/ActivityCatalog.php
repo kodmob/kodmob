@@ -68,7 +68,6 @@ final class ActivityCatalog
             'layouts.discarded' => ['Sayfa düzeni taslağı atıldı', 'warning', static fn ($p) => (string) ($p['label'] ?? '')],
             'layouts.restored' => ['Sayfa düzeninin eski hali taslağa alındı', 'primary', static fn ($p) => (string) ($p['label'] ?? '')],
             'blocks.library' => ['Blok kitaplığı değişti', 'neutral', static fn ($p) => ($p['block'] ?? '').' · '.(! empty($p['added']) ? 'eklendi' : 'çıkarıldı')],
-            'estimate.updated' => ['Teklif fiyatları değişti', 'primary'],
             'settings.updated' => ['Ayarlar değiştirildi', 'neutral', $changes],
             'panel_language.imported' => ['Panel dili içe aktarıldı', 'neutral', static fn ($p) => (string) ($p['name'] ?? '')],
             'panel_language.deleted' => ['Panel dili kaldırıldı', 'warning'],
@@ -107,10 +106,6 @@ final class ActivityCatalog
             // Talepler
 
             // Jarvis
-            'jarvis.scan_started' => ['Domain taraması başladı', 'primary', static fn ($p) => (string) ($p['title'] ?? '')],
-            'jarvis.job_controlled' => ['Jarvis işi', 'neutral', static fn ($p) => ['pause' => 'Duraklatıldı', 'resume' => 'Sürdürüldü', 'cancel' => 'İptal edildi', 'retry' => 'Belirsizler yeniden deneniyor', 'verify' => 'Boşlar yeniden doğrulanıyor'][$p['action'] ?? ''] ?? ''],
-            'jarvis.job_deleted' => ['Jarvis işi silindi', 'danger'],
-            'jarvis.domains_checked' => ['Domain kontrol edildi', 'neutral', static fn ($p) => implode(', ', array_slice((array) ($p['names'] ?? []), 0, 8))],
             'jarvis.ai_updated' => ['Yapay zekâ ayarları değişti', 'warning', $fields],
             'jarvis.conversation_created' => ['Jarvis sohbeti açıldı', 'neutral'],
             'jarvis.conversation_renamed' => ['Jarvis sohbetinin adı değişti', 'neutral'],

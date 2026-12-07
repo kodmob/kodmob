@@ -15,10 +15,12 @@ use App\Core\Database\BackupPart;
 use App\Core\Database\TableDump;
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Hooks\ProvidesBackup;
 use App\Core\Modules;
 use App\Core\Settings\SettingsRegistry;
 use App\Core\Settings\SettingsService;
 use App\Core\Support\Clock;
+use App\Core\Support\Options;
 use App\Core\Support\Paths;
 use App\Core\Support\Text;
 use App\Modules\Blog\BlogPosts;
@@ -34,12 +36,13 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Tam yedek: bütün içerik (projeler, hizmetler, referanslar, blog), ayarlar,
- * sayfa metinleri, teklif hesaplayıcı fiyatları ve içeriğin kullandığı
- * görsellerin kaydı (adres + alt metinler) tek JSON. Biçim WordPress
- * sürümüyle (kodmob-core eklentisi) aynıdır: oradan alınan yedek buraya
- * yüklenebilir. Görsel dosyaları yedeğe girmez.
+ * sayfa metinleri ve içeriğin kullandığı görsellerin kaydı (adres + alt
+ * metinler) tek JSON. Biçim WordPress sürümüyle (kodmob-core eklentisi)
+ * aynıdır: oradan alınan yedek buraya yüklenebilir. Görsel dosyaları yedeğe
+ * girmez.
  *
- * Modüllerin tabloları (`Module::backup()`: siparişler, talepler, aboneler…) `records` altında, kimlikleriyle.
+ * Modüllerin tabloları ve seçenekleri (`ProvidesBackup`: siparişler, talepler, aboneler, hesaplayıcı fiyatları…)
+ * `records` altında, kimlikleriyle.
  * Kişisel veri taşıyanlar indirilen yedeğe yalnızca istenince girer (otomatik ve anlık yedekte hep var); geri
  * yüklemede ayrıca seçilir, seçilmezse mevcut kayıtlar kalır (docs/done-commerce-raporu.md K5).
  *
@@ -156,7 +159,6 @@ final class Backup
             'settings' => $settings,
             'languages' => Languages::all(),
             'texts' => (object) PageTexts::overrides(),
-            'estimate' => EstimateConfig::get(),
             'seo' => $seo,
             'layouts' => (object) $layouts['zones'],
             // Panelden özelleştirilmiş yasal belgeler (belge|dil → metin).
@@ -172,8 +174,8 @@ final class Backup
     public static function parts(): array
     {
         $parts = [];
-        foreach (Modules::classes() as $class) {
-            foreach ((new $class)->backup() as $part) {
+        foreach (Modules::with(ProvidesBackup::class) as $module) {
+            foreach ($module->backup() as $part) {
                 $parts[$part->key] = $part;
             }
         }
@@ -195,7 +197,12 @@ final class Backup
                 continue;
             }
             $tables = TableDump::export($part->tables);
-            $records[$key] = ['label' => $part->label, 'personal' => $part->personal, 'count' => array_sum(array_map('count', $tables)), 'tables' => $tables];
+            $options = [];
+            foreach ($part->options as $option) {
+                $options[$option] = Options::get($option);
+            }
+            $records[$key] = ['label' => $part->label, 'personal' => $part->personal, 'count' => array_sum(array_map('count', $tables)), 'tables' => $tables]
+                + ($options ? ['options' => $options] : []);
         }
 
         return $records;
@@ -305,12 +312,9 @@ final class Backup
                 $counts['slugs'] = SlugHistory::restore($backup['slug_history'], $idMaps + ['post' => $postMap]);
             }
 
-            // Eski yedeklerde yok: mevcut metinler ve fiyatlar kalır.
+            // Eski yedeklerde yok: mevcut metinler kalır.
             if (isset($backup['texts']) && is_array($backup['texts'])) {
                 $counts['texts'] = PageTexts::replace($backup['texts']);
-            }
-            if (isset($backup['estimate']) && is_array($backup['estimate'])) {
-                EstimateConfig::replace($backup['estimate']);
             }
 
             // Eski yedeklerde yok: mevcut sayfa düzeni kalır.
@@ -343,6 +347,13 @@ final class Backup
                     continue;
                 }
                 $counts[$key] = TableDump::replace((array) ($saved['tables'] ?? []), $part->tables, $part->contentLinks, $contentMap, $part->mediaLinks, $mediaMap);
+                // Parçanın seçenekleri: yedekte olan anahtar yazılır (boş değer seçeneği siler), olmayan kalır.
+                $savedOptions = (array) ($saved['options'] ?? []);
+                foreach ($part->options as $option) {
+                    if (array_key_exists($option, $savedOptions)) {
+                        $savedOptions[$option] === null ? Options::forget($option) : Options::set($option, $savedOptions[$option]);
+                    }
+                }
                 $records['restored'][] = $label;
             }
 

@@ -2,6 +2,7 @@
 
 namespace App\Modules\System;
 
+use App\Core\Hooks\ProvidesBadges;
 use App\Core\Http\Controller;
 use App\Core\Modules;
 use Illuminate\Http\Request;
@@ -9,7 +10,7 @@ use Illuminate\Http\Request;
 /**
  * Panel menüsünün rozetleri (`GET /me/badges`): açık modüllerin `badges()`'i, kişinin yetkisine göre.
  *
- *   { counts: { briefs: 3, domains: 1 }, pulse: ['brief', 'jarvis_job'] }
+ *   { counts: { briefs: 3, domains: 1 }, pulse: ['brief', 'domain_job'] }
  *
  * `pulse`: canlı şeridin türleri; panel bunlardan biri değişince rozetleri yeniden ister (Modules\Live).
  */
@@ -18,7 +19,7 @@ final class BadgesController extends Controller
     public function index(Request $request): array
     {
         $counts = $pulse = [];
-        foreach (Modules::instances() as $module) {
+        foreach (Modules::with(ProvidesBadges::class) as $module) {
             foreach ($module->badges() as $page => $badge) {
                 if (! $request->user()?->can($badge['can'])) {
                     continue;

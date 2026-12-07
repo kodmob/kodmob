@@ -90,6 +90,27 @@ class UpgradeTest extends TestCase
     }
 
     /**
+     * Silinen çatı dosyasının boşalan klasörü de gider. Git boş klasörü izlemez, ama klasörü tarayan derleme onu yarım
+     * kayıt sanıyordu (4.12 → 4.13: yasal belge `src/legal/contactNotice/`, vite/legal.js derlemeyi durdurdu).
+     */
+    public function test_upgrade_removes_folders_emptied_by_deleted_files(): void
+    {
+        $base = $this->storage.'/upgrade-'.uniqid();
+        $v1 = ['app/a.php' => 'a1', 'app/legal/old/doc.json' => '{}', 'app/legal/old/tr.html' => 'x', 'app/legal/kept/tr.html' => 'y'];
+        $one = FrameworkPackage::build($this->tree($base.'/v1', '1.0.0', $v1), $base.'/out');
+        $project = $this->tree($base.'/project', '1.0.0', $v1);
+        $project->writeLock(FrameworkPackage::open($one['file'], $base.'/tmp')['lock']['files'], '1.0.0');
+        $two = FrameworkPackage::build($this->tree($base.'/v2', '2.0.0', ['app/a.php' => 'a1', 'app/legal/kept/tr.html' => 'y2']), $base.'/out');
+        $upgrader = new Upgrader(FrameworkFiles::load($base.'/project'), FrameworkPackage::open($two['file'], $base.'/tmp'));
+        $upgrader->apply($upgrader->plan());
+
+        $this->assertFileDoesNotExist($base.'/project/app/legal/old/doc.json');
+        $this->assertDirectoryDoesNotExist($base.'/project/app/legal/old', 'boşalan klasör');
+        $this->assertSame('y2', file_get_contents($base.'/project/app/legal/kept/tr.html'), 'dolu klasör kalır');
+        $this->assertFileExists($base.'/project/kodmob.json');
+    }
+
+    /**
      * Birleştirilen dosyalar (kodmob.json `merge`, .gitignore): çatının yeni satırları bölümüyle (yorumlarıyla) projenin
      * dosyasının sonuna eklenir; projenin kendi satırları kalır, var olan satır yinelenmez, satır sonu projeninki.
      */

@@ -4,6 +4,7 @@ namespace App\Core\Extensions;
 
 use App\Core\Exceptions\ValidationException;
 use App\Core\Module;
+use App\Core\ModuleDescriptor;
 use App\Core\Modules;
 
 /**
@@ -50,10 +51,10 @@ final class Extensions
         return md5(implode('|', array_map(static fn (ToolManifest $t) => $t->key().'@'.$t->data['version'].'@'.$t->dir, self::loaded())));
     }
 
-    /** Anahtar çatının bir modülünündür (Modules::OPTIONAL): paket bu anahtarla kurulamaz. */
+    /** Anahtar çatının bir modülünündür (çekirdek ya da isteğe bağlı; Modules::framework): paket bu anahtarla kurulamaz. */
     public static function reserved(string $key): bool
     {
-        return isset(Modules::OPTIONAL[$key]);
+        return isset(Modules::framework()[$key]);
     }
 
     /**
@@ -67,24 +68,13 @@ final class Extensions
     }
 
     /**
-     * Core\Modules için isteğe bağlı araç kayıtları.
+     * Core\Modules için yüklenen paketlerin kayıtları (çatının modülleriyle aynı biçim).
      *
-     * @return array<string,array{class:class-string<Module>,label:string,description:string,kind:string,requires:list<string>,source:string,version:string,author:string,license:string,homepage:string}>
+     * @return array<string,ModuleDescriptor>
      */
     public static function modules(): array
     {
-        $out = [];
-        foreach (self::loaded() as $key => $tool) {
-            /** @var class-string<Module> $class */
-            $class = $tool->moduleClass();
-            $out[$key] = [
-                'class' => $class, 'label' => $tool->data['label'], 'description' => $tool->data['description'], 'kind' => $tool->data['kind'] ?: 'tool', 'requires' => $tool->requires,
-                'source' => $tool->source, 'version' => $tool->data['version'], 'author' => $tool->data['author'],
-                'license' => $tool->data['license'], 'homepage' => $tool->data['homepage'],
-            ];
-        }
-
-        return $out;
+        return array_map(static fn (ToolManifest $tool) => ModuleDescriptor::of($tool), self::loaded());
     }
 
     /**
@@ -144,7 +134,7 @@ final class Extensions
             }
             // Hesap sayfası anahtarı paketler arasında tektir: önce yüklenenin (ad sırası) kalır.
             $taken = array_values(array_filter(array_column($tool->accountPages, 'key'), static fn ($key) => isset($accountKeys[$key])));
-            if (isset(Modules::OPTIONAL[$name])) {
+            if (self::reserved($name)) {
                 $problems[$name] = "Anahtar çatının \"{$name}\" modülüyle çakışıyor; paket yüklenmedi.";
             } elseif ($tool->data['shell']) {
                 $problems[$name] = 'Ücretli paketin vitrin kopyası (kodu yok); satın alınca lisans anahtarıyla kurulur: kodmob:add '.$name.' --license=…';
@@ -159,6 +149,12 @@ final class Extensions
 
                     continue;
                 }
+                // 4.x modülü: kanca yöntemi var, arayüzü yok (Kodmob 5.0'da kanca arayüzle bildirilir; sessizce eksik çalışmasın).
+                if ($missing = Module::missingHooks($tool->moduleClass())) {
+                    $problems[$name] = 'Kodmob 5.0 öncesi modül: '.implode(', ', array_map(static fn (string $method, string $interface) => "{$method}() için ".class_basename($interface), array_keys($missing), $missing)).' arayüzü eksik; paket yüklenmedi.';
+
+                    continue;
+                }
                 $loaded[$name] = $tool;
                 foreach (array_column($tool->accountPages, 'key') as $key) {
                     $accountKeys[$key] = $name;
@@ -167,7 +163,34 @@ final class Extensions
         }
         ksort($loaded);
 
-        return self::$scanned[$root] = ['loaded' => $loaded, 'problems' => $problems];
+        return self::$scanned[$root] = ['loaded' => self::ordered($loaded), 'problems' => $problems];
+    }
+
+    /**
+     * Ad sırası, ama paket takıldığı paketlerden sonra: açılış (boot) ve kancalar önce onlarınki (Rezervasyon'un sepet
+     * satırı Mağaza'nın açılışından sonra eklenir). Döngüde ad sırası kalır.
+     *
+     * @param  array<string,ToolManifest>  $tools
+     * @return array<string,ToolManifest>
+     */
+    private static function ordered(array $tools): array
+    {
+        $out = $seen = [];
+        $visit = static function (string $key) use (&$visit, &$out, &$seen, $tools): void {
+            if (isset($seen[$key]) || ! isset($tools[$key])) {
+                return;
+            }
+            $seen[$key] = true;
+            foreach ($tools[$key]->requires as $needed) {
+                $visit($needed);
+            }
+            $out[$key] = $tools[$key];
+        };
+        foreach (array_keys($tools) as $key) {
+            $visit($key);
+        }
+
+        return $out;
     }
 
     /** Ad alanını paketin php/ klasörüne bağlar (Composer gerekmez: sunucuda komut çalıştırılamayabilir). */

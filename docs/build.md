@@ -76,7 +76,7 @@ Site adresleri: varsayılan dil (Türkçe) öneksiz (`/projeler/x/`), diğerleri
 ## Dizin yapısı
 
 ```text
-6.Kodmob/                       tek git deposu (dal: main; eski iki deponun geçmişi alt klasörlerde)
+kodmob/                         tek git deposu (dal: main; eski iki deponun geçmişi alt klasörlerde)
 ├── build.mjs · build.cmd       tek komutla paket
 ├── docs/                       build.md (bu dosya), dikkat.md (açık riskler), raporlar
 ├── .github/workflows/ci.yml    CI: backend + ön yüz + uçtan uca

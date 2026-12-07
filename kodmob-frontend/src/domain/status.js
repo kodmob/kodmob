@@ -3,29 +3,12 @@
  * ton, ikon. Renk tek başına anlam taşımaz: rozet her zaman metin ve ikonla
  * basılır. Tonlar `badge-<ton>` sınıflarına karşılık gelir.
  *
- *     <span class="badge" :class="status('domain', row.status).cls"> …
+ *     <span class="badge" :class="status('content', row.status).cls"> …
  */
 import { iconHref } from '../ui/icon.js';
 const S = (label, tone, icon) => ({ label, tone, icon });
 
 export const STATUS = {
-    // Jarvis domain kontrolü (CheckResult)
-    domain: {
-        available: S('Boş', 'success', 'check-circle'),
-        expiring: S('Düşüyor', 'warning', 'clock'),
-        taken: S('Kayıtlı', 'neutral', 'lock'),
-        unknown: S('Belirsiz', 'info', 'help'),
-        invalid: S('Geçersiz', 'danger', 'ban'),
-    },
-    // Jarvis işleri
-    job: {
-        queued: S('Sırada', 'info', 'clock'),
-        running: S('Çalışıyor', 'primary', 'loader'),
-        paused: S('Duraklatıldı', 'warning', 'clock'),
-        done: S('Bitti', 'success', 'check-circle'),
-        failed: S('Hata', 'danger', 'alert-circle'),
-        cancelled: S('Durduruldu', 'neutral', 'ban'),
-    },
     // İçerik (proje, hizmet, referans, blog)
     content: {
         publish: S('Yayında', 'success', 'check-circle'),
@@ -74,16 +57,6 @@ export const STATUS = {
         good: S('İyi', 'success', 'check-circle'),
         ok: S('Orta', 'warning', 'alert-circle'),
         bad: S('Zayıf', 'danger', 'alert'),
-    },
-    // Mağaza siparişleri (kodmob-core Modules\Commerce\Orders::FLOW)
-    order: {
-        pending: S('Ödeme bekliyor', 'warning', 'clock'),
-        paid: S('Ödendi', 'success', 'check-circle'),
-        processing: S('Hazırlanıyor', 'info', 'package'),
-        shipped: S('Kargoda', 'primary', 'truck'),
-        completed: S('Tamamlandı', 'success', 'check'),
-        cancelled: S('İptal', 'neutral', 'ban'),
-        refunded: S('İade', 'danger', 'rotate-ccw'),
     },
 };
 

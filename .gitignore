@@ -5,6 +5,7 @@
 # Yerel deneme sitesi (npm run deploy:local) ve uçtan uca test ortamı (npm run e2e)
 /.local/
 /.e2e/
+/kodmob-frontend/e2e/.e2e/
 # Testler için yerel PostgreSQL (npm run test:db)
 /.pg/
 /.agents/
@@ -19,7 +20,7 @@ Thumbs.db
 /docs/.vitepress/cache/
 /docs/.vitepress/dist/
 
-# Bu bilgisayara / kodmob.com'a özgü yapay zekâ notları (CLAUDE.md'nin yanında okunur)
+# Bu bilgisayara özgü yapay zekâ notları (CLAUDE.md'nin yanında okunur)
 /CLAUDE.local.md
 
 # Masaüstü (desktop/build.mjs üretir): taşınabilir PHP, uygulama kopyası, kurulum dosyası, projeden gelenler

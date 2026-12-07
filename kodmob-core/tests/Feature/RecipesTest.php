@@ -53,9 +53,10 @@ class RecipesTest extends TestCase
     public function test_problems_report_unknown_modules_and_missing_requirements(): void
     {
         $recipes = new Recipes($this->repo());
-        $problems = $recipes->problems(['key' => 'x', 'modules' => ['hotels', 'yok-boyle'], 'panel' => []]);
+        // Bağımlılık çatıyla gelen katalogdan da bilinir (paketsiz kurulumda): Stripe Mağaza'ya takılır.
+        $problems = $recipes->problems(['key' => 'x', 'modules' => ['stripe', 'yok-boyle'], 'panel' => []]);
         $this->assertContains('x: bilinmeyen modül yok-boyle', $problems);
-        $this->assertContains('x: hotels için booking de gerekli', $problems);
+        $this->assertContains('x: stripe için commerce de gerekli', $problems);
     }
 
     public function test_web_recipe_writes_modules_and_panel_density(): void
@@ -99,7 +100,7 @@ class RecipesTest extends TestCase
     public function test_mobile_app_settings_are_written_to_the_profile(): void
     {
         $root = $this->root();
-        $done = (new Installer($root))->profile('magazam', 'ecommerce', 'web', 'Mağazam', true);
+        $done = (new Installer($root))->profile('magazam', 'corporate', 'web', 'Mağazam', true);
         $dir = $root.'/kodmob-frontend/src/profiles/magazam/mobile';
         $config = json_decode(file_get_contents($dir.'/app.config.json'), true);
         $this->assertSame(['com.kodmob.magazam', 'Mağazam', 'https://ornek.com'], [$config['appId'], $config['appName'], $config['url']]);

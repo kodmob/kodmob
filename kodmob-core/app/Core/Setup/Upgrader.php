@@ -112,7 +112,7 @@ final class Upgrader
     /**
      * Planı uygular ve kilidi yeni sürüme yazar.
      *
-     * @param  list<array{path:string,action:string}>  $plan
+     * @param  list<array{path:string,action:string,to?:string}>  $plan
      */
     public function apply(array $plan): void
     {
@@ -149,9 +149,12 @@ final class Upgrader
                     break;
             }
         }
+        // Silinen dosyanın boşalan klasörü de gider: git boş klasörü izlemez, ama klasörü tarayan derleme (yasal belgeler,
+        // bloklar) onu yarım kayıt sanar. Eski modül klasörü boşalırsa kendisi de gider; öbürlerinde proje kökü kalır.
         foreach ($plan as $step) {
-            if ($step['action'] === 'delete' && str_starts_with($step['path'], self::LEGACY_MODULES)) {
-                self::removeEmptyParents(dirname($root.'/'.$step['path']), $root.'/'.rtrim(self::LEGACY_MODULES, '/'));
+            if ($step['action'] === 'delete') {
+                $legacy = str_starts_with($step['path'], self::LEGACY_MODULES);
+                self::removeEmptyParents(dirname($root.'/'.$step['path']), $legacy ? $root.'/'.rtrim(self::LEGACY_MODULES, '/') : $root);
             }
         }
         // Çatının tanımı yeni sürümünkidir; projenin eklediği proje desenleri korunur.

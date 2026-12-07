@@ -6,7 +6,8 @@ import { test, expect } from '@playwright/test';
 import { apiClient, consoleErrors, login, requires } from '../helpers.js';
 
 test('Tüm İşlemler: kartlar ve kişiye özel Hızlı İşlemler', async ({ page, request }) => {
-    await requires(request, { modules: ['sms'] });
+    // Varsayılan Hızlı İşlemler'de Talepler var (DEFAULT_QUICK): paketi olmayan kurulumda sayılar tutmaz.
+    await requires(request, { modules: ['sms', 'briefs'] });
     const errors = consoleErrors(page);
     const api = await apiClient(request);
     expect((await api.del('/me/quick-actions')).status).toBe(200);

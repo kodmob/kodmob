@@ -1,0 +1,28 @@
+{% extends "layouts/base.njk" %}
+{% import "macros/ui.njk" as ui %}
+{% import "macros/live.njk" as live %}
+
+{# Deneme profili: proje listesi (ziyaret anında $store.km.projects; JavaScript'siz sunucu kopyası ListSsr). #}
+{% block content %}
+{{ ui.pageHero(tx('projects.hero.eyebrow'), tx('projects.hero.title'), tx('projects.hero.titleAccent'), tx('projects.hero.lead')) }}
+
+<section class="container-site pb-20" x-data="kmFilter()">
+  <template x-if="$store.km.categoriesOf($store.km.projects, 'categories', 'projectCategories').length > 1">
+    <div class="pills reveal mb-8" role="group" aria-label="{{ t('projects.filterLabel') }}">
+      <button type="button" class="pill" @click="set('all')" :aria-pressed="is('all')">{{ tx('projects.all') }}</button>
+      <template x-for="c in $store.km.categoriesOf($store.km.projects, 'categories', 'projectCategories')" :key="c.key">
+        <button type="button" class="pill" @click="set(c.key)" :aria-pressed="is(c.key)" x-text="c.label"></button>
+      </template>
+    </div>
+  </template>
+
+  <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" x-show="$store.km.projects.length">
+    <template x-for="(p, i) in $store.km.projects" :key="p.id" data-km-ssr-list="projects" data-km-ssr-route="project">
+      <div x-show="shows(p.categories.join(' '))" x-transition.opacity>
+        {{ live.projectCard('p', 2, "'reveal reveal-delay-' + (i % 3 + 1)") }}
+      </div>
+    </template>
+  </div>
+  <p class="card card-body text-ink-2" x-show="!$store.km.projects.length" x-cloak>{{ tx('projects.empty') }}</p>
+</section>
+{% endblock %}

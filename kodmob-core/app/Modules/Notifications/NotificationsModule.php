@@ -3,6 +3,10 @@
 namespace App\Modules\Notifications;
 
 use App\Core\Health\Health;
+use App\Core\Hooks\ProvidesHealth;
+use App\Core\Hooks\ProvidesSettings;
+use App\Core\Hooks\ProvidesWidgets;
+use App\Core\Hooks\Schedules;
 use App\Core\Module;
 use App\Core\Push\Fcm;
 use App\Core\Push\PushSubscriptions;
@@ -15,7 +19,7 @@ use Illuminate\Console\Scheduling\Schedule;
  * Modüller `NotificationService::notifyCapable()` ile bildirimi yetkisi olanlara bırakır (ör. Talepler: yeni talep).
  * Uçlar: NotificationController.
  */
-final class NotificationsModule extends Module
+final class NotificationsModule extends Module implements ProvidesHealth, ProvidesSettings, ProvidesWidgets, Schedules
 {
     /** Genel bakış: kişinin okunmamış bildirimleri. */
     public function widgets(): array

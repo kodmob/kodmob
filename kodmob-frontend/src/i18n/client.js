@@ -4,6 +4,7 @@
  * Derleme her sayfaya `<script type="application/json" id="km-i18n">` gömer:
  *   { locale, strings (o dilin client.* sözlüğü), routes (rota → bu dildeki adres),
  *     patterns (kayıt rotası → dil → `/projeler/:slug/`, `/en/projects/:slug/`), labels (kategori adları),
+ *     lists (paketin içerik türü listesi → kayıt rotası; ör. products → product: sunucu ekler, paket rotalarıyla),
  *     alternates (dil → bu sayfanın adresi), banner (dil önerisi bandı metinleri),
  *     searchPages (arama dizininin sayfa kısmı) }
  * Böylece JS paketi dilden bağımsız kalır, her dil ayrı derlenmez.

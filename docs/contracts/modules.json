@@ -204,298 +204,8 @@
                 }
             ]
         },
-        "booking": {
-            "label": "Rezervasyon",
-            "kind": "tool",
-            "requires": [
-                "commerce"
-            ],
-            "scope": "each",
-            "routes": [
-                {
-                    "method": "GET",
-                    "path": "/v1/admin/commerce/bookings",
-                    "auth": true,
-                    "caps": [
-                        "km_view_bookings"
-                    ]
-                },
-                {
-                    "method": "POST",
-                    "path": "/v1/shop/bookings/quote",
-                    "auth": false,
-                    "throttle": "60/1"
-                },
-                {
-                    "method": "GET",
-                    "path": "/v1/shop/bookings/{tour}/availability",
-                    "auth": false,
-                    "throttle": "60/1"
-                }
-            ],
-            "capabilities": [
-                "km_view_bookings"
-            ],
-            "settings": [
-                {
-                    "key": "booking.lead_days",
-                    "type": "int",
-                    "default": 1,
-                    "label": "En erken rezervasyon",
-                    "group": "Mağaza: Rezervasyon",
-                    "scope": "project",
-                    "min": 0,
-                    "max": 365
-                }
-            ]
-        },
-        "commerce": {
-            "label": "Mağaza",
-            "kind": "tool",
-            "scope": "each",
-            "routes": [
-                {
-                    "method": "GET",
-                    "path": "/v1/admin/commerce/coupons",
-                    "auth": true,
-                    "caps": [
-                        "km_manage_coupons"
-                    ]
-                },
-                {
-                    "method": "POST",
-                    "path": "/v1/admin/commerce/coupons",
-                    "name": "commerce.coupon_created",
-                    "summary": "Kupon eklendi",
-                    "auth": true,
-                    "caps": [
-                        "km_manage_coupons"
-                    ]
-                },
-                {
-                    "method": "DELETE",
-                    "path": "/v1/admin/commerce/coupons/{id}",
-                    "name": "commerce.coupon_deleted",
-                    "summary": "Kupon silindi",
-                    "auth": true,
-                    "caps": [
-                        "km_manage_coupons"
-                    ]
-                },
-                {
-                    "method": "PUT",
-                    "path": "/v1/admin/commerce/coupons/{id}",
-                    "name": "commerce.coupon_saved",
-                    "summary": "Kupon güncellendi",
-                    "auth": true,
-                    "caps": [
-                        "km_manage_coupons"
-                    ]
-                },
-                {
-                    "method": "GET",
-                    "path": "/v1/admin/commerce/orders",
-                    "auth": true,
-                    "caps": [
-                        "km_view_orders"
-                    ]
-                },
-                {
-                    "method": "GET",
-                    "path": "/v1/admin/commerce/orders/{id}",
-                    "auth": true,
-                    "caps": [
-                        "km_view_orders"
-                    ]
-                },
-                {
-                    "method": "POST",
-                    "path": "/v1/admin/commerce/orders/{id}/status",
-                    "name": "commerce.order_status",
-                    "summary": "Sipariş durumu değişti",
-                    "auth": true,
-                    "caps": [
-                        "km_manage_orders"
-                    ]
-                },
-                {
-                    "method": "GET",
-                    "path": "/v1/shop/cart",
-                    "auth": false,
-                    "throttle": "120/1"
-                },
-                {
-                    "method": "POST",
-                    "path": "/v1/shop/cart/coupon",
-                    "auth": false,
-                    "throttle": "20/1"
-                },
-                {
-                    "method": "POST",
-                    "path": "/v1/shop/cart/items",
-                    "auth": false,
-                    "throttle": "60/1"
-                },
-                {
-                    "method": "DELETE",
-                    "path": "/v1/shop/cart/items/{line}",
-                    "auth": false,
-                    "throttle": "60/1"
-                },
-                {
-                    "method": "PATCH",
-                    "path": "/v1/shop/cart/items/{line}",
-                    "auth": false,
-                    "throttle": "60/1"
-                },
-                {
-                    "method": "POST",
-                    "path": "/v1/shop/checkout",
-                    "auth": false,
-                    "throttle": "10/1"
-                },
-                {
-                    "method": "GET",
-                    "path": "/v1/shop/orders/{number}",
-                    "auth": false,
-                    "throttle": "30/1"
-                },
-                {
-                    "method": "POST",
-                    "path": "/v1/shop/orders/{number}/pay",
-                    "auth": false,
-                    "throttle": "10/1"
-                }
-            ],
-            "capabilities": [
-                "km_manage_coupons",
-                "km_manage_orders",
-                "km_view_orders"
-            ],
-            "settings": [
-                {
-                    "key": "commerce.currency",
-                    "type": "string",
-                    "default": "TRY",
-                    "label": "Para birimi",
-                    "group": "Mağaza",
-                    "scope": "project",
-                    "options": [
-                        "TRY",
-                        "EUR",
-                        "USD",
-                        "GBP"
-                    ]
-                },
-                {
-                    "key": "commerce.include_tax",
-                    "type": "bool",
-                    "default": true,
-                    "label": "Fiyatlar KDV dahil",
-                    "group": "Mağaza",
-                    "scope": "project"
-                },
-                {
-                    "key": "commerce.shipping_fee",
-                    "type": "float",
-                    "default": 0,
-                    "label": "Kargo ücreti",
-                    "group": "Mağaza",
-                    "scope": "project",
-                    "min": 0,
-                    "max": 100000
-                },
-                {
-                    "key": "commerce.free_shipping_over",
-                    "type": "float",
-                    "default": 0,
-                    "label": "Ücretsiz kargo alt sınırı",
-                    "group": "Mağaza",
-                    "scope": "project",
-                    "min": 0,
-                    "max": 1000000
-                },
-                {
-                    "key": "commerce.notify_email",
-                    "type": "string",
-                    "default": "",
-                    "label": "Sipariş bildirim e-postası",
-                    "group": "Mağaza",
-                    "scope": "project"
-                },
-                {
-                    "key": "commerce.order_prefix",
-                    "type": "string",
-                    "default": "S",
-                    "label": "Sipariş numarası öneki",
-                    "group": "Mağaza",
-                    "scope": "project"
-                },
-                {
-                    "key": "commerce.bank_enabled",
-                    "type": "bool",
-                    "default": false,
-                    "label": "Havale / EFT",
-                    "group": "Mağaza",
-                    "scope": "project"
-                },
-                {
-                    "key": "commerce.bank_name",
-                    "type": "string",
-                    "default": "",
-                    "label": "Banka adı",
-                    "group": "Mağaza",
-                    "scope": "project"
-                },
-                {
-                    "key": "commerce.bank_holder",
-                    "type": "string",
-                    "default": "",
-                    "label": "Hesap sahibi",
-                    "group": "Mağaza",
-                    "scope": "project"
-                },
-                {
-                    "key": "commerce.bank_iban",
-                    "type": "string",
-                    "default": "",
-                    "label": "IBAN",
-                    "group": "Mağaza",
-                    "scope": "project"
-                },
-                {
-                    "key": "commerce.cod_enabled",
-                    "type": "bool",
-                    "default": false,
-                    "label": "Kapıda ödeme",
-                    "group": "Mağaza",
-                    "scope": "project"
-                },
-                {
-                    "key": "commerce.cod_fee",
-                    "type": "float",
-                    "default": 0,
-                    "label": "Kapıda ödeme ücreti",
-                    "group": "Mağaza",
-                    "scope": "project",
-                    "min": 0,
-                    "max": 10000
-                }
-            ],
-            "events": {
-                "commerce.coupon_created": "Kupon eklendi",
-                "commerce.coupon_deleted": "Kupon silindi",
-                "commerce.coupon_saved": "Kupon güncellendi",
-                "commerce.order_placed": "Yeni sipariş",
-                "commerce.order_status": "Sipariş durumu değişti",
-                "commerce.payment_received": "Ödeme alındı"
-            },
-            "schedule": {
-                "commerce:carts": "40 3 * * *"
-            }
-        },
         "content": {
-            "label": "İçerik",
+            "label": "İçerik ve yedek",
             "kind": "core",
             "scope": "each",
             "routes": [
@@ -797,161 +507,13 @@
                     "auth": false,
                     "throttle": "30/1"
                 }
-            ]
-        },
-        "domains": {
-            "label": "Domain arama",
-            "kind": "tool",
-            "scope": "each",
-            "routes": [
-                {
-                    "method": "GET",
-                    "path": "/v1/jarvis/domains",
-                    "auth": true,
-                    "caps": [
-                        "km_use_domains"
-                    ]
-                },
-                {
-                    "method": "POST",
-                    "path": "/v1/jarvis/domains/check",
-                    "name": "jarvis.domains_checked",
-                    "summary": "Domain kontrol edildi",
-                    "auth": true,
-                    "caps": [
-                        "km_use_domains"
-                    ]
-                },
-                {
-                    "method": "GET",
-                    "path": "/v1/jarvis/domains/export",
-                    "auth": true,
-                    "caps": [
-                        "km_use_domains"
-                    ]
-                },
-                {
-                    "method": "GET",
-                    "path": "/v1/jarvis/domains/options",
-                    "auth": true,
-                    "caps": [
-                        "km_use_domains"
-                    ]
-                },
-                {
-                    "method": "POST",
-                    "path": "/v1/jarvis/domains/preview",
-                    "auth": true,
-                    "caps": [
-                        "km_use_domains"
-                    ]
-                },
-                {
-                    "method": "POST",
-                    "path": "/v1/jarvis/domains/scan",
-                    "name": "jarvis.scan_started",
-                    "summary": "Domain taraması başladı",
-                    "auth": true,
-                    "caps": [
-                        "km_use_domains"
-                    ]
-                },
-                {
-                    "method": "GET",
-                    "path": "/v1/jarvis/jobs",
-                    "auth": true,
-                    "caps": [
-                        "km_use_domains"
-                    ]
-                },
-                {
-                    "method": "DELETE",
-                    "path": "/v1/jarvis/jobs/{id}",
-                    "name": "jarvis.job_deleted",
-                    "summary": "Jarvis işi silindi",
-                    "auth": true,
-                    "caps": [
-                        "km_use_domains"
-                    ]
-                },
-                {
-                    "method": "GET",
-                    "path": "/v1/jarvis/jobs/{id}",
-                    "auth": true,
-                    "caps": [
-                        "km_use_domains"
-                    ]
-                },
-                {
-                    "method": "POST",
-                    "path": "/v1/jarvis/jobs/{id}/{action}",
-                    "name": "jarvis.job_controlled",
-                    "summary": "Jarvis işi",
-                    "auth": true,
-                    "caps": [
-                        "km_use_domains"
-                    ]
-                },
-                {
-                    "method": "POST",
-                    "path": "/v1/jarvis/tick",
-                    "auth": true,
-                    "caps": [
-                        "km_use_domains"
-                    ]
-                }
             ],
-            "capabilities": [
-                "km_use_domains"
-            ],
-            "settings": [
-                {
-                    "key": "jarvis.rdap_concurrency",
-                    "type": "int",
-                    "default": 2,
-                    "label": "RDAP eşzamanlılığı",
-                    "group": "Domain arama",
-                    "min": 1,
-                    "max": 6
-                }
-            ],
-            "events": {
-                "jarvis.job_finished": "Domain taraması bitti"
-            },
             "schedule": {
-                "domains:tick": "* * * * *"
+                "backup:auto": "0 * * * *"
             }
         },
-        "estimate": {
-            "label": "Teklif hesaplayıcı",
-            "kind": "tool",
-            "scope": "each",
-            "routes": [
-                {
-                    "method": "GET",
-                    "path": "/v1/admin/estimate",
-                    "auth": true,
-                    "caps": [
-                        "km_manage_estimate"
-                    ]
-                },
-                {
-                    "method": "PUT",
-                    "path": "/v1/admin/estimate",
-                    "name": "estimate.updated",
-                    "summary": "Teklif fiyatları değişti",
-                    "auth": true,
-                    "caps": [
-                        "km_manage_estimate"
-                    ]
-                }
-            ],
-            "capabilities": [
-                "km_manage_estimate"
-            ]
-        },
         "files": {
-            "label": "files",
+            "label": "Dosyalar",
             "kind": "core",
             "scope": "each",
             "routes": [
@@ -1031,14 +593,6 @@
                     "auth": true
                 }
             ]
-        },
-        "hotels": {
-            "label": "Oteller",
-            "kind": "tool",
-            "requires": [
-                "booking"
-            ],
-            "scope": "each"
         },
         "i18n": {
             "label": "Çoklu dil",
@@ -3566,16 +3120,6 @@
             "group": "Yönetim",
             "module": "core"
         },
-        "km_manage_coupons": {
-            "label": "Kuponları yönetme",
-            "group": "Mağaza",
-            "module": "commerce"
-        },
-        "km_manage_estimate": {
-            "label": "Teklif hesaplayıcı fiyatlarını düzenleme",
-            "group": "Site",
-            "module": "estimate"
-        },
         "km_manage_languages": {
             "label": "Çoklu dil: sitenin dilleri, adres önekleri ve dil ayarları",
             "group": "Site",
@@ -3590,11 +3134,6 @@
             "label": "Görsel yükleme ve alt metin düzenleme",
             "group": "İçerik",
             "module": "core"
-        },
-        "km_manage_orders": {
-            "label": "Sipariş durumunu değiştirme (ödendi, kargoda, iptal)",
-            "group": "Mağaza",
-            "module": "commerce"
         },
         "km_manage_roles": {
             "label": "Rolleri ve izinleri düzenleme",
@@ -3656,11 +3195,6 @@
             "group": "Yönetim",
             "module": "core"
         },
-        "km_use_domains": {
-            "label": "Domain arama ve tarama",
-            "group": "Jarvis",
-            "module": "domains"
-        },
         "km_use_jarvis": {
             "label": "Jarvis asistanıyla sohbet",
             "group": "Jarvis",
@@ -3671,20 +3205,10 @@
             "group": "Yönetim",
             "module": "core"
         },
-        "km_view_bookings": {
-            "label": "Rezervasyonları görme",
-            "group": "Mağaza",
-            "module": "booking"
-        },
         "km_view_health": {
             "label": "Sistem sağlığını görme, hata kodlarını okuma, teknik servise bildirme",
             "group": "Yönetim",
             "module": "core"
-        },
-        "km_view_orders": {
-            "label": "Siparişleri görme",
-            "group": "Mağaza",
-            "module": "commerce"
         },
         "km_view_overview": {
             "label": "Genel bakışı görme",

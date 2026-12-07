@@ -2,11 +2,12 @@
 
 namespace App\Core\Setup;
 
+use App\Core\Hooks\ProvidesSteps;
 use App\Core\Modules;
 
 /**
  * "Sıradaki adımlar" (panelde Genel bakış): siteyi yayına hazırlarken sırayla yapılacaklar. Adımları modüller verir
- * (`Module::steps()`: kimlik, iletişim ve yasal bilgiler, ana sayfa, ilk içerik, e-posta denemesi, otomatik yedek;
+ * (`ProvidesSteps`: kimlik, iletişim ve yasal bilgiler, ana sayfa, ilk içerik, e-posta denemesi, otomatik yedek;
  * Mağaza açıksa ödeme yöntemi…); her adım gerçek veriden "yapıldı" sayılır (ayar dolu, sayfa yayında, deneme gitti),
  * işaretlemek gerekmez. Kişi yalnızca yetkisi olan adımları görür (`$can`: yetki → bool; çekirdek kullanıcı modelini bilmez).
  */
@@ -18,8 +19,8 @@ final class Onboarding
     public static function for(callable $can): array
     {
         $steps = [];
-        foreach (Modules::classes() as $class) {
-            foreach ((new $class)->steps() as $step) {
+        foreach (Modules::with(ProvidesSteps::class) as $module) {
+            foreach ($module->steps() as $step) {
                 if (! empty($step['can']) && ! $can($step['can'])) {
                     continue;
                 }

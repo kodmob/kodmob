@@ -12,10 +12,11 @@ import { href, match, panelManifest, usePages, ROUTES } from '../src/panel/route
 import { TYPES } from '../src/panel/types.js';
 import { tourSteps } from '../src/panel/guide.js';
 import { buildSections } from '../src/panel/meta.js';
+import { runtimePagesChanged, runtimeTypes, useRuntimePages } from '../src/panel/runtime-pages.js';
 
-test('türler: projeninkiler önce, blog çatıdan; tur metni türün tanımından', () => {
-    assert.deepEqual(Object.keys(panelTypes({ courses: { slug: 'kurslar' } })), ['courses', 'posts', 'pages', 'products', 'tours', 'hotels']);
-    assert.deepEqual(Object.keys(TYPES), ['projects', 'services', 'references', 'posts', 'pages', 'products', 'tours', 'hotels']);
+test('türler: projeninkiler önce, paketlerinki ardından, blog çatıdan; tur metni türün tanımından', () => {
+    assert.deepEqual(Object.keys(panelTypes({ courses: { slug: 'kurslar' } }, { products: { slug: 'urunler' } })), ['courses', 'products', 'posts', 'pages']);
+    assert.deepEqual(Object.keys(TYPES), ['projects', 'services', 'references', 'posts', 'pages']);
     assert.equal(TYPES.posts, FRAMEWORK_TYPES.posts);
     // Blok sayfaları menüde değil (Sayfa düzenleyiciden açılır); Tüm İşlemler'de.
     const content = buildSections(() => true).find((s) => s.key === 'content').pages.map((p) => p.key);
@@ -23,6 +24,43 @@ test('türler: projeninkiler önce, blog çatıdan; tur metni türün tanımınd
     const all = () => true;
     const step = tourSteps(buildSections(all), all).find((s) => s.id === 'content');
     assert.match(step.text, /Portföy/, 'projenin türü İçerik sekmelerinde');
+});
+
+test('paketin içerik türü: sunucunun listesinden; projenin ve çatının aynı adlı türü önce gelir', () => {
+    useRuntimePages([], { products: { label: 'Ürünler', slug: 'urunler', record: 'product', can: 'km_manage_products' }, posts: { label: 'Başka blog' }, bad: 'x' });
+    try {
+        const types = runtimeTypes(new Set(['posts']));
+        assert.deepEqual(Object.keys(types), ['products']);
+        assert.equal(types.products.group, 'project');
+        assert.equal(types.products.runtime, true);
+        assert.equal(types.products.slug, 'urunler');
+    } finally {
+        useRuntimePages([], {});
+    }
+});
+
+test('paket açılıp kapanınca panel yeniden açılır: yalnızca türü olan paket de (Oteller) sayılır', async () => {
+    const page = { key: 'commerce-orders', script: 'panel/commerce-orders.js', template: 'panel/commerce-orders.html' };
+    const products = { label: 'Ürünler', slug: 'urunler', record: 'product', can: 'km_manage_products' };
+    const hotels = { label: 'Oteller', slug: 'oteller', record: 'hotel', can: 'km_manage_hotels' };
+    const saved = globalThis.fetch;
+    const serve = (body) => { globalThis.fetch = async () => ({ ok: true, json: async () => body }); };
+    useRuntimePages([page], { products });
+    try {
+        serve({ pages: [page], types: { products } });
+        assert.equal(await runtimePagesChanged(), false, 'aynı sayfalar ve türler');
+        serve({ pages: [page], types: { products, hotels } });
+        assert.equal(await runtimePagesChanged(), true, 'yeni tür (sayfası yok)');
+        serve({ pages: [page], types: {} });
+        assert.equal(await runtimePagesChanged(), true, 'kalkan tür');
+        serve({ pages: [], types: { products } });
+        assert.equal(await runtimePagesChanged(), true, 'kalkan sayfa');
+        globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
+        assert.equal(await runtimePagesChanged(), false, 'sunucu yanıt vermezse panel yeniden açılmaz');
+    } finally {
+        globalThis.fetch = saved;
+        useRuntimePages([], {});
+    }
 });
 
 test('özel sayfalar: anahtar ve şablon denetlenir, boşluklar dolar', () => {

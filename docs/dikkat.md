@@ -10,10 +10,30 @@
 - **ContractsTest, ArchitectureTest'le aynı süreçte koşunca düşer** ("Bu adda bir rol var"); temiz HEAD'de de böyle,
   lisans işinden önce var. Tam takımda sıra bunu tetiklemiyor.
 
+## httpSMS ve yedek SMS sağlayıcısı (7 Aralık, 5.0)
+
+- **httpSMS gerçek hesapla denenmedi.** İstek biçimi httpSMS'in açık kaynak deposundaki API tanımından
+  (`/v1/messages/send`, `/v1/messages/bulk-send`, `/v1/phones`, `x-api-Key` başlığı); testlerde sahte yanıtla sınandı.
+  Canlıda: Sistem Ayarları › SMS › httpSMS, API anahtarı ve telefonun numarası → "Bağlantıyı dene" (hesaptaki
+  telefonları getirir, SMS göndermez) → "Deneme gönder".
+- **httpSMS SMS'i bir Android telefonun hattından gönderir; telefon kapalıysa kod gecikir.** httpSMS isteği kabul eder
+  ("bekliyor"), telefon çevrimdışıysa göndermez; bu yanıtta görünmez, ilk kodda yedeğe geçilmez. Ziyaretçi "Kodu yeniden
+  gönder" deyince kod yedekten (ör. NetGSM) gider; yedek yoksa yine httpSMS'ten. → Telefonu prizde ve Wi-Fi'de tutun,
+  uygulamanın pil kısıtlamasını kapatın; yedek sağlayıcı ayarlayın. "Yeniden istendi" bilgisi önbellekte (hız sınırı
+  sayacı) durur: önbellek temizlenirse yeniden istenen kod da birincilden gider.
+- **httpSMS'te gönderici bir telefon numarasıdır, başlık ve İYS denetimi yok.** Ticari ileti (kampanya, duyuru)
+  httpSMS'ten gönderilmemeli; operatör kişisel hattan çok sayıda SMS'i sınırlayabilir ya da hattı kapatabilir. httpSMS
+  doğrulama kodu ve kişisel bildirim içindir; toplu gönderim için NetGSM birincil olsun.
+- **Kod ve numara httpSMS'in bulut hizmetinden geçer** (yurt dışına aktarım sayılabilir); httpSMS'in uçtan uca
+  şifrelemesi kullanılmıyor. → Aydınlatma metnine yazın, ya da httpSMS'in kendi sunucunuza kurulan sürümünü kullanın
+  (ayardaki "Sunucu adresi" alanı).
+- **İki sağlayıcı da gönderemezse** panel ve üye aynı hatayı görür (iki nedenle birlikte); üye formu e-posta ve şifreye
+  geçer. E-postasız (yalnızca telefonla üye olmuş) üye o sırada giremez.
+
 ## Telefonla üyelik ve Hesabım'da tablo / takvim / grafik (2 Aralık, 4.5)
 
-- **Telefonla üyelik açılabilir, ama varsayılan kapalı ve SMS ücretli.** Ayar Proje Ayarları › Üyelik › "Telefonla
-  üyelik"; SMS aracı açık ve sağlayıcı ayarlı olmalı. Her giriş kodu bir SMS: numara başına saatte 3, bir IP'den saatte
+- **Telefonla üyelik varsayılan açık (5.0'dan beri), ama SMS ayarlı değilse görünmez; SMS ücretli olabilir.** Ayar
+  Proje Ayarları › Üyelik › "Telefonla üyelik"; SMS aracı açık ve sağlayıcı ayarlı olmalı. Her giriş kodu bir SMS: numara başına saatte 3, bir IP'den saatte
   30 kod (apartman gibi tek ağdan girenlere yetsin diye geniş). SMS'le başkasına masraf çıkarılması bu sınırlarla
   frenlenir, tamamen önlenmez → sağlayıcıda harcama sınırı koyun.
 - **E-postası olmayan üye olabilir; e-posta isteyen işler ona kapalı.** Doğrulama e-postası, e-postayla şifre yenileme,
@@ -26,6 +46,11 @@
 - **Başka hesapta doğrulanmamış duran numara, kodla kanıtlayana geçer.** Profilinde bir numara yazıp doğrulamamış
   kişinin numarası, o numarayla telefondan üye olan kişiye geçer (eski hesaptan düşer). Sahibi kodla kanıtladığı için
   doğru davranış; eski hesabın sahibi uyarılmaz.
+- **Telefonla üyelik senaryosu (`phone-signup.spec`) `npm run e2e -- --tools` tam koşusunda ara sıra 90 saniyede zaman aşımına
+  düşüyor, ama tek başına ve yeniden koşuda geçiyor** (6 Aralık: üç koşudan birinde). Diğer araç senaryolarıyla bir
+  etkileşim; nedeni bulunmadı. CI'de düşerse önce yeniden koşun; tekrarlarsa iz dosyası (`.e2e/results/…/trace.zip`).
+  Tam koşuda başka bir senaryo da ara sıra `read ECONNRESET` ile düşebiliyor (7 Aralık: `builder.spec`, yerel PHP
+  sunucusu isteği kesti; tek başına geçti): aynı yol.
 - **Telefonla kurum daveti SMS'le gider; SMS aracı kapalıysa gitmez ama davet durur.** Kişi o numarayı doğrulamış
   olarak girince Kurumlarım'da görür. Yönetici "SMS gitmedi" uyarısı görmez (gönderim günlüğe düşer).
 - **Sitede tablo stili artık ana stilde değil.** Hesabım parçasında işaret varsa tembel iner. Profilin site sayfasında
@@ -65,7 +90,8 @@ Dört proje (3.4 / 3.6 / 3.7 → 4.1.0) yükseltilirken bulunan üç çatı hata
   (`core.autocrlf=true`) tarif notu, masaüstü ve panel ayarı sessizce yazılmıyordu; artık dosyanın satır sonuyla
   eklenir. Başka yerde `"\n"` arayan metin değiştirici de aynı tuzağa düşer.
 - **Araç paketlerinin uyum aralığı sürümle birlikte güncellenmeli.** `"kodmob": ">=3.7 <4"` yazan paket 4.x'te sessizce
-  yüklenmez; testleri "sınıf bulunamadı" ile düşer. Projelerin kendi paketlerinde aralık `<5` yapıldı.
+  yüklenmez (Araç Pazarı'nda "uyumsuz"); testleri "sınıf bulunamadı" ile düşer. 5.0'da Kodmob'un paketleri `>=5.0 <6`
+  (yeni ana sürümleriyle); projelerin kendi paketleri geçişte aynı aralığa çekilir ([4.x'ten 5.0'a](rehber/gecis-5.md)).
 
 ## Güvenlik sıkılaştırması (26 Kasım)
 
@@ -120,7 +146,10 @@ Dört proje (3.4 / 3.6 / 3.7 → 4.1.0) yükseltilirken bulunan üç çatı hata
 ## Kod kalitesi
 
 - **Mimari kurallar otomatik denetleniyor (`tests/Feature/ArchitectureTest.php`), ama izin listeleriyle.** Yetkisiz uç, tanımsız yetki, işlem geçmişinde başlığı olmayan rota, çekirdekten modüle yeni bağımlılık, site değişiminde sıfırlanmayan statik önbellek, `Core\Database` dışında sürüme özgü SQL testi düşürür. Bugünkü istisnalar listede gerekçesiyle duruyor; liste büyümemeli.
-- **Statik analiz (Larastan seviye 5) CI'da, ama 36 eski uyarı `phpstan-baseline.neon`'da donduruldu** (çoğu tür açıklaması eksikliği). Yeni kod uyarısız olmalı; eskiler düzeltildikçe baseline yeniden üretilir.
+- **Statik analiz (Larastan seviye 5) CI'da, ama 44 eski uyarı `phpstan-baseline.neon`'da donduruldu** (çoğu tür açıklaması eksikliği; 6'sı çatının deposundaki paketlerde). Yeni kod uyarısız olmalı; eskiler düzeltildikçe baseline yeniden üretilir ve `StaticAnalysisTest`'teki sınır indirilir (büyüyemez). Analiz `app/`, `routes/` ve kurulu paketleri (`extensions/`) tarar.
+- **`phpstan-baseline.neon` çatının dosyası: projenin kendi eski uyarıları (`app/Project`, projenin kendi paketi) `kodmob-core/phpstan-project.neon`'a alınır** (projenin dosyası, güncelleme dokunmaz; üretme komutu `phpstan-project.php`'de). Yeni kodda uyarı baseline'a değil, düzeltmeye gider. `--generate-baseline`'ı dosya adı vermeden çalıştırmayın: çatının baseline'ını ezer, commit kancası durdurur.
+- **Ön yüzün katmanları da denetleniyor (`kodmob-frontend/tests/framework-layers.test.mjs`), ama izin listesiyle ve yalnızca çatının deposunda.** Çatının `src/`'si bugün şu paketleri adıyla biliyor: panelin Talepler kısayolları ve rehberi, Genel bakış'ta "Yeni görev", üye arayüzü (portal) ile sitenin üye bileşeni ve alt menüsü (Üyelik, Mesajlar), harita bileşeni (Harita). Liste büyümez; paket kendini yuvayla ya da kancayla katınca satır silinir.
+- **Uçtan uca testler Kodmob'un paketlerini sınar, ama yalnızca kurulu olanları (6 Aralık):** `e2e/run.mjs` `.e2e/extensions`'a kurulu paketlerden Kodmob'un ücretsiz olanlarını (tam derlemede örnek paketi de) kopyalar; profilin modül listesinde olmayanlar kapalı başlar (`kodmob:e2e-reset --off`), senaryosu kendisi açar. Açık depoda Kodmob'un paketleri yok (Keşfet'ten kurulur): Talepler, Bülten, Kim burada… senaryoları orada atlanır (`requires({ packages })`), CI'de görünmez. Ücretli paket (lisans kilidi) ve topluluk paketleri uçtan uca sınanmaz. Ne yapmalı: paketi değiştiren iş bu depoda `npm run e2e` ile doğrulanmalı.
 - **Yapay zekâ araçları için kurallar kökte `CLAUDE.md`'de** (diğer araçlar `AGENTS.md` üzerinden). Mimari değişince bu dosya da güncellenmeli; yoksa yapay zekâ eski kurala göre çalışır.
 
 ## Build ve sürüm
@@ -222,18 +251,17 @@ Dört proje (3.4 / 3.6 / 3.7 → 4.1.0) yükseltilirken bulunan üç çatı hata
   → Paketi yüklerken `public_html` ve `kodmob-core`'u birlikte yükleyin.
 - **SMS ayrı yetki aldı (`km_manage_sms`), ama panelden değiştirilmiş özel roller bunu kendiliğinden almaz.** Yönetici etkilenmez. Önceden "Site ayarlarını değiştirme" yetkisiyle SMS sekmesini gören özel rol artık görmez.
   → Gerekirse Roller ve İzinler'den "SMS ayarları" yetkisini verin.
-- **Domain arama ayrı modül (`domains`), ama adresleri ve kayıtlı adları (ayar `jarvis.rdap_concurrency`, olay `jarvis.job_finished`) Jarvis'in altındaki gibi.** Zamanlanmış işin adı `domains:tick` oldu (eski `jarvis:tick` kilidi kendiliğinden düşer).
-- **Varsayılan yan menü sadeleşti, ama kaydedilmiş rol menüleri değişmez.** Seyrek sayfalar (Domain arama, Teklif hesaplayıcı, İşlem Geçmişi, Roller, Güvenlik, Siteler) Diğer İşlemler'de; Asistan üst bardaki Jarvis düğmesinde.
-- **Profilde kapalı içerik türüne bağlı çekirdek yerleri türü atlıyor, ama kodmob.com'un site sayfaları (ana sayfa projeleri, proje sayfası) türü varsayar.** Türü kapatmak sayfaları da kaldırmayı gerektirir; türsüz sade site için `profiles/starter`.
+- **Varsayılan yan menü sadeleşti, ama kaydedilmiş rol menüleri değişmez.** Seyrek sayfalar (İşlem Geçmişi, Roller, Güvenlik, Siteler) Diğer İşlemler'de; Asistan üst bardaki Jarvis düğmesinde.
+- **Profilde kapalı içerik türüne bağlı çekirdek yerleri türü atlıyor, ama profilin site sayfaları (ör. bir proje sayfası) türü varsayar.** Türü kapatmak sayfaları da kaldırmayı gerektirir; türsüz sade site için `profiles/starter`.
 - **Başlangıç profili (`profiles/starter`) derleniyor ve sınanıyor, ama yasal metinleri (gizlilik, çerezler, KVKK) şablon.** Başlarındaki ŞABLON notu yeni projede kaldırılmadan önce metinler işletmeye göre doldurulmalı ve hukuken gözden geçirilmeli.
-  → Deneme: `cd kodmob-frontend && npm run e2e -- --starter` (yalnızca başlangıç senaryosu; yereldeki `.local` kodmob profiliyle kalır, ama `kodmob-frontend/dist` başlangıç derlemesiyle kalır: ardından `--no-build` kullanmadan derleyin).
+  → Deneme: `cd kodmob-frontend && npm run e2e -- --starter` (yalnızca başlangıç senaryosu; `kodmob-frontend/dist` son e2e derlemesiyle kalır: ardından `--no-build` kullanmadan derleyin).
 - **İletişim formu talep olarak düşüyor ve hizmet seçimi istemiyor (`source: contact`), ama Talepler'de proje brifleriyle aynı listede.** Kaynak süzgeci "İletişim" ile ayrılır.
 - **Her sayfada gelen hizmet listesi (alt bilgi) artık profilin `needs`'inden, ama yalnızca yeni derlemeyle.** Profilsiz eski derlemede hizmetler eskisi gibi her sayfada gelir; profil olup `needs` yazılmamışsa gelmez.
 
 ## Mağaza (commerce)
 
 - **Mağaza isteğe bağlı ve kapalı başlar; açmak için Araç Pazarı › Keşfet › Projeye ekle** (ya da profilin `profile.modules` listesine `'commerce'`). Site sayfaları her derlemede hazır (araç kapalıyken 404); profil adreslerini değiştirmek isterse rotalarına `...commerceRoutes()` yazar (başlangıç profilinde böyle). kodmob.com'un profilinde Mağaza yok; Keşfet'te ilk kart olarak görünür.
-- **Stripe ve PayTR artık çatıda değil, topluluk paketi** (K10; kaynakları `explore/kodmob-stripe-integration`, `explore/kodmob-paytr-integration`, testleri paketin içinde). Katalogda yayımlanana dek Keşfet listesinde görünmez: `node explore/build.mjs` ile zip'i üretip Keşfet › Zip'ten yükle ile kurulur. Ayar anahtarları aynı: önceden girilmiş anahtarlar paket kurulunca geri gelir. Yasal metinler `modules.stripe` / `modules.paytr` koşulunu tutar (paket kuruluyken çalışır).
+- **Stripe ve PayTR artık çatıda değil, topluluk paketi** (K10; testleri paketin içinde). Keşfet'ten kurulur (Araç Pazarı › Keşfet ya da `php artisan kodmob:add stripe`). Ayar anahtarları aynı: önceden girilmiş anahtarlar paket kurulunca geri gelir. Yasal metinlerdeki paragrafları paketin kendisinde (`legal/`: KVKK, gizlilik ve müşteri aydınlatma metninde ödeme kuruluşu maddesi); paket kuruluyken gelir.
 - **Stripe ve PayTR yazıldı ve testlerde sahte yanıtla doğrulandı, ama gerçek hesapla hiç denenmedi.** Canlıya almadan önce sağlayıcının deneme kipiyle (Stripe: sk_test_…, PayTR: Deneme kipi açık) baştan sona bir sipariş verin. Bildirim adresleri sağlayıcının panelinde elle tanımlanır: Stripe `https://<site>/api/v1/shop/payments/stripe` (olay `checkout.session.completed`, imza anahtarı whsec_… Proje Ayarları'na), PayTR `https://<site>/api/v1/shop/payments/paytr`. Bildirim gelmezse sipariş "Ödeme bekliyor"da kalır; panelden "Ödendi" yapılabilir.
 - **Ödeme bildirimi tutar denetimli:** gelen tutar siparişten azsa sipariş ödendi sayılmaz (Sistem Sağlığı'nda hata kaydı). PayTR'de taksit farkı tutarı büyütebilir; büyük tutar kabul edilir.
 - **API anahtarları (Stripe, PayTR) "gizli ayar":** mühürlü saklanır, panele, işlem geçmişine ve yedeğe girmez. Yedekten geri yüklenen ya da `APP_KEY`'i değişen kurulumda yeniden girilir. Panelden silinemez (yenisi yazılır; sağlayıcıyı kapatmak için Araç Pazarı).
@@ -254,7 +282,7 @@ Dört proje (3.4 / 3.6 / 3.7 → 4.1.0) yükseltilirken bulunan üç çatı hata
 - **Blok sayfaları kökte (`/kampanya/`), sitenin sayfalarından sonra eşlenir.** Derlemeye sonradan aynı adla bir sayfa (rota) eklenirse blok sayfası açılmaz olur (sitenin sayfası kazanır); panel adres verilirken çakışmayı denetler, sonradan eklenen rotayı göremez. Dil önekleri ve sitenin klasörleri (panel, api, media…) adres olamaz.
 - **Kökteki bilinmeyen tek parçalı adres (`/x/`) artık sayfa üretiminden 404 alıyor** (önce "blok sayfası var mı" bakılır). Büyük harfli adres (`/Kampanya/`) küçük harflisine 301 ile gider, kayıt yoksa orada 404 (kayıt sayfalarındaki gibi).
 - **Taslak blok sayfası yalnızca düzenleyicinin önizlemesinde açılır.** Yayınla taslak sayfayı da yayına alır; içerik yayınlama yetkisi olmayan rolde bölümler yayınlanır, sayfa taslakta kalır (düzenleyici bunu söyler). Silme ve diller Blok sayfaları listesinde (Tüm İşlemler) ya da düzenleyicinin "Sayfa ayarları" düğmesinde.
-- **Blok sayfasına bağlantı (`page:<kimlik>`) sayfa o dilde yayında değilse boş adres verir**; sayfa silinirse bağlantı da boşalır (bloğu güncelleyin). Kapalı aracın sayfasına bağlantı da boştur (ör. Teklif hesaplayıcı kapalıyken Çağrı bandının ikinci düğmesi görünmez).
+- **Blok sayfasına bağlantı (`page:<kimlik>`) sayfa o dilde yayında değilse boş adres verir**; sayfa silinirse bağlantı da boşalır (bloğu güncelleyin). Kapalı ya da kurulu olmayan aracın sayfasına bağlantı da boştur (ör. Teklif hesaplayıcı paketi yokken `route:estimate`'e giden düğme görünmez).
 
 ## Rezervasyon profilleri (20 Ekim)
 
@@ -273,7 +301,7 @@ Dört proje (3.4 / 3.6 / 3.7 → 4.1.0) yükseltilirken bulunan üç çatı hata
 
 - **Tur ve otel sayfasındaki bölümler (bilgiler, öne çıkanlar, olanaklar, program, dahil olanlar, SSS) artık Sayfa düzenleyicinin bölgesinde** (`tour.sections`, `hotel.sections`): sıralanır, gizlenir, başlıkları değişir, araya başka blok eklenir. Düzenleme **bütün turlara (otellere)** uygulanır; içerik yine her kaydın kendisinden.
 - **"Kayıt sayfası" blokları yalnızca kayıt sayfası şablonunda eklenir**; başka sayfaya kopyalanırsa (Ctrl+C / V) orada kayıt olmadığından hiçbir şey göstermez.
-- Projenin kendi rezervasyonlu türünün sayfası `pages/shop/_booking-sections.njk`'yi kullanmaya devam edebilir; bloklu hali için şablona `zone('<rota>.sections', …, [ilk bloklar])` yazılır.
+- Projenin kendi rezervasyonlu türünün sayfası Rezervasyon paketinin yuvasını (`<!--km:slot booking.sections-->`) kullanabilir (5.0'dan önce `pages/shop/_booking-sections.njk`); bloklu hali için şablona `zone('<rota>.sections', …, [ilk bloklar])` yazılır.
 
 ## Oteller ve gece birimi (21 Ekim)
 
@@ -299,6 +327,9 @@ Dört proje (3.4 / 3.6 / 3.7 → 4.1.0) yükseltilirken bulunan üç çatı hata
 - **Çerez onay bandı yok:** çatı yalnızca zorunlu kayıtları kullanır (dil, tema, sepet, panel oturumu). Projeye analitik, reklam ya da gömülü içerik (YouTube, harita) eklenirse çerez politikasını özelleştirin ve onay bandı ekleyin.
 - **Rezervasyon koşullarındaki iptal kuralı varsayılandır** (hizmet tarihinden 7 gün önceye kadar tam iade): işletmenizin kuralına göre özelleştirin; paket turlarda Paket Tur Sözleşmeleri Yönetmeliği'ni gözetin.
 - **Mağaza'nın panelde Metinler'den değiştirilen satış sözleşmesi (`shop.terms.body`) taşınmadı:** kendi metninizi yazdıysanız Yasal belgeler › Mesafeli satış sözleşmesi'nde özelleştirin.
+- **Paketin yasal paragrafı paketle gelir (6 Aralık, yerler ve parçalar):** Talepler, Bülten, Stripe ve PayTR'nin KVKK ve gizlilik metnindeki paragrafları, iletişim aydınlatma metni ve ticari ileti onayı paketin `legal/` klasöründe. Risk: yeni çatı eski paketle (Talepler, Bülten 1.2.0; Stripe, PayTR 1.1.0 öncesi) bu paragraflar olmadan çizilir, iki belge 404 döner, formun onay bağlantısı ana sayfaya gider; hata ya da uyarı yok. Ne yapmalı: çatıyla birlikte kurulu paketleri de güncelleyin; yükseltmeden sonra `/yasal/`'da iletişim aydınlatma metnini ve KVKK'nın veri tablosunu gözle denetleyin.
+- **Profilin değiştirdiği genel belgede paketin parçası için yer olmalı:** profil `src/profiles/<ad>/legal/kvkk/` ile KVKK'yı kendi şablonuyla değiştirdiyse ve şablonda `{{{parts.data}}}` gibi yerler yoksa, sonradan kurulan paketin paragrafı o belgeye gelmez (hata yok). Yerlerin listesi: docs/gelistirici/09-yasal-belgeler.md.
+- **Paketin belgesi derlenmiş yasal kabuğa çizilir:** başlık ve giriş sunucudan; profil `pages/legal/index.njk`'yi değiştirdiyse `<!--km:legal-title-->` ve `<!--km:legal-lead-->` işaretlerini tutmalı (yoksa paketin belgesinde başlık boş kalır).
 - **İYS, VERBİS ve çevrim içi veri sahibi başvuru formu yok;** başvurular e-posta, KEP ya da dilekçeyle (KVKK metninde yazar).
 
 ## Bülten (21 Ekim)

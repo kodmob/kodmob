@@ -25,6 +25,7 @@ Kodmob: kurumsal site ve çok kullanıcılı yönetim paneli çatısı (AGPL-3.0
 mobile/ MIT); yeni projenin başlangıcıdır. Barındırma varsayımı: paylaşımlı hosting, sunucuda derleme yok, SSH
 olmayabilir (`/api/v1/setup?token=…` kurulum adresi tabloları kurar).
 
+
 | Klasör | İçerik |
 |---|---|
 | `kodmob-core/` | Laravel 12, PHP 8.4: API, sayfa üretimi (render.php), panel uçları, komutlar |
@@ -57,7 +58,8 @@ PHP PATH'te değilse yerel betikler `KM_PHP` ortam değişkenine bakar (Windows'
 
 ## Mimari kurallar
 
-**Katmanlar.** `app/Core` çatıdır (her projede aynı); `app/Modules` çatının modülleri; paketler
+**Katmanlar.** `app/Core` çatıdır (her projede aynı); `app/Modules` çatının modülleri (her klasör tanımı
+`kodmob-tool.json` ve sınıfı olan bir modül); paketler
 `kodmob-core/extensions/<anahtar>/` (Kodmob'unkiler de: yayımcıya göre ayrıcalık yok, Keşfet'ten kurulur; çatı
 deposunda paket yok). Çekirdek paket adı bilmez, testleri paketsiz geçer. Çekirdekten modüle yeni bağımlılık eklenmez; kayıt / kanca kullanılır. `ArchitectureTest` izin listesini denetler (docs/gelistirici/02-mimari.md).
 
@@ -65,7 +67,7 @@ deposunda paket yok). Çekirdek paket adı bilmez, testleri paketsiz geçer. Çe
 `routes/project.php`, testleri `tests/Project/`; site ve panel uzantısı `kodmob-frontend/src/profiles/<ad>/`. Çatı
 projenin sınıfına bağlanmaz; türe özgü davranış türün kancasındadır (`ContentType::…`).
 
-**Kayıtlar, dağınık kod değil.** Yeni bir şey çoğunlukla bir kayda bir satırdır: modül kancası (`Core\Module`), yetki
+**Kayıtlar, dağınık kod değil.** Yeni bir şey çoğunlukla bir kayda bir satırdır: modül kancası (`Core\Hooks` arayüzü), yetki
 (`Capability` + `Roles::DEFAULTS`), ayar (`SettingDefinition`), işlem geçmişi (`ActivityCatalog`), zamanlanmış görev,
 bildirim, CSP izni, panel sayfası (profilin `panel.js` `PAGES`'i)… Hangi iş hangi kayıtla:
 [docs/gelistirici/10-kayitlar.md](docs/gelistirici/10-kayitlar.md). Bir işe başlamadan ilgili maddesini okuyun.
@@ -80,7 +82,8 @@ gerekçeyle eklenir. Uç, yetki, ayar ya da olay değişince `php artisan kodmob
 yalnızca `app/Core/Database` altında. Migration'lar taşınabilir; canlıdaki tabloya değişiklik yeni migration'la.
 
 **Sayfalar.** Site: profilin `routes.config.js` + şablonları, sunucu kabuğu `public/render.php`; panelden değişen metin
-`tx()`, değişmeyen `t()`; CSP satır içi stil ve betiğe kapalı. Panel menüsü beş bölüm (`meta.js` `SECTIONS`); projenin
+`tx()`, değişmeyen `t()`; CSP satır içi stil ve betiğe kapalı. Profilin bloğu çatı bloğunun işini yapıyorsa ayrı blok
+yazılmaz, çatı bloğuna görünüm seçeneği eklenir (08-bloklar › Bloğun yeri). Panel menüsü beş bölüm (`meta.js` `SECTIONS`); projenin
 panel sayfası profilin `panel.js`'inde. Ayrıntı: docs/gelistirici/10-kayitlar.md (Site sayfaları, Panel).
 
 **Çok site.** Tek kurulum, site isteğin alan adından (`Core\Sites\SiteContext`); her sitenin veritabanı, depolaması,
@@ -89,7 +92,8 @@ medyası ve oturum anahtarı ayrı.
 - Yol ve adres için `storage_path()`, `Paths::siteRoot()`, `Paths::mediaRoot()/mediaUrl()`; sabit yol yazılmaz.
 - İstek içi statik önbellek (`private static array $cache`) ekleyen sınıf `Sites::forgetMemory()`'ye eklenir
   (`ArchitectureTest`); veritabanından okuduğunu saklayan tek örnek servis `Sites::reconnect()`'te unutulur.
-- Yalnızca ana sitede olan özellik: yetkisi `Sites::isMain()` ile süzülür. Kurulumun tamamının ayarı `Options::SHARED`.
+- Yalnızca ana sitede olan özellik: yetkisinin tanımında `main: true` (ya da `Sites::isMain()` ile süzülür). Kurulumun
+  tamamının ayarı `Options::SHARED`.
 - Başka sitenin işi: `Sites::run($anahtar, fn)`; komut satırı `KODMOB_SITE=<anahtar> php artisan …`.
 
 ## Çalışma biçimi

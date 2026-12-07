@@ -250,7 +250,7 @@ class BlocksTest extends TestCase
         $root = sys_get_temp_dir().'/km-site-'.uniqid();
         mkdir($root);
         $manifest = json_decode((string) file_get_contents(Paths::siteRoot().'/km-manifest.json'), true);
-        $manifest['routes'][] = ['name' => 'estimate', 'locale' => 'tr', 'path' => '/teklif/', 'shell' => 'tr/index.html', 'needs' => [], 'module' => 'estimate', 'sitemap' => true];
+        $manifest['routes'][] = ['name' => 'sms', 'locale' => 'tr', 'path' => '/sms/', 'shell' => 'tr/index.html', 'needs' => [], 'module' => 'sms', 'sitemap' => true];
         file_put_contents($root.'/km-manifest.json', json_encode($manifest));
         $renderer = new BlockRenderer(Router::load($root, '/yok'));
         $modules = static function (array $keys): void {
@@ -258,10 +258,10 @@ class BlocksTest extends TestCase
             Sites::forgetMemory();
         };
 
-        $modules(['blog', 'estimate']);
-        $this->assertSame('/teklif/', $renderer->href('route:estimate', 'tr'));
+        $modules(['blog', 'sms']);
+        $this->assertSame('/sms/', $renderer->href('route:sms', 'tr'));
         $modules(['blog']);
-        $this->assertSame('', $renderer->href('route:estimate', 'tr'));
+        $this->assertSame('', $renderer->href('route:sms', 'tr'));
         $this->assertSame('/blog/', $renderer->href('route:blog', 'tr'));
         @unlink($root.'/km-manifest.json');
         @rmdir($root);

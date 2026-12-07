@@ -1,27 +1,34 @@
 /**
- * Bülten (araç newsletter; kodmob-core Modules\Newsletter): Araç Pazarı'ndan derlemesiz eklenir; sitedeki Bülten
+ * Bülten (paket newsletter; kodmob-core/extensions/newsletter): Araç Pazarı'nda açılır, sayfası derlemesiz; sitedeki Bülten
  * sayfasından abone olunur (çift onay: onay bağlantısı e-postada; burada veritabanından okunur), panelde bülten
  * yazılıp kendime deneme ve gönderim (cron yok: sayfa açıkken parça parça), abone tabloda; abonelikten çıkma
- * düğmeyle. Sonunda araç çıkarılır (sayfa 404).
+ * düğmeyle. Sonunda paket kapatılır (sayfa 404). Paket kurulu değilse (açık depo) atlanır.
  */
 import { execFileSync } from 'node:child_process';
 import { test, expect } from '@playwright/test';
-import { confirmYes, consoleErrors, gridRow, login, openFromMenu, rowAction, stamp } from '../helpers.js';
+import { apiClient, confirmYes, consoleErrors, gridRow, login, openFromMenu, requires, stamp } from '../helpers.js';
 import { DB, PHP } from '../env.js';
 
 /** Abonenin onay / çıkma anahtarı (e-postadaki bağlantının parçası). */
 const tokenOf = (email) => execFileSync(PHP, ['-r', '$db = new PDO("sqlite:" . $argv[1]); $q = $db->prepare("select token from newsletter_subscribers where email = ?"); $q->execute([$argv[2]]); echo $q->fetchColumn();', '--', DB, email]).toString().trim();
 
-test('Bülten: ekle, abone ol ve onayla, bülten gönder, abonelikten çık, çıkar', async ({ page }) => {
+test('Bülten: aç, abone ol ve onayla, bülten gönder, abonelikten çık, kapat', async ({ page, request }) => {
     test.setTimeout(120000);
+    await requires(request, { packages: ['newsletter'] });
+    // Başlangıç: paket kurulu ama kapalı (kurulu paket açık gelir).
+    expect((await (await apiClient(request)).put('/system/tools/newsletter', { enabled: false })).status).toBe(200);
     const errors = consoleErrors(page);
     const tag = stamp();
     const email = `bulten-${tag}@example.com`;
     await login(page);
     expect((await page.request.get('/bulten/')).status()).toBe(404);
 
-    await page.goto('/panel/araclar/kesfet');
-    await rowAction(await gridRow(page, '[data-testid=tools-discover]', 'core-newsletter', 'Bülten'), 'install');
+    // Araç Pazarı › Kurulu: aç (derlemesiz; menüde ve sitede belirir).
+    await page.goto('/panel/araclar');
+    const row = await gridRow(page, '[data-testid=tools-installed]', 'newsletter', 'Bülten');
+    await expect(row).toContainText('Kapalı');
+    await row.locator('label.grid-switch').click();
+    await expect(row).toContainText('Açık');
     await openFromMenu(page, 'growth', '/panel/bulten');
 
     // Ziyaretçi: Bülten sayfası (bölgenin ilk bloğu Bülten aboneliği); onay kutusu zorunlu.
@@ -71,11 +78,12 @@ test('Bülten: ekle, abone ol ve onayla, bülten gönder, abonelikten çık, ç�
     await page.goto('/bulten/?confirm=0000');
     await expect(page.locator('[data-testid=newsletter-invalid]')).toBeVisible();
 
-    // Aracı çıkar: sayfa 404 (veri kalır).
+    // Paketi kapat: sayfa 404 (veri kalır).
     await page.goto('/panel/araclar');
-    await rowAction(await gridRow(page, '[data-testid=tools-installed]', 'newsletter', 'Bülten'), 'uninstall');
+    const off = await gridRow(page, '[data-testid=tools-installed]', 'newsletter', 'Bülten');
+    await off.locator('label.grid-switch').click();
     await confirmYes(page);
-    await expect(page.locator('[data-testid=tools-installed] tr[data-key="newsletter"]')).toHaveCount(0);
+    await expect(off).toContainText('Kapalı');
     expect((await page.request.get('/bulten/')).status()).toBe(404);
     expect(errors()).toEqual([]);
 });

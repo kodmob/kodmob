@@ -11,7 +11,7 @@
 return [
     // Uygulama sürümü (kodmob-frontend/package.json ile aynı olmalı; paketleme betiği denetler).
     // 1.x: WordPress (tv-core + eklentiler) · 2.0: Laravel, çok kullanıcılı panel, SEO.
-    'version' => '4.12.0',
+    'version' => '5.0.0',
 
     // Araç Pazarı › Keşfet'in topluluk kataloğu (github.com/kodmob/kodmob-explore; Core\Extensions\Marketplace). Birkaç
     // saatte bir okunur, okunamazsa son kopya ya da çatıyla gelen resources/marketplace/catalog.json. Boş: dışarı istek yok.
@@ -32,8 +32,8 @@ return [
     'media_root' => env('MEDIA_ROOT'),
     'media_url' => env('MEDIA_URL', '/media'),
 
-    // İsteğe bağlı modüller (App\Core\Modules): blog, briefs (talepler), estimate (teklif hesaplayıcı),
-    // jarvis, domains (domain arama), sms, sites (çok site). Listede olmayan modül panelde, aramada,
+    // İsteğe bağlı modüller (App\Core\Modules) ve kurulu paketler: blog, jarvis, sms, sites (çok site), briefs
+    // (talepler, paket), estimate (teklif hesaplayıcı, paket)… Listede olmayan modül panelde, aramada,
     // yetkilerde ve rotalarda yoktur; çekirdek modüller her zaman açıktır. Liste normalde sitenin
     // profilindedir (kodmob-frontend/src/profiles/<ad>/site.config.js `profile.modules`); burada ya da ortamda
     // (KODMOB_MODULES=blog,briefs) verilirse onun yerine geçer. İkisi de yoksa (eski derleme) 2.5 öncesinin modülleri açık (Mağaza değil).
@@ -55,6 +55,10 @@ return [
     // Uçtan uca testlerin başvuru kurulumu (yalnızca APP_ENV=e2e): projenin yapılandırması ve uçları yüklenmez
     // (kodmob-frontend/e2e/run.mjs projede çatının senaryolarını böyle koşar; AppServiceProvider::e2eReference).
     'e2e_reference' => (bool) env('KODMOB_E2E_REFERENCE', false),
+
+    // Uçtan uca testlerin içerik türleri (yalnızca APP_ENV=e2e; virgülle sınıf adları): çatının senaryoları deneme
+    // türleriyle (tests/Support/Portfolio) ve deneme profiliyle koşar, projenin türlerine bağlı kalmaz (run.mjs).
+    'e2e_types' => array_values(array_filter(array_map('trim', explode(',', (string) env('KODMOB_E2E_TYPES', ''))))),
 
     // SSH'sız kurulum ucu (/api/v1/setup) için anahtar; kurulumdan sonra boşaltın.
     'setup_token' => env('SETUP_TOKEN', ''),

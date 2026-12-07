@@ -15,7 +15,7 @@ import { hasRoute, href, navigate, replaceUrl } from '@/panel/routes.js';
 import { activeLocaleCodes, localeLabels, relative } from '@/panel/meta.js';
 import { deleteRecord } from '@/ui/records/records.js';
 import { defineStatus, status, statusOptions } from '@/domain/status.js';
-import { createPulseStore } from '@/panel/pulse.js';
+import { createPulseStore, whenChanged } from '@/panel/pulse.js';
 import { createMediaStore } from '@/panel/media.js';
 import { kmNotifications } from '@/panel/notifications.js';
 import { kmLogin } from '@/panel/login.js';
@@ -23,9 +23,12 @@ import { kmSearch } from '@/panel/search.js';
 import { isRuntimeView, runtimeTemplate, takeFlash } from '@/panel/runtime-pages.js';
 import { http } from '@/services/http.js';
 import { formMemory } from '@/services/form-memory.js';
+import { copyText } from '@/ui/clipboard.js';
+import { fieldErrors } from '@/domain/errors.js';
 import { toast } from '@/ui/toast.js';
 import { confirmAction } from '@/ui/confirm/confirm.js';
 import { fmt } from '@/domain/format.js';
+import { fromMinor, toMinor } from '@/domain/money.js';
 import { pt } from '@/panel/i18n.js';
 import { localSource } from '@/ui/grid/local-source.js';
 import { kmChart, formatValue } from '@/ui/chart/chart.js';
@@ -71,6 +74,7 @@ Object.entries({ kmPanel, kmNotifications, kmLogin, kmSearch, kmChart, kmCalenda
 window.kodmob = Object.freeze({
     VERSION: 1, http, toast, confirmAction, href, hasRoute, navigate, replaceUrl, fmt, pt, localSource,
     activeLocales: activeLocaleCodes, localeLabels, status, statusOptions, defineStatus, relative, deleteRecord, formatValue, geo, formMemory,
+    copyText, fieldErrors, whenChanged, fromMinor, toMinor,
 });
 window.Alpine = Alpine;
 Alpine.start();

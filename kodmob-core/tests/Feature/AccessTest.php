@@ -72,7 +72,7 @@ class AccessTest extends TestCase
         $admin = $this->admin();
         $this->putJson('/v1/roles/sales/menu', ['groups' => [['label' => 'Satış', 'items' => ['javascript:alert(1)']]]], $admin)
             ->assertStatus(422);
-        $this->putJson('/v1/roles/sales/menu', ['groups' => [['label' => 'Satış', 'items' => ['#/users', 'domains', 'users', '#/jarvis/domains']]]], $admin)
+        $this->putJson('/v1/roles/sales/menu', ['groups' => [['label' => 'Satış', 'items' => ['#/users', 'domains', 'users']]]], $admin)
             ->assertOk()->assertJsonPath('menu.0.items', ['users', 'domains']);
         $this->getJson('/v1/me', $this->as('sales'))->assertJsonPath('menu.0.label', 'Satış');
 

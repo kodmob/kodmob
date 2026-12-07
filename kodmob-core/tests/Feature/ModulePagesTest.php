@@ -6,6 +6,7 @@ use App\Core\Exceptions\ValidationException;
 use App\Core\Extensions\Extensions;
 use App\Core\Extensions\ToolManifest;
 use App\Core\Extensions\ToolScaffold;
+use App\Core\ModuleState;
 use App\Core\Support\Paths;
 use App\Modules\Site\Blocks\BlockLibrary;
 use App\Modules\Site\Render\ModulePages;
@@ -119,6 +120,35 @@ class ModulePagesTest extends TestCase
         $this->assertNull(collect(BlockLibrary::pages())->firstWhere('name', 'announcements'));
         $this->putJson('/v1/system/tools/duyuru', ['enabled' => true], $h)->assertOk();
         $this->assertSame('announcements', $this->router()->match('/duyurular/')['route']['name']);
+    }
+
+    /**
+     * render.php adresi Laravel'siz okunan tabloda arar. Modül tablo yazılmadan açıldıysa (dosyayla kuruldu, modül
+     * listesi değişti) eski tabloda sayfası yoktur ve adres genel blok sayfası kalıbına (`/:slug/`, durum 200) düşer;
+     * tablo tazelenince yeniden aranmazsa modülün sayfası 404 olur, 404 de önbelleğe girip kalır.
+     */
+    public function test_module_page_opens_when_the_route_table_was_stale(): void
+    {
+        $cached = Paths::pageCache().'/'.md5('/duyurular/').'-404.html';
+        ModuleState::set('duyuru', false);
+        ModulePages::sync();
+        $stale = $this->router()->match('/duyurular/');
+        $this->assertSame(['page', 'page', 200], [$stale['kind'], $stale['route']['name'], $stale['status']], 'eski tabloda blok sayfası kalıbı');
+        $this->assertSame(404, (new SitePage($this->router()))->render($stale, '/duyurular/')[0]);
+        $this->assertFileExists($cached, '404 önbelleğe girdi');
+
+        ModuleState::set('duyuru', true);
+        $this->assertTrue(ModulePages::sync(), 'tablo değişti');
+        $this->assertFileDoesNotExist($cached, 'eski tabloyla üretilen sayfalar silinir');
+        $this->assertFalse(ModulePages::sync(), 'tablo aynı');
+
+        $match = ModulePages::rematch($stale, '/duyurular/', $this->router(), true);
+        $this->assertSame('announcements', $match['route']['name']);
+        $this->assertSame(200, (new SitePage($this->router()))->render($match, '/duyurular/')[0]);
+        // Tablo değişmediyse bulunan sayfa olduğu gibi kalır; bulunamayan adres yine yeniden aranır.
+        $this->assertSame($stale, ModulePages::rematch($stale, '/duyurular/', $this->router(), false));
+        $missing = $this->router()->match('/yok-boyle-bir-sayfa/x/');
+        $this->assertSame($missing, ModulePages::rematch($missing, '/yok-boyle-bir-sayfa/x/', $this->router(), false));
     }
 
     /** Yuva: başka modül sayfaya parça katar (stili ve betiğiyle); kapalıyken gelmez; yuvası boş kalan işaret silinir. */

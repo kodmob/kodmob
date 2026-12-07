@@ -1,0 +1,8 @@
+{
+    "key": "live",
+    "label": "Canlı şerit",
+    "description": "Bir şey değişince açık panel sekmeleri haberdar olur.",
+    "kind": "core",
+    "namespace": "App\\Modules\\Live",
+    "module": "LiveModule"
+}

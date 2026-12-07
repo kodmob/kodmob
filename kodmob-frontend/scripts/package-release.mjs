@@ -65,11 +65,14 @@ function fail(message) {
     process.exit(1);
 }
 
+/** Klasör mü (bağlantı da: çatının deposunda kurulu paket kaynağa bağlantıdır). */
+const isDir = (entry, full) => entry.isDirectory() || (entry.isSymbolicLink() && fs.statSync(full).isDirectory());
+
 /** Klasördeki bütün dosyaların göreli yolları (/ ayraçlı). */
 function listTree(dir, base = dir) {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const full = path.join(dir, entry.name);
-        return entry.isDirectory() ? listTree(full, base) : [path.relative(base, full).split(path.sep).join("/")];
+        return isDir(entry, full) ? listTree(full, base) : [path.relative(base, full).split(path.sep).join("/")];
     });
 }
 
@@ -79,7 +82,7 @@ function copyTree(src, dest, exclude = [], base = src) {
         const from = path.join(src, entry.name);
         const rel = path.relative(base, from).split(path.sep).join('/');
         if (exclude.some((re) => re.test(rel) || re.test(rel + '/'))) continue;
-        if (entry.isDirectory()) {
+        if (isDir(entry, from)) {
             count += copyTree(from, path.join(dest, entry.name), exclude, base);
         } else {
             fs.mkdirSync(dest, { recursive: true });

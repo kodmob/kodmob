@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * Panel bildirimleri, kullanıcı başına (her kullanıcının kendi okundu durumu).
  * Bildirim, işin yetkisi olan kullanıcılara gider:
  *
- *     NotificationService::notifyCapable(Capability::USE_DOMAINS, 'jarvis.job_finished',
+ *     NotificationService::notifyCapable(DomainsModule::USE, 'domains.job_finished',
  *         'Domain taraması bitti', '18 boş ad bulundu', PanelUrl::to('domains', ['job' => 12]), 'success');
  *
  * Her yazma nabzı (`notification`) dokunur: açık paneller zili hemen günceller.
@@ -34,7 +34,7 @@ final class NotificationService
      * modülünün adından (`newsletter` → Bülten), o da yoksa türün adıyla.
      */
     public const KINDS = [
-        'brief' => 'Talepler', 'commerce' => 'Mağaza', 'booking' => 'Rezervasyon', 'seo' => 'SEO',
+        'brief' => 'Talepler', 'seo' => 'SEO',
         'jarvis' => 'Domain taraması', 'system' => 'Sistem',
     ];
 
@@ -110,7 +110,7 @@ final class NotificationService
         }
         $kinds = [];
         foreach ($counts as $key => $count) {
-            $kinds[] = ['key' => $key, 'label' => self::KINDS[$key] ?? Modules::optional()[$key]['label'] ?? ucfirst($key), 'count' => $count];
+            $kinds[] = ['key' => $key, 'label' => self::KINDS[$key] ?? Modules::optional()[$key]->label ?? ucfirst($key), 'count' => $count];
         }
         // Çok olan önce; eşitse adına göre (veritabanından bağımsız, sabit sıra).
         usort($kinds, static fn ($a, $b) => [$b['count'], $a['key']] <=> [$a['count'], $b['key']]);

@@ -1,0 +1,8 @@
+{
+    "key": "media",
+    "label": "Medya",
+    "description": "Görsel yükleme, ara boyutlar (srcset), çok dilli alt metin.",
+    "kind": "core",
+    "namespace": "App\\Modules\\Media",
+    "module": "MediaModule"
+}

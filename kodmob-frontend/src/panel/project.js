@@ -1,16 +1,17 @@
 /**
  * Projenin panel uzantısı (profilin panel.js'i; tarayıcıda `@profile/panel.js`, Node testlerinde
- * tests/profile-hook.mjs) ve modüllerin sayfaları (runtime-pages.js; panel açılırken sunucudan, derlemesiz).
+ * tests/profile-hook.mjs) ve modüllerin sayfaları ve içerik türleri (runtime-pages.js; panel açılırken sunucudan,
+ * derlemesiz).
  * Yüklenince içerik türleri ve özel sayfalar adres tablosuna (routes.js) verilir; panelin giriş dosyası onu
  * erkenden yükler. Biçim: extension.js.
  */
 import * as panel from '@profile/panel.js';
 import { panelTypes, projectPages } from './extension.js';
 import { usePages, useTypes } from './routes.js';
-import { runtimePages } from './runtime-pages.js';
+import { runtimePages, runtimeTypes } from './runtime-pages.js';
 
-/** Panelin bütün içerik türleri: projeninkiler + blog. */
-export const TYPES = panelTypes(panel.TYPES);
+/** Panelin bütün içerik türleri: projeninkiler + paketlerinki + blog ve blok sayfaları. */
+export const TYPES = panelTypes(panel.TYPES, runtimeTypes(new Set(Object.keys(panelTypes(panel.TYPES)))));
 
 /** Projenin ve modüllerin özel sayfaları (menü, Tüm İşlemler, tur, arama, tembel yükleme). */
 const BUILT = projectPages(panel.PAGES);

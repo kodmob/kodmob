@@ -1,0 +1,27 @@
+{
+    "nav": {
+        "projects": "Projeler"
+    },
+    "projects": {
+        "meta": {
+            "title": "Projeler",
+            "description": "Deneme profilinin proje listesi."
+        },
+        "hero": {
+            "eyebrow": "Portföy",
+            "title": "Projeler",
+            "titleAccent": "",
+            "lead": "Deneme türünün kayıtları."
+        },
+        "filterLabel": "Kategoriye göre süz",
+        "all": "Tümü",
+        "empty": "Henüz proje yok.",
+        "categories": {
+            "web": "Web",
+            "mobil": "Mobil"
+        }
+    },
+    "project": {
+        "back": "Bütün projeler"
+    }
+}

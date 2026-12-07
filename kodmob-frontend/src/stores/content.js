@@ -14,7 +14,7 @@
 import { API } from '../services/config.js';
 import { lang, intlLocale, pageInfo, setAlternates } from '../i18n/client.js';
 
-const EMPTY = { site: { social: {}, hours: {}, legal: {} }, services: [], projects: [], posts: [], references: [], products: [], tours: [], hotels: [], entry: null };
+const EMPTY = { site: { social: {}, hours: {}, legal: {} }, services: [], projects: [], posts: [], references: [], entry: null };
 
 function embedded() {
     try {
@@ -53,11 +53,8 @@ export function createContentStore(raw) {
     const data = { ...EMPTY, ...(raw || {}) };
     const projects = (data.projects || []).map(withUrl('project'));
     const posts = (data.posts || []).map(withUrl('post'));
-    // Mağaza (commerce): ürünler kendi sayfalarına (rota `product`).
-    const products = (data.products || []).map(withUrl('product'));
-    const tours = (data.tours || []).map(withUrl('tour'));
-    // Oteller (Rezervasyon'a takılı araç): rota `hotel`.
-    const hotels = (data.hotels || []).map(withUrl('hotel'));
+    // Paketlerin içerik türleri (Mağaza'nın ürünleri gibi): liste → kayıt rotası sunucudan (#km-i18n `lists`).
+    const lists = Object.fromEntries(Object.entries(info.lists || {}).map(([name, route]) => [name, (data[name] || []).map(withUrl(route))]));
     const dynamic = document.body.dataset.dynamic;
     const entry = data.entry ? withUrl(dynamic)(data.entry) : null;
 
@@ -81,9 +78,7 @@ export function createContentStore(raw) {
         ...data,
         projects,
         posts,
-        products,
-        tours,
-        hotels,
+        ...lists,
         entry,
         routes: info.routes || {},
 

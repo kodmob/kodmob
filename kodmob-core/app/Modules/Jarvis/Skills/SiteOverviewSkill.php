@@ -2,16 +2,30 @@
 
 namespace App\Modules\Jarvis\Skills;
 
+use App\Core\Hooks\ProvidesAiOverview;
 use App\Core\Modules;
 use App\Modules\Content\Http\AdminContentController;
 
 /**
- * Site özeti: içerik sayıları, son değişenler ve açık modüllerin bölümleri (Module::aiOverview; ör. Talepler paketinin
+ * Site özeti: içerik sayıları, son değişenler ve açık modüllerin bölümleri (ProvidesAiOverview; ör. Talepler paketinin
  * yeni talep sayısı). Kişisel veri (ad, e-posta, telefon, mesaj) yapay zekâ sağlayıcısına gönderilmez: modülün
  * bölümü onu koymaz.
  */
-final class SiteOverviewSkill implements Skill
+final class SiteOverviewSkill implements PresentsResult, Skill
 {
+    public function icon(): string
+    {
+        return 'bar-chart';
+    }
+
+    public function present(array $result): array
+    {
+        $counts = array_filter((array) ($result['counts'] ?? []), 'is_array');
+        $sum = static fn (string $key): int => array_sum(array_map(static fn (array $c) => (int) ($c[$key] ?? 0), $counts));
+
+        return ['summary' => sprintf('%d içerik yayında · %d taslak', $sum('published'), $sum('draft'))];
+    }
+
     public function name(): string
     {
         return 'site_overview';
@@ -43,7 +57,7 @@ final class SiteOverviewSkill implements Skill
         // Sohbetteki istek (kullanıcısıyla); zamanlanmış işte kullanıcı yok: yetki isteyen bölümler boş gelir.
         $overview = (new AdminContentController)->overview(request());
         $can = static fn (string $cap): bool => (bool) request()->user()?->can($cap);
-        $modules = array_merge([], ...array_map(static fn ($module) => $module->aiOverview($can), Modules::instances()));
+        $modules = array_merge([], ...array_map(static fn (ProvidesAiOverview $module) => $module->aiOverview($can), Modules::with(ProvidesAiOverview::class)));
 
         return $modules + [
             'counts' => $overview['counts'],

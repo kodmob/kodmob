@@ -8,7 +8,7 @@ use App\Modules\Auth\Models\User;
 /**
  * Panel araması (GET /search): kullanıcının yetkili olduğu sağlayıcıları sırayla sorar.
  * Önce içerik türleri (Types::editable(), Searchable olanlar), sonra modüllerin verdikleri
- * (Core\Module::search()).
+ * (Core\Hooks\ProvidesSearch).
  *
  * Yanıt: `{ groups: [{ key, label, icon, items: [SearchHit] }] }`. Sayfalar, sekmeler ve
  * ayarlar panelde aranır (kodmob-frontend/src/panel/search-index.js); burası yalnızca kayıtlar içindir.

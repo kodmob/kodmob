@@ -6,6 +6,299 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 5.0.0 — 2026-12-07
+
+- **Kırıcı sürüm: modül ve paket düzeni yeni.** Mağaza, Rezervasyon, Oteller, Domain arama ve Teklif hesaplayıcı
+  Keşfet paketi; çatının her modülü tanım dosyasıyla, modül kancaları arayüzle; Kodmob'un paketleri yalnızca 5.x'te
+  (yeni ana sürümleriyle). 4.x için uyumluluk köprüsü yok: geçiş adım adım
+  [Rehber › 4.x'ten 5.0'a geç](docs/rehber/gecis-5.md)'de, yapılacaklar **Yükseltme**'de.
+
+### Eklendi
+
+- **httpSMS sağlayıcısı (ücretsiz SMS):** Sistem Ayarları › SMS'te NetGSM'in yanında httpSMS: SMS, httpSMS uygulaması
+  kurulu bir Android telefonun hattından gider (API anahtarı ve telefonun numarası; "Bağlantıyı dene" hesaptaki
+  telefonları getirir).
+- **Yedek SMS sağlayıcısı:** birincil gönderemezse (hata, kredi bitti, bağlantı yok) SMS yedekten gider; ör. httpSMS
+  birincil, NetGSM yedek. İkisi de gönderemezse hata iki sağlayıcının nedenini birlikte yazar. Gönderim kaydında hangi
+  sağlayıcının gönderdiği görünür; deneme SMS'i sırayla ya da yalnızca biriyle gönderilir.
+- **Üyelik: telefon birincil.** SMS ayarlıyken Hesabım ve üye portalı telefon formuyla açılır (numara, SMS kodu; numara
+  üye değilse aynı adımda üyelik); e-posta ve şifre ikinci seçenektir. Kodun süresi içinde yeniden istenen kod yedek
+  sağlayıcıdan gider (birincil, ör. kapalı telefon, isteği kabul edip göndermemiş olabilir). SMS hiç gönderilemezse
+  form e-posta ve şifreye geçer, nedeni yazılır. SMS ayarlı değilse giriş eskisi gibi e-posta ve şifreyle.
+- **Jarvis'in araç kartı becerinin görünümünden:** beceri `PresentsResult` ile simgesini, tek satırlık özetini, bağlı
+  kaydı (rozet, başlık, panel bağlantısı) ve satırlarını verir; sohbet ekranı beceri adı bilmez, paketin becerisi de
+  çatınınki gibi görünür. Sözleşme araçları ve site özeti simgelerini kendileri verir.
+- **Panel SDK'sı:** `copyText` (panoya kopyala), `fieldErrors` (sunucunun alan hataları), `whenChanged` (canlı şerit
+  izlemesi yalnızca değişimde). Sürüm 1 aynı.
+- **Yedek parçasında seçenekler:** `BackupPart(..., options: ['anahtar'])` tablo tutmayan ayarı (ör. bir aracın fiyat
+  tablosu) yedeğe ve geri yüklemeye katar; tablosuz parça aktarımda yoktur.
+- **İşlem Geçmişi, paketin sayfası:** kaydı olmayan tek sayfalık işin olayı (ör. `estimate.updated`) açık paketin aynı
+  anahtarlı panel sayfasına bağlanır.
+- **Paketin içerik türü:** paket tanımında `types` (profilin `panel.js` `TYPES` biçimi: ad, tekil, simge, adres
+  parçası, kayıt adı, yetki, kılavuz). Tür panelde projenin türleri gibi görünür: menü, adres (`/panel/<parça>`),
+  düzenleyici, Tüm İşlemler, bildirim ve İşlem Geçmişi bağlantıları (`PanelUrl`). `kodmob:module` kurulu paketin
+  türünün adını ayrılmış sayar.
+- **Paketin kayıt sayfası:** paketin site rotasında `dynamic: "<kayıt adı>"` (ör. `"product"`) ve adreste `:slug`;
+  kayıt bulunmazsa `fallback` rotası. Sayfa derlenen profilin kayıt sayfası gibi çalışır: kayıt verisi, başlık ve
+  yapısal veri türün kancasından, adres geçmişi, site haritası, SEO › İçerik, 404 önerileri. Paketin listeleri ve
+  kayıtları sayfada adresleriyle gelir (`#km-i18n` `lists`; dil seçici kaydın o dildeki adresine gider).
+- **Paketin yasal belge grubu:** `legal/legal.json` `groups` grubun adını dil başına verir (ör. `{"commerce": {"tr":
+  "Alışveriş"}}`); çatının sözlüğünde yalnızca `general` kalır.
+- **Paketler takıldıkları paketlerden sonra açılır:** açılış ve kancalar önce takıldığı paketinki (ör. Rezervasyon'un
+  sepet satırı Mağaza açıldıktan sonra eklenir); döngüde ad sırası.
+- **İletişim formu hesaplayıcının sonucunu alır** (Talepler 2.0.0): Teklif hesaplayıcıdan `?estimate=1` ile gelinince
+  seçimler ve fiyat aralığı mesaja yazılır, talepte "Hesaplayıcı" olarak görünür.
+- **Çatının modülleri de tanım dosyasıyla:** `app/Modules`'taki her klasör paketle aynı `kodmob-tool.json`'u taşır
+  (anahtar, ad, açıklama, tür, ad alanı, modül sınıfı, takıldıkları) ve bir modül sınıfıdır (Oturum, Kullanıcılar ve
+  roller, İşlem geçmişi, Silinenler, İçerik ve yedek de). Kayıt `ModuleDescriptor` (salt okunur), tür `ModuleKind`
+  (`core` | `base` | `tool`); çatınınki ile paketinki aynı yoldan kurulur, farkı `ToolManifest::framework()`'te.
+- **Yetkinin `main` alanı:** `Module::capabilities()`'te `main: true` yetkiyi yalnızca ana sitede tanımlar (ör. Çok
+  proje). Araç Pazarı'nda kapatılan modülün (paketin de) yetkisi aynı istekte düşer.
+- **Projenin modülünün istek şemaları sözleşmede:** `schemas()` (`ProvidesSchemas`) OpenAPI istek gövdesine girer
+  (`kodmob:contracts`, panelin OpenAPI'si); önceden belgede yazıyordu ama okunmuyordu. Paketler sözleşmeye girmez:
+  Kodmob'un paketlerindeki eşleme kaldırıldı.
+- **5.0 öncesi paket yüklenmez, nedeni görünür:** kanca yöntemi yazılmış ama arayüzü bildirilmemiş modül (ör. 4.x paketi)
+  Araç Pazarı'nda "Kodmob 5.0 öncesi modül: settings() için ProvidesSettings … arayüzü eksik" sorunuyla kalır; site
+  düşmez, kanca sessizce eksik çalışmaz.
+- **Geçiş rehberi ve aracı:** [4.x'ten 5.0'a geç](docs/rehber/gecis-5.md) (rehberler ve belge sitesinde);
+  `node kodmob-frontend/scripts/hook-interfaces.mjs <klasör> [--check]` 4.x modül sınıfına kanca arayüzlerini ekler
+  (eşleme `Module::HOOKS`'tan).
+
+### Değişti
+
+- **Domain arama paket oldu** (`domains`, Keşfet'ten kurulur): adresi `/panel/domain-arama` (önceden
+  `/panel/jarvis/domain-arama`), uçları `/api/v1/domains…` (önceden `/api/v1/jarvis/domains…`, `/jarvis/jobs…`,
+  `/jarvis/tick`). Tabloları `domain_jobs`, `domain_results`; ayarı `domains.rdap_concurrency`, olayları `domains.*`
+  (`domains.job_finished`, `domains.scan_started`, `domains.checked`…), canlı şerit konusu `domain_job`. Yetkisi aynı
+  (`km_use_domains`, Satış rolünde). Jarvis açıksa araçları sohbete eklenir; Jarvis'in genel bakışı artık iş listesi
+  vermez, sohbet ekranının üstündeki "Domain arama" bağlantısı kalktı. Genel bakıştaki "Domain taramaları" kartı
+  paketin liste kartıdır.
+- **Teklif hesaplayıcı paket oldu** (`estimate`, Keşfet'ten kurulur): panel adresi aynı (`/panel/teklif-hesaplayici`),
+  uçları `/api/v1/admin/estimate` (aynı) ve herkese açık `GET /api/v1/estimate` (yeni). Sitedeki hesaplayıcı paketin
+  sayfası (`/teklif-hesapla/`, `/en/estimate/`, `/de/kostenrechner/`) ve Sayfa düzenleyicideki **Teklif hesaplayıcı**
+  bloğudur: başlıklar, seçeneklerin adları ve sırası, başta seçili olanlar, düğme ve para birimi bloktan; fiyatlar
+  panelden. Fiyatlar sayfa verisiyle gelmez (`needs: ['estimate']` kalktı), blok uçtan okur. Seçeneklerin adları
+  artık Sayfa metinleri'nde değil, bloğun satırlarında. Yetki ve olay aynı (`km_manage_estimate` Satış rolünde,
+  `estimate.updated`; İşlem Geçmişi'nde kendi sekmesi). Çatıdan kalkanlar: `features/estimator.js`,
+  `features/estimate-config.js`, `.estimate-result` / `.estimate-range` stilleri, panel sayfası. Yedekte fiyatlar
+  paketin parçasında (`records.estimate`).
+- **Mağaza, Rezervasyon ve Oteller paket oldu** (`commerce`, `booking`, `hotels`; Keşfet'ten kurulur, Oteller
+  Rezervasyon'a, Rezervasyon Mağaza'ya takılı). Adresler aynı: sitede `/magaza/`, `/sepet/`, `/odeme/`, `/siparis/`,
+  `/turlar/`, `/oteller/` ve kayıt sayfaları; panelde `/panel/urunler`, `/panel/turlar`, `/panel/oteller`,
+  `/panel/siparisler`, `/panel/kuponlar`, `/panel/rezervasyonlar`; uçlar `/api/v1/shop/…`, `/api/v1/admin/commerce/…`.
+  Tablolar, ayarlar, yetkiler ve olaylar aynı adla. Sınıflar `Kodmob\Commerce`, `Kodmob\Booking`, `Kodmob\Hotels`
+  (önceden `App\Modules\Commerce\…`). Panel sayfalarının rota adları paketin anahtarıyla: `commerce-orders`,
+  `commerce-coupons`, `booking` (önceden `orders`, `coupons`, `bookings`; `PanelUrl::to()` ve panelin `href()`'i).
+  Sitedeki sayfaları, stilleri ve betikleri paketin `site/`'ında (site SDK'sıyla); satış belgeleri (mesafeli satış,
+  ön bilgilendirme, teslimat, iade, sipariş aydınlatma) ve rezervasyon koşulları paketin `legal/`'ında; `products`,
+  `tours` ve altı kayıt sayfası bloğu paketin `blocks/`'unda. Rezervasyon kutusu ve sayfa bölümleri Rezervasyon
+  paketinin yuvaları: `<!--km:slot booking.box-->`, `<!--km:slot booking.sections-->`. Stripe, PayTR ve Üyeler
+  `Kodmob\Commerce`'e bağlanır (Üyeler'in "Siparişlerim"i Mağaza kapalıyken boş). Çatıdan kalkanlar:
+  `features/shop.js`, `pages/shop/`, `vite/commerce-routes.js`, `styles/booking.css`, panelin sipariş, kupon ve
+  rezervasyon sayfaları, `stores/content.js`'in sabit `products` / `tours` / `hotels` listeleri (paketin
+  listeleri sunucunun bildirdiği adla gelir).
+- **`npm test` kurulu paketlerin ön yüz testlerini de çalıştırır** (`scripts/test.mjs`): bağlantı klasöründeki
+  (junction, symlink) paketin testleri atlanıyordu; göreli yollar paketin kurulu yerinden çözülür.
+- **Çatının deposu yalnızca çatıdır:** örnek site başlangıç profilidir, proje kayıtları boştur (açık depodaki gibi);
+  Kodmob'un kendi sitesi de çatıyı kullanan ayrı bir projedir. Yeni modül ve paket çatının deposunda sınanır.
+- **Uçtan uca testler (`npm run e2e`):** başlangıç profili dışındaki her profil proje sayılır. Önce çatının senaryoları
+  başvuru kurulumunda, sonra projenin kendi senaryoları koşar (önceden `kodmob` adlı profil çatınınki sayılıyordu).
+- **Çatının uçtan uca senaryoları deneme profiliyle:** her koşuda başlangıç profilinden üretilir (`e2e/portfoy-profil.mjs`
+  → `e2e/.e2e/profil`, git dışı) ve üstüne deneme türlerinin (Projeler, Hizmetler, Referanslar; sunucuda
+  `tests/Support/Portfolio`, `KODMOB_E2E_TYPES` yalnızca `APP_ENV=e2e`'de) liste ve kayıt sayfaları eklenir. İçerik
+  düzenleyici, sıralama, arama, kayıt sayfası, 404 ve 301 senaryoları artık açık depoda ve projelerde de koşar (önceden
+  `projects` türü olmayan kurulumda atlanıyordu). Başlangıç profilinin senaryosu `npm run e2e -- --starter` ile (CI'de
+  ayrı adım). Derleme, `src` dışındaki profil klasörünün (`KM_PROFILE_DIR`) sayfa betiklerini de çözer.
+- **Kodmob'un paketlerinin tek kaynağı:** talepler, üyeler, bülten gibi paketlerle Stripe, PayTR, NetGSM ve örnek paket
+  (`merhaba`) aynı yerden geliştirilip Keşfet'e aynı yoldan gider (önceden ikisi ayrı klasördeydi, Keşfet'teki sürümleri
+  geride kalıyordu). Çatının deposunda paket yoktur; uçtan uca ortamı Kodmob'un ücretsiz paketlerini kurulu
+  paketlerden, örnek paketi fikstürden alır.
+- **SMS ve Çok proje kendi modül klasörlerinde** (`app/Modules/Sms`, `app/Modules/Sites`): yetkileri, panel
+  denetleyicileri ve Çok proje'nin Sistem Sağlığı kartı. SMS gönderimi ve site bağlamı çekirdekte kalır.
+- **Modül kaydı tanımlardan:** `Modules::CORE` ve `Modules::OPTIONAL` dizileri ile `Capability::MODULE_OF` kalktı;
+  `Modules::framework()` / `core()` / `bundled()` / `optional()` kayıt nesneleri verir. Paket anahtarına çatının
+  bütün modülleri (çekirdek dahil: `users`, `site`…) kapalı. Otomatik yedeğin zamanlanması, yedek adımı ve kartı
+  İçerik modülünde, kullanıcı araması Kullanıcılar'da, "Son işlemlerim" kartı İşlem geçmişi'nde.
+- **Modül kancaları küçük arayüzler** (`App\Core\Hooks`): `Core\Module` boş taban sınıf; modül her katkısını
+  arayüzle bildirir (`implements ProvidesCapabilities, ProvidesSettings, Boots…`), yalnızca uyguladığı arayüzün yöntemi
+  çağrılır. 23 kanca, 23 arayüz (eşleme `Module::HOOKS`); kancayı uygulayan açık modüller `Modules::with(Arayüz::class)`.
+  Çatının, Kodmob'un paketlerinin (Lisans kilidi ve Nöbet dahil) ve iskeletin (`kodmob:tool new`) modülleri yeni
+  biçimde.
+- **Bloğun yeri kuralı** (`docs/gelistirici/08-bloklar.md` › Bloğun yeri): blok, gösterdiğinin sahibinin yanında durur
+  (her sitenin bölümü çatıda, modülün verisi modülün paketinde, projenin türüne ya da markasına bağlı olan profilde).
+  Profilin bloğu çatı bloğunun işini yalnızca başka görünümle yapıyorsa ayrı blok yazılmaz, çatı bloğuna görünüm
+  seçeneği eklenir. Var olan profil blokları toplu birleştirilmez.
+
+### Düzeltildi
+
+- **Araç Pazarı, yalnızca içerik türü getiren paket:** açılınca ya da kapatılınca panel yeniden açılır, türü menüde
+  görünür ya da kalkar (önceden yalnızca panel sayfası değişince yenileniyordu; ör. Oteller açıldığında menüde yoktu).
+- **Modül derleyici, istemci metinleri:** paketin site betiğindeki `t('a.b')` sözlüğün `client` dalında her dilde
+  yoksa derleme durur (önceden sayfada metnin yerine anahtarın kendisi görünüyordu).
+- **Modül derleyici (`npm run module:build`):** bağlantı (junction, symlink) üzerinden derlenen paket kendi dosyalarını
+  içe aktarabilir (önceden "Modülün dışından içe aktarma" diye duruyordu); `--check` yalnızca satır sonu farklı
+  (Windows'ta CRLF) çıktıyı eskimiş saymaz.
+- **Canlı paket:** bağlantı (junction, symlink) olan paket klasörü içeriğiyle kopyalanır (önceden dosya sanılıyordu).
+- **Yasal belge testi açık depoda geçer:** "çatının belgesindeki her yeri bir modül doldurur" denetimi yalnızca
+  Kodmob'un bütün paketleri yanındayken koşar (ödeme kuruluşu paragrafı Stripe / PayTR paketinden gelir; paketsiz
+  kurulumda düşüyordu).
+
+### Yükseltme
+
+- **Domain arama kullanan proje paketi Keşfet'ten kurar** (`php artisan kodmob:add domains` ya da Araç Pazarı ›
+  Keşfet). Eski taramalar ve sonuçları taşınmaz: `jarvis_jobs` ve `jarvis_domains` tabloları kullanılmaz (sonuçlar
+  zaten 24 saatlik önbellekti; gerekirse tarama yeniden başlatılır). Eski adresin yer imi yenisiyle değiştirilir; rol
+  menüsündeki Domain arama paket kurulunca yerinde görünür.
+- **Teklif hesaplayıcı kullanan proje paketi kurar** (`php artisan kodmob:add estimate` ya da Keşfet). Kayıtlı
+  fiyatlar (`estimate` seçeneği) olduğu gibi okunur. Projenin kendi hesaplayıcı sayfası (`routes.config.js`'te
+  `module: 'estimate'` rota, `estimator()` bileşeni) çatıdan kalkan dosyalara dayanıyorsa sayfa kaldırılır ve paketin
+  sayfası ya da bloğu kullanılır; seçenek adlarını sayfa metinlerinde değiştirmiş proje onları blokta yeniden yazar.
+  Hesabı talep formuna taşıyan kod `km_estimate` oturum belleği anahtarını ve `?estimate=1`'i aynen okur (`type`,
+  `design`, `features` da yazılır; `services` yok, proje kendi eşler). Eski yedekteki `estimate` alanı geri
+  yüklemede okunmaz: fiyatlar paket kurulduktan sonra yeni yedekle taşınır.
+- **Mağaza, Rezervasyon ya da Oteller kullanan proje paketleri kurar** (`php artisan kodmob:add commerce`, `booking`,
+  `hotels` ya da Keşfet; Stripe ve PayTR yeni sürümleriyle). Tablolar ve migration adları aynı: kayıtlı ürün,
+  sipariş, kupon ve rezervasyonlar olduğu gibi okunur. Projenin kodu `App\Modules\Commerce\…` yerine
+  `Kodmob\Commerce\…`, `Kodmob\Booking\…`, `Kodmob\Hotels\…` kullanır; `PanelUrl::to('orders')` →
+  `'commerce-orders'` (`coupons` → `commerce-coupons`, `bookings` → `booking`). Projenin rezervasyonlu türünün
+  sayfası `pages/shop/_booking-box.njk` ve `_booking-sections.njk` yerine paketin yuvalarını koyar
+  (`<!--km:slot booking.box-->`, `<!--km:slot booking.sections-->`). Profilin `routes.config.js`'inde Mağaza'nın
+  rotalarını çağıran satırlar (`vite/commerce-routes.js`: `commerceRoutes()`, `bookingRoutes()`, `hotelRoutes()`)
+  kalkar: rotalar paketin.
+  `$store.km.products` / `tours` / `hotels` aynı adla gelir.
+- **SMS ayarının biçimi:** `PUT /v1/system/sms` gövdesi `{ provider, fallback, values: { <sağlayıcı>: { alan: değer } },
+  clear: { <sağlayıcı>: [gizli alan] } }` (önceden `values` ve `clear` tek sağlayıcınındı); alan hataları
+  `<sağlayıcı>.<alan>` anahtarıyla döner. Kayıtlı ayar olduğu gibi okunur, yeniden girmek gerekmez. Bu adresi kendi
+  kodundan çağıran proje gövdeyi yeni biçime geçirir. Gönderim kaydına `provider` sütunu eklenir (migration).
+- **Telefonla üyelik varsayılan açık** (`members.phone_signup`; Üyeler 2.0.0): SMS ayarlı sitede ziyaretçi önce telefon
+  formunu görür. E-posta ve şifreyle başlamak isteyen site ayarı kapatır (Ayarlar › Üyelik › Telefonla üyelik).
+  `?kip=telefon` adresi artık gerekmez; e-posta ve şifre formu `?kip=giris`.
+- **Projenin kendi paketi derlenirken "istemci sözlüğünde yok: client.…" diye durursa** betiğin kullandığı metni
+  `i18n/<dil>.json`'da `client` dalına (her dilde) ekleyin; o metin sayfada zaten çıkmıyordu.
+- **`Modules::optional()` kayıt nesnesi verir** (`ModuleDescriptor`): `$m['label']`, `['class']`, `['kind']`,
+  `['requires']` yerine `$m->label`, `->class`, `->kind` (`ModuleKind`), `->requires`. `Modules::OPTIONAL` /
+  `CORE` yerine `Modules::bundled()` / `core()`; `Modules::framework($item)` yerine kaydın `framework()`'ü.
+  `App\Modules\System\SmsController` ve `SitesController` → `App\Modules\Sms\…`, `App\Modules\Sites\…`.
+  Anahtarı çatının bir çekirdek modülüyle aynı olan paket (ör. `users`) yüklenmez: anahtarı değiştirin.
+- **Modül sınıfı kancalarını arayüzle bildirir** (projenin `app/Project` modülleri, kendi paketleriniz): her kanca
+  yöntemi için `App\Core\Hooks` arayüzü `implements`'e ve `use` satırına eklenir; yöntemler aynı kalır
+  (`node kodmob-frontend/scripts/hook-interfaces.mjs kodmob-core/app/Project` bunu yapar). Eşleme:
+  `capabilities` → `ProvidesCapabilities`, `settings` → `ProvidesSettings`, `events` → `ProvidesEvents`, `boot` →
+  `Boots`, `schedule` → `Schedules`, diğerleri `Provides` + yöntemin adı (`contentTypes` → `ProvidesContentTypes`,
+  `panelNotices` → `ProvidesPanelNotices`…; tam liste `Module::HOOKS`). Arayüzü eksik proje modülünü
+  `ArchitectureTest` adıyla yazar; paket yüklenmez. Kancayı doğrudan çağıran kod (`Modules::instances()` üstünde
+  `->overview()` gibi) `Modules::with(ProvidesOverview::class)` kullanır. Paketin `kodmob` kısıtı 5.0'ı kapsamalı.
+- **Kodmob'un paketleri 5.0 sürümleriyle** (uyum aralığı `>=5.0 <6`; 4.x sürümü 5.0'da "uyumsuz" kalır ve
+  yüklenmez): Talepler, Birlikte çalışma, Harita, Site üyeliği, Mesajlar, Haber kaynakları, Bülten, Sosyal, Görevler,
+  NetGSM, Stripe, PayTR ve Lisans kilidi 2.0.0, örnek paket 0.2.0; Mağaza, Rezervasyon, Oteller, Domain arama, Teklif
+  hesaplayıcı 1.0.0. Kurulu her paket `php artisan kodmob:add <anahtar> --update` ya da Araç Pazarı › Kurulu ›
+  Güncelle. Projenin kendi paketi aralığını `>=5.0 <6` yapar ve sürümünü ana sürümle artırır.
+- **Canlıya 5.0 yeni kurulum gibi:** zip eskisinin üzerine açılmaz. Sunucuda `kodmob-core/.env`,
+  `kodmob-core/storage/` ve `public_html/media/` dışındaki dosyalar silinir, sonra zip açılır: 4.x'ten kalan modül
+  klasörü (`app/Modules/Commerce/`…) tanımı olmadığı için açılışı durdurur ("Çatının modülünün tanımı yok ya da
+  bozuk").
+
+## 4.13.1 — 2026-12-06
+
+### Düzeltildi
+
+- **4.13.0'a yükseltilen projede derleme ve `npm test` duruyordu:** `[yasal] framework: legal/contactNotice: group
+  bilinmiyor…`. Yükseltme, pakete taşınan belgelerin (`src/legal/contactNotice/`, `newsletterConsent/`) dosyalarını
+  siliyor, boşalan klasörü bırakıyordu; git boş klasörü göstermez, ama yasal belge okuyucusu (`vite/legal.js`) her
+  klasörü belge sayıyordu. Artık boş klasör belge sayılmaz ve `kodmob:upgrade` sildiği dosyanın boşalan klasörünü de
+  kaldırır (önceden yalnızca eski `modules/` klasöründe yapıyordu).
+
+## 4.13.0 — 2026-12-06
+
+### Eklendi
+
+- **Projenin kendi statik analiz baseline'ı:** `kodmob-core/phpstan-project.neon` (isteğe bağlı, projenin dosyası;
+  güncelleme dokunmaz). `phpstan-baseline.neon` çatının dosyası olduğu için proje kendi eski uyarılarını (`app/Project`,
+  projenin kendi paketi) oraya alır: `vendor/bin/phpstan analyse --memory-limit=1G --generate-baseline
+  phpstan-project.neon`. Çatının `phpstan-project.php`'si dosya varsa yükler.
+- **Ön yüz katman testi** (`kodmob-frontend/tests/framework-layers.test.mjs`): çatının ön yüzü (`src/`, profiller
+  hariç) paketin adresini, yasal şablon verisini, yetkisini ya da adını bilmez; bugünkü bağlar izin listesinde
+  gerekçesiyle (panelin Talepler kısayolları, üye arayüzü, harita), liste yalnızca küçülür. Yalnızca çatının
+  deposunda koşar.
+- **Yasal belgelerde yerler ve parçalar:** genel belgeler (KVKK, gizlilik, çerez, kullanım koşulları, müşteri
+  aydınlatma metni) modül adı bilmez; şablon yer açar (`{{{parts.<yer>}}}`), açık modüllerin parçaları sırayla gelir
+  (modülün `legal.json` `order`'ı). Çatının modülleri (Mağaza, Rezervasyon) parçalarını
+  `src/legal/_modules/<modül>/<belge>/<yer>.<dil>.html`'de, paketler `legal/<belge>/<yer>.<dil>.html`'de taşır;
+  parça başka bir yer açabilir (Mağaza'nın ödeme cümlesindeki `{{{parts.payment}}}`'e Stripe ve PayTR gelir).
+  Yerlerin listesi: docs/gelistirici/09-yasal-belgeler.md. Çıktı değişmedi: dört dilde, 104 modül bileşiminde eski
+  şablonlarla aynı metin.
+- **Paketin kendi yasal belgesi:** `legal/<ad>/doc.json` (grup, sıra, tarih, dil başına adres, başlık, açıklama,
+  giriş) + `<dil>.html`. Sitenin derlemesi gerekmez: adresi yasal özet sayfasının altında, sayfası derlemenin yasal
+  belge kabuğunda (`km-manifest.json` `legalShells`; başlık ve girişi sunucu yazar); yan menüde, özette, site
+  haritasında ve panelin Yasal sayfasında görünür, paket kapalıyken 404. Kurulurken denetlenir (dosya adları, tanım,
+  şablonun bölümleri, CSP); bozuk klasörlü paket yüklenmez.
+- Derlenmiş sayfadaki `km://route/<ad>` bağlantısı her sayfada adrese çevrilir (yalnızca modülün sayfasında değil):
+  derlemede olmayan rotaya (paketin belgesi) şablondan bağlanılır.
+- Aynı testte, her projede: profilin içe aktarmaları (`@/…`, `@profile/…`) ve şablon ekleri var olan dosyaya gider.
+  Çatıdan kalkan bir dosyayı isteyen profil derlemede değil `npm test`'te durur.
+
+### Değişti
+
+- Talepler, Bülten, Stripe ve PayTR'nin yasal metni pakete taşındı: KVKK'daki veri satırları, aktarım ve saklama
+  maddeleri, gizlilik politikasındaki bölümleri, müşteri aydınlatma metnindeki ödeme kuruluşu maddesi artık paketin
+  parçası. İletişim aydınlatma metni (`contactNotice`) Talepler'in, ticari ileti onayı (`newsletterConsent`) Bülten'in
+  belgesi; adresleri ve rota adları aynı. Paket sürümleri: briefs 1.2.0, newsletter 1.2.0, stripe 1.1.0, paytr 1.1.0.
+
+### Kaldırıldı
+
+- Çatıdaki iletişim formu (`src/features/contact-form.js`, `src/ui/contact/contact-form.njk`): 4.11'den beri
+  Talepler paketinde (yuva `contact.form`); çatıdaki kopyanın sözlük anahtarları da paketteydi, kullanılmıyordu.
+- `src/legal/contactNotice/`, `src/legal/newsletterConsent/` ve sözlükteki `legal.contactNotice`,
+  `legal.newsletterConsent` (paketlere taşındı).
+
+### Düzeltildi
+
+- **Uçtan uca testler 4.11'den beri Kodmob'un paketleri olmadan koşuyordu:** `e2e/run.mjs` paket klasörünün yerine
+  yalnızca örnek paketi koyuyordu; paketler `extensions/`'a taşınınca Talepler, Bülten, Kim burada… kurulumdan düştü ve
+  10 senaryo düşüyordu (bir kısmı kalkan "Resmi" / "Topluluk" etiketlerini ve Keşfet'teki `core-newsletter`'ı
+  bekliyordu). Senaryoların paket klasörü artık `.e2e/extensions`: kurulu paketlerden Kodmob'un ücretsiz olanları,
+  tam derlemede örnek paket de (`--shop` / `--tools` / `--starter` lisans kilidini ve topluluk paketlerini artık
+  yüklemez). 4.11 öncesindeki gibi profilin (ya da `KODMOB_MODULES`'un) listesinde olmayan paketler kapalı başlar
+  (`kodmob:e2e-reset --off=<anahtarlar>`). Paketi kurulu olmayan senaryo (açık depo) düşmek yerine atlanır:
+  `requires(request, { packages: […] })` (`e2e/helpers.js`; kurulu paketler `E2E_PACKAGES`). Bülten senaryosu paketi
+  kurmak yerine açıp kapatır; yasal senaryo Talepler'in derlemesiz belgesini ve KVKK'daki satırını da sınar.
+- **Paketin site sayfası, rota tablosu eskiyken ilk istekte 404 oluyordu ve öyle kalıyordu:** render.php adresi
+  Laravel'siz okunan tabloda (`storage/framework/module-routes.json`) arar. Paket tablo yazılmadan açıldıysa (dosyayla
+  kuruldu, modül listesi değişti) sayfası eski tabloda yoktu; adres sitenin blok sayfası kalıbına (`/:slug/`, durum 200)
+  düşüyor, tablo tazelendikten sonra da yeniden aranmıyordu (yalnızca bulunamayan adres aranıyordu). Bu 404 önbelleğe
+  de girip kalıyordu (Hesabım `/hesap/`). Artık tablo değiştiyse adres yenisinde yeniden aranır
+  (`ModulePages::rematch`) ve eski tabloyla üretilmiş önbellek silinir (`ModulePages::sync()` değişti mi döner).
+- `kodmob:deploy` ve kurulum adresi modüllerin site rotaları tablosunu da (`storage/framework/module-routes.json`,
+  render.php'nin Laravel'siz okuduğu) tazeler: yükseltme paketin yerini değiştirdiyse (4.11: `modules/` →
+  `extensions/`) tablo eski yolu tutmasın.
+- **Statik analiz 4.11'den beri çalışmıyordu:** `phpstan-baseline.neon` taşınan bir dosyayı (`modules/briefs/…`)
+  anıyordu, Larastan yapılandırma hatasıyla duruyordu (CI'de de: SQLite işinde PHPUnit adımına gelinmiyordu).
+  Baseline'ın yolu düzeldi; analiz artık kurulu paketleri (`extensions/`, testleri hariç) ve `routes/`'u da tarar.
+  Bu arada birikmiş 6 uyarı kodda giderildi (tür açıklamaları; panel uyarılarında paketin anahtarlı dizisi de
+  güvenle eklenir). Paketlerin daha önce hiç taranmamış 6 eski uyarısı baseline'a girdi; paketi kurulu olmayan
+  projede o satırlar hata sayılmaz. Yeni `StaticAnalysisTest`: baseline büyüyemez (en çok 44), çatı dosyalarını anan
+  satırların dosyası vardır, taranan klasörler vardır.
+
+### Yükseltme
+
+- Statik analiz artık projenin paketlerini de tarar. Projenin kendi paketi ya da `app/Project` uyarı verirse kodu
+  düzeltin ya da eski uyarıları `phpstan-project.neon`'a alın (yukarıdaki komut). Çatının `phpstan-baseline.neon`'ı
+  projede değiştirilmez.
+- **Profilin iletişim sayfası:** `pages/contact/main.js` `@/features/contact-form.js`'i içe aktarıyorsa iki yeri
+  silin: `import { contactForm } from '@/features/contact-form.js';` ve `components: { contactForm }` (bileşen
+  kalmadıysa `startPage();`). Form Talepler paketinden yuvayla gelir (`<!--km:slot contact.form-->`). Atlanırsa
+  `npm test` "profillerin içe aktarmaları" testinde durur.
+- **Yasal metinler için paketleri de güncelleyin:** Talepler 1.2.0, Bülten 1.2.0, Stripe 1.1.0, PayTR 1.1.0 (kurulu
+  olanlar; Araç Pazarı › Güncellemeler ya da `kodmob:add`). Yeni çatı eski paketle çalışır ama paketin paragrafları
+  KVKK'dan ve gizlilik politikasından düşer, iletişim aydınlatma metni ve ticari ileti onayı 404 döner (formdaki
+  bağlantı ana sayfaya gider).
+- Profilde `{{#modules.briefs}}`, `{{#modules.newsletter}}`, `{{#modules.stripe}}`, `{{#modules.paytr}}` bölümleriyle
+  çatının genel belgesini değiştiren (`src/profiles/<ad>/legal/<belge>/`) proje: o metin aynen çalışır; ama paketin
+  parçası şablondaki yere (`{{{parts.<yer>}}}`) gelir, profilin şablonunda yer yoksa gelmez. Paketin paragrafı da
+  istenirse bölümü silip yerini açın (yerler: docs/gelistirici/09-yasal-belgeler.md). Profilde `url('contactNotice')`
+  ya da `url('newsletterConsent')` derlemede durur: `km://route/contactNotice` yazın.
+- Panelde özelleştirilmiş (sabitlenmiş) belgeler değişmez.
+
 ## 4.12.0 — 2026-12-06
 
 ### Eklendi

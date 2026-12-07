@@ -4,8 +4,10 @@
  */
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { DB, PHP } from './env.js';
+import { API, DB, PHP } from './env.js';
 
 /** TOTP kodu (RFC 6238; kodmob-core TwoFactor ile aynı): `offset` adım ileri/geri. */
 export function totp(secret, offset = 0) {
@@ -87,15 +89,25 @@ export async function apiClient(request) {
     };
 }
 
+/** Bu çalıştırmada kurulu paketlerin anahtarları (run.mjs `E2E_PACKAGES`; Playwright doğrudan çalıştıysa kodmob-core/extensions). */
+export function installedPackages() {
+    if (process.env.E2E_PACKAGES !== undefined) return process.env.E2E_PACKAGES.split(',').filter(Boolean);
+    const dir = path.join(API, 'extensions');
+    return fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => fs.existsSync(path.join(dir, name, 'kodmob-tool.json'))) : [];
+}
+
 /**
  * Senaryonun istediği içerik türü ya da modül bu derlemede yoksa senaryo atlanır (nedeniyle raporda görünür): ör.
  * başlangıç profilinde portföy türü (`projects`) ve SMS yok. Senaryolar sitenin profiline bağlı değil; profil ne
- * veriyorsa onu sınar.
+ * veriyorsa onu sınar. `packages`: kurulu olması gereken paketler (açık olması gerekmez; senaryo kendisi açıp
+ * kapatabilir): açık depoda Kodmob'un paketleri yok (Keşfet'ten kurulur), senaryosu atlanır.
  */
-export async function requires(request, { types = [], modules = [] } = {}) {
+export async function requires(request, { types = [], modules = [], packages = [] } = {}) {
+    const missing = packages.filter((p) => !installedPackages().includes(p)).map((p) => `${p} paketi`);
+    test.skip(missing.length > 0, `kurulu değil: ${missing.join(', ')}`);
     const api = await apiClient(request);
     const have = (await api.get('/me')).json?.modules || [];
-    const missing = modules.filter((m) => !have.includes(m));
+    missing.push(...modules.filter((m) => !have.includes(m)));
     for (const type of types) if ((await api.get(`/admin/content/${type}?per_page=1`)).status === 404) missing.push(`${type} türü`);
     test.skip(missing.length > 0, `bu derlemede yok: ${missing.join(', ')}`);
 }

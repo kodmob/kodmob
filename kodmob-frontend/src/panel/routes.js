@@ -67,7 +67,6 @@ export const TAB_SLUGS = {
 export const ROUTES = [
     { name: 'overview', path: '' },
     { name: 'other', path: 'diger-islemler' },
-    { name: 'domains', path: 'jarvis/domain-arama/:job?', key: (p) => `domains-${p.job || ''}` },
     { name: 'jarvis', path: 'jarvis/:id?' },
     // Çoklu Dil: Metinler kendi görünümü (sayfa metinleri yetkisi), diğer sekmeler `languages`.
     { name: 'texts', path: 'diller/metinler' },
@@ -80,11 +79,6 @@ export const ROUTES = [
     { name: 'media', path: 'medya' },
     // Yasal belgeler: açık modüllerin aydınlatma metinleri ve sözleşmeleri, dil başına özelleştirme.
     { name: 'legal', path: 'yasal-belgeler' },
-    { name: 'estimate', path: 'teklif-hesaplayici' },
-    // Mağaza (isteğe bağlı modül commerce): siparişler ve kuponlar; ürünler içerik türü (/panel/urunler).
-    { name: 'orders', path: 'siparisler/:id?', key: (p) => `orders-${p.id || ''}` },
-    { name: 'coupons', path: 'kuponlar' },
-    { name: 'bookings', path: 'rezervasyonlar' },
     { name: 'seo', path: 'seo/:tab?' },
     // Ayarlar ikiye ayrık: Proje Ayarları (bu proje) ve Sistem Ayarları (kurulumun tamamı; rota adı `settings`).
     { name: 'projectSettings', path: 'proje-ayarlari/:tab?' },
@@ -266,7 +260,7 @@ export function fromLegacyHash(hash) {
     const num = (v) => (/^[1-9]\d*$/.test(String(v ?? '')) ? Number(v) : null);
     if (!head) return href('overview');
     if (TYPE_SLUGS[head]) return id ? href('editor', { type: head, id: id === 'new' ? 0 : num(id) ?? 0 }) : href('list', { type: head });
-    if (head === 'jarvis') return id === 'domains' ? href('domains', { job: num(q.job) }) : href('jarvis', { id: num(id) });
+    if (head === 'jarvis') return href('jarvis', { id: num(id) });
     if (head === 'history') return href('history', { tab: q.scope === 'all' ? 'all' : null, id: num(q.id) }, { user_id: q.user_id });
     if (head === 'users') return href('users', { id: num(q.id) });
     // Ayarlar ikiye ayrıldı: sistem sekmesi (yedekleme, e-posta…) Sistem Ayarları'na, gerisi Proje Ayarları'na.

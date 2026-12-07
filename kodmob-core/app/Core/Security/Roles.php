@@ -50,7 +50,7 @@ final class Roles
     {
         // Bütün içerik türlerinin düzenleme yetkileri (kayıttan; yeni tür hazır Editör rolüne de gelir).
         $content = array_values(array_map(static fn ($type) => $type->capability(), Types::editable()));
-        // Modüllerin hazır rollere verdiği yetkiler (Module::capabilities `roles`).
+        // Modüllerin hazır rollere verdiği yetkiler (ProvidesCapabilities `roles`).
         $grants = static fn (string $role, array $caps) => array_values(array_unique([...$caps, ...Capability::grantedTo($role)]));
 
         return self::forProject([
@@ -79,9 +79,9 @@ final class Roles
             ],
             'sales' => [
                 'label' => 'Satış',
-                'description' => 'Talepleri yönetir, teklif hesaplayıcı fiyatlarını düzenler, domain arar.',
+                'description' => 'Talepleri yönetir, teklif hesaplayıcı fiyatlarını düzenler.',
                 'caps' => $grants('sales', [
-                    Capability::ACCESS_PANEL, Capability::VIEW_OVERVIEW, Capability::MANAGE_ESTIMATE, Capability::USE_JARVIS, Capability::USE_DOMAINS,
+                    Capability::ACCESS_PANEL, Capability::VIEW_OVERVIEW, Capability::USE_JARVIS,
                 ]),
             ],
         ]);
@@ -91,7 +91,7 @@ final class Roles
      * Projenin hazır rollere verdiği ad ve açıklama (`config/project.php` `roles`): çatının adları siteye göre
      * ("Editör: projeler, hizmetler, blog…"); işi başka olan projede `['editor' => ['label' => 'Personel',
      * 'description' => '…']]`. `false`: rol yeni kullanıcıya önerilmez, kullanıcısı yoksa Roller'de görünmez (`hidden`).
-     * Yalnızca ad ve açıklama: yetkiyi modül verir (`Module::capabilities` `roles`). Kilitli roller ve tanımsız anahtar
+     * Yalnızca ad ve açıklama: yetkiyi modül verir (`ProvidesCapabilities` `roles`). Kilitli roller ve tanımsız anahtar
      * yok sayılır; panelde rolün adı değiştirilmişse o geçerlidir.
      *
      * @param  array<string,array{label:string,description:string,caps:list<string>|string}>  $roles
@@ -383,7 +383,6 @@ final class Roles
             $path = trim((string) preg_replace('#^\#/?#', '', $item), '/');
             $item = match ($path) {
                 '' => 'overview',
-                'jarvis/domains' => 'domains',
                 default => str_contains($path, '/') ? '' : $path,
             };
         }

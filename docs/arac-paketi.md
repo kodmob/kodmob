@@ -1,8 +1,8 @@
 # Araç paketi: yazma, kurma, kataloğa ekleme
 
 Araç, Kodmob projesine eklenen ve Araç Pazarı'nda proje başına açılıp kapanan modüldür. Çatının kendi araçları
-(Jarvis, Domain arama, Teklif hesaplayıcı, SMS, Çok proje) çatının içindedir; topluluğun araçları **paket**
-olarak gelir. Paket ne çatının ne projenin dosyasıdır: `kodmob:upgrade` ona dokunmaz, proje dosyalarınız da
+(Jarvis, SMS, Çok proje) çatının içindedir; Kodmob'un diğer araçları (Talepler, Domain arama, Teklif hesaplayıcı,
+Harita…) ve topluluğunkiler **paket** olarak gelir. Paket ne çatının ne projenin dosyasıdır: `kodmob:upgrade` ona dokunmaz, proje dosyalarınız da
 onunla karışmaz. Tasarım ve kararlar:  §6, §9.
 
 ## 1. Hızlı başlangıç
@@ -31,22 +31,26 @@ stok-takibi/
   site/stok-takibi.tr.html  (isteğe bağlı) sitedeki sayfanın dil başına parçası (tanımın "site.routes"u)
   site/stok-takibi.js     (isteğe bağlı) sayfanın betiği (site SDK'sı), site/stok-takibi.css stili
   blocks/<ad>/            (isteğe bağlı) Sayfa düzenleyicinin blokları: block.json, block.html, block.css, block.js, preview.webp
+  legal/                  (isteğe bağlı) yasal metinler: genel belgelere parçalar (legal/kvkk/data.tr.html), paketin
+                          kendi belgesi (legal/<ad>/doc.json + <dil>.html); §3 Yasal metinler
   i18n/<dil>.json         (isteğe bağlı) modülün sözlüğü: blokların varsayılan metni, site sayfası kaynağının t()'si
-  tests/                  PHP testleri (phpunit "Extensions" takımı)
+  tests/                  PHP testleri (phpunit "Extensions" takımı) ve ön yüz testleri (*.test.mjs; npm test)
   README.md · LICENSE
 ```
 
 **Tanım (`kodmob-tool.json`):**
 
+Çatının modülleri de (`kodmob-core/app/Modules/<Klasör>/`) aynı dosyayı taşır; farkları: `kind` `core` (çekirdek) de olabilir, `namespace` `App\Modules\<Klasör>`, sürüm, uyum, yazar, lisans, sayfa, tür ve uç alanları yazılmaz (`ToolManifest::framework()`).
+
 | Alan | Açıklama |
 |---|---|
-| `key` | Klasörün adı; küçük harf, rakam, tire (2–31). Çatının modül anahtarlarıyla çakışamaz. |
+| `key` | Klasörün adı; küçük harf, rakam, tire (2–31). Çatının modüllerinin (çekirdek dahil: `users`, `site`…) anahtarlarıyla çakışamaz. |
 | `label`, `description` | Araç Pazarı'ndaki ad ve tek cümlelik açıklama (Türkçe). |
 | `version` | Paketin sürümü, `x.y.z`. |
 | `kodmob` | Uyumlu çatı sürümü: `">=3.0 <4"`, `"^3.0"`. Uyumsuz paket yüklenmez, Araç Pazarı'nda nedeni yazar. |
 | `author`, `license`, `homepage` | Yazar, lisans (paketin lisansı sizindir, [ek izin](../LICENSE-EXCEPTION.md); topluluk kataloğu için MIT önerilir), adres. |
 | `namespace` | PHP ad alanı, ör. `KodmobTools\\StokTakibi` (JSON'da çift ters eğik çizgi). `App`, `Tests`, `Illuminate`… olamaz. Yayımcıya göre ayrıcalık yok: Kodmob'un paketleri (`Kodmob\…`) de aynı kurallarla yüklenir. |
-| `module` | `php/`'deki modül sınıfının adı (`App\Core\Module`'ü genişletir). |
+| `module` | `php/`'deki modül sınıfının adı (`App\Core\Module`'ü genişletir, kancalarını `App\Core\Hooks` arayüzleriyle bildirir). |
 | `kind` | (isteğe bağlı) `tool` (varsayılan; Araç Pazarı'nda açılıp kapanır). `base` (temel yapı): kurulu olduğu sürece açık, proje başına kapanmaz. |
 | `table_prefix` | (isteğe bağlı, 4.7.1) tabloların kısa öneki, ör. `"apt_"`; yoksa tablo adı anahtarla (ya da tekiliyle) başlar. |
 | `requires` | (isteğe bağlı) takıldığı modüller, ör. `["commerce"]`: o modül açık değilken paket çalışmaz. |
@@ -59,7 +63,8 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
 
 ## 3. Kurallar (çatınınkiyle aynı)
 
-- **Modül kancaları** (`php/<Ad>Module.php`): `capabilities()` (yetkiler, `km_` ile başlar), `settings()`
+- **Modül kancaları** (`php/<Ad>Module.php`; her kanca bir arayüz, `App\Core\Hooks`: `implements ProvidesCapabilities,
+  ProvidesSettings…`, kanca yöntemi arayüzsüz yazılmışsa paket yüklenmez): `capabilities()` (yetkiler, `km_` ile başlar), `settings()`
   (`SettingDefinition`; Proje Ayarları'nda kendiliğinden çizilir, `scope: 'system'` Sistem Ayarları'na),
   `events()` (olaylar ve İşlem Geçmişi başlıkları), `boot()`, `schedule()`, `health()` (Sistem Sağlığı kartı).
   Araç kapalıyken modül hiç yüklenmez: yetkisi, ayarı, olayı, zamanlanmış görevi yoktur.
@@ -100,7 +105,11 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
 
   `http` API istemcisi (`http.get('/tools/stok-takibi')`, adresler `/api/v1`'e göre), `toast` bildirim,
   `confirmAction` onay penceresi, `href` / `navigate` panel adresi, `fmt` biçimlendirme, `pt` panel metni (çok dilli
-  panel), `localSource` tablo verisi; tablo bileşeni `kmGrid` şablonda hazır. SDK'ya eklenen araç geriye uyumludur;
+  panel), `localSource` tablo verisi; tablo bileşeni `kmGrid` şablonda hazır. `copyText` panoya kopyalar (HTTP
+  adresinde de), `fieldErrors(hata)` sunucunun alan hatalarını (`{ alan: 'mesaj' }`) verir, `whenChanged` canlı şerit
+  izlemesini yalnızca değişimde çalıştırır (`$watch(() => $store.pulse.version('konu'), whenChanged(yükle))`; konu
+  sunucuda `PulseFile::touch('konu')`). Durum rozeti: `defineStatus('stok', { … })`, şablonda `status('stok', değer)`.
+  Tam liste `public/panel/sdk.js`'in başında. SDK'ya eklenen araç geriye uyumludur;
   kaldırma ya da imza değişikliği yeni SDK sürümüdür ve çatının ana sürümüyle gelir (tanımdaki `kodmob` koşulu).
 
   **Kaynaktan derleme (isteğe bağlı):** sayfa büyürse kaynak `panel/src/<sayfa anahtarı>.js` (birden çok dosya, npm
@@ -141,13 +150,22 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   ```
 
   **İstemci metinleri:** modülün sözlüğünde `client` (`i18n/<dil>.json` → `{"client": {"stok": {"saved": "…"}}}`);
-  sayfada modülün parçası varsa sunucu o dilin metinlerini sayfaya ekler, `t('stok.saved')` okur.
+  sayfada modülün parçası varsa sunucu o dilin metinlerini sayfaya ekler, `t('stok.saved')` okur. Şablonun anahtarı
+  (`stok.saved`) betiğe gitmez: betiğin her düz `t('…')` anahtarı `client` dalında her dilde olmalı, yoksa
+  `npm run module:build` durur.
 
   **Yuvalar (başka sayfaya parça):** bir sayfa `<!--km:slot ad-->` ile yer açar (modülün sayfası ya da temanın
   kabuğu); modül tanımında `"site": { "slots": { "account.sections": "stok-hesap" } }` parçasını (`site/stok-hesap.<dil>.html`,
   isteğe bağlı `.js` / `.css`) oraya koyar. Modül kapalıyken gelmez; sayfanın sahibi modül adı bilmez. Çatının yuvaları:
   `site.header` (temanın başlığı), Site üyeliği'nin `account.sections` (Hesabım › Genel bakış) ve `member.actions`
   (üye profili). Hesabım'a kendi sayfasını vermek için yuva yerine üye paneli sayfası kullanın (aşağıda).
+
+  **Yasal metinler:** paket kişisel veri işliyorsa genel belgelere kendi paragrafını verir: KVKK'nın veri tablosuna
+  satır `legal/kvkk/data.<dil>.html`, saklama süresi `legal/kvkk/retention.<dil>.html`, gizlilik politikasına bölüm
+  `legal/privacy/sections.<dil>.html` (yerlerin listesi: [09 Yasal belgeler](gelistirici/09-yasal-belgeler.md)).
+  Sıra `legal/legal.json` `{"order": 10}`. Kendi belgesi (ör. formun aydınlatma metni) `legal/<ad>/doc.json` +
+  `<dil>.html`: başlık dil başına tanımda, adres `/yasal/<paths>/`; formdaki bağlantı `km://route/<ad>`. Hepsi
+  derlemesiz gelir, paket kapalıyken görünmez. Örnek: resmî `briefs` ve `newsletter`.
 
   **Üye paneli sayfaları (Hesabım):** Site üyeliği açıkken Hesabım üyenin panelidir; menüsü ve sayfaları sunucudan
   gelir, üye yalnızca açabildiği sayfaları görür (öbürünün parçası ona hiç gitmez). Modül tanımında:
@@ -199,8 +217,9 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   }));
   ```
 
-  **Telefonla giriş (e-postasız üye):** Site üyeliğinin ayarı "Telefonla üyelik" (`members.phone_signup`) açıkken Hesabım
-  numara → SMS kodu → giriş (numara üye değilse aynı kodla ad ve onay) akışını kendisi verir. Paketin kendi giriş sayfası
+  **Telefonla giriş (e-postasız üye):** Site üyeliğinin ayarı "Telefonla üyelik" (`members.phone_signup`, varsayılan açık)
+  ve SMS ayarlıyken Hesabım önce telefon formunu açar: numara → SMS kodu → giriş (numara üye değilse aynı kodla ad ve
+  onay); e-posta ve şifre ikinci seçenek, SMS gönderilemezse form ona geçer. Paketin kendi giriş sayfası
   (ör. önce bir kod, sonra telefon) aynı parçaları PHP'de kullanır; telefon doğrulanmadan üye açılmaz:
 
   ```php
@@ -262,8 +281,8 @@ Tabloları ve verisi kalır (elle silinir).
 
 ## 5. Kataloğa ekleme (topluluk)
 
-Çatıyla gelen resmî paketlerin kaynağı depoda `explore/<depo-adı>/` (README orada; `node explore/build.mjs` zip'leri ve
-`catalog.json`'u üretir, `node explore/test.mjs` testlerini koşar). Katalog ayrı bir depodadır: **[github.com/kodmob/kodmob-explore](https://github.com/kodmob/kodmob-explore)**. Araç
+Kodmob'un paketleri (talepler, üyeler, bülten, Stripe, PayTR, NetGSM…) Kodmob'un kendi deposunda geliştirilir ve
+kataloğa sürümle aktarılır; açık depoda paket yoktur. Katalog ayrı bir depodadır: **[github.com/kodmob/kodmob-explore](https://github.com/kodmob/kodmob-explore)**. Araç
 `tools/<anahtar>/` klasörüne **çekme isteğiyle** (PR) eklenir; CI paketi denetler, `dist/<anahtar>-<sürüm>.zip`'i ve
 `catalog.json`'u üretir. Kurulumlar kataloğu en çok 6 saatte bir okur (Araç Pazarı › Keşfet › **Yenile** hemen okur);
 okunamazsa son kopya, o da yoksa çatıyla gelen `kodmob-core/resources/marketplace/catalog.json` kullanılır. Adres
@@ -272,7 +291,7 @@ okunamazsa son kopya, o da yoksa çatıyla gelen `kodmob-core/resources/marketpl
 ```json
 {
     "key": "stok-takibi", "label": "Stok takibi", "description": "…", "author": "…", "license": "MIT",
-    "version": "0.1.0", "kodmob": ">=3.0 <4", "repository": "https://github.com/…",
+    "version": "0.1.0", "kodmob": ">=5.0 <6", "repository": "https://github.com/…",
     "download": "https://github.com/…/releases/download/v0.1.0/stok-takibi-0.1.0.zip",
     "sha256": "<zip'in sha256 özeti>", "verified": false
 }
@@ -342,8 +361,12 @@ doldurup bir avukata inceletin.
   klasör. Sitenin derlemesi paketi okumaz.
 - Çatının testleri kurulu paketlerden bağımsızdır (`Tests\TestCase::$extensions`); paketin testleri (`Tests\`
   dışındaki ad alanı) ve `ArchitectureTest` paketleri yükler.
-- Örnek paket: `kodmob-core/tests/fixtures/extensions/merhaba` (`kodmob:tool new` çıktısı; uçtan uca
-  `extensions.spec` onu yükler).
+- Paketin ön yüz testleri `tests/*.test.mjs` (`node:test`): `npm test` kurulu paketlerinkini de çalıştırır, bağlantı
+  klasöründekiler dahil (kodmob-frontend/scripts/test.mjs). Göreli yol paketin kurulu yerinden
+  (`kodmob-core/extensions/<anahtar>/tests/`) çözülür; panel betiğinin `kodmob`'u panel SDK'sına, blok betiğinin
+  `/sdk/site.js`'i site SDK'sına gider (araçları sınamada `globalThis.kodmobSite`'a konur).
+- Örnek paket: `kodmob-core/tests/fixtures/extensions/merhaba` (`kodmob:tool new` çıktısı; uçtan uca testler Kodmob'un
+  ücretsiz paketlerinin yanına kurar, `extensions.spec` onu sınar).
 
 ## 7. Bugün olmayanlar
 

@@ -1,0 +1,8 @@
+{
+    "key": "auth",
+    "label": "Oturum",
+    "description": "Panele giriş, oturum, şifre yenileme, iki adımlı doğrulama, geçiş anahtarı, projeler arası geçiş.",
+    "kind": "core",
+    "namespace": "App\\Modules\\Auth",
+    "module": "AuthModule"
+}

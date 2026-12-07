@@ -1,0 +1,27 @@
+{
+    "nav": {
+        "projects": "Projects"
+    },
+    "projects": {
+        "meta": {
+            "title": "Projects",
+            "description": "Project list of the test profile."
+        },
+        "hero": {
+            "eyebrow": "Portfolio",
+            "title": "Projects",
+            "titleAccent": "",
+            "lead": "Records of the test type."
+        },
+        "filterLabel": "Filter by category",
+        "all": "All",
+        "empty": "No projects yet.",
+        "categories": {
+            "web": "Web",
+            "mobil": "Mobile"
+        }
+    },
+    "project": {
+        "back": "All projects"
+    }
+}

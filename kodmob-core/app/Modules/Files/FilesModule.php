@@ -3,6 +3,9 @@
 namespace App\Modules\Files;
 
 use App\Core\Database\BackupPart;
+use App\Core\Hooks\ProvidesBackup;
+use App\Core\Hooks\ProvidesEvents;
+use App\Core\Hooks\ProvidesSettings;
 use App\Core\Module;
 use App\Core\Settings\SettingDefinition;
 use App\Core\Storage\Attachments;
@@ -12,7 +15,7 @@ use App\Core\Storage\Attachments;
  * yedekteki kayıt listesi. Hangi kayda dosya eklenebileceği modüllerin kaydıdır (Core\Storage\Attachments::subject).
  * Dosyaların kendisi `storage/app/attachments`'ta; yedek kayıtları alır, dosyalar sunucu yedeğiyle korunur.
  */
-final class FilesModule extends Module
+final class FilesModule extends Module implements ProvidesBackup, ProvidesEvents, ProvidesSettings
 {
     public function settings(): array
     {

@@ -22,9 +22,7 @@
     "profile": {
         "modules": [
             "blog",
-            "estimate",
             "jarvis",
-            "domains",
             "sms",
             "sites"
         ],
@@ -125,6 +123,10 @@
     "moduleShells": {
         "tr": "tr/_module/index.html",
         "en": "tr/_module/index.html"
+    },
+    "legalShells": {
+        "tr": "tr/_legal/index.html",
+        "en": "tr/_legal/index.html"
     },
     "routes": [
         {
@@ -251,7 +253,8 @@
             "needs": [],
             "module": "newsletter",
             "legal": "newsletterConsent",
-            "sitemap": true
+            "sitemap": true,
+            "testOnly": true
         },
         {
             "name": "shopTerms",
@@ -261,7 +264,8 @@
             "needs": [],
             "module": "commerce",
             "legal": "shopTerms",
-            "sitemap": true
+            "sitemap": true,
+            "testOnly": true
         },
         {
             "name": "notFound",
@@ -386,10 +390,7 @@
             "services": "hizmetler",
             "references": "referanslar",
             "posts": "blog",
-            "pages": "blok-sayfalari",
-            "products": "urunler",
-            "tours": "turlar",
-            "hotels": "oteller"
+            "pages": "blok-sayfalari"
         },
         "tabs": {
             "seo": {
@@ -433,7 +434,6 @@
         "routes": {
             "overview": "",
             "other": "diger-islemler",
-            "domains": "jarvis/domain-arama/:job?",
             "jarvis": "jarvis/:id?",
             "texts": "diller/metinler",
             "languages": "diller/:tab?",
@@ -441,10 +441,6 @@
             "builder": "sayfa-duzenleyici",
             "media": "medya",
             "legal": "yasal-belgeler",
-            "estimate": "teklif-hesaplayici",
-            "orders": "siparisler/:id?",
-            "coupons": "kuponlar",
-            "bookings": "rezervasyonlar",
             "seo": "seo/:tab?",
             "projectSettings": "proje-ayarlari/:tab?",
             "settings": "sistem-ayarlari/:tab?",
@@ -465,7 +461,6 @@
         "routesEn": {
             "overview": "",
             "other": "other",
-            "domains": "domains/:job?",
             "jarvis": "jarvis/:id?",
             "texts": "texts",
             "languages": "languages/:tab?",
@@ -473,10 +468,6 @@
             "builder": "builder",
             "media": "media",
             "legal": "legal",
-            "estimate": "estimate",
-            "orders": "orders/:id?",
-            "coupons": "coupons",
-            "bookings": "bookings",
             "seo": "seo/:tab?",
             "projectSettings": "project-settings/:tab?",
             "settings": "settings/:tab?",

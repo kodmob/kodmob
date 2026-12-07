@@ -53,7 +53,9 @@ export default async function globalSetup() {
     execFileSync(process.execPath, [path.join(TV, 'scripts', 'deploy-local.mjs'), ...(process.env.E2E_BUILD === '0' ? ['--no-build'] : [])], { cwd: TV, env: phpEnv(), stdio: 'inherit' });
 
     const password = crypto.randomBytes(18).toString('base64url');
-    execFileSync(PHP, ['artisan', 'kodmob:e2e-reset', `--password=${password}`], { cwd: API, env: phpEnv(), stdio: 'inherit' });
+    // E2E_OFF (run.mjs): kapalı başlayan paketler (profilin modül listesinde olmayan Kodmob paketleri).
+    const off = process.env.E2E_OFF ? [`--off=${process.env.E2E_OFF}`] : [];
+    execFileSync(PHP, ['artisan', 'kodmob:e2e-reset', `--password=${password}`, ...off], { cwd: API, env: phpEnv(), stdio: 'inherit' });
     process.env.E2E_PASSWORD = password;
 
     // Önde vekil, arkada 4 PHP süreci (scripts/php-pool.mjs): tek iş parçacıklı sunucu takılmasın.

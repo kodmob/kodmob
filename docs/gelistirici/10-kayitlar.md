@@ -6,7 +6,7 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
 
 ## Kayıtlar
 
-- Modül kancaları: `Core\Module` → `settings()`, `events()`, `search()`, `boot()`, `schedule()`, `health()`
+- Modül kancaları (her biri bir arayüz, `Core\Hooks`; eşleme `Module::HOOKS`, uygulayanlar `Modules::with()`): `settings()`, `events()`, `search()`, `boot()`, `schedule()`, `health()`
   (Sistem Sağlığı kartı: `Core\Health\Health::section()`; panelde kod gerekmez), `capabilities()` (modülün yetkileri),
   `contentTypes()` (modülün içerik türleri; modülle açılıp kapanır), `legal()` (yasal metne değer), `backup()`
   (yedeğe giren tabloları: `Core\Database\BackupPart`; kişisel veri `personal: true`, geri yüklemede ayrıca seçilir;
@@ -71,14 +71,17 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
 - Rezervasyonlu tür: `Modules\Commerce\Booking\Bookable` (`bookingProfile()`: birim person | day | fixed | night, özellikler,
   sayfa bölümleri); alanlar `BookingFields`, sitedeki çıktı `BookingView`; `kodmob:module … --bookable=<birim>`
 - Yasal belge (gizlilik, KVKK, sözleşme…): `kodmob-frontend/src/legal/<ad>/` (`doc.json`: grup, `module`, adresler; `<dil>.html`
-  şablon), başlığı sözlükte `legal.<ad>.title`; modülün metne verdiği değerler `Module::legal()`; sunucu
-  `Modules/Site/Legal`, panel Yasal belgeler (docs/gelistirici/09-yasal-belgeler.md)
+  şablon), başlığı sözlükte `legal.<ad>.title`; modülün genel belgeye paragrafı parça (`{{{parts.<yer>}}}`: çatının
+  modülü `src/legal/_modules/<modül>/<belge>/<yer>.<dil>.html`, paket `legal/<belge>/<yer>.<dil>.html`); paketin
+  kendi belgesi `legal/<ad>/doc.json`; modülün metne verdiği değerler `ProvidesLegal`; sunucu `Modules/Site/Legal`,
+  panel Yasal belgeler (docs/gelistirici/09-yasal-belgeler.md)
 - SMS sağlayıcısı: `Core\Sms\SmsProvider` (alanlar + gönderici) + modülün `boot()`'unda `SmsProviders::register()`
-  (NetGSM ve deneme çatıda); Keşfet kataloğu: github.com/kodmob/kodmob-explore (`Core\Extensions\Marketplace`)
+  (NetGSM, httpSMS ve deneme çatıda). Ayar birincil + yedek (`SmsSettings::chain()`); `Sms::send()` sırayla dener,
+  `fallbackFirst` yedekten başlar (yeniden istenen kod), `via` tek sağlayıcı. Keşfet kataloğu: github.com/kodmob/kodmob-explore (`Core\Extensions\Marketplace`)
 - Mağaza ödeme yöntemi: `Modules\Commerce\Payments\PaymentMethod` + modülün `boot()`'unda `Payments::register()` (Stripe,
   PayTR: Mağaza'ya takılı topluluk paketleri, çatıda değil; paketin herkese açık ucu `kodmob-tool.json` `public`). API anahtarı gibi ayar `SettingDefinition` `format: 'secret'` (mühürlü; panele,
   işlem geçmişine, yedeğe girmez)
-- Dış kaynak (harita altlığı, video, API): `Module::csp()` (`img-src`, `connect-src`, `font-src`, `media-src`, `frame-src`,
+- Dış kaynak (harita altlığı, video, API): `ProvidesCsp` (`img-src`, `connect-src`, `font-src`, `media-src`, `frame-src`,
   `worker-src`; yalnızca `https://` ve uygun yerde `blob:`/`data:`) ya da `Csp::allow()`; politika `Core\Security\Csp`
   (render.php `storage/framework/csp.json`, site kökü `.htaccess` satırı; `kodmob:csp`). Betik / stil genişlemez
 - Çakışma koruması: kayıt formu açtığı sürümü (`modified`) `If-Match` ile gönderir, uç kaydetmeden önce
@@ -91,7 +94,7 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
 - Görevler: paket `tasks` (`Kodmob\Tasks\Tasks`; görünürlük, durum `todo|doing|review|done`, onay, yorum);
   projenin ek alanları `config/project.php` `task_fields` (`type: location` konum: haritadan seçilir, Harita araçlarında katman); panelde İş yönetimi (bölüm `work`): Görevler (liste + pano),
   Takvim, Onaylar
-- Genel bakış kart türleri (`Module::widgets()` `type`): `kpi` (üst şerit: `value`, `delta`, `progress`, `sub`), `stats`,
+- Genel bakış kart türleri (`ProvidesWidgets` `type`): `kpi` (üst şerit: `value`, `delta`, `progress`, `sub`), `stats`,
   `list`, `shortcuts`, `chart` (`data.chart` → kmChart), `checklist` (`toggle: {url, on, off}`), `agenda` (`date`),
   `approvals` (`approve`, `reject` adresleri), `draft`, `jarvis`, `modules`, `custom`
 - Panel bileşenleri (modül sayfalarında da): `kmChart` (donut | meter | bar | line; renk `tone` durum ya da sabit
@@ -108,22 +111,26 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
   `defineCrs`, alan / uzunluk) ve `kmMap` (Leaflet, ilk açılışta yüklenir; `onReady`, `onPick`, `onMeasure`); altlık
   ayarları, CSP izni ve Harita araçları sayfası paket `maps`'te (`GET /maps/config`)
 - Yapay zekâ sağlayıcısı: `AiProvider` + `Ai::PROVIDERS`; Jarvis aracı: modülün `boot()`'unda
-  `SkillRegistry::requires(yetki, new Skill…)`, sohbet kuralları `SkillRegistry::guide()`. Panel ucundan araç:
+  `SkillRegistry::requires(yetki, new Skill…)`, sohbet kuralları `SkillRegistry::guide()`. Sohbetteki kartı
+  (simge, tek satırlık özet, bağlı kayıt ve panel bağlantısı, satırlar) beceri `PresentsResult`'la verir; Jarvis'in
+  ekranı beceri adı bilmez (örnek: Domain arama paketi, `paketler/domains`). Panel ucundan araç:
   `Jarvis\Skills\ContractTools`'a `RouteSkill` (uç kullanıcının adına çağrılır; `write: true` onaylı, Operatör).
   Kişisel veri taşıyan uç (talep, sipariş, abone, kullanıcı) araç yapılmaz
-- İsteğe bağlı modül: `Modules::OPTIONAL` (`kind`: `base` | `tool`; `requires`: takıldığı modüller, "modülün modülü") + yetkisi `Capability::MODULE_OF` + rotaları
+- Çatının modülü: `app/Modules/<Klasör>/` + tanımı `kodmob-tool.json` (paketinkiyle aynı; `kind`: `core` | `base` |
+  `tool`; `requires`: takıldığı modüller, "modülün modülü"; `ToolManifest::framework()`) + `<Klasör>Module` sınıfı;
+  yetkileri sınıfın `capabilities()`'inde (modül kapalıyken yok; `main: true` yalnızca ana sitede) + rotaları
   `module:<ad>` + site sayfası rotada `module: '<ad>'`. Araç projede çalışma anında kapanır (Araç Pazarı,
   `Core\ModuleState`); kurulu olanlar profilden ve Keşfet'ten eklenenler (`Modules::installed()`, `ModuleState::added()`).
   Aracın site sayfası her derlemede (`kodmob-frontend/vite/framework-routes.js` `toolRoutes()`; araç kapalıyken 404)
 - Modül (tek sözleşme; docs/modul-sozlesmesi-raporu.md): paket `kodmob-core/extensions/<anahtar>/` (Kodmob'unkiler
   `Kodmob\…`, ör. newsletter, members, messages, social, news; Keşfet'ten kurulur). Site sayfası tanımın
   `site.routes`'u (temanın genel modül kabuğu `pages/module`), başka sayfaya parça `site.slots` (yuva `<!--km:slot ad-->`),
-  blok `blocks/`, sözlük `i18n/<dil>.json` (`client` istemci metinleri), istek şeması `Module::schemas()`, statik önbellek
+  blok `blocks/`, sözlük `i18n/<dil>.json` (`client` istemci metinleri), istek şeması `ProvidesSchemas`, statik önbellek
   sıfırlama `Sites::onForget()`; site SDK'sı `/sdk/site.js`, panel SDK'sı `/panel/sdk.js`
 - Topluluk aracı (paket): `kodmob-core/extensions/<anahtar>/` (`kodmob-tool.json`, `php/`, `panel` sayfaları: panel SDK'sı
   `/panel/sdk.js`, kaynaktan `npm run module:build`; `tests/`); `php artisan kodmob:tool new <ad>` iskelet, `kodmob:add` kurar; panelden Keşfet › Kur (katalog) ya da
-  Zip'ten yükle (`kodmob:tool pack`). Çatının resmî paketlerinin kaynağı `explore/<depo-adı>/` (`node explore/build.mjs`,
-  `node explore/test.mjs`). Biçim ve kurallar `docs/arac-paketi.md`;
+  Zip'ten yükle (`kodmob:tool pack`). Kodmob'un paketleri de Keşfet'ten kurulur (açık depoda paket yok). Biçim ve
+  kurallar `docs/arac-paketi.md`;
   çalışma anı `Core\Extensions`. Çatının testleri paketlerden bağımsız (`TestCase::$extensions`)
 
 ## Site sayfaları
@@ -137,7 +144,8 @@ Projenin sitesi profil klasöründe: `kodmob-frontend/src/profiles/<ad>/` (etkin
 `Modules/Site/Render` (Router, Renderer, SitePage). Panelden değişen metin: şablonda `tx('anahtar')`; değişmeyen
 `t()`. CSP satır içi stil ve betiğe kapalı: stil sınıf / belirteçle, betik dosyayla. Sayfa düzenleyici
 (docs/gelistirici/08-bloklar.md): blok `kodmob-frontend/src/blocks/<ad>/` (`block.json` + `block.html`; profilin ve paketin
-`blocks/`'u da), bölge şablonda `zone('x.y')`, ilk blokları profilin `site.config.js` `zones`'u; derleme
+`blocks/`'u da; profilin bloğu çatı bloğunun işini yapıyorsa ayrı blok değil, çatı bloğunun görünüm seçeneği: 08 ›
+Bloğun yeri), bölge şablonda `zone('x.y')`, ilk blokları profilin `site.config.js` `zones`'u; derleme
 `km-blocks.json` (vite/blocks.js), sunucu `Modules/Site/Blocks` (şablon dili JS ve PHP'de aynı; ortak örnekler
 `tests/fixtures/blocks/template.json`). Blok sayfası (panelden açılan sayfa): tür `pages` (`Modules/Site/Pages`),
 çatının rotası `page` kökte `/:slug/` ve `last: true` (sunucu en son dener), blokları `page.main@<kimlik>` bölgesinde. Sayfalı liste: rotada `list: { type, perPage, terms,

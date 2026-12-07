@@ -12,6 +12,10 @@ use App\Core\AiNative\Oracles\DatabaseHealthOracle;
 use App\Core\AiNative\Oracles\MaintenanceInvariantOracle;
 use App\Core\AiNative\Oracles\StorageHealthOracle;
 use App\Core\Health\Health;
+use App\Core\Hooks\ProvidesAiCapabilities;
+use App\Core\Hooks\ProvidesEvents;
+use App\Core\Hooks\ProvidesHealth;
+use App\Core\Hooks\ProvidesOracles;
 use App\Core\Module;
 use Illuminate\Support\Facades\DB;
 
@@ -21,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  * Çekirdeğin pilot yeteneklerini ve doğrulama orakıllarını açılışta kaydeder;
  * KRP v1 olay başlıklarını ve Sistem Sağlığı özet kartını sağlar.
  */
-final class RemoteModule extends Module
+final class RemoteModule extends Module implements ProvidesAiCapabilities, ProvidesEvents, ProvidesHealth, ProvidesOracles
 {
     public function oracles(): array
     {

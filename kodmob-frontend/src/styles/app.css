@@ -6,7 +6,6 @@
 @import "./effects.css";
 @import "../ui/site/site-nav.css";
 @import "../blocks/blocks.css";
-@import "./booking.css";
 /* Profilin stili en sonda (src/profiles/<ad>/site.css; vite.config.js `@profile-style`): belirteçleri ve bileşenleri ezer. */
 @import "@profile-style";
 

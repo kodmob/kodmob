@@ -1,15 +1,14 @@
 /**
  * Jarvis → Asistan (/panel/jarvis, /panel/jarvis/5): etkin yapay zekâ sağlayıcısıyla sohbet; Jarvis
- * becerilerini (domain kontrolü, tarama, iş durumu, site özeti) araç olarak
- * kullanır. Sunucu döngüyü kısa parçalarda çalıştırır; yanıt "bekliyor"
- * dönerse ekran kendisi sürdürür (`/continue`).
+ * becerilerini (site özeti, sözleşme araçları, açık paketlerinkiler) araç olarak kullanır. Araç kartının simgesi, özeti,
+ * kaydı ve satırları becerinin görünümünden gelir (sunucuda PresentsResult); ekran beceri adı bilmez. Sunucu döngüyü
+ * kısa parçalarda çalıştırır; yanıt "bekliyor" dönerse ekran kendisi sürdürür (`/continue`).
  *
  * Sağlayıcı, anahtar, model, düşünme düzeyi ve web araması Ayarlar > Yapay zekâ'da (system.js kmAi).
  */
-import { href, replaceUrl } from './routes.js';
+import { hasRoute, href, replaceUrl } from './routes.js';
 import { api } from './api.js';
 import { fmt } from '../domain/format.js';
-import { status } from '../domain/status.js';
 import { markdown } from './markdown.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
@@ -28,7 +27,6 @@ export function kmJarvis(initialId = null) {
         // (panel) yazar; ör. kapanan görünümün `destroyed`'ı sonraki görünüme geçerdi.
         _route: null,
         fmt,
-        status,
         markdown,
         suggestions: SUGGESTIONS,
         conversations: [],
@@ -237,14 +235,6 @@ export function kmJarvis(initialId = null) {
             return !!this.expanded[part.id];
         },
 
-        toolIcon(name) {
-            return {
-                domain_check: 'search', domain_scan: 'layers', jarvis_job: 'activity', domain_results: 'list', site_overview: 'bar-chart',
-                seo_overview: 'search', seo_not_found: 'alert-circle', seo_broken_links: 'link', content_list: 'list', system_health: 'activity',
-                languages_health: 'globe', legal_status: 'file-check', redirect_create: 'swap', post_translate: 'globe',
-            }[name] || 'zap';
-        },
-
         /** Bu araç çağrısı onay bekleyen bir öneri mi (Operatör). */
         actionFor(part) {
             return this.actions.find((a) => a.tool_use_id === part.id) || null;
@@ -265,37 +255,22 @@ export function kmJarvis(initialId = null) {
             }
         },
 
-        /** Araç kartının tek satırlık özeti. */
+        /** Araç kartının tek satırlık özeti: becerinin görünümünden (sunucu, Jarvis PresentsResult). */
         toolSummary(part) {
             if (part.result === null) return this.actionFor(part) ? 'onayınızı bekliyor' : 'çalışıyor…';
             if (part.is_error) return typeof part.result === 'string' ? part.result : 'Hata';
-            const r = part.result || {};
-            switch (part.name) {
-                case 'domain_check': {
-                    const c = r.counts || {};
-                    return `${fmt.number((r.items || []).length)} ad · ${fmt.number(c.available || 0)} boş${c.expiring ? ` · ${c.expiring} düşüyor` : ''}`;
-                }
-                case 'domain_scan':
-                    return r.job ? `İş #${r.job.id} · ${fmt.number(r.job.total)} aday` : '';
-                case 'jarvis_job':
-                    return r.id ? `#${r.id} · %${fmt.number(r.progress, 1)} · ${fmt.number(r.found)} boş` : `${(r.jobs || []).length} iş`;
-                case 'domain_results':
-                    return `${fmt.number(r.total || 0)} sonuç`;
-                case 'site_overview':
-                    return `${fmt.number(r.briefs?.new || 0)} yeni talep`;
-                default:
-                    return '';
-            }
+            return part.view?.summary || '';
         },
 
-        domainRows(part) {
-            const r = part.result || {};
-            return r.items || r.found_names || [];
+        /** Kartın panel bağlantısı; sayfası bu panelde yoksa (modül kapalı) boş. */
+        cardHref(card) {
+            const link = card?.link;
+            return link && hasRoute(link.route) ? href(link.route, link.params || {}) : '';
         },
 
-        jobOf(part) {
-            const r = part.result || {};
-            return r.job || (r.id && r.kind ? r : null);
+        /** Rozet (sunucunun { label, tone }'u) sınıfı. */
+        badgeCls(badge) {
+            return `badge-${badge?.tone || 'neutral'}`;
         },
 
         pretty(value) {

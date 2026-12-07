@@ -1,0 +1,8 @@
+{
+    "key": "sites",
+    "label": "Çok proje",
+    "description": "Aynı kurulumdan başka projeler (alt siteler) ve Site Sihirbazı; yalnızca ana projede yönetilir.",
+    "kind": "tool",
+    "namespace": "App\\Modules\\Sites",
+    "module": "SitesModule"
+}

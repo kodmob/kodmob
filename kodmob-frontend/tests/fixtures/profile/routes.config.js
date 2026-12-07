@@ -19,7 +19,6 @@ export const ROUTES = [
 
     { name: 'about', paths: { tr: '/hakkimizda/', en: '/about/', de: '/ueber-uns/' }, ...page('about'), titleKey: 'about.meta.title', descriptionKey: 'about.meta.description' },
     { name: 'contact', paths: { tr: '/iletisim/', en: '/contact/', de: '/kontakt/' }, ...page('contact'), titleKey: 'contact.meta.title', descriptionKey: 'contact.meta.description' },
-    { name: 'estimate', module: 'estimate', paths: { tr: '/teklif-hesapla/', en: '/estimate/', de: '/kostenrechner/' }, ...page('estimate'), needs: ['estimate'], titleKey: 'estimate.meta.title', descriptionKey: 'estimate.meta.description' },
 
     // Yasal metinler. KVKK aydınlatma metni yalnızca Türkçe; EN/DE gizlilik metni GDPR'a göre yazılır.
 

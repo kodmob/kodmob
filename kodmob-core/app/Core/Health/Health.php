@@ -4,6 +4,7 @@ namespace App\Core\Health;
 
 use App\Core\Database\DatabaseStats;
 use App\Core\Extensions\Extensions;
+use App\Core\Hooks\ProvidesHealth;
 use App\Core\Jobs\Background;
 use App\Core\Mail\MailLog;
 use App\Core\Modules;
@@ -37,8 +38,8 @@ final class Health
         // Her kart ayrı: biri okunamazsa (ör. veritabanı yok) yerine hata kartı çıkar, rapor düşmez.
         $sources = ['server' => fn () => [self::server()], 'speed' => fn () => [self::speed()], 'database' => fn () => [self::database()],
             'storage' => fn () => [self::storage()], 'background' => fn () => [self::background()], 'deploy' => fn () => [self::deploy()]];
-        foreach (Modules::classes() as $class) {
-            $sources[class_basename($class)] = fn () => (new $class)->health();
+        foreach (Modules::with(ProvidesHealth::class) as $module) {
+            $sources[class_basename($module)] = fn () => $module->health();
         }
         $sections = [];
         foreach ($sources as $key => $source) {

@@ -50,7 +50,7 @@ use Illuminate\Support\Str;
 
 /*
  * Komutlar (SSH varsa; yoksa aynı işler /api/v1/setup ve panelden yapılır).
- * Zamanlanmış görevler modüllerdedir (Core\Module::schedule); cron:
+ * Zamanlanmış görevler modüllerdedir (Core\Hooks\Schedules); cron:
  *   * * * * * php /home/kullanici/kodmob-core/artisan schedule:run >> /dev/null 2>&1
  */
 
@@ -114,7 +114,8 @@ Artisan::command('kodmob:admin {username} {email} {--password=} {--name=} {--man
  */
 Artisan::command('kodmob:login {username? : Yöneticinin kullanıcı adı (boşsa ilk etkin yönetici)} {--print : Bağlantıyı yaz, tarayıcıyı açma} {--ttl=120 : Bağlantının geçerlilik süresi (saniye)}', function () {
     // Masaüstü kurulum (KODMOB_MASAUSTU=1, desktop/main.mjs) canlı ayarlarla çalışır ama bilgisayarın başındakinindir: açık.
-    if (app()->environment('production') && (string) env('KODMOB_MASAUSTU') !== '1') {
+    // Bayrak .env'de değil, masaüstünün süreç ortamında: ayar önbelleği olsa da env() okur (config'e yazılırsa önbellekte donardı).
+    if (app()->environment('production') && (string) env('KODMOB_MASAUSTU') !== '1') { // @phpstan-ignore larastan.noEnvCallsOutsideOfConfig
         $this->error('Şifresiz giriş canlı kurulumda kapalı (APP_ENV=production).');
 
         return 1;
@@ -217,7 +218,7 @@ Artisan::command('kodmob:module {name? : API adı, İngilizce çoğul (products)
     }
     $this->info('Tür eklendi. Sıradakiler: kodmob-frontend\'de build (panel menüsü), `php artisan test --filter='.Str::studly($name).'ContentTest`; sitede göstermek için profilde sayfa şablonu ve rota (routes.config.js, `dynamic`: kayıt adı).');
     if ((string) $this->option('bookable') !== '') {
-        $this->warn('Rezervasyonlu tür: profilin `profile.modules` listesinde \'commerce\' ve \'booking\' olmalı. Sayfa şablonunda rezervasyon kutusu ve bölümler: {% include "pages/shop/_booking-box.njk" %} ve _booking-sections.njk (örnek: kodmob-frontend/src/pages/shop/tour.njk).');
+        $this->warn('Rezervasyonlu tür: Mağaza ve Rezervasyon paketleri kurulu olmalı (php artisan kodmob:add commerce, booking). Sayfa şablonunda rezervasyon kutusu ve bölümler paketin yuvalarıyla: <!--km:slot booking.box--> ve <!--km:slot booking.sections--> (örnek: Rezervasyon paketinin site/src/tour.njk).');
     }
 
     return 0;
@@ -326,7 +327,7 @@ Artisan::command('kodmob:add {source : Paketin klasörü, zip\'i ya da katalogda
  *                                                        (commit'lenmemiş çatı dosyası varsa durur; --allow-dirty)
  *   php artisan kodmob:lock                              projede kurulu sürümü işaretler (kodmob.lock.json)
  *   php artisan kodmob:upgrade --from=kodmob-2.6.0.zip   projede değişmemiş çatı dosyalarını yeniler (--dry-run)
- *   php artisan kodmob:upgrade --from=../../6.Kodmob     zip'siz, çatının kaynak deposundan (commit'lenmiş hal; --ref)
+ *   php artisan kodmob:upgrade --from=../../../kodmob    zip'siz, çatının kaynak deposundan (commit'lenmiş hal; --ref)
  * `--root`: deponun kökü (boşsa kodmob-core'nin bir üstü).
  */
 $frameworkRoot = static fn ($command) => rtrim((string) $command->option('root') ?: dirname(base_path()), '/\\');
@@ -719,7 +720,7 @@ Artisan::command('kodmob:target {kind : mobile, desktop ya da status} {--name= :
  * dosyasında çalışır: ortam değişkenleri PHP'ye geçmemişse yerel MySQL'e asla dokunmaz. Boş şema,
  * derlemedeki bütün diller yayında, verilen şifreyle `e2e` yöneticisi.
  */
-Artisan::command('kodmob:e2e-reset {--password=}', function () {
+Artisan::command('kodmob:e2e-reset {--password=} {--off= : kapalı başlayan araçlar, virgülle}', function () {
     $database = (string) config('database.connections.sqlite.database');
     if (app()->environment('production') || config('database.default') !== 'sqlite' || ! preg_match('#[\\\\/]\.e2e[\\\\/][^\\\\/]+\.sqlite$#', $database)) {
         $this->error('Durduruldu: bu komut yalnızca .e2e klasöründeki SQLite test veritabanında çalışır (şu an: '.config('database.default').' '.$database.').');
@@ -733,9 +734,13 @@ Artisan::command('kodmob:e2e-reset {--password=}', function () {
         return 1;
     }
     $this->callSilently('migrate:fresh', ['--force' => true]);
-    // Araç Pazarı'nda kapatılmış araçlar (dosyada) da sıfırlanır: her koşu bütün araçlar açık başlar.
+    // Araç Pazarı'nda kapatılmış araçlar (dosyada) da sıfırlanır: her koşu bütün araçlar açık başlar, `--off`'takiler
+    // kapalı (e2e/run.mjs: profilin modül listesinde olmayan paketler; senaryosu kendisi açar).
     @unlink(storage_path('framework/modules.json'));
     ModuleState::forget();
+    foreach (array_filter(array_map('trim', explode(',', (string) $this->option('off')))) as $key) {
+        ModuleState::set($key, false);
+    }
     I18nConfig::compile();
     foreach (Languages::all() as $language) {
         if (! $language['active']) {

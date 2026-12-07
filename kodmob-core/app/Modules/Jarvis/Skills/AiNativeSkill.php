@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 /**
  * Bir AI-Native yeteneğini (`CapabilityHandler`) Jarvis sohbet aracına sarar.
  *
- * Her modülün `Module::aiCapabilities()` ile bildirdiği yetenek otomatik olarak
+ * Her modülün `ProvidesAiCapabilities` ile bildirdiği yetenek otomatik olarak
  * `ai_cap_<alan>_<islem>` adıyla Jarvis'e açılır; çalıştırma her zaman 5 katmanlı
  * `ActionEngine` (dry-run, policy, oracle, rollback, causal ledger) üzerinden geçer.
  */

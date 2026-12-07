@@ -23,7 +23,7 @@ Niyet: [ör. randevu: müşteri saat seçer, çakışmada öneri, SMS bildirimi]
 Kapsam: [her site / yalnızca ana site], modül: [çekirdek / isteğe bağlı]
 Önce docs/sablonlar/etki-analizi.md'yi doldur ve kararları öneriyle sor; onaydan sonra:
 - İçerik türüyse `php artisan kodmob:module` ile başla, gerisini üzerine kur.
-- Kayıtları kullan (Capability, SettingDefinition, ActivityCatalog, Module::schedule); yeni uçlar cap: ile.
+- Kayıtları kullan (Capability, SettingDefinition, ActivityCatalog, Schedules); yeni uçlar cap: ile.
 - Testler: backend (npm run test:db ile üç veritabanı), gerekiyorsa uçtan uca senaryo.
 - docs/dikkat.md ve ilgili raporu güncelle.
 ```

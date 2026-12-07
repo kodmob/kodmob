@@ -3,7 +3,6 @@
  * kodmob-frontend/src altında (profilde değil). Alan anlamları profilin routes.config.js'indeki gibi.
  */
 import { onlyLocales } from './route-locales.js';
-import { bookingRoutes, commerceRoutes, hotelRoutes } from './commerce-routes.js';
 import { legalRoutes } from './legal.js';
 
 const page = (name) => ({ template: `pages/${name}/index.njk`, script: `/pages/${name}/main.js` });
@@ -26,21 +25,6 @@ export const blockPageRoute = (codes) => ({
     titleKey: 'meta.siteName',
 });
 
-/**
- * Çatının araçlarının site sayfaları (Mağaza, Rezervasyon, Oteller, Bülten, Üyelik, Akış): profil kendi rotalarında yazmadıysa
- * (adını kullanmadıysa) varsayılan adresleriyle her derlemeye girer. Araç kapalıyken sayfalar 404 ve site haritası
- * dışı (rotanın `module`'ü); araç Araç Pazarı › Keşfet'ten derlemesiz eklenince açılır. Profil `toolPages: false` ile almaz.
- */
-export const toolRoutes = (codes, existing = []) => {
-    const names = new Set(existing.map((r) => r.name));
-    return [...commerceRoutes({}, codes), ...bookingRoutes({}, codes), ...hotelRoutes({}, codes)]
-        .filter((r) => !names.has(r.name) && Object.keys(r.paths).length);
-};
-
-/**
- * Profilin rotalarından sonra gelenler: panel, yasal belgeler (vite/legal.js; `legal`: readLegal'in çıktısı), araç
- * sayfaları, blok sayfası en sonda.
- */
 /**
  * Modüllerin site sayfası kabuğu (pages/module; kodmob-core Site\Render\ModulePages): her dilde bir kabuk, adresi yok
  * (`shellOnly`: rota tablosuna, site haritasına, düzenleyicinin sayfalarına girmez; manifest `moduleShells`).
@@ -68,11 +52,15 @@ export const portalRoute = (portal) => {
     }];
 };
 
-export const frameworkRoutes = (codes, existing = [], { tools = true, legal = {}, portal = null } = {}) => [
+/**
+ * Profilin rotalarından sonra gelenler: panel, portal, modül kabuğu, yasal belgeler (vite/legal.js; `legal`: readLegal'in
+ * çıktısı), blok sayfası en sonda. Araçların (paketlerin) site sayfaları derlemeye girmez: sunucu çalışma anında katar
+ * (kodmob-core Site\Render\ModulePages).
+ */
+export const frameworkRoutes = (codes, existing = [], { legal = {}, portal = null } = {}) => [
     ...FRAMEWORK_ROUTES,
     ...portalRoute(portal),
     moduleShellRoute(codes),
     ...legalRoutes(codes, legal, existing),
-    ...(tools ? toolRoutes(codes, existing) : []),
     blockPageRoute(codes),
 ];

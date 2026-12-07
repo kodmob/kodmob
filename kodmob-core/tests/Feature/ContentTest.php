@@ -86,7 +86,7 @@ class ContentTest extends TestCase
         new SettingDefinition('x.y', 'string', '', 'X', scope: 'galaxy');
     }
 
-    public function test_page_texts_and_estimate(): void
+    public function test_page_texts(): void
     {
         $h = $this->admin();
         $this->assertSame('Varsayılan başlık', $this->getJson('/v1/admin/texts', $h)->json('texts')['home.hero.title']['tr']);
@@ -96,10 +96,5 @@ class ContentTest extends TestCase
         // Boş metin sözlükteki hale döndürür (ConvertEmptyStringsToNull kapalı olmalı).
         $this->putJson('/v1/admin/texts', ['values' => ['tr' => ['home.hero.title' => '']]], $h)->assertOk();
         $this->assertEmpty((array) $this->getJson('/v1/admin/texts', $h)->json('values'));
-
-        $this->putJson('/v1/admin/estimate', ['value' => ['prices' => ['TRY' => ['types' => ['landing' => [9, 1]]]]]], $h)
-            ->assertStatus(422)->assertJsonStructure(['details' => ['fields' => ['prices.TRY.types.landing']]]);
-        $this->putJson('/v1/admin/estimate', ['value' => ['prices' => ['TRY' => ['types' => ['landing' => [1000, 2000]]]]]], $h)
-            ->assertOk()->assertJsonPath('value.prices.TRY.types.landing', [1000, 2000]);
     }
 }

@@ -3,15 +3,15 @@
  * Proje modüllerindeki "Araç ekle" Keşfet sekmesini açar. Listeler dfGrid (arama, sayfalama).
  */
 import { test, expect } from '@playwright/test';
-import { confirmYes, consoleErrors, gridRow, login, openFromMenu, requires, rowAction, tabLink } from '../helpers.js';
+import { confirmYes, consoleErrors, gridRow, login, openFromMenu, requires, tabLink } from '../helpers.js';
 
 test('Araç Pazarı: kurulu aracı kapat / aç, Keşfet', async ({ page, request }) => {
     await requires(request, { modules: ['domains'] });
     const errors = consoleErrors(page);
     await login(page);
     // Domain arama Gelenler'in sayfası; Araç Pazarı Ayarlar'ın (başlatıcı menüde döşeme).
-    await openFromMenu(page, 'inbox', '/panel/jarvis/domain-arama');
-    const domains = tabLink(page, '/panel/jarvis/domain-arama');
+    await openFromMenu(page, 'inbox', '/panel/domain-arama');
+    const domains = tabLink(page, '/panel/domain-arama');
     await openFromMenu(page, 'settings', '/panel/araclar');
     await expect(page.locator('[data-testid=tools]')).toBeVisible();
 
@@ -21,39 +21,42 @@ test('Araç Pazarı: kurulu aracı kapat / aç, Keşfet', async ({ page, request
     await row.locator('label.grid-switch').click();
     await confirmYes(page);
     await expect(row).toContainText('Kapalı');
-    await expect(page.locator('aside a[href="/panel/jarvis/domain-arama"]')).toHaveCount(0);
+    await expect(page.locator('aside a[href="/panel/domain-arama"]')).toHaveCount(0);
 
     await row.locator('label.grid-switch').click();
     await expect(row).toContainText('Açık');
-    await openFromMenu(page, 'inbox', '/panel/jarvis/domain-arama');
+    await openFromMenu(page, 'inbox', '/panel/domain-arama');
     await expect(domains.first()).toBeAttached();
     expect(errors()).toEqual([]);
 });
 
-test('Araç Pazarı: çatının aracı derlemesiz eklenir (takıldıklarıyla), sitedeki sayfası açılır; çıkarılınca 404', async ({ page, request }) => {
+test('Araç Pazarı: paketin türü ve sitedeki sayfaları derlemesiz açılır (takıldığı paket önce), kapanınca 404', async ({ page, request }) => {
+    await requires(request, { packages: ['commerce', 'booking', 'hotels'] });
     const errors = consoleErrors(page);
     await login(page);
     expect((await request.get('/oteller/')).status()).toBe(404);
 
-    // Keşfet: Oteller → Mağaza ve Rezervasyon da birlikte eklenir.
-    await page.goto('/panel/araclar/kesfet');
-    const offer = await gridRow(page, '[data-testid=tools-discover]', 'core-hotels', 'Oteller');
-    await expect(offer).toContainText('Mağaza, Rezervasyon aracına takılır; birlikte eklenir');
-    await expect(offer).toContainText('Sitede 2 sayfası açılır');
-    await expect(offer).toContainText('Resmi');
-    await rowAction(offer, 'install');
-    await confirmYes(page);
+    // Kurulu sekmesi: Oteller Rezervasyon'a, Rezervasyon Mağaza'ya takılı; önce takıldıkları açılır. Adıyla aranır:
+    // tablo ada göre sıralı ve sayfalı (10 satır); paketi çok olan projede satır ikinci sayfada kalır. Paketin panel
+    // sayfaları ya da türleri değişince panel yeniden yüklenir, bildirim ondan sonra: her adımda beklenir.
+    await page.goto('/panel/araclar');
+    for (const [key, label] of [['commerce', 'Mağaza'], ['booking', 'Rezervasyon'], ['hotels', 'Oteller']]) {
+        await (await gridRow(page, '[data-testid=tools-installed]', key, label)).locator('label.grid-switch').click();
+        await expect(page.getByText(`${label} açıldı.`).first()).toBeVisible();
+        await expect(await gridRow(page, '[data-testid=tools-installed]', key, label)).toContainText('Açık');
+    }
+    // Paketin içerik türleri panelde (tanımın `types`'ı), sayfaları sitede.
     await openFromMenu(page, 'content', '/panel/oteller');
     await expect(tabLink(page, '/panel/urunler').first()).toBeAttached();
     expect((await request.get('/oteller/')).status()).toBe(200);
 
-    // Kurulu sekmesi: önce takılı olan (Oteller), sonra Rezervasyon ve Mağaza çıkarılır. Adıyla aranır: tablo ada göre
-    // sıralı ve sayfalı (10 satır); araç paketi çok olan projede satır ikinci sayfada kalır.
+    // Kapatılır: önce takılı olan.
     await page.goto('/panel/araclar');
     for (const [key, label] of [['hotels', 'Oteller'], ['booking', 'Rezervasyon'], ['commerce', 'Mağaza']]) {
-        await rowAction(await gridRow(page, '[data-testid=tools-installed]', key, label), 'uninstall');
+        await (await gridRow(page, '[data-testid=tools-installed]', key, label)).locator('label.grid-switch').click();
         await confirmYes(page);
-        await expect(page.locator(`[data-testid=tools-installed] tr[data-key="${key}"]`)).toHaveCount(0);
+        await expect(page.getByText(`${label} kapatıldı.`).first()).toBeVisible();
+        await expect(await gridRow(page, '[data-testid=tools-installed]', key, label)).toContainText('Kapalı');
     }
     await openFromMenu(page, 'settings', '/panel/proje-ayarlari');
     await expect(tabLink(page, '/panel/oteller')).toHaveCount(0);

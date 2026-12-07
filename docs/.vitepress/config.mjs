@@ -100,6 +100,7 @@ export default defineConfig({
                     { text: 'Masaüstü programı', link: '/rehber/masaustu-programi' },
                     { text: 'Yayına al', link: '/rehber/yayina-alma' },
                     { text: 'Çatıyı güncelle', link: '/rehber/guncelleme' },
+                    { text: "4.x'ten 5.0'a geç", link: '/rehber/gecis-5' },
                 ],
             },
             {

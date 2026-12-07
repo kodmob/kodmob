@@ -128,8 +128,9 @@
             </div>
           </template>
           <button type="submit" class="btn btn-primary w-full" :disabled="busy" x-text="phoneSent ? 'Doğrula ve devam et' : 'SMS kodu gönder'"></button>
-          <p class="text-center text-sm text-ink-2">
-            <button type="button" class="font-medium text-primary hover:underline" @click="authTab = 'login'; phoneSent = false; phoneNew = false">E-posta ile girişe dön</button>
+          <p class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-ink-2">
+            <button type="button" class="font-medium text-primary hover:underline" x-show="phoneSent" :disabled="busy" @click="phoneCode(true)" data-testid="portal-phone-resend">Kodu yeniden gönder</button>
+            <button type="button" class="font-medium text-primary hover:underline" @click="authTab = 'login'; phoneSent = false; phoneNew = false">E-posta ve şifreyle gir</button>
           </p>
         </form>
 

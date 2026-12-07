@@ -7,6 +7,7 @@ use App\Core\Content\Languages;
 use App\Core\Content\Locales;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Health\Health;
+use App\Core\Hooks\ProvidesPanelNotices;
 use App\Core\Http\Controller;
 use App\Core\Modules;
 use App\Core\Security\Capability;
@@ -82,13 +83,13 @@ final class ProfileController extends Controller
             'two_factor' => ['enabled' => TwoFactor::enabled($user), 'recovery_left' => TwoFactor::enabled($user) ? TwoFactor::remainingRecoveryCodes($user) : 0, 'required' => RequireTwoFactor::pending($user)],
             // Bekleyen tablo güncellemesi: panelin her sayfasında üst uyarı (yalnızca Sistem Sağlığı'nı görebilene).
             'pending_updates' => in_array('km_view_health', $user->capabilities(), true) ? count(Health::pendingMigrations()) : 0,
-            // Modüllerin üst uyarıları (Module::panelNotices; ör. lisans kilidi paketi): her sayfada şerit.
+            // Modüllerin üst uyarıları (ProvidesPanelNotices; ör. lisans kilidi paketi): her sayfada şerit.
             'notices' => self::notices(),
         ];
     }
 
     /**
-     * Açık modüllerin panel uyarıları (Module::panelNotices). Bir modülün hatası paneli açılmaz bırakmasın: o modülün
+     * Açık modüllerin panel uyarıları (ProvidesPanelNotices). Bir modülün hatası paneli açılmaz bırakmasın: o modülün
      * uyarısı düşer.
      *
      * @return list<array<string,mixed>>
@@ -96,9 +97,12 @@ final class ProfileController extends Controller
     private static function notices(): array
     {
         $out = [];
-        foreach (Modules::instances() as $module) {
+        foreach (Modules::with(ProvidesPanelNotices::class) as $module) {
             try {
-                array_push($out, ...array_values($module->panelNotices()));
+                // Tek tek eklenir: paketin anahtarlı dizisi de listeye girer (açma adlı bağımsız değişken sayardı).
+                foreach ($module->panelNotices() as $notice) {
+                    $out[] = $notice;
+                }
             } catch (\Throwable $e) {
                 report($e);
             }

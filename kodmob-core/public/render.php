@@ -309,13 +309,11 @@ $booted = microtime(true);
 $boot = $ms($started);
 
 // Rota tablosu Laravel'siz yüklenmişti; site kimliği (panelde site adı, logo, renkler: Site\SiteProfile)
-// Laravel açılınca bağlanır, sayfa onunla üretilsin. Modüllerin sayfa tablosu (ModulePages) eskiyse yazılır; adres
-// eski tabloda bulunamadıysa yenisinde yeniden aranır.
-ModulePages::sync();
+// Laravel açılınca bağlanır, sayfa onunla üretilsin. Modüllerin sayfa tablosu (ModulePages) eskiyse yazılır; tablo
+// değiştiyse ya da adres eski tabloda bulunamadıysa yenisinde yeniden aranır (ModulePages::rematch).
+$changed = ModulePages::sync();
 $router = Router::load($root, $storage.'/framework/i18n/config.json') ?? $router;
-if (($match['status'] ?? 200) === 404 && ($again = $router->match($path))['kind'] === 'page' && $again['status'] !== 404) {
-    $match = $again;
-}
+$match = ModulePages::rematch($match, $path, $router, $changed);
 [$status, $body, $headers] = (new SitePage($router))->render($match, $path, $preview ? $previewToken : '') + [2 => []];
 if ($status === 404) {
     $log404();

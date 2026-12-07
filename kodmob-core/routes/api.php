@@ -7,15 +7,11 @@ use App\Modules\Auth\Http\AuthController;
 use App\Modules\Auth\Http\PasskeysController;
 use App\Modules\Auth\Http\PreferencesController;
 use App\Modules\Auth\Http\ProfileController;
-use App\Modules\Commerce\Booking\BookingsController;
-use App\Modules\Commerce\Http\OrdersController;
-use App\Modules\Commerce\Http\ShopController;
 use App\Modules\Content\Http\AdminContentController;
 use App\Modules\Content\Http\BackupController;
 use App\Modules\Content\Http\DashboardController;
 use App\Modules\Content\Http\PagesController;
 use App\Modules\Content\Http\TransferController;
-use App\Modules\Domains\Http\DomainsController;
 use App\Modules\Files\FilesController;
 use App\Modules\History\HistoryController;
 use App\Modules\I18n\Http\LanguagesController;
@@ -33,6 +29,8 @@ use App\Modules\Seo\Services\SeoMeta;
 use App\Modules\Site\Http\AppController;
 use App\Modules\Site\Http\LayoutsController;
 use App\Modules\Site\Http\LegalController;
+use App\Modules\Sites\SitesController;
+use App\Modules\Sms\SmsController;
 use App\Modules\System\AiController;
 use App\Modules\System\BackgroundController;
 use App\Modules\System\BadgesController;
@@ -41,8 +39,6 @@ use App\Modules\System\ExtensionAssetsController;
 use App\Modules\System\HealthController;
 use App\Modules\System\PanelLanguageController;
 use App\Modules\System\SearchController;
-use App\Modules\System\SitesController;
-use App\Modules\System\SmsController;
 use App\Modules\System\SystemController;
 use App\Modules\System\ToolsController;
 use App\Modules\Users\MessageController;
@@ -106,22 +102,6 @@ Route::prefix('v1')->group(function () use ($content) {
     Route::get('search-index', [PagesController::class, 'searchIndex'])->middleware('throttle:60,1');
     Route::get('site-search', [PagesController::class, 'search'])->middleware('throttle:60,1');
     Route::get('suggest', [PagesController::class, 'suggest'])->middleware('throttle:30,1');
-    // Mağaza (isteğe bağlı modül; Modules\Commerce): sepet, ödeme adımı, müşterinin siparişi. Sepet anahtarı
-    // HttpOnly çerezde; fiyat, stok ve kupon her adımda sunucuda hesaplanır.
-    Route::prefix('shop')->middleware('module:commerce')->group(function () {
-        Route::get('cart', [ShopController::class, 'cart'])->middleware('throttle:120,1');
-        Route::post('cart/items', [ShopController::class, 'add'])->middleware('throttle:60,1');
-        $line = '[a-z]+:[0-9]+(:[0-9a-f]{12})?';
-        Route::patch('cart/items/{line}', [ShopController::class, 'update'])->where('line', $line)->middleware('throttle:60,1');
-        Route::delete('cart/items/{line}', [ShopController::class, 'remove'])->where('line', $line)->middleware('throttle:60,1');
-        Route::post('cart/coupon', [ShopController::class, 'coupon'])->middleware('throttle:20,1');
-        Route::post('checkout', [ShopController::class, 'checkout'])->middleware('throttle:10,1');
-        Route::get('orders/{number}', [ShopController::class, 'order'])->where('number', '[A-Z0-9-]{3,30}')->middleware('throttle:30,1');
-        Route::post('orders/{number}/pay', [ShopController::class, 'pay'])->where('number', '[A-Z0-9-]{3,30}')->middleware('throttle:10,1');
-        // Rezervasyon (Mağaza'ya takılı modül): tarih seçici ve fiyat dökümü; sepete ekleme yukarıdaki uçla (type: booking).
-        Route::get('bookings/{tour}/availability', [BookingsController::class, 'availability'])->whereNumber('tour')->middleware(['module:booking', 'throttle:60,1']);
-        Route::post('bookings/quote', [BookingsController::class, 'quote'])->middleware(['module:booking', 'throttle:60,1']);
-    });
 
     // ---------------------------------------------------------------- panel
     Route::middleware(['auth.jwt', 'two_factor', 'activity', 'cap:km_access_panel'])->group(function () use ($content) {
@@ -219,18 +199,6 @@ Route::prefix('v1')->group(function () use ($content) {
             Route::put('sms', [SmsController::class, 'save'])->name('sms.updated');
             Route::post('sms/senders', [SmsController::class, 'senders'])->middleware('throttle:10,1')->defaults('activity', false);
             Route::post('sms/test', [SmsController::class, 'test'])->middleware('throttle:10,1')->name('sms.tested');
-        });
-
-        // Mağaza (isteğe bağlı modül): siparişler ve kuponlar. Ürünler içerik türüdür (admin/content/products).
-        Route::middleware('module:commerce')->prefix('admin/commerce')->group(function () {
-            Route::get('orders', [OrdersController::class, 'index'])->middleware('cap:km_view_orders');
-            Route::get('orders/{id}', [OrdersController::class, 'show'])->whereNumber('id')->middleware('cap:km_view_orders');
-            Route::post('orders/{id}/status', [OrdersController::class, 'status'])->whereNumber('id')->middleware('cap:km_manage_orders')->name('commerce.order_status');
-            Route::get('coupons', [OrdersController::class, 'coupons'])->middleware('cap:km_manage_coupons');
-            Route::post('coupons', [OrdersController::class, 'saveCoupon'])->middleware('cap:km_manage_coupons')->name('commerce.coupon_created');
-            Route::put('coupons/{id}', [OrdersController::class, 'saveCoupon'])->whereNumber('id')->middleware('cap:km_manage_coupons')->name('commerce.coupon_saved');
-            Route::delete('coupons/{id}', [OrdersController::class, 'deleteCoupon'])->whereNumber('id')->middleware('cap:km_manage_coupons')->name('commerce.coupon_deleted');
-            Route::get('bookings', [BookingsController::class, 'index'])->middleware(['module:booking', 'cap:km_view_bookings']);
         });
 
         // Sistem Sağlığı (App\Core\Health; modüller kart ekler)
@@ -459,8 +427,6 @@ Route::prefix('v1')->group(function () use ($content) {
                 Route::put('legal/{name}/{locale}', [LegalController::class, 'save'])->where($doc)->name('legal.customized');
                 Route::delete('legal/{name}/{locale}', [LegalController::class, 'reset'])->where($doc)->name('legal.reset');
             });
-            Route::get('estimate', [PagesController::class, 'estimate'])->middleware(['module:estimate', 'cap:km_manage_estimate']);
-            Route::put('estimate', [PagesController::class, 'saveEstimate'])->middleware(['module:estimate', 'cap:km_manage_estimate'])->name('estimate.updated');
 
             Route::middleware('cap:km_manage_backups')->group(function () {
                 Route::get('backup', [BackupController::class, 'export'])->name('backup.exported');
@@ -487,22 +453,6 @@ Route::prefix('v1')->group(function () use ($content) {
             Route::middleware('cap:km_use_jarvis')->group(function () {
                 Route::get('/', [JarvisController::class, 'overview']);
                 Route::post('skills/{name}', [JarvisController::class, 'skill'])->where('name', '[a-z_]+');
-            });
-        });
-        Route::prefix('jarvis')->middleware('module:domains')->group(function () {
-            Route::middleware('cap:km_use_domains')->group(function () {
-                Route::post('tick', [DomainsController::class, 'tick'])->defaults('activity', false);
-                Route::get('jobs', [DomainsController::class, 'jobs']);
-                Route::get('jobs/{id}', [DomainsController::class, 'job'])->whereNumber('id');
-                Route::post('jobs/{id}/{action}', [DomainsController::class, 'control'])->whereNumber('id')->where('action', 'pause|resume|cancel|retry|verify')->name('jarvis.job_controlled');
-                Route::delete('jobs/{id}', [DomainsController::class, 'deleteJob'])->whereNumber('id')->name('jarvis.job_deleted');
-
-                Route::get('domains/options', [DomainsController::class, 'options']);
-                Route::post('domains/preview', [DomainsController::class, 'preview'])->defaults('activity', false);
-                Route::post('domains/scan', [DomainsController::class, 'scan'])->name('jarvis.scan_started');
-                Route::post('domains/check', [DomainsController::class, 'check'])->name('jarvis.domains_checked');
-                Route::get('domains', [DomainsController::class, 'domains']);
-                Route::get('domains/export', [DomainsController::class, 'export']);
             });
         });
         Route::prefix('jarvis')->middleware('module:jarvis')->group(function () {

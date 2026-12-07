@@ -2,12 +2,13 @@
 
 namespace App\Core\Dashboard;
 
+use App\Core\Hooks\ProvidesWidgets;
 use App\Core\Modules;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Genel bakış kartları (widget): modüller verir (`Module::widgets()`), kişi düzenler. Düzen kişinin tercihidir
+ * Genel bakış kartları (widget): modüller verir (`ProvidesWidgets`), kişi düzenler. Düzen kişinin tercihidir
  * (`[['key', 'size', 'hidden']]`, sırasıyla); kaydetmediyse varsayılan: yetkisi olan bütün kartlar katalog sırasıyla.
  * Katalogdan kalkan ya da yetkisi olmayan kart düzende olsa da gösterilmez; yeni eklenen kart düzenin sonuna gelir.
  * Veri yalnızca görünen kartlar için hesaplanır; bir kartın hatası diğerlerini durdurmaz.
@@ -20,8 +21,8 @@ final class Widgets
     public static function catalog(callable $can): array
     {
         $all = [];
-        foreach (Modules::classes() as $class) {
-            foreach ((new $class)->widgets() as $widget) {
+        foreach (Modules::with(ProvidesWidgets::class) as $module) {
+            foreach ($module->widgets() as $widget) {
                 if (! empty($widget['can']) && ! $can($widget['can'])) {
                     continue;
                 }

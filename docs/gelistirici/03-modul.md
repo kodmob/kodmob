@@ -2,7 +2,7 @@
 
 ## İçerik türü (en sık iş)
 
-Panelden yönetilen bir liste (Kurslar, Ekip, Referanslar; ürün satışı için Mağaza modülü var):
+Panelden yönetilen bir liste (Kurslar, Ekip, Referanslar; ürün satışı için Mağaza paketi var):
 
 ```bash
 cd kodmob-core
@@ -209,9 +209,10 @@ görsel), "hakkında" ve projenin alanları:
 
 ### Rezervasyonlu tür (tur, otel, kiralama, transfer…)
 
-Mağaza ve Rezervasyon modülleri açıkken (Araç Pazarı › Keşfet'ten eklenir ya da `profile.modules`: `'commerce'`, `'booking'`) bir tür rezerve edilebilir
-olur: `Bookable` uygular ve bir **rezervasyon profili** verir. Fiyat alanları, kurallar, sepet satırı, sitedeki
-rezervasyon kutusu ve sayfa bölümleri profilden türer (`app/Modules/Commerce/Booking`).
+Mağaza ve Rezervasyon paketleri kuruluyken (Araç Pazarı › Keşfet ya da `php artisan kodmob:add commerce`, `booking`)
+bir tür rezerve edilebilir olur: `Bookable` uygular ve bir **rezervasyon profili** verir. Fiyat alanları, kurallar,
+sepet satırı, sitedeki rezervasyon kutusu ve sayfa bölümleri profilden türer (Rezervasyon paketinin `Kodmob\Booking`
+sınıfları).
 
 ```
 php artisan kodmob:module cars --label=Araçlar --singular=Araç --bookable=day
@@ -236,22 +237,25 @@ protected function publicItem(array $item, string $locale): array { return Booki
 
 Gece biriminde paket yerine **oda tipleri** (`rooms`: kısa ad, kişi, adet, pansiyon başına gecelik fiyat
 `price_ro|bb|hb|fb|ai`; adları dile göre `room_texts`). Fiyatı boş pansiyon o odada sunulmaz; hiç oda tipi yoksa
-`price_night` ile tek seçenek. Oda başına kişi oda tipinin `persons`'ı, yoksa `room_persons`. Çatı hazır bir tür de
-getirir: **Oteller** aracı (`hotels`, Rezervasyon'a takılı; `HotelType`, sitede `hotelRoutes()`).
+`price_night` ile tek seçenek. Oda başına kişi oda tipinin `persons`'ı, yoksa `room_persons`. Hazır bir tür de var:
+**Oteller** paketi (`hotels`, Rezervasyon'a takılı; `HotelType`, sitedeki sayfaları paketin `site/`'ında).
 
 Özellikler: `packages` (fiyat temel fiyatın yerine geçer; adları dile göre `package_texts`), `groups` (yalnızca
 kişi başı), `seasons`, `early`, `capacity`, `dates` (gün biriminde yok). Sayfa bölümleri: `highlights`,
-`itinerary`, `includes`, `excludes`, `faq`, `meeting`, `languages`. Sayfa şablonunda:
-`{% include "pages/shop/_booking-sections.njk" %}` ve `{% include "pages/shop/_booking-box.njk" %}` (örnek
-`kodmob-frontend/src/pages/shop/tour.njk`). Fiyatı her zaman sunucu hesaplar (`/shop/bookings/quote`).
+`itinerary`, `includes`, `excludes`, `faq`, `meeting`, `languages`. Sayfa şablonunda Rezervasyon paketinin yuvaları:
+`<!--km:slot booking.sections-->` ve `<!--km:slot booking.box-->` (betiği ve metinleri parçayla iner; örnek paketin
+`site/src/tour.njk`'si). Fiyatı her zaman sunucu hesaplar (`/shop/bookings/quote`).
 
 ## Modül
 
-Bir alanın uygulamaya katkısı: `App\Core\Module` alt sınıfı, kancaları doldurur. Projenin modülü
-`app/Project/<Ad>/<Ad>Module.php`'de yazılır, `config/project.php` `modules`'e eklenir; uçları `routes/project.php`.
+Bir alanın uygulamaya katkısı: `App\Core\Module` alt sınıfı. Taban sınıf boştur; modül her katkısını bir arayüzle
+bildirir (`App\Core\Hooks`) ve yöntemini yazar: uygulanan arayüzün yöntemi çağrılır, uygulanmayan kanca yoktur.
+Projenin modülü `app/Project/<Ad>/<Ad>Module.php`'de yazılır, `config/project.php` `modules`'e eklenir; uçları
+`routes/project.php`.
 
 ```php
-final class ReportsModule extends Module
+final class ReportsModule extends Module implements Boots, ProvidesBackup, ProvidesCapabilities, ProvidesContentTypes,
+    ProvidesEvents, ProvidesHealth, ProvidesSchemas, ProvidesSearch, ProvidesSettings, ProvidesWidgets, Schedules
 {
     public function capabilities(): array   // yetkiler (rol düzenleyicide, cap: ara katmanında)
     {
@@ -281,6 +285,10 @@ final class ReportsModule extends Module
         return [new BackupPart('reports', 'Raporlar', ['reports', 'report_rows'], personal: false)];
     }
     public function boot(): void {}                                                       // dinleyiciler, Jarvis araçları
+    public function schemas(): array                                                     // istek şemaları (OpenAPI)
+    {
+        return ['POST /v1/reports' => [ReportsController::class, 'schema']];
+    }
     public function widgets(): array                                                     // Genel bakış kartları
     {
         return [['key' => 'reports', 'label' => 'Raporlar', 'icon' => 'bar-chart', 'type' => 'stats', 'size' => 'md',
@@ -289,6 +297,20 @@ final class ReportsModule extends Module
     }
 }
 ```
+
+Kancalar (yöntem → arayüz; `Module::HOOKS`): `capabilities` `ProvidesCapabilities`, `contentTypes`
+`ProvidesContentTypes`, `settings` `ProvidesSettings`, `events` `ProvidesEvents`, `search` `ProvidesSearch`, `health`
+`ProvidesHealth`, `legal` `ProvidesLegal`, `backup` `ProvidesBackup`, `steps` `ProvidesSteps`, `widgets`
+`ProvidesWidgets`, `schemas` `ProvidesSchemas`, `overview` `ProvidesOverview`, `aiOverview` `ProvidesAiOverview`,
+`badges` `ProvidesBadges`, `csp` `ProvidesCsp`, `aiCapabilities` `ProvidesAiCapabilities`, `oracles`
+`ProvidesOracles`, `portalRoles` / `portalGroups` / `portalPages` `ProvidesPortalRoles` / `ProvidesPortalGroups` /
+`ProvidesPortalPages`, `panelNotices` `ProvidesPanelNotices`, `boot` `Boots`, `schedule` `Schedules`. Her arayüzün
+belgesi kendi dosyasında (`app/Core/Hooks/`). Yöntemi yazılıp arayüzü bildirilmeyen kanca çağrılmazdı: böyle paket
+yüklenmez (Araç Pazarı nedenini yazar), çatının ve projenin modülünü `ArchitectureTest` durdurur. Kancayı uygulayan
+açık modüller: `Modules::with(Arayüz::class)`.
+
+İstek şeması (`schemas()`): sözleşmeye (`kodmob:contracts`, OpenAPI) çatının ve projenin modülleri girer; paketler
+girmez.
 
 Genel bakış kartı: `type` `stats` (sayılar: `label`, `value`, `sub`, `route` / `params`), `list` (satırlar: `title`, `meta`,
 `time`, `badge` `[metin, ton]`, `route` / `params` ya da `url`; `empty`, `note`) ya da `custom` (panelde anahtarına özel
@@ -309,8 +331,8 @@ Jarvis aracı: `boot()`'ta `SkillRegistry::requires('km_view_reports', new Skill
 | Panelden yönetilen liste | içerik türü (`kodmob:module`) |
 | Bu projeye özel ekran, uç, ayar | projenin modülü + profilin `panel.js` `PAGES` |
 | Başka projelerde de kullanılacak, açılıp kapanan araç | araç paketi ([arac-paketi.md](../arac-paketi.md)) |
-| Her projede olması gereken temel yetenek | çatıya katkı (isteğe bağlı modül: `Modules::OPTIONAL` + `Capability::MODULE_OF` + `module:<ad>`) |
+| Her projede olması gereken temel yetenek | çatıya katkı (isteğe bağlı modül: `app/Modules/<Klasör>/` + `kodmob-tool.json` + modül sınıfı + `module:<ad>`) |
 
-**Modülün modülü:** isteğe bağlı modül başka bir modüle takılabilir (`Modules::OPTIONAL` kaydında ya da paketin
-tanımında `requires: ['commerce']`). Takıldığı modül kapalıyken o da yüklenmez; Araç Pazarı'nda "Mağaza kapalı
+**Modülün modülü:** isteğe bağlı modül başka bir modüle takılabilir (tanımında `requires: ["commerce"]`; çatının
+modülünde de paketinkinde de). Takıldığı modül kapalıyken o da yüklenmez; Araç Pazarı'nda "Mağaza kapalı
 olduğu için çalışmıyor" görünür ve açılamaz; takıldığı modül yeniden açılınca kendi durumuyla döner.

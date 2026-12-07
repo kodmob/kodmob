@@ -4,48 +4,34 @@ namespace App\Core;
 
 use App\Core\Content\ContentType;
 use App\Core\Extensions\Extensions;
+use App\Core\Extensions\ToolManifest;
+use App\Core\Hooks\ProvidesContentTypes;
 use App\Core\Support\SiteManifest;
-use App\Modules\Blog\BlogModule;
-use App\Modules\Commerce\Booking\BookingModule;
-use App\Modules\Commerce\CommerceModule;
-use App\Modules\Commerce\Hotels\HotelsModule;
-use App\Modules\Domains\DomainsModule;
-use App\Modules\Files\FilesModule;
-use App\Modules\I18n\I18nModule;
-use App\Modules\Jarvis\JarvisModule;
-use App\Modules\Live\LiveModule;
-use App\Modules\Media\MediaModule;
-use App\Modules\Notifications\NotificationsModule;
-use App\Modules\Remote\RemoteModule;
-use App\Modules\Security\SecurityModule;
-use App\Modules\Seo\SeoModule;
-use App\Modules\Site\SiteModule;
-use App\Modules\System\SystemModule;
 
 /**
- * Modül kaydı: hangi modüller her zaman açık (çekirdek), hangileri projeye göre açılıp kapanır.
+ * Modül kaydı: hangi modüller her zaman açık (çekirdek), hangileri projeye göre açılıp kapanır. Her modülün kaydı
+ * (ModuleDescriptor) tanım dosyasından: çatınınki `app/Modules/<Klasör>/kodmob-tool.json`, paketinki
+ * `kodmob-core/extensions/<anahtar>/kodmob-tool.json` (aynı dosya; farkı ToolManifest::framework()). Bu sınıf modül
+ * sınıfı bilmez.
  *
- * - Çekirdek: sistem, site, medya, bildirimler, canlı nabız, güvenlik, SEO, çoklu dil; ayrıca modül
- *   sınıfı olmayan kullanıcılar, roller, işlem geçmişi, Silinenler, yedek.
- * - İsteğe bağlı (sitenin profili `kodmob-frontend/src/profiles/<ad>/site.config.js` → `profile.modules`; ortamda KODMOB_MODULES=blog,briefs
- *   üstündedir; ikisi de yoksa 2.5 öncesinin hepsi, Modules::LEGACY): listede olmayan
- *   modülün sınıfı yüklenmez (ayarları, olayları, zamanlanmış görevleri, arama sağlayıcısı yok),
- *   yetkileri yetki listesinden düşer (panel menüsü, Diğer İşlemler, arama, rol düzenleyici, yönetici
- *   dahil kimse göremez) ve rotaları 404 döner (`module:` ara katmanı).
- * - Projenin modülleri (`config/project.php` → `modules`, kodu app/Project'te) her zaman açıktır;
- *   rotaları routes/project.php'de.
- * - İçerik türleri (projenin: kodmob.com'da projeler, hizmetler, referanslar; kodmob:module ile
- *   eklenenler) `config/project.php` → `content_types`'tadır; blog bir içerik türü gibi davranır ama
- *   `blog` modülüne bağlıdır.
- * - Paketler (Core\Extensions\Extensions; docs/modul-sozlesmesi-raporu.md): `kodmob-core/extensions/<anahtar>/`
- *   klasöründe olup yüklenebiliyorsa kuruludur (Keşfet'ten, zip'ten ya da klasörden `kodmob:add`); Kodmob'un
- *   yayımladıkları da (members, briefs, tasks…) aynı yoldan. Proje başına kapanır. OPTIONAL, modüller pakete
- *   taşındıkça küçülür.
+ * - Çekirdek (`kind: core`): her projede açık, kapatılamaz (Sistem, Site, Kullanıcılar…).
+ * - İsteğe bağlı (çatınınkiler `base` / `tool`; sitenin profili `kodmob-frontend/src/profiles/<ad>/site.config.js` →
+ *   `profile.modules`; ortamda KODMOB_MODULES=blog,sms üstündedir): listede olmayan modülün sınıfı yüklenmez (ayarları,
+ *   olayları, zamanlanmış görevleri, arama sağlayıcısı yok), yetkileri tanımlanmaz (panel menüsü, Diğer İşlemler,
+ *   arama, rol düzenleyici, yönetici dahil kimse göremez) ve rotaları 404 döner (`module:` ara katmanı).
+ * - Paketler (Core\Extensions\Extensions; docs/arac-paketi.md): `kodmob-core/extensions/<anahtar>/` klasöründe olup
+ *   yüklenebiliyorsa kuruludur (Keşfet'ten, zip'ten ya da klasörden `kodmob:add`); Kodmob'un yayımladıkları da aynı
+ *   yoldan. Proje başına kapanır (ModuleState).
+ * - Projenin modülleri (`config/project.php` → `modules`, kodu app/Project'te) her zaman açıktır; rotaları
+ *   routes/project.php'de. İçerik türleri `config/project.php` → `content_types`'tadır.
  */
 final class Modules
 {
     /** Modüllerin kaçıncı açılışı (AppServiceProvider::boot; testlerde her test yeni uygulama). */
     private static int $boot = 0;
+
+    /** @var array<string,ModuleDescriptor>|null çatının modülleri (kod klasörlerinden; siteye bağlı değil) */
+    private static ?array $framework = null;
 
     /** Yeni açılış: modüllerin boot()'u yeniden çalışacak. */
     public static function booting(): void
@@ -62,62 +48,60 @@ final class Modules
         return self::$boot;
     }
 
-    /** @var list<class-string<Module>> */
-    public const CORE = [
-        SystemModule::class,
-        SiteModule::class,
-        MediaModule::class,
-        NotificationsModule::class,
-        LiveModule::class,
-        SecurityModule::class,
-        SeoModule::class,
-        I18nModule::class,
-        FilesModule::class,
-        RemoteModule::class,
-    ];
-
-    /**
-     * `kind`: `base` temel yapı (panelde Temel grubunda; projede açık tutulur), `tool` araç (Araç Pazarı'nda
-     * açılıp kapanır). `requires`: takıldığı modüller ("modülün modülü"; ör. Rezervasyon → Mağaza): onlar
-     * açık değilse bu modül de kapalıdır.
-     *
-     * @var array<string,array{class:?class-string<Module>,label:string,description:string,kind:string,requires?:list<string>}>
-     */
-    public const OPTIONAL = [
-        'blog' => ['class' => BlogModule::class, 'label' => 'Blog', 'description' => 'Yazılar, kategoriler, RSS; çevirileri ve SEO\'su.', 'kind' => 'base'],
-        'estimate' => ['class' => null, 'label' => 'Teklif hesaplayıcı', 'description' => 'Sitede fiyat hesaplayıcı, paneldeki kalem ve fiyatları.', 'kind' => 'tool'],
-        'jarvis' => ['class' => JarvisModule::class, 'label' => 'Jarvis', 'description' => 'Yapay zekâ asistanı: sohbet ve açık modüllerin araçları.', 'kind' => 'tool'],
-        'domains' => ['class' => DomainsModule::class, 'label' => 'Domain arama', 'description' => 'Alan adı uygunluğu: anlık kontrol ve arka planda taramalar (RDAP).', 'kind' => 'tool'],
-        'sms' => ['class' => null, 'label' => 'SMS', 'description' => 'NetGSM ile SMS: ayarlar, deneme, kullanıcılara SMS.', 'kind' => 'tool'],
-        'sites' => ['class' => null, 'label' => 'Çok proje', 'description' => 'Aynı kurulumdan başka projeler (alt siteler) ve Site Sihirbazı; yalnızca ana projede yönetilir.', 'kind' => 'tool'],
-        'commerce' => ['class' => CommerceModule::class, 'label' => 'Mağaza', 'description' => 'Ürünler, sepet, ödeme adımı, siparişler ve kuponlar; havale ve kapıda ödeme. Online ödeme ve rezervasyon ona takılan araçlar.', 'kind' => 'tool'],
-        'booking' => ['class' => BookingModule::class, 'label' => 'Rezervasyon', 'description' => 'Tur ve etkinlik rezervasyonu: tarih, yetişkin / çocuk / bebek, günlük kapasite, grup / sezon / erken rezervasyon fiyatı; Mağaza\'nın sepeti ve ödemesiyle.', 'kind' => 'tool', 'requires' => ['commerce']],
-        'hotels' => ['class' => HotelsModule::class, 'label' => 'Oteller', 'description' => 'Otel, pansiyon ve villa rezervasyonu: giriş – çıkış, oda sayısı, oda tipi × pansiyon fiyatları, oda tipi başına adet; Rezervasyon\'un sepeti ve ödemesiyle.', 'kind' => 'tool', 'requires' => ['booking']],
-    ];
-
     /** Yeni projenin profili için önerilen sade başlangıç (profilin site.config.js'i, `profile.modules`). */
     public const STARTER = ['blog', 'briefs', 'tasks'];
 
-    /**
-     * Profili olmayan eski derlemede açık modüller (2.5 öncesi bütün modüller). Sonradan gelen modül (Mağaza)
-     * eski kurulumda kendiliğinden açılmaz; profile yazılarak eklenir.
-     */
-    private const LEGACY = ['blog', 'briefs', 'estimate', 'jarvis', 'domains', 'sms', 'sites'];
+    /** Profili olmayan eski derlemede açık modüller (2.5 öncesi bütün çatı modülleri). */
+    private const LEGACY = ['blog', 'jarvis', 'sms', 'sites'];
 
     /**
-     * Bütün isteğe bağlı modüller: çatınınkiler ve kurulu araç paketleri (`source: extension`).
+     * Çatının modülleri (çekirdek ve isteğe bağlı): `app/Modules/<Klasör>/`'ün tanımları, klasör sırasıyla. Açılış
+     * (boot) bu sırayla; çekirdek önce.
      *
-     * @return array<string,array{class:?class-string<Module>,label:string,description:string,kind:string,requires?:list<string>,source?:string,version?:string,author?:string,license?:string,homepage?:string}>
+     * @return array<string,ModuleDescriptor>
+     */
+    public static function framework(): array
+    {
+        if (self::$framework === null) {
+            $dirs = glob(dirname(__DIR__).'/Modules/*', GLOB_ONLYDIR) ?: [];
+            sort($dirs);
+            $out = [];
+            foreach ($dirs as $dir) {
+                $module = ModuleDescriptor::of(ToolManifest::framework($dir));
+                $out[$module->key] = $module;
+            }
+            self::$framework = $out;
+        }
+
+        return self::$framework;
+    }
+
+    /** @return array<string,ModuleDescriptor> çekirdek modüller (her projede açık) */
+    public static function core(): array
+    {
+        return array_filter(self::framework(), static fn (ModuleDescriptor $m) => ! $m->kind->optional());
+    }
+
+    /** @return array<string,ModuleDescriptor> çatıyla gelen isteğe bağlı modüller (profilden açılır; paket değil) */
+    public static function bundled(): array
+    {
+        return array_filter(self::framework(), static fn (ModuleDescriptor $m) => $m->kind->optional());
+    }
+
+    /**
+     * Bütün isteğe bağlı modüller: çatınınkiler ve kurulu paketler.
+     *
+     * @return array<string,ModuleDescriptor>
      */
     public static function optional(): array
     {
-        return self::OPTIONAL + Extensions::modules();
+        return self::bundled() + Extensions::modules();
     }
 
     /** @return list<string> modülün takıldığı modüller */
     public static function requires(string $key): array
     {
-        return self::optional()[$key]['requires'] ?? [];
+        return self::optional()[$key]->requires ?? [];
     }
 
     /**
@@ -127,15 +111,14 @@ final class Modules
      */
     public static function dependents(string $key): array
     {
-        return array_keys(array_filter(self::optional(), static fn ($m) => in_array($key, (array) ($m['requires'] ?? []), true)));
+        return array_keys(array_filter(self::optional(), static fn (ModuleDescriptor $m) => in_array($key, $m->requires, true)));
     }
 
     /**
      * Açık isteğe bağlı modüller: kurulu olanlar (installed()) eksi bu projede kapatılanlar (Araç Pazarı,
      * ModuleState). Kurulu olanların sırası: `.env` KODMOB_MODULES (ya da alt sitenin kaydı) → sitenin profili
-     * (profilin site.config.js'i `profile.modules`, km-manifest.json) → profil yoksa 2.5 öncesinin hepsi (LEGACY; eski derleme: canlıda
-     * çekirdek derlemeden önce yüklense de hiçbir modül kaybolmaz). Takıldığı modül (`requires`) açık olmayan
-     * modül de kapalıdır (zincir boyunca).
+     * (profilin site.config.js'i `profile.modules`, km-manifest.json) → profil yoksa LEGACY. Takıldığı modül
+     * (`requires`) açık olmayan modül de kapalıdır (zincir boyunca).
      *
      * @return list<string>
      */
@@ -146,7 +129,7 @@ final class Modules
         $on = array_values(array_filter(self::installed(), static fn ($key) => ! in_array($key, $off, true)));
         do {
             $count = count($on);
-            $on = array_values(array_filter($on, static fn ($key) => ! array_diff((array) ($all[$key]['requires'] ?? []), $on)));
+            $on = array_values(array_filter($on, static fn ($key) => ! array_diff($all[$key]->requires ?? [], $on)));
         } while (count($on) !== $count);
 
         return $on;
@@ -161,10 +144,11 @@ final class Modules
     public static function installed(): array
     {
         $wanted = [...array_map('strval', (array) (config('kodmob.modules') ?? SiteManifest::profile()['modules'] ?? self::LEGACY)), ...ModuleState::added()];
+        $bundled = self::bundled();
 
         // Çatının modülleri profildeki (ya da listedeki) sırayla açılır (boot, kancalar); paketler ardından, ad sırasıyla.
         return [
-            ...array_values(array_unique(array_filter($wanted, static fn ($key) => isset(self::OPTIONAL[$key])))),
+            ...array_values(array_unique(array_filter($wanted, static fn ($key) => isset($bundled[$key])))),
             ...array_keys(Extensions::modules()),
         ];
     }
@@ -185,7 +169,6 @@ final class Modules
         $on = self::keys();
         $off = ModuleState::disabled();
         $added = ModuleState::added();
-        $optional = self::optional();
         $pages = [];
         foreach ((array) (SiteManifest::data()['routes'] ?? []) as $route) {
             if (! empty($route['module'])) {
@@ -193,30 +176,30 @@ final class Modules
             }
         }
 
-        return array_map(static fn ($key, $m) => [
-            'key' => $key, 'label' => $m['label'], 'description' => $m['description'], 'kind' => $m['kind'],
-            'source' => $m['source'] ?? 'framework', 'installed' => in_array($key, $installed, true), 'enabled' => in_array($key, $on, true),
-            'requires' => $m['requires'] ?? [], 'dependents' => self::dependents($key),
-            'waiting' => in_array($key, $installed, true) && ! in_array($key, $off, true) && ! in_array($key, $on, true),
-            'added' => in_array($key, $added, true) && self::framework($m),
-            'pages' => array_keys($pages[$key] ?? []),
-        ] + array_intersect_key($m, array_flip(['version', 'author', 'license', 'homepage'])), array_keys($optional), $optional);
+        return array_values(array_map(static fn (ModuleDescriptor $m) => [
+            'key' => $m->key, 'label' => $m->label, 'description' => $m->description, 'kind' => $m->kind->value,
+            'source' => $m->source, 'installed' => in_array($m->key, $installed, true), 'enabled' => in_array($m->key, $on, true),
+            'requires' => $m->requires, 'dependents' => self::dependents($m->key),
+            'waiting' => in_array($m->key, $installed, true) && ! in_array($m->key, $off, true) && ! in_array($m->key, $on, true),
+            'added' => in_array($m->key, $added, true) && $m->framework(),
+            'pages' => array_keys($pages[$m->key] ?? []),
+        ] + ($m->framework() ? [] : ['version' => $m->version, 'author' => $m->author, 'license' => $m->license, 'homepage' => $m->homepage]), self::optional()));
     }
 
     /**
-     * Açık modüllerin içerik türleri (Module::contentTypes; Content\Types birleştirir).
+     * Açık modüllerin içerik türleri (ProvidesContentTypes; Content\Types birleştirir).
      *
      * @return list<class-string<ContentType>>
      */
     public static function contentTypes(): array
     {
-        return array_merge(...array_map(static fn (string $class) => (new $class)->contentTypes(), self::classes()));
+        return array_merge(...array_map(static fn (ProvidesContentTypes $module) => $module->contentTypes(), self::with(ProvidesContentTypes::class)));
     }
 
     /**
-     * Modül bu projede açık mı. İsteğe bağlı modül ve kurulu paket listedeyse açık; çekirdeğin modülleri (`seo`, `site`…;
-     * app/Modules klasörleri) ve modülsüz kayıt (`''`) hep açık. Başka anahtar kurulu olmayan pakettir: kapalı (ör.
-     * paket kurulmadan bülten belgesi, talepler bloğu, `module:maps` ucu görünmez).
+     * Modül bu projede açık mı. İsteğe bağlı modül ve kurulu paket listedeyse açık; çekirdek modüller ve modülsüz kayıt
+     * (`''`) hep açık. Başka anahtar kurulu olmayan pakettir: kapalı (ör. paket kurulmadan bülten belgesi, talepler
+     * bloğu, `module:maps` ucu görünmez).
      */
     public static function enabled(string $key): bool
     {
@@ -224,45 +207,46 @@ final class Modules
             return in_array($key, self::keys(), true);
         }
 
-        return $key === '' || isset(self::coreKeys()[$key]);
-    }
-
-    /** @var array<string,true>|null çekirdeğin modül anahtarları (app/Modules klasörleri, küçük harfle) */
-    private static ?array $coreKeys = null;
-
-    /** @return array<string,true> */
-    private static function coreKeys(): array
-    {
-        return self::$coreKeys ??= array_fill_keys(array_map(static fn (string $dir) => strtolower(basename($dir)), glob(app_path('Modules/*'), GLOB_ONLYDIR) ?: []), true);
+        return $key === '' || isset(self::core()[$key]);
     }
 
     /** @return list<class-string<Module>> yüklenecek modül sınıfları: çekirdek + açık olanlar + projeninkiler */
     public static function classes(): array
     {
         $all = self::optional();
-        $optional = array_filter(array_map(static fn ($key) => $all[$key]['class'], self::keys()));
 
-        return [...self::CORE, ...array_values($optional), ...array_values((array) config('project.modules', []))];
+        return [
+            ...array_values(array_map(static fn (ModuleDescriptor $m) => $m->class, self::core())),
+            ...array_map(static fn (string $key) => $all[$key]->class, self::keys()),
+            ...array_values((array) config('project.modules', [])),
+        ];
     }
 
-    /** @return list<Module> açık modüllerin örnekleri (kancalarını sormak için: overview, badges…) */
+    /** @return list<Module> açık modüllerin örnekleri, açılış sırasıyla (kancayı uygulayanlar: with()) */
     public static function instances(): array
     {
         return array_map(static fn (string $class) => new $class, self::classes());
     }
 
-    /** Modül çatıyla mı geliyor (OPTIONAL): projeye Araç Pazarı'ndan eklenir, çıkarılır; paket değildir. */
-    public static function framework(array $module): bool
+    /**
+     * Kancayı (App\Core\Hooks arayüzü) uygulayan açık modüller, açılış sırasıyla.
+     *
+     * @template T of object
+     *
+     * @param  class-string<T>  $hook
+     * @return list<T>
+     */
+    public static function with(string $hook): array
     {
-        return ($module['source'] ?? 'framework') === 'framework';
+        /** @var list<T> */
+        return array_values(array_filter(self::instances(), static fn (object $module) => $module instanceof $hook));
     }
 
     /** Panel ve tanılama: her isteğe bağlı modül ve durumu. */
     public static function view(): array
     {
         $on = self::keys();
-        $optional = self::optional();
 
-        return array_map(static fn ($key, $m) => ['key' => $key, 'label' => $m['label'], 'description' => $m['description'], 'enabled' => in_array($key, $on, true)], array_keys($optional), $optional);
+        return array_values(array_map(static fn (ModuleDescriptor $m) => ['key' => $m->key, 'label' => $m->label, 'description' => $m->description, 'enabled' => in_array($m->key, $on, true)], self::optional()));
     }
 }

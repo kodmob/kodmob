@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * SMS gönderim kaydı (`sms_log`): alıcının adı, maskeli numarası, tür, boy, sonuç, sağlayıcının iş
+ * SMS gönderim kaydı (`sms_log`): alıcının adı, maskeli numarası, tür, boy, sonuç, sağlayıcı (yedeğe geçiş görünsün), iş
  * numarası ve hata. Mesaj metni ve numaranın tamamı saklanmaz. Ayarlar > SMS "Son gönderimler";
  * 90 günden eskiler gece silinir.
  */
@@ -15,7 +15,7 @@ final class SmsLog
 {
     public const KEEP_DAYS = 90;
 
-    public static function record(string $number, string $name, string $kind, bool $sent, int $parts, ?string $job = null, ?string $error = null): void
+    public static function record(string $number, string $name, string $kind, bool $sent, int $parts, ?string $job = null, ?string $error = null, ?string $provider = null): void
     {
         try {
             DB::table('sms_log')->insert([
@@ -26,6 +26,7 @@ final class SmsLog
                 'parts' => max(0, min(255, $parts)),
                 'job' => $job !== null ? mb_substr($job, 0, 64) : null,
                 'error' => $error !== null ? mb_substr($error, 0, 500) : null,
+                'provider' => $provider !== null ? mb_substr($provider, 0, 40) : null,
                 'created_at' => Clock::now(),
             ]);
         } catch (Throwable) {
@@ -33,7 +34,7 @@ final class SmsLog
         }
     }
 
-    /** @return list<array{id:int,recipient:string,name:string,kind:string,status:string,parts:int,job:?string,error:?string,created_at:string}> */
+    /** @return list<array{id:int,recipient:string,name:string,kind:string,status:string,parts:int,job:?string,error:?string,provider:?string,created_at:string}> */
     public static function recent(int $limit = 20): array
     {
         try {
@@ -46,6 +47,7 @@ final class SmsLog
                 'parts' => (int) $r->parts,
                 'job' => $r->job !== null ? (string) $r->job : null,
                 'error' => $r->error !== null ? (string) $r->error : null,
+                'provider' => $r->provider !== null ? (string) $r->provider : null,
                 'created_at' => Clock::atom((string) $r->created_at),
             ])->all();
         } catch (Throwable) {

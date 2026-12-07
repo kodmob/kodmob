@@ -16,8 +16,6 @@
  *
  * Yeni sayfa: buraya bir satır, pages/<ad>/index.njk + main.js, sözlükte metinleri.
  */
-import { bookingRoutes, commerceRoutes, hotelRoutes } from '../../../vite/commerce-routes.js';
-
 const page = (name) => ({ template: `pages/${name}/index.njk`, script: `pages/${name}/main.js` });
 
 export const ROUTES = [
@@ -28,13 +26,6 @@ export const ROUTES = [
 
     { name: 'contact', paths: { tr: '/iletisim/', en: '/contact/' }, ...page('contact'), titleKey: 'contact.meta.title', descriptionKey: 'contact.meta.description' },
 
-
-    // Mağaza (isteğe bağlı modül commerce): profile.modules'e 'commerce' eklenince açılır; kapalıyken 404.
-    ...commerceRoutes({}, ['tr', 'en']),
-    // Rezervasyon (commerce'e takılı modül booking): turlar ve tur sayfası.
-    ...bookingRoutes({}, ['tr', 'en']),
-    // Oteller (booking'e takılı modül hotels): otel listesi ve otel sayfası.
-    ...hotelRoutes({}, ['tr', 'en']),
 
     { name: 'notFound', paths: { tr: '/404.html', en: '/404.html' }, ...page('404'), titleKey: 'notFound.title', sitemap: false, noindex: true },
 ];

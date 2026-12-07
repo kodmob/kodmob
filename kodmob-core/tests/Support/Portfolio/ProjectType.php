@@ -6,11 +6,10 @@ use App\Core\Content\ContentType;
 use App\Core\Support\SiteManifest;
 
 /**
- * Test türü (çatının testleri projenin koduna bağlı kalmasın): portföy sitesi örneği, kodmob.com'un türünden.
+ * Test türü (çatının testleri projenin koduna bağlı kalmasın): portföy sitesi örneği, bir ajans sitesinin türlerinden.
  *
- * Projeler (vaka çalışmaları; kodmob.com'un türü). Ziyaretçi çıktısı proje sayfasının
- * (kodmob-frontend/src/profiles/kodmob/pages/project) beklediği biçimdir; arama motoru başlığı, yapısal veri ve
- * site içi arama metni bu türün kancalarındadır.
+ * Projeler (vaka çalışmaları). Ziyaretçi çıktısı bir proje sayfasının beklediği biçimdir; arama motoru başlığı, yapısal
+ * veri ve site içi arama metni bu türün kancalarındadır.
  */
 final class ProjectType extends ContentType
 {

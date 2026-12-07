@@ -8,6 +8,7 @@ use App\Core\Content\PageCache;
 use App\Core\Content\Types;
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\NotFoundException;
+use App\Core\Hooks\ProvidesOverview;
 use App\Core\Http\Controller;
 use App\Core\Http\EditGuard;
 use App\Core\Http\Field;
@@ -235,8 +236,8 @@ final class AdminContentController extends Controller
         usort($recent, static fn ($a, $b) => strcmp((string) $b['modified'], (string) $a['modified']));
 
         $can = static fn (string $cap) => (bool) $request->user()?->can($cap);
-        // Modüllerin bölümleri (Module::overview; ör. Talepler'in yeni talep sayısı ve son talepleri).
-        $modules = array_merge(...array_map(static fn ($module) => $module->overview($can), Modules::instances()));
+        // Modüllerin bölümleri (ProvidesOverview; ör. Talepler'in yeni talep sayısı ve son talepleri).
+        $modules = array_merge([], ...array_map(static fn (ProvidesOverview $module) => $module->overview($can), Modules::with(ProvidesOverview::class)));
 
         return $modules + [
             'counts' => $counts,

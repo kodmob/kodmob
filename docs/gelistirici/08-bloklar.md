@@ -34,7 +34,7 @@ bunların yerine geçer; boş liste bölgeyi boşaltır.
 ## Blok
 
 Klasör: `kodmob-frontend/src/blocks/<ad>/` (çatı), `kodmob-frontend/src/profiles/<ad>/blocks/<ad>/` (proje; aynı adla çatınınkinin yerine
-geçer) ya da araç paketinde `blocks/<ad>/`.
+geçer) ya da araç paketinde `blocks/<ad>/`. Hangisine yazılır: [Bloğun yeri](#blogun-yeri).
 
 ```
 block.json    etiket, açıklama, kategori, ikon, alanlar
@@ -69,8 +69,8 @@ preview.webp  (isteğe bağlı) Araç Pazarı › Sayfa blokları ve düzenleyic
 }
 ```
 
-- `category`: `section` (Bölümler), `content` (İçerik), `animation` (Animasyon), `commerce` (Mağaza). Keşfet ve
-  kitaplık bu kategoriyle süzer.
+- `category`: `section` (Bölümler), `content` (İçerik), `animation` (Animasyon), `commerce` (Mağaza), `entry` (Kayıt
+  sayfası). Keşfet ve kitaplık bu kategoriyle süzer.
 - `library: false`: blok kitaplıkta başlamaz; Araç Pazarı › Sayfa blokları'ndan ya da düzenleyicide ilk kullanımda eklenir.
 - `needs`: bloğun sayfa verisi ihtiyacı (ör. Son yazılar `["posts"]`); sunucu sayfanınkine ekler.
 - `module`: modül kapalıyken blok görünmez.
@@ -108,6 +108,28 @@ Blok sunucuda çizilir (`<div class="km-block" data-km-block data-km-id>` sarmal
 sitede yalnızca sayfadaki blokların `block.js`'i iner (`kodmob-frontend/src/blocks/index.js`). Düzenleyici bloğu değiştirince
 `km:blocks` olayıyla `init` yeniden çağrılır; `init`'in döndürdüğü işlev eski öğeyi bırakır.
 
+## Bloğun yeri
+
+Blok, gösterdiğinin sahibinin yanında durur:
+
+| Yer | Hangi blok |
+|---|---|
+| Çatı (`kodmob-frontend/src/blocks/<ad>/`) | Her sitenin işine yarayan bölüm (karşılama, rakamlar, logolar, sık sorulanlar…) ya da çatının modülünün verisi (Son yazılar, `module: "blog"`) |
+| Paket (`blocks/<ad>/`) | Paketin modülünün verisi (`module` paketin anahtarı): modülle kurulur, onunla gider (Mağaza'nın ürünleri, Rezervasyon'un kayıt sayfası blokları) |
+| Profil (`kodmob-frontend/src/profiles/<ad>/blocks/<ad>/`) | Projenin kendi türüne ya da markasına bağlı, başka sitede anlamı olmayan bölüm |
+
+**Profilin bloğu çatı bloğunun işini yapmaz.** Profilde yazılacak blok çatıdaki bir bloğun işini yalnızca başka bir
+görünümle yapıyorsa (logolar ızgara yerine liste, rakamlar ölçekli, karşılama iki sütunlu…) ayrı blok olmaz: çatının
+bloğuna görünüm seçeneği eklenir (`select` alanı, ör. `variant`; şablonda `is-{{variant}}` sınıfı, stili bloğun
+`block.css`'inde) ve
+proje onu seçer. İçerik bloklar arasında taşınmaz, düzenleyicide tek blok görünür, çatının bloktaki düzeltmesi projeye
+de gelir. Seçenek çatının deposunda eklenir ve sürümle gelir
+([Rehber › Çatı koruması](../rehber/guncelleme.md#catı-koruması)). Çatının bloğuyla aynı adı alan profil bloğu onun
+yerine geçer, ama görünüm için kullanılmaz: çatının o bloktaki düzeltmesi ve yeni alanı projeye gelmez.
+
+Var olan profil blokları toplu birleştirilmez; kural yeni blokta uygulanır, var olan profil bloğu ise proje o bölümü
+yeniden ele aldığında görünüm seçeneğine dönüşür.
+
 ## Sunucu
 
 `kodmob-core/app/Modules/Site/Blocks`: `BlockLibrary` (km-blocks.json), `BlockData` (temizleme), `BlockRenderer`,
@@ -119,8 +141,8 @@ Yedek bölgeleri taşır. Testler: `tests/Feature/BlocksTest.php`, `BlockPagesTe
 ## Kayıt sayfası blokları
 
 `block.json`'da `"scope": "entry"`: içeriği sayfadaki kayıttan (`$store.km.entry`) alan blok; düzenleyici onu yalnızca
-kayıt sayfası şablonlarında (rotada `dynamic`) kitaplıkta gösterir, Jarvis sayfa önerisine almaz. Çatınınkiler
-"Kayıt sayfası" kategorisinde (Rezervasyon açıkken): `entry-facts` (bilgiler), `entry-highlights`,
+kayıt sayfası şablonlarında (rotada `dynamic`) kitaplıkta gösterir, Jarvis sayfa önerisine almaz. Rezervasyon
+paketininkiler "Kayıt sayfası" kategorisinde (`entry`): `entry-facts` (bilgiler), `entry-highlights`,
 `entry-amenities`, `entry-itinerary`, `entry-includes`, `entry-faq`. Başlıkları düzenlenir; kayıtta o bölüm boşsa
 görünmez. Tur ve otel sayfasının bölgesi `tour.sections` / `hotel.sections` (bütün kayıtlarda ortak).
 

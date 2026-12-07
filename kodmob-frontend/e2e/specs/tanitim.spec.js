@@ -1,6 +1,6 @@
 /**
  * Tanıtım görüntüleri (belgeler sitesinin ana sayfası, docs/public/ekran/): temiz örnek veriyle panel (site görüntüsü
- * yok: kodmob.com profili açık depoya girmez),
+ * yok),
  * açık / koyu tema, telefon. Olağan koşuda atlanır; sürüm çıkarken yenilenir:
  *
  *   E2E_TANITIM=1 npm run e2e -- tanitim

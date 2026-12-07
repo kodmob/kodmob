@@ -6,7 +6,7 @@ use App\Core\Content\ContentType;
 use App\Core\Support\SiteManifest;
 
 /**
- * Test türü (çatının testleri projenin koduna bağlı kalmasın): portföy sitesi örneği, kodmob.com'un türünden.
+ * Test türü (çatının testleri projenin koduna bağlı kalmasın): portföy sitesi örneği, bir ajans sitesinin türlerinden.
  *
  * Hizmetler: Hizmetler sayfasındaki bölümler, ana sayfa kartları, footer
  * listesi ve site içi arama. `key` dilden bağımsız çapadır (/hizmetler/#web);

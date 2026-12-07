@@ -5,6 +5,9 @@ namespace App\Modules\I18n;
 use App\Core\Content\Locales;
 use App\Core\Events\EventRecorded;
 use App\Core\Health\Health;
+use App\Core\Hooks\Boots;
+use App\Core\Hooks\ProvidesHealth;
+use App\Core\Hooks\ProvidesSettings;
 use App\Core\Module;
 use Illuminate\Support\Facades\Event;
 
@@ -14,7 +17,7 @@ use Illuminate\Support\Facades\Event;
  * (I18nSettings: ana anahtar, öneri bandı), içerik çevirisi (ContentTranslator) ve render.php'nin
  * okuduğu derlenmiş kopya (I18nConfig).
  */
-final class I18nModule extends Module
+final class I18nModule extends Module implements Boots, ProvidesHealth, ProvidesSettings
 {
     public function settings(): array
     {

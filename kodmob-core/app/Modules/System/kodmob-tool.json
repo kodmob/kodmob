@@ -1,0 +1,8 @@
+{
+    "key": "system",
+    "label": "Sistem",
+    "description": "Sistem Ayarları, Araç Pazarı, e-posta sunucusu, arka plan işleri, Sistem Sağlığı, panel dili ve panel araması.",
+    "kind": "core",
+    "namespace": "App\\Modules\\System",
+    "module": "SystemModule"
+}

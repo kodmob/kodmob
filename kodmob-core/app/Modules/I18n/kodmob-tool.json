@@ -1,0 +1,8 @@
+{
+    "key": "i18n",
+    "label": "Çoklu dil",
+    "description": "Sitenin dilleri, içerik çevirisi, sayfa üretiminin okuduğu dil yapılandırması.",
+    "kind": "core",
+    "namespace": "App\\Modules\\I18n",
+    "module": "I18nModule"
+}

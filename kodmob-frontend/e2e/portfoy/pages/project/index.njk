@@ -1,0 +1,43 @@
+{% extends "layouts/base.njk" %}
+{% import "macros/ui.njk" as ui %}
+{% import "macros/live.njk" as live %}
+
+{#
+  Deneme profili: proje sayfası. Her dilde tek kabuk; kayıt ziyaret anında gelir ($store.km.entry). Kayıt kapısı ve
+  <!--km:…--> işaretleri: sunucu (render.php, Site\Render\EntrySsr) içeriği HTML'e yazar.
+#}
+{% block content %}
+<template x-if="$store.km.notFound">
+  <section class="container-site grid min-h-[50vh] place-items-center py-20">
+    <div class="card w-full max-w-md p-8 text-center">
+      <h1 class="h2">{{ t('notFound.title') }}</h1>
+      <a href="{{ url('projects') }}" class="btn btn-primary mt-6">{{ t('project.back') }}</a>
+    </div>
+  </section>
+</template>
+
+<template x-if="$store.km.entry" data-km-ssr>
+<div x-data="{ project: $store.km.entry }">
+<article class="pb-16">
+  <header class="hero pt-8 pb-10 sm:pt-12">
+    <div class="container-site max-w-3xl">
+      <nav class="breadcrumb fade-up mb-6" aria-label="{{ t('common.breadcrumb') }}">
+        <a href="{{ url('home') }}">{{ t('nav.home') }}</a>{{ ui.icon('chevron-right', 'icon icon-sm') }}
+        <a href="{{ url('projects') }}">{{ t('nav.projects') }}</a>{{ ui.icon('chevron-right', 'icon icon-sm') }}
+        <span aria-current="page" x-text="project.title"><!--km:e:title--></span>
+      </nav>
+      <h1 class="display fade-up fade-up-1 mt-4 text-[2rem] sm:text-[2.75rem]" x-text="project.title"><!--km:e:title--></h1>
+      <p class="lead fade-up fade-up-2 mt-4" x-text="project.summary"><!--km:e:summary--></p>
+    </div>
+  </header>
+
+  <div class="container-site max-w-4xl">
+    <div class="fade-up fade-up-2 overflow-hidden rounded-card" data-vt-hero>
+      {{ live.img('project.cover', '(min-width: 1024px) 896px, 100vw', 'aspect-[16/10] w-full object-cover', eager=true, alt='project.title') }}
+    </div>
+    <a href="{{ url('projects') }}" class="link-arrow mt-8">{{ ui.icon('chevron-left', 'icon icon-sm') }} {{ t('project.back') }}</a>
+  </div>
+</article>
+</div>
+</template><!--/km:ssr-->
+{% endblock %}

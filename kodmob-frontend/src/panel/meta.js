@@ -50,12 +50,6 @@ export const PAGES = [
     page('seo', 'seo', 'SEO', 'search', 'base', 'km_manage_seo'),
     page('legal', 'legal', 'Yasal belgeler', 'file-check', 'base', 'km_manage_legal'),
     // Araçlar (isteğe bağlı modüller; kapalıysa yetkisi yok, menüde görünmez). Jarvis üst bardaki düğmeden açılır.
-    page('estimate', 'estimate', 'Teklif hesaplayıcı', 'clipboard', 'project', 'km_manage_estimate'),
-    page('domains', 'domains', 'Domain arama', 'link', 'project', 'km_use_domains'),
-    // Mağaza (commerce): siparişler ve kuponlar; ürünler yukarıdaki içerik türlerinde.
-    page('orders', 'orders', 'Siparişler', 'cart', 'project', 'km_view_orders'),
-    page('coupons', 'coupons', 'Kuponlar', 'tag', 'project', 'km_manage_coupons', { menu: false }),
-    page('bookings', 'bookings', 'Rezervasyonlar', 'calendar', 'project', 'km_view_bookings'),
     page('jarvis', 'jarvis', 'Asistan', 'sparkles', 'project', 'km_use_jarvis', { menu: false }),
     // Proje modüllerinin sonunda: Araç Pazarı'nın Keşfet sekmesi.
     page('tools-add', 'tools', 'Araç ekle', 'plus', 'project', 'km_manage_system', { href: href('tools', { tab: 'discover' }), alias: true }),
@@ -117,8 +111,7 @@ export const SECTIONS = [
 /** Sayfanın bölümü; içerik türleri ve projenin özel sayfaları (yazmazsa) İçerik'te. */
 const SECTION_OF = {
     overview: 'overview',
-    'site-pages': 'content', builder: 'content', media: 'content', estimate: 'content',
-    orders: 'inbox', coupons: 'inbox', bookings: 'inbox', domains: 'inbox',
+    'site-pages': 'content', builder: 'content', media: 'content',
     seo: 'growth', languages: 'growth', texts: 'growth',
     legal: 'settings', 'project-settings': 'settings', 'system-settings': 'settings', users: 'settings', health: 'settings',
     tools: 'settings', developers: 'settings', history: 'settings', roles: 'settings', security: 'settings', sites: 'settings',
@@ -169,7 +162,7 @@ export function pageByKey(item) {
     if (value === 'settings' || value === '#/settings') return BY_KEY.get('project-settings');
     if (!value.startsWith('#')) return BY_KEY.get(value) || null;
     const path = value.replace(/^#\/?/, '').replace(/\/$/, '');
-    return BY_KEY.get(path === '' ? 'overview' : path === 'jarvis/domains' ? 'domains' : path) || null;
+    return BY_KEY.get(path === '' ? 'overview' : path) || null;
 }
 
 /** Görünümün sayfası (kısayol menü öğeleri, ör. "Araç ekle", sayfanın kendisi sayılmaz). */
@@ -204,7 +197,6 @@ export const BOTTOM_CANDIDATES = [
     BY_KEY.get('briefs'),
     BY_KEY.get('posts'),
     { ...BY_KEY.get('jarvis'), label: 'Jarvis' },
-    { ...BY_KEY.get('domains'), label: 'Domain' },
     { ...BY_KEY.get('history'), label: 'Geçmiş' },
     BY_KEY.get('profile'),
 ].filter((i) => i?.key);

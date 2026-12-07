@@ -178,7 +178,7 @@ final class ToolInstaller
         if (! preg_match(ToolManifest::KEY, $key) || ! is_dir($dir) || Extensions::reserved($key)) {
             throw ValidationException::field('key', 'Böyle bir paket kurulu değil.');
         }
-        $dependents = array_keys(array_filter(Modules::optional(), static fn (array $m) => in_array($key, (array) ($m['requires'] ?? []), true)));
+        $dependents = Modules::dependents($key);
         if ($dependents !== []) {
             throw ValidationException::field('key', sprintf('%s kaldırılamaz: önce ona takılı %s kaldırılmalı.', $tool?->data['label'] ?? $key, implode(', ', $dependents)));
         }

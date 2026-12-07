@@ -114,3 +114,13 @@ export function portalHref(path = '', basePath = '/app/') {
         .replace(/^\/+|\/+$/g, '');
     return clean ? `${base}${clean}` : base;
 }
+
+/**
+ * Oturumsuz açılışta giriş sekmesi. Telefonla üyelik açıksa (members.phone_signup, SMS ayarlı) telefon birincil;
+ * `?kip=giris` e-posta ve şifre, `?kip=kayit` kayıt (açıksa), `?kip=sifre` şifremi unuttum.
+ */
+export function authTabFor(kip, { phoneSignup = false, register = false } = {}) {
+    if (kip === 'kayit' && register) return 'register';
+    if (kip === 'sifre') return 'forgot';
+    return kip === 'giris' || !phoneSignup ? 'login' : 'phone';
+}

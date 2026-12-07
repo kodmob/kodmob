@@ -1,12 +1,21 @@
 # Statik analiz (Larastan): vendor/bin/phpstan analyse --memory-limit=1G
-# Seviye 5. phpstan-baseline.neon 18 Ekim 2026'daki eski uyarıları dondurur (çoğu tür açıklaması); yeni kod
-# uyarısız olmalı. Eski uyarı düzeltildikçe baseline yeniden üretilir (--generate-baseline) ve küçülür.
+# Seviye 5. phpstan-baseline.neon eski uyarıları dondurur (çoğu tür açıklaması); yeni kod uyarısız olmalı. Eski uyarı
+# düzeltildikçe baseline yeniden üretilir (--generate-baseline) ve küçülür; büyümez (StaticAnalysisTest).
+# Kurulu paketler (extensions/) ve rotalar / komutlar (routes/) da taranır; paketlerin testleri taranmaz.
+# Baseline çatının deposundaki paketlerin satırlarını da taşır; paketi kurulu olmayan projede (açık depo, ürünler) o
+# satırlar hata sayılmaz (reportUnmatchedIgnoredErrors). Çatının dosyalarının satırlarını StaticAnalysisTest denetler.
+# Projenin kendi eski uyarıları phpstan-project.neon'da (varsa; nasıl üretildiği phpstan-project.php'de).
 includes:
     - vendor/larastan/larastan/extension.neon
     - phpstan-baseline.neon
+    - phpstan-project.php
 
 parameters:
     paths:
         - app
-        - modules
+        - extensions
+        - routes
+    excludePaths:
+        - extensions/*/tests/*
+    reportUnmatchedIgnoredErrors: false
     level: 5

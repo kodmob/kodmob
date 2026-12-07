@@ -21,7 +21,7 @@ final class SmsProviders
     /** Açılışta liste baştan kurulur (modüller yeniden yüklenince). */
     public static function reset(): void
     {
-        self::$providers = ['netgsm' => new NetgsmProvider, 'log' => new LogProvider];
+        self::$providers = ['netgsm' => new NetgsmProvider, 'httpsms' => new HttpsmsProvider, 'log' => new LogProvider];
     }
 
     /** @return array<string,SmsProvider> */

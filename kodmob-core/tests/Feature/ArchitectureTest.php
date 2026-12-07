@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Core\Events\EventCatalog;
 use App\Core\Extensions\Extensions;
+use App\Core\Module;
 use App\Core\Modules;
 use App\Core\Security\Capability;
 use App\Core\Settings\SettingsRegistry;
@@ -25,7 +26,7 @@ class ArchitectureTest extends TestCase
     protected function setUp(): void
     {
         // Uygulama açılmadan: çatının bütün isteğe bağlı modülleri (kurulu paketler zaten açık).
-        $all = implode(',', array_keys(Modules::OPTIONAL));
+        $all = implode(',', array_keys(Modules::bundled()));
         putenv('KODMOB_MODULES='.$all);
         $_ENV['KODMOB_MODULES'] = $_SERVER['KODMOB_MODULES'] = $all;
         parent::setUp();
@@ -49,16 +50,6 @@ class ArchitectureTest extends TestCase
         'POST v1/auth/reset' => 'yeni şifre: tek kullanımlık bağlantı / kod, yanlış deneme sınırı (PasswordReset; throttle)',
         'POST v1/auth/passkey/options' => 'geçiş anahtarı girişinin sorgusu: 5 dk, tek kullanımlık (WebAuthn; throttle)',
         'POST v1/auth/passkey' => 'geçiş anahtarıyla giriş: imza, köken, alan adı, UV doğrulanır (Passkeys; throttle)',
-        'GET v1/shop/cart' => 'mağaza: ziyaretçinin sepeti (HttpOnly çerezdeki anahtar; throttle, commerce modülü)',
-        'POST v1/shop/cart/items' => 'mağaza: sepete ekle (throttle)',
-        'PATCH v1/shop/cart/items/{line}' => 'mağaza: sepetteki adet (throttle)',
-        'DELETE v1/shop/cart/items/{line}' => 'mağaza: sepetten çıkar (throttle)',
-        'POST v1/shop/cart/coupon' => 'mağaza: kupon (throttle)',
-        'POST v1/shop/checkout' => 'mağaza: sipariş verme; fiyat ve stok sunucuda (throttle)',
-        'GET v1/shop/orders/{number}' => 'mağaza: müşterinin siparişi; numara + bağlantı anahtarı (throttle)',
-        'POST v1/shop/orders/{number}/pay' => 'mağaza: online ödemeyi yeniden başlatma; numara + bağlantı anahtarı (throttle)',
-        'GET v1/shop/bookings/{tour}/availability' => 'rezervasyon: ayın tarihleri ve kalan yer (throttle, booking modülü)',
-        'POST v1/shop/bookings/quote' => 'rezervasyon: fiyat dökümü, sepete eklemeden (throttle)',
         'GET v1/page-data' => 'ziyaretçi sayfa verisi',
         'GET v1/search-index' => 'site içi arama dizini',
         'GET v1/site-search' => 'sunucu araması: yalnızca yayındaki kayıtlar, sözcük sayısı ve uzunluğu sınırlı (throttle)',
@@ -81,16 +72,14 @@ class ArchitectureTest extends TestCase
         'Content/Fields.php' => ['Media\MediaLibrary'],
         'Content/MediaPayload.php' => ['Media\ImageProcessor', 'Media\MediaLibrary'],
         'Content/Types.php' => ['Blog\BlogPosts'],
-        'Jobs/Scheduler.php' => ['Content\AutoBackup'],
-        'Modules.php' => ['Blog\BlogModule', 'Commerce\Booking\BookingModule', 'Commerce\CommerceModule', 'Commerce\Hotels\HotelsModule', 'Domains\DomainsModule', 'Files\FilesModule', 'I18n\I18nModule', 'Jarvis\JarvisModule', 'Live\LiveModule', 'Media\MediaModule', 'Notifications\NotificationsModule', 'Remote\RemoteModule', 'Security\SecurityModule', 'Seo\SeoModule', 'Site\SiteModule', 'System\SystemModule'],
         'Search/SearchRegistry.php' => ['Auth\Models\User'],
         'Storage/Attachments.php' => ['Auth\Models\User'],
-        'Setup/Deploy.php' => ['I18n\I18nConfig', 'Seo\Services\SeoConfig'],
+        'Setup/Deploy.php' => ['I18n\I18nConfig', 'Seo\Services\SeoConfig', 'Site\Render\ModulePages'],
         'Setup/DeployCheck.php' => ['Auth\Models\User'],
         'Setup/SetupController.php' => ['Auth\Models\User', 'Content\Backup'],
         'Sites/SiteRegistry.php' => ['Auth\Models\User'],
         'Sites/Sites.php' => ['Auth\Services\Jwt', 'Blog\BlogPosts', 'Media\MediaLibrary', 'Site\Legal\LegalDocs'],
-        'Support/SiteManifest.php' => ['Site\Render\Router'],
+        'Support/SiteManifest.php' => ['Site\Render\ModulePages', 'Site\Render\Router'],
     ];
 
     /** @var array<string,list<string>> çekirdeğin bugün bildiği isteğe bağlı modüller (dosya → modül klasörü ya da anahtarı) */
@@ -106,21 +95,20 @@ class ArchitectureTest extends TestCase
         'app/Modules/Site/Http/LayoutsController.php' => ['Blog', 'blog'],
         'app/Modules/Site/Render/Renderer.php' => ['Blog'],
         'app/Modules/Site/Render/Suggestions.php' => ['Blog'],
-        'app/Modules/System/SystemModule.php' => ['sites'],
         'app/Modules/Users/UsersController.php' => ['sms'],
     ];
 
     /** Statik dizi tutan ama site değişiminde sıfırlanması gerekmeyen sınıflar → gerekçe. */
     private const STATIC_NOT_SITE_DATA = [
         'Activity' => 'istek içi işlem kaydı durumu; LogActivity her istekte sıfırlar',
-        'Capability' => 'modüllerin yetkileri kodla tanımlanır (açılışta Module::capabilities)',
-        'CapabilityRegistry' => 'AI-Native yetenek sözleşmeleri kodla tanımlanır (açılışta Module::boot)',
+        'Capability' => 'modüllerin yetkileri kodla tanımlanır (açılışta ProvidesCapabilities)',
+        'CapabilityRegistry' => 'AI-Native yetenek sözleşmeleri kodla tanımlanır (açılışta Boots)',
         'CausalContext' => 'istek içi nedensellik iz bağlamı; PropagateCausalContext her istekte sıfırlar',
-        'OracleRegistry' => 'AI-Native doğrulama orakılları kodla tanımlanır (açılışta Module::boot)',
-        'PortalRegistry' => '3. Arayüz üye rolleri, grupları ve sayfaları kodla tanımlanır (açılışta Module::portal*)',
+        'OracleRegistry' => 'AI-Native doğrulama orakılları kodla tanımlanır (açılışta Boots)',
+        'PortalRegistry' => '3. Arayüz üye rolleri, grupları ve sayfaları kodla tanımlanır (açılışta ProvidesPortal*)',
         'EventCatalog' => 'olay türleri kodla tanımlanır',
-        'Attachments' => 'dosya bağlanabilen kayıtlar kodla kaydedilir (açılışta Module::boot)',
-        'Csp' => 'dış kaynaklar kodla kaydedilir (açılışta Module::boot / Csp::allow); politika dosyası sitenin depolamasında',
+        'Attachments' => 'dosya bağlanabilen kayıtlar kodla kaydedilir (açılışta Boots)',
+        'Csp' => 'dış kaynaklar kodla kaydedilir (açılışta Boots / Csp::allow); politika dosyası sitenin depolamasında',
         'Extensions' => 'araç paketleri kurulumun tamamının (klasör), siteden bağımsız',
         'BlockLibrary' => 'km-blocks.json dosya yoluyla anahtarlı; alt sitenin kökü (dolayısıyla yolu) ayrı',
         'BlockRenderer' => 'ayrıştırılmış blok şablonları şablonun içeriğiyle anahtarlı',
@@ -139,7 +127,7 @@ class ArchitectureTest extends TestCase
         'AccountPages' => 'üye paneli sayfalarının koşulları kodla tanımlanır (modüllerin boot()\'u)',
         'Organizations' => 'kurum silinirken çalışan işlevler kodla tanımlanır (modüllerin boot()\'u)',
         'PageData' => 'modüllerin sayfa verisi sağlayıcıları kodla tanımlanır (boot())',
-        'Modules' => 'çekirdeğin modül anahtarları kod klasörlerinden (app/Modules); siteye bağlı değil',
+        'Modules' => 'çatının modüllerinin tanımları kod klasörlerinden (app/Modules); siteye bağlı değil',
         'RequestGates' => 'paketlerin istek kapıları kodla eklenir (modüllerin boot()\'u)',
         'MemberProfile' => 'profilin bölümleri kodla tanımlanır (modüllerin boot()\'u)',
         'PulseFile' => 'istek sonunda yazılan canlı şerit kuyruğu',
@@ -298,6 +286,45 @@ class ArchitectureTest extends TestCase
     }
 
     /**
+     * Her `app/Modules/<Klasör>` bir modüldür (5.0): paketle aynı tanım dosyası (`kodmob-tool.json`; geçersizse
+     * ToolManifest::framework hata verir), anahtarı klasörün küçük harfli adı, sınıfı Core\Module. Modül olmayan kod
+     * çekirdekte (app/Core) durur.
+     */
+    public function test_every_module_folder_is_a_module_with_a_definition(): void
+    {
+        $folders = array_map(static fn (string $dir) => strtolower(basename($dir)), glob(app_path('Modules/*'), GLOB_ONLYDIR) ?: []);
+        $modules = Modules::framework();
+        sort($folders);
+        $keys = array_keys($modules);
+        sort($keys);
+        $this->assertSame($folders, $keys, 'Her klasörün tanımı olmalı.');
+        foreach ($modules as $key => $module) {
+            $this->assertTrue(is_subclass_of($module->class, Module::class), "{$key}: {$module->class} bir App\\Core\\Module olmalı.");
+            $this->assertTrue($module->framework(), $key);
+        }
+        $this->assertNotEmpty(Modules::core());
+        $this->assertSame(['blog', 'jarvis', 'sites', 'sms'], array_keys(Modules::bundled()));
+    }
+
+    /**
+     * Taban sınıf boş; her kanca bir arayüz (App\Core\Hooks). Yöntemi yazılıp arayüzü unutulan kanca sessizce
+     * çağrılmazdı: çatının ve projenin modüllerinde olmaz (paketi yükleyici reddeder).
+     */
+    public function test_modules_declare_hooks_with_interfaces(): void
+    {
+        $methods = array_filter((new \ReflectionClass(Module::class))->getMethods(), static fn (\ReflectionMethod $m) => ! $m->isStatic());
+        $this->assertSame([], array_map(static fn (\ReflectionMethod $m) => $m->getName(), $methods), 'Module boş kalır: kanca App\Core\Hooks arayüzüdür.');
+        $this->assertCount(count(glob(app_path('Core/Hooks/*.php')) ?: []), Module::HOOKS, 'Her arayüz Module::HOOKS\'ta.');
+        foreach (Module::HOOKS as $method => $interface) {
+            $this->assertTrue(interface_exists($interface) && method_exists($interface, $method), "{$interface}::{$method}()");
+        }
+        $classes = [...array_map(static fn ($m) => $m->class, array_values(Modules::framework())), ...array_values((array) config('project.modules', []))];
+        foreach ($classes as $class) {
+            $this->assertSame([], Module::missingHooks($class), "{$class}: kanca yöntemi var, arayüzü yok.");
+        }
+    }
+
+    /**
      * Tek modül sözleşmesi (docs/modul-sozlesmesi-raporu.md): çekirdek (app/Core ve çekirdek modülleri) isteğe bağlı
      * modülün ne sınıfını ne anahtarını (`Modules::enabled('x')`) bilir; modül kendini kancalarla katar. Bugünkü
      * bağlar OPTIONAL_KNOWN'da; modüller pakete (`extensions/`) taşındıkça liste küçülür, yenisi eklenmez.
@@ -305,12 +332,10 @@ class ArchitectureTest extends TestCase
     public function test_core_does_not_know_optional_modules(): void
     {
         $optional = [];
-        foreach (Modules::OPTIONAL as $key => $module) {
-            if ($module['class'] !== null) {
-                $optional[explode('\\', $module['class'])[2]] = true;
-            }
+        foreach (Modules::bundled() as $module) {
+            $optional[explode('\\', $module->class)[2]] = true;
         }
-        $keys = array_keys(Modules::OPTIONAL);
+        $keys = array_keys(Modules::bundled());
         $found = [];
         $scan = function (string $root, string $prefix) use ($optional, $keys, &$found): void {
             foreach ($this->phpFiles($root) as $file => $code) {
@@ -333,7 +358,6 @@ class ArchitectureTest extends TestCase
         $scan(app_path('Core'), 'app/Core');
         $scan(app_path('Modules'), 'app/Modules');
         $found = array_map(static fn (array $names) => array_values(array_unique($names)), $found);
-        unset($found['app/Core/Modules.php']); // geçiş süresince kayıt (OPTIONAL) burada
 
         $new = [];
         foreach ($found as $file => $names) {

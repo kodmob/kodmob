@@ -30,12 +30,18 @@ içerik, renk, logo panelden değişir.
 
 ## Modüller
 
-`App\Core\Modules`:
+`App\Core\Modules`. `app/Modules`'taki her klasör bir modüldür: paketle aynı tanım dosyası (`kodmob-tool.json`: `key`
+klasörün küçük harfli adı, `label`, `description`, `kind`, `namespace` `App\Modules\<Klasör>`, `module`, isteğe bağlı
+`requires`) ve `Core\Module` sınıfı (`ArchitectureTest`). Farkı tek yerde, `ToolManifest::framework()`: `kind` `core`
+de olabilir; sürüm, yazar, lisans çatınındır, sayfa, tür ve uç tanımda olmaz (çatıda derlenir, `routes/api.php`'de
+yazılır). Kayıt ikisinde de `ModuleDescriptor` (salt okunur; tür `ModuleKind`). Modül olmayan altyapı `app/Core`'da
+(SMS gönderimi `Core\Sms`, site bağlamı `Core\Sites`; modülleri `app/Modules/Sms`, `app/Modules/Sites`).
 
-- **Çekirdek** (her zaman açık): sistem, site, medya, bildirimler, canlı şerit, güvenlik, SEO, çoklu dil; ayrıca
-  kullanıcılar, roller, işlem geçmişi, yedek.
-- **İsteğe bağlı**: çatının modülleri (`Modules::OPTIONAL`: `blog`, `estimate`, `jarvis`, `domains`, `sms`, `sites`,
-  Mağaza ve takılıları; profilin `site.config.js` `profile.modules`'ünden ya da Keşfet'ten eklenir) ve kurulu paketler
+- **Çekirdek** (`kind: core`, her zaman açık; `Modules::core()`): sistem, site, medya, bildirimler, canlı şerit,
+  güvenlik, SEO, çoklu dil, dosyalar, uzaktan yönetim, oturum, kullanıcılar ve roller, işlem geçmişi, Silinenler,
+  içerik ve yedek.
+- **İsteğe bağlı**: çatının modülleri (`Modules::bundled()`: `blog`, `jarvis`, `sms`, `sites`; profilin
+  `site.config.js` `profile.modules`'ünden ya da Araç Pazarı'ndan eklenir) ve kurulu paketler
   (aşağıda; kurulu olduğu sürece açık). `kind: base` temel yapı, `kind: tool` araç (Araç Pazarı'nda
   proje başına kapanır, `Core\ModuleState`; çatının aracı Keşfet'ten derlemesiz eklenir: `ModuleState::added()`,
   `Modules::installed()` = profil + eklenenler). Araçların site rotaları her derlemede (`kodmob-frontend/vite/framework-routes.js`
@@ -45,7 +51,8 @@ içerik, renk, logo panelden değişir.
 - **Paketler** (`kodmob-core/extensions/<anahtar>/`; tek modül sözleşmesi: tanım `kodmob-tool.json`, PHP, tablolar,
   panel ve site sayfaları, bloklar, sözlük; derlemesiz): klasördeki geçerli paket, tek yükleyici (`Core\Extensions`).
   Kodmob'un paketleri (talepler, görevler, üyeler, bülten…) de topluluk paketleri gibi Keşfet'ten kurulur; yayımcıya
-  göre ayrıcalık yok. Paketlere kapalı olan yalnızca çatının modüllerinin anahtarları (docs/arac-paketi.md). Çekirdek
+  göre ayrıcalık yok. Paketlere kapalı olan yalnızca çatının modüllerinin (çekirdek dahil) anahtarları
+  (docs/arac-paketi.md). Çekirdek
   paket adı bilmez (kanca ve kayıtla bağlanır); çatının testleri paketsiz geçer, paketin testleri paketin klasöründe.
 
 Modül ne katar: [03 Modül](03-modul.md).

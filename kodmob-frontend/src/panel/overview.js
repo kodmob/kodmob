@@ -5,7 +5,7 @@
  * saklanır (`/me/dashboard`), "Varsayılana dön" siler. Kart türleri: `kpi` (tek sayı, değişim, ilerleme; üst şerit),
  * `stats` (sayılar), `list` (satırlar), `shortcuts` (içerik türleri), `chart` (kmChart), `checklist` (işaretlenir:
  * `toggle`), `agenda` (tarih kutulu), `approvals` (onayla / geri gönder), `draft` (hızlı taslak), `jarvis`, `modules`,
- * `custom` (anahtarına özel şablon, ör. domains). Adımlar bitince kart kısalır; "Gizle" bu tarayıcıda, projeye göre hatırlanır.
+ * `custom` (anahtarına özel şablon). Adımlar bitince kart kısalır; "Gizle" bu tarayıcıda, projeye göre hatırlanır.
  */
 import { api } from './api.js';
 import { TYPES, relative } from './meta.js';

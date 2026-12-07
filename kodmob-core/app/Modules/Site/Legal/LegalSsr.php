@@ -13,13 +13,15 @@ use App\Modules\Site\Render\Router;
  *   <!--km:legal-toc-->      içindekiler (h2'lerden)
  *   <!--km:legal-updated-->  son güncelleme tarihi
  *   <!--km:legal-index-->    özet sayfası: grup başına belge kartları
+ *   <!--km:legal-title-->    belgenin başlığı ve girişi: paketin belgesinin kabuğunda (vite/legal.js legalShellRoute;
+ *   <!--km:legal-lead-->     belge derlemede değil), paketin tanımından
  *
- * Rotanın `legal`'ı belgenin adıdır (km-manifest.json); özet sayfasının rotası `legal`. Modülü kapalı belgenin rotası
- * Renderer'da zaten 404 olur.
+ * Rotanın `legal`'ı belgenin adıdır (km-manifest.json ya da LegalRoutes); özet sayfasının rotası `legal`. Modülü kapalı
+ * belgenin rotası Renderer'da zaten 404 olur.
  */
 final class LegalSsr
 {
-    private const MARKER = '#<!--km:legal-(nav|body|toc|updated|index)-->.*?<!--/km:legal-\1-->#s';
+    private const MARKER = '#<!--km:legal-(nav|body|toc|updated|index|title|lead)-->.*?<!--/km:legal-\1-->#s';
 
     public static function apply(string $html, array $route, string $locale, Router $router): string
     {
@@ -28,10 +30,13 @@ final class LegalSsr
         }
         $name = (string) ($route['legal'] ?? '');
         $page = $name !== '' ? (new LegalPages($router))->render($name, $locale) : null;
+        $doc = $name !== '' ? LegalDocs::find($name) : null;
         $e = static fn (string $v) => Template::escape($v);
 
-        return (string) preg_replace_callback(self::MARKER, static function (array $m) use ($name, $page, $locale, $router, $e) {
+        return (string) preg_replace_callback(self::MARKER, static function (array $m) use ($name, $page, $doc, $locale, $router, $e) {
             return match ($m[1]) {
+                'title' => $doc ? $e(LegalDocs::title($doc, $locale)) : '',
+                'lead' => $doc ? $e(LegalDocs::lead($doc, $locale)) : '',
                 'nav' => self::nav($name, $locale, $router),
                 'body' => $page['html'] ?? '',
                 'toc' => $page && $page['toc'] ? '<ol>'.implode('', array_map(static fn ($t) => '<li><a href="#'.$e($t['id']).'">'.$e($t['title']).'</a></li>', $page['toc'])).'</ol>' : '',

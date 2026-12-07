@@ -46,7 +46,7 @@ class SiteRegistryTest extends TestCase
     {
         $h = $this->admin();
         $mainConnection = config('database.default');
-        $this->getJson('/v1/system/sites', $h)->assertOk()->assertJsonPath('sites', [])->assertJsonCount(count(Modules::OPTIONAL), 'modules');
+        $this->getJson('/v1/system/sites', $h)->assertOk()->assertJsonPath('sites', [])->assertJsonCount(count(Modules::bundled()), 'modules');
 
         $site = $this->postJson('/v1/system/sites', $this->payload(), $h)->assertOk()->json();
         $this->assertSame(['demo', 'Demo Site', ['demo.kodmob.test', 'demo2.test'], ['blog'], 'https://demo.kodmob.test'], [$site['key'], $site['name'], $site['domains'], $site['modules'], $site['url']]);

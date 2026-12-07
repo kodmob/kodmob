@@ -17,7 +17,7 @@ import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
 import { analyze } from '../domain/sms.js';
 
-const KINDS = { 'brief.notify': 'Talep bildirimi', 'brief.reply': 'Talep yanıtı', 'user.message': 'Kullanıcıya mesaj', test: 'Deneme' };
+const KINDS = { 'brief.notify': 'Talep bildirimi', 'brief.reply': 'Talep yanıtı', 'user.message': 'Kullanıcıya mesaj', 'member.enter': 'Üye giriş kodu', 'member.phone': 'Telefon doğrulama', 'member.sms-reset': 'Şifre yenileme (SMS)', test: 'Deneme' };
 const PORTS = { ssl: 465, tls: 587 };
 
 export function kmMail() {
@@ -119,23 +119,28 @@ export function kmMail() {
 }
 
 /**
- * Ayarlar > SMS: sağlayıcı (kapalı, NetGSM, deneme), NetGSM hesabı, onaylı gönderici başlıkları
- * ("Bağlantıyı dene" kredi harcamadan başlıkları getirir), deneme SMS'i ve son gönderimler.
+ * Ayarlar > SMS (kodmob-core App\Core\Sms): birincil ve yedek sağlayıcı (kapalı, NetGSM, httpSMS, deneme), her birinin
+ * hesabı, "Bağlantıyı dene" (kredi harcamadan onaylı başlıklar ya da hesaptaki telefonlar), deneme SMS'i ve son
+ * gönderimler. Birincil gönderemezse SMS yedekten gider; değerler sağlayıcı başına saklanır (`form.values[<anahtar>]`),
+ * gizliler panele geri gelmez (boş bırakılırsa eskisi kalır).
  */
 export function kmSms() {
     return {
         loading: true,
         saving: false,
-        checking: false,
+        // Denenen yuva: '' | 'provider' | 'fallback'.
+        checking: '',
         testing: false,
         view: null,
-        form: {},
+        form: { provider: 'off', fallback: 'off', values: {} },
         secrets: {},
-        senders: [],
+        senders: { slot: '', list: [] },
         errors: {},
         log: [],
         testTo: '',
         testMessage: '',
+        // Deneme SMS'i: '' sırayla (birincil, yedek), ya da yalnızca bir sağlayıcı.
+        testVia: '',
         relative,
 
         async init() {
@@ -152,8 +157,10 @@ export function kmSms() {
         apply(view) {
             this.view = view;
             this.log = view.log || [];
-            this.form = { provider: view.provider, values: this.valuesOf(view.provider, view) };
-            this.secrets = {};
+            const keys = (view.providers || []).map((p) => p.key);
+            this.form = { provider: view.provider, fallback: view.fallback, values: Object.fromEntries(keys.map((key) => [key, this.valuesOf(key, view)])) };
+            this.secrets = Object.fromEntries(keys.map((key) => [key, {}]));
+            if (!view.chain?.includes(this.testVia)) this.testVia = '';
         },
 
         /** Sağlayıcının alanlarının kayıtlı değerleri (gizliler boş; yazılırsa değişir). */
@@ -162,40 +169,60 @@ export function kmSms() {
             return Object.fromEntries((provider?.fields || []).filter((f) => f.type !== 'secret').map((f) => [f.key, provider.values?.[f.key] ?? f.default ?? '']));
         },
 
-        /** Seçili sağlayıcının tanımı (alanlar, açıklama; kodmob-core Core/Sms/SmsProvider). */
-        get provider() {
-            return (this.view?.providers || []).find((p) => p.key === this.form.provider) || null;
+        /** Yuvadaki (provider: birincil, fallback: yedek) sağlayıcının tanımı (alanlar, açıklama; Core/Sms/SmsProvider). */
+        providerOf(slot) {
+            return (this.view?.providers || []).find((p) => p.key === this.form[slot]) || null;
         },
 
-        get senderField() {
-            return this.provider?.fields.find((f) => f.sender)?.key || null;
+        providerLabel(key) {
+            return (this.view?.providers || []).find((p) => p.key === key)?.label || key;
         },
 
-        pickProvider(key) {
-            this.form = { provider: key, values: this.valuesOf(key) };
-            this.secrets = {};
+        /** Gönderen alanı: NetGSM'de onaylı başlık, httpSMS'te hesaptaki telefon (`from`). */
+        senderField(slot) {
+            return this.providerOf(slot)?.fields.find((f) => f.sender)?.key || null;
+        },
+
+        pickProvider(slot, key) {
+            this.form[slot] = key;
+            if (slot === 'provider' && (key === 'off' || key === this.form.fallback)) this.form.fallback = 'off';
             this.errors = {};
-            this.senders = [];
+            this.senders = { slot: '', list: [] };
+        },
+
+        /** Seçili sağlayıcılar (kapalı olmayan), sırayla. */
+        get selected() {
+            return [...new Set([this.form.provider, this.form.fallback])].filter((key) => key && key !== 'off');
         },
 
         get dirty() {
             if (!this.view) return false;
-            if (this.form.provider !== this.view.provider || Object.values(this.secrets).some((v) => v)) return true;
-            const saved = this.valuesOf(this.form.provider);
-            return Object.keys(this.form.values).some((k) => (this.form.values[k] ?? '') !== (saved[k] ?? ''));
+            if (this.form.provider !== this.view.provider || this.form.fallback !== this.view.fallback) return true;
+            return this.selected.some((key) => {
+                if (Object.values(this.secrets[key] || {}).some((v) => v)) return true;
+                const saved = this.valuesOf(key);
+                const now = this.form.values[key] || {};
+                return Object.keys(now).some((k) => (now[k] ?? '') !== (saved[k] ?? ''));
+            });
         },
 
         get info() {
             return analyze(this.testMessage);
         },
 
-        async save({ quiet = false } = {}) {
+        /** Kaydeder; `clear` verilirse o sağlayıcının o gizli alanı silinir (`{ <sağlayıcı>: [alan] }`). */
+        async save({ quiet = false, clear = null } = {}) {
             if (this.saving) return false;
             this.saving = true;
             this.errors = {};
             try {
-                const secrets = Object.fromEntries(Object.entries(this.secrets).filter(([, v]) => v));
-                this.apply(await api.saveSmsSettings({ provider: this.form.provider, values: { ...this.form.values, ...secrets } }));
+                const values = Object.fromEntries(this.selected.map((key) => {
+                    const secrets = Object.fromEntries(Object.entries(this.secrets[key] || {}).filter(([, v]) => v));
+                    return [key, { ...this.form.values[key], ...secrets }];
+                }));
+                const body = { provider: this.form.provider, fallback: this.form.fallback, values };
+                if (clear) body.clear = clear;
+                this.apply(await api.saveSmsSettings(body));
                 if (!quiet) toast.success('SMS ayarları kaydedildi.');
                 return true;
             } catch (error) {
@@ -207,35 +234,36 @@ export function kmSms() {
             }
         },
 
-        async clearSecret(field) {
-            try {
-                this.apply(await api.saveSmsSettings({ provider: this.form.provider, clear: [field.key] }));
-                toast.success(`${field.label} silindi.`);
-            } catch (error) {
-                toast.error(error);
-            }
+        async clearSecret(slot, field) {
+            const key = this.form[slot];
+            if (await this.save({ quiet: true, clear: { [key]: [field.key] } })) toast.success(`${field.label} silindi.`);
         },
 
-        /** Kaydedilmemiş değişiklik varsa önce kaydeder; sonra onaylı başlıkları getirir. */
-        async check() {
+        /** Kaydedilmemiş değişiklik varsa önce kaydeder; sonra yuvadaki sağlayıcıya bağlanıp göndericileri getirir. */
+        async check(slot = 'provider') {
             if (this.checking) return;
             if (this.dirty && !(await this.save({ quiet: true }))) return;
-            this.checking = true;
+            this.checking = slot;
             try {
-                this.senders = (await api.smsSenders()).senders || [];
-                const current = this.senderField ? this.form.values[this.senderField] : '';
-                if (!this.senderField || this.senders.includes(current)) toast.success(`Bağlantı çalışıyor.${this.senders.length ? ` Onaylı başlıklar: ${this.senders.join(', ')}` : ''}`);
-                else toast.info(`Bağlantı çalışıyor ama "${current}" başlığı listede yok. Aşağıdan seçin.`);
+                const list = (await api.smsSenders(this.form[slot])).senders || [];
+                this.senders = { slot, list };
+                const field = this.senderField(slot);
+                const current = field ? this.form.values[this.form[slot]]?.[field] : '';
+                const label = this.providerLabel(this.form[slot]);
+                const what = field === 'from' ? 'Hesaptaki telefonlar' : 'Onaylı başlıklar';
+                if (!field || list.includes(current)) toast.success(`${label}: bağlantı çalışıyor.${list.length ? ` ${what}: ${list.join(', ')}` : ''}`);
+                else toast.info(`${label}: bağlantı çalışıyor ama "${current}" listede yok. Aşağıdan seçin.`);
             } catch (error) {
                 toast.error(error);
             } finally {
-                this.checking = false;
+                this.checking = '';
             }
         },
 
-        async useSender(sender) {
-            if (!this.senderField) return;
-            this.form.values[this.senderField] = sender;
+        async useSender(slot, sender) {
+            const field = this.senderField(slot);
+            if (!field) return;
+            this.form.values[this.form[slot]][field] = sender;
             await this.save();
         },
 
@@ -245,9 +273,9 @@ export function kmSms() {
             this.testing = true;
             this.errors = {};
             try {
-                const result = await api.testSms(this.testTo, this.testMessage);
+                const result = await api.testSms(this.testTo, this.testMessage, this.testVia);
                 this.log = result.log;
-                toast.success(`Deneme SMS'i gönderildi (${result.parts} boy).`);
+                toast.success(`Deneme SMS'i gönderildi: ${this.providerLabel(result.provider)} (${result.parts} boy).`);
             } catch (error) {
                 this.errors = error.details?.fields || {};
                 toast.error(error);

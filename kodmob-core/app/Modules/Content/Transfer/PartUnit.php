@@ -6,7 +6,7 @@ use App\Core\Database\BackupPart;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Bir modülün verisi (`Module::backup()` parçası; her tablosunun doğal anahtarı `keys` ile verilmiş olmalı). Satır
+ * Bir modülün verisi (`ProvidesBackup` parçası; her tablosunun doğal anahtarı `keys` ile verilmiş olmalı). Satır
  * anahtarı `tablo|değer|değer`. Kimlik sütunu taşınmaz; tablolar arası bağ (`refs`) karşı satırın anahtarıyla, içeriğe
  * bağ (`contentLinks`) `tür:anahtar` ile, görsel (`mediaLinks`) dosya adıyla. `transferReset` sütunları hedefe aittir:
  * yeni satır o değerle yazılır, var olanda dokunulmaz (karşılaştırmaya da girmez).

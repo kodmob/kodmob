@@ -13,41 +13,15 @@
 <h2>Siteyi ziyaret ettiğinizde</h2>
 <p>Sayfalarımızı açtığınızda, her web sitesinde olduğu gibi tarayıcınız sunucumuza IP adresinizi, tarayıcı bilgisini ve istenen sayfayı iletir. Bu bilgiler sitenin çalışması ve güvenliği için sunucu kayıtlarında kısa süre tutulabilir. Ziyaretlerinizi kişi bazında izlemiyor, profil çıkarmıyoruz.</p>
 <p>Güvenlik sistemimiz yalnızca saldırı ya da kötüye kullanım şüphesiyle engellediği isteklerin IP adresini ve istek özetini kaydeder. Bu kayıtlar {{retention.security}} gün sonra silinir.</p>
-<p>Dil ve tema tercihiniz tarayıcınızda saklanır{{#modules.commerce}}; sepetinizi hatırlamak için bir çerez kullanılır{{/modules.commerce}}.{{#links.cookies}} Ayrıntılar <a href="{{links.cookies}}">Çerez Politikası</a>'ndadır.{{/links.cookies}}</p>
+<p>Dil ve tema tercihiniz tarayıcınızda saklanır{{{parts.visit}}}.{{#links.cookies}} Ayrıntılar <a href="{{links.cookies}}">Çerez Politikası</a>'ndadır.{{/links.cookies}}</p>
 
-{{#modules.briefs}}
-<h2>Bize yazdığınızda</h2>
-<p>İletişim ya da talep formunu gönderdiğinizde adınızı, e-posta adresinizi, isteğe bağlı telefonunuzu ve mesajınızı alırız. Spam'i önlemek için IP adresinizin kendisini değil, geri döndürülemez bir özetini ve tarayıcı bilgisini talebinizle birlikte saklarız.</p>
-<p>Bu bilgileri yalnızca talebinizi değerlendirmek ve size dönüş yapmak için kullanırız. Talepler {{retention.briefs}} ay sonra sistemimizden otomatik ve kalıcı olarak silinir.{{#links.contactNotice}} Ayrıntılar: <a href="{{links.contactNotice}}">İletişim ve Talep Formu Aydınlatma Metni</a>.{{/links.contactNotice}}</p>
-{{/modules.briefs}}
-
-{{#modules.newsletter}}
-<h2>Bültenimize abone olduğunuzda</h2>
-<p>Bülten için e-posta adresinizi, isteğe bağlı adınızı, abone olduğunuz sayfanın dilini ve onayınızın kaydını (tarih ve IP adresinizin özeti) işleriz. Abonelik, e-postanıza gönderdiğimiz bağlantıyı onayladığınızda başlar; her bültendeki bağlantıyla tek tıkla ayrılabilirsiniz.{{#links.newsletterConsent}} Ayrıntılar: <a href="{{links.newsletterConsent}}">Bülten Aydınlatma Metni ve Ticari İleti Onayı</a>.{{/links.newsletterConsent}}</p>
-{{/modules.newsletter}}
-
-{{#modules.commerce}}
-<h2>Alışveriş yaptığınızda</h2>
-<p>Sipariş verirken adınızı, e-posta adresinizi, telefonunuzu, teslimat ve fatura adresinizi, siparişinizin içeriğini, tutarını ve ödeme yöntemini işleriz. Bu bilgiler siparişinizi hazırlamak, teslim etmek, faturalamak ve yasal yükümlülüklerimizi yerine getirmek için gereklidir.</p>
-{{#modules.booking}}
-<p>Rezervasyonlarda ayrıca rezervasyon tarihini, kişi sayılarını ve seçtiğiniz paketi ya da odayı işleriz.</p>
-{{/modules.booking}}
-<p>Kart bilgileriniz sunucularımıza ulaşmaz ve tarafımızca saklanmaz.{{#modules.stripe}} Kartla ödemeler Stripe'ın güvenli ödeme sayfasında yapılır.{{/modules.stripe}}{{#modules.paytr}} Kartla ödemeler PayTR'nin güvenli ödeme sayfasında yapılır.{{/modules.paytr}}{{#links.orderNotice}} Ayrıntılar: <a href="{{links.orderNotice}}">Müşteri Aydınlatma Metni</a>.{{/links.orderNotice}}</p>
-{{/modules.commerce}}
+{{{parts.sections}}}
 
 <h2>Hizmet sağlayıcılar ve aktarım</h2>
 <p>Kişisel verilerinizi pazarlama amacıyla üçüncü kişilerle paylaşmıyoruz. Verileriniz yalnızca amacın gerektirdiği ölçüde şu alıcılara aktarılabilir:</p>
 <ul>
   <li><strong>Barındırma (hosting) ve e-posta altyapısı:</strong> sitemizin ve veritabanımızın bulunduğu sunucu ile e-postaların gönderildiği altyapının sağlayıcısı.</li>
-{{#modules.commerce}}
-  <li><strong>Kargo ve lojistik firmaları:</strong> fiziksel ürünlerin teslimatı için ad, adres ve telefon.</li>
-{{/modules.commerce}}
-{{#modules.stripe}}
-  <li><strong>Stripe:</strong> kartla ödemenin alınması için ödeme tutarı, e-posta adresi ve sipariş numarası. Stripe'ın sunucuları yurt dışındadır.</li>
-{{/modules.stripe}}
-{{#modules.paytr}}
-  <li><strong>PayTR:</strong> kartla ödemenin alınması için ad, e-posta, telefon, adres, ödeme tutarı ve sipariş numarası.</li>
-{{/modules.paytr}}
+{{{parts.recipients}}}
   <li><strong>Yetkili kurum ve kuruluşlar:</strong> mevzuat gereği talep edilmesi hâlinde yetkili kamu kurumları ve yargı mercileri.</li>
 </ul>
 <p>Yurt dışına aktarım gerektiğinde, 6698 sayılı Kanun'un 9. maddesinde öngörülen usul ve güvencelere uygun hareket ederiz.</p>
@@ -67,15 +41,7 @@
 <p>Kişisel verilerinizi işleme amacının gerektirdiği süre kadar saklarız:</p>
 <ul>
   <li>Güvenlik kayıtları: {{retention.security}} gün.</li>
-{{#modules.briefs}}
-  <li>İletişim ve talep formları: {{retention.briefs}} ay.</li>
-{{/modules.briefs}}
-{{#modules.newsletter}}
-  <li>Bülten aboneliği: abonelikten çıkana kadar; onay ve ret kayıtları ispat için mevzuattaki süre boyunca.</li>
-{{/modules.newsletter}}
-{{#modules.commerce}}
-  <li>Sipariş ve fatura kayıtları: Türk Ticaret Kanunu ve Vergi Usul Kanunu'nda öngörülen süreler boyunca (10 yıla kadar).</li>
-{{/modules.commerce}}
+{{{parts.retention}}}
 </ul>
 <p>Süre dolduğunda veriler silinir, yok edilir ya da anonim hâle getirilir.</p>
 

@@ -9,7 +9,7 @@ use App\Core\Support\Text;
  * Değişiklik nabzı: her konu için "son değişme anı"nı tutan küçük, statik
  * bir JSON dosyası.
  *
- *     { "v": 1, "t": { "brief": 1759751234123, "notification": …, "jarvis_job": … } }
+ *     { "v": 1, "t": { "brief": 1759751234123, "notification": …, "domain_job": … } }
  *
  * Panel bu dosyayı düz dosya olarak okur (Apache, ETag ile 304): PHP açılmaz,
  * değişiklik yokken istek ~1 ms'dir. Bir konunun değeri değişince panel o

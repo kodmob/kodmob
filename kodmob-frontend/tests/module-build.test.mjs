@@ -49,6 +49,27 @@ test('panel/src derlenir: SDK içe aktarması sabit adrese, modülün dosyaları
     fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('yalnızca satır sonu farklı çıktı güncel sayılır (Windows checkout\'u: core.autocrlf CRLF yazar)', async () => {
+    const dir = module();
+    const written = await build(dir);
+    for (const file of written) fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/\r?\n/g, '\r\n'));
+    assert.deepEqual(await build(dir, { check: true }), [], 'CRLF ile çıkan dosya eskimiş sayılmaz');
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('bağlantı üzerinden derlenen modül kendi dosyalarını içe aktarır (çatının deposunda kurulu paket kaynağa bağlantıdır)', async () => {
+    const dir = module();
+    const link = `${dir}-bag`;
+    fs.symlinkSync(dir, link, 'junction');
+    try {
+        assert.equal((await build(link)).length, 2, 'panel/src/lib/total.js modülün içinde sayılır');
+        assert.deepEqual(await build(link, { check: true }), [], 'güncel');
+    } finally {
+        fs.rmSync(link, { force: true });
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
 test('çatının iç dosyası içe aktarılamaz (yalnızca SDK)', async () => {
     const dir = module();
     fs.writeFileSync(path.join(dir, 'panel/src/stok.js'), "import { http } from '../../../kodmob-frontend/src/services/http.js';\nexport const kmStok = () => http;\n");
@@ -80,6 +101,30 @@ test('site sayfası: dil başına HTML parçası (sözlük, adres, bölge), beti
 
     write('site/src/stok.njk', "{{ t('yok.boyle') }}");
     await assert.rejects(build(dir), /sözlükte yok: yok.boyle/);
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('site betiğinin t() anahtarı sözlüğün client dalında her dilde olmalı (tarayıcı #km-i18n\'den okur)', async () => {
+    const dir = module();
+    const write = (file, text) => {
+        fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+        fs.writeFileSync(path.join(dir, file), text);
+    };
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'kodmob-tool.json'), 'utf8'));
+    manifest.site = { routes: [{ name: 'stock', page: 'stok', paths: { tr: '/stok/', en: '/stock/' }, title: { tr: 'Stok', en: 'Stock' } }] };
+    fs.writeFileSync(path.join(dir, 'kodmob-tool.json'), JSON.stringify(manifest));
+    write('site/src/stok.njk', '<p></p>');
+    write('site/src/yardim.js', "import { t } from 'kodmob';\nexport const bos = () => t('stok.empty');\n");
+    write('site/src/stok.js', "import { component, t } from 'kodmob';\nimport { bos } from './yardim.js';\ncomponent('stokPage', () => ({ text: t('stok.sent'), bos }));\n");
+    // Şablonun dalında (stok.sent) olması yetmez; betik client.stok.sent'i okur.
+    write('i18n/tr.json', JSON.stringify({ stok: { sent: 'Gönderildi', empty: 'Boş' }, client: { stok: { sent: 'Gönderildi' } } }));
+    write('i18n/en.json', JSON.stringify({ client: { stok: { sent: 'Sent', empty: 'Empty' } } }));
+    await assert.rejects(build(dir), /istemci sözlüğünde yok: client\.stok\.empty \(tr; site\/src\/yardim\.js/);
+    write('i18n/tr.json', JSON.stringify({ client: { stok: { sent: 'Gönderildi', empty: 'Boş' } } }));
+    write('i18n/en.json', JSON.stringify({ client: { stok: { sent: 'Sent' } } }));
+    await assert.rejects(build(dir), /istemci sözlüğünde yok: client\.stok\.empty \(en;/);
+    write('i18n/en.json', JSON.stringify({ client: { stok: { sent: 'Sent', empty: 'Empty' } } }));
+    await build(dir);
     fs.rmSync(dir, { recursive: true, force: true });
 });
 

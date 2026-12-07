@@ -1,12 +1,15 @@
 /**
- * Mağaza (commerce; docs/done-commerce-raporu.md): `npm run e2e -- --shop` başlangıç profiliyle derler ve Mağaza'yı
- * ortamdan açar (KODMOB_MODULES). Ürün panelden eklenir; ziyaretçi mağazada ürünü bulur, sepete atar, havale
+ * Mağaza, Rezervasyon ve Oteller paketleri (commerce, booking, hotels): `npm run e2e -- --shop` başlangıç profiliyle
+ * derler, paketleri kurar ve ortamdan açar (KODMOB_MODULES). Paketler kurulu değilse (açık depo) atlanır. Ürün panelden eklenir; ziyaretçi mağazada ürünü bulur, sepete atar, havale
  * ile sipariş verir, sipariş sayfasında banka bilgilerini görür; panelde sipariş "Ödendi" yapılır, stok düşer.
  */
 import { test, expect } from '@playwright/test';
-import { apiClient, consoleErrors, password, USER, openFromMenu, section } from '../helpers.js';
+import { apiClient, consoleErrors, password, USER, openFromMenu, requires, section } from '../helpers.js';
 
 test.skip(!process.env.E2E_SHOP, 'yalnızca Mağaza kipiyle (npm run e2e -- --shop)');
+test.beforeEach(async ({ request }) => {
+    await requires(request, { packages: ['commerce', 'booking', 'hotels'] });
+});
 
 test('mağaza: ürün, sepet, havale ile sipariş, panelde ödendi', async ({ page, request }) => {
     const errors = consoleErrors(page);
@@ -26,6 +29,8 @@ test('mağaza: ürün, sepet, havale ile sipariş, panelde ödendi', async ({ pa
     await card.click();
     await expect(page).toHaveURL(/\/magaza\/seramik-kupa\/$/);
     await expect(page.locator('[data-testid=product-price]')).toHaveText('149,90 ₺');
+    // Bileşen paketin betiğiyle bağlanır (düğme o zamana dek kapalı; x-model adedi bağlanınca yazar).
+    await expect(page.locator('[data-testid=add-to-cart]')).toBeEnabled();
     await page.fill('#shop-qty', '2');
     await page.click('[data-testid=add-to-cart]');
     await expect(page.locator('.toast, [role=status]').first()).toBeVisible();

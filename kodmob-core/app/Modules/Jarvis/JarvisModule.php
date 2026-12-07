@@ -2,6 +2,11 @@
 
 namespace App\Modules\Jarvis;
 
+use App\Core\Hooks\Boots;
+use App\Core\Hooks\ProvidesCapabilities;
+use App\Core\Hooks\ProvidesEvents;
+use App\Core\Hooks\ProvidesSearch;
+use App\Core\Hooks\ProvidesWidgets;
 use App\Core\Module;
 use App\Core\Security\Capability;
 use App\Modules\Jarvis\Assistant\ConversationSearch;
@@ -19,10 +24,15 @@ use App\Modules\Jarvis\Skills\SkillRegistry;
  *   `SkillRegistry::requires(Capability::…, new MySkill)`, `SkillRegistry::guide('modül', '…')`.
  * - Asistan (Assistant/): sohbet; açık modüllerin becerilerini araç olarak kullanır.
  *
- * Domain arama ayrı modüldür (Modules\Domains): açıksa araçlarını buraya ekler.
+ * Domain arama ayrı pakettir (Kodmob\Domains): açıksa araçlarını buraya ekler.
  */
-final class JarvisModule extends Module
+final class JarvisModule extends Module implements Boots, ProvidesCapabilities, ProvidesEvents, ProvidesSearch, ProvidesWidgets
 {
+    public function capabilities(): array
+    {
+        return [Capability::USE_JARVIS => ['label' => 'Jarvis asistanıyla sohbet', 'group' => 'Jarvis']];
+    }
+
     public function search(): array
     {
         return [new ConversationSearch];

@@ -6,6 +6,7 @@ use App\Core\Content\Locales;
 use App\Core\Content\PageCache;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Modules;
 use App\Core\Support\Clock;
 use App\Core\Support\HtmlSanitizer;
 use App\Core\Support\Text;
@@ -15,9 +16,9 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Yasal belgenin metni: panelde özelleştirilmişse o (`legal_documents`), yoksa şablon (km-legal.json) açık modüller ve
- * Proje Ayarları › Yasal'la çizilir. Özelleştirilmiş metin sabittir: sonradan açılan modülün bölümü ona eklenmez
- * (panel uyarır; "Şablona dön" yeniden şablona bağlar).
+ * Yasal belgenin metni: panelde özelleştirilmişse o (`legal_documents`), yoksa şablon (LegalDocs: derlemenin ya da
+ * paketin) açık modüllerin parçaları (LegalParts) ve Proje Ayarları › Yasal'la çizilir. Özelleştirilmiş metin
+ * sabittir: sonradan açılan modülün bölümü ona eklenmez (panel uyarır; "Şablona dön" yeniden şablona bağlar).
  */
 final class LegalPages
 {
@@ -35,7 +36,7 @@ final class LegalPages
             return null;
         }
         $row = $this->override($name, $locale);
-        $html = $row ? (string) $row->body : $this->fromTemplate($doc, $locale);
+        $html = $row ? (string) $row->body : $this->fromTemplate($name, $doc, $locale);
         [$html, $toc] = self::structure($html);
 
         return [
@@ -49,7 +50,7 @@ final class LegalPages
     /** Şablonun bu projedeki hali (panelde "şablon" önizlemesi ve özelleştirmenin başlangıcı). */
     public function template(string $name, string $locale): string
     {
-        return $this->fromTemplate($this->doc($name), $locale);
+        return $this->fromTemplate($name, $this->doc($name), $locale);
     }
 
     /** Panel: belgeyi bu dilde özelleştirir (temizlenmiş HTML). */
@@ -177,9 +178,13 @@ final class LegalPages
 
     // ------------------------------------------------------------ iç
 
-    private function fromTemplate(array $doc, string $locale): string
+    /** Şablon, açık modüllerin parçalarıyla (LegalParts; şablon hangi dildeyse parçalar da o dilden). */
+    private function fromTemplate(string $name, array $doc, string $locale): string
     {
-        return trim(Template::render(LegalDocs::template($doc, $locale), LegalData::for($locale, $this->router)));
+        $data = LegalData::for($locale, $this->router);
+        $data['parts'] = LegalParts::render(LegalDocs::parts(), $name, LegalDocs::templateLocale($doc, $locale), $data, Modules::keys());
+
+        return trim(Template::render(LegalDocs::template($doc, $locale), $data));
     }
 
     private function override(string $name, string $locale): ?object

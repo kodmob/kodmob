@@ -28,7 +28,9 @@ panel.js            projenin panel türleri ve sayfaları
 3. Metinler `i18n/tr.json`, `i18n/en.json`.
 
 **Şablonda:** `url('blog')` adres; `t('anahtar')` derlemede sabit metin; `tx('anahtar')` panelden değişebilen metin
-(Sayfalar ve Diller > Metinler). Çatının bileşenleri `kodmob-frontend/src/ui/` (ör. iletişim formu `ui/contact/contact-form.njk`).
+(Sayfalar ve Diller > Metinler). Çatının bileşenleri `kodmob-frontend/src/ui/` (ör. sayfalama `ui/pager/pager.njk`). Paketin bileşeni (ör. Talepler'in
+iletişim formu) sayfaya yuvayla gelir: `<!--km:slot contact.form-->`; paket kapalıyken yuva boş kalır. Çatının ön yüzü
+paket adı bilmez (`tests/framework-layers.test.mjs`).
 CSP satır içi stil ve betiğe kapalıdır: stil Tailwind sınıfı ya da belirteç (`theme.css` renkleri), betik `main.js`.
 
 **İçerik:** kabuk derlemede üretilir, içeriği (kayıtlar, listeler, SEO, yapısal veri) sunucu doldurur; JavaScript
@@ -73,7 +75,7 @@ profil `site.css`'te ezer.
 ```js
 export const PAGES = [{
     key: 'reports', path: 'raporlar/:tab?', label: 'Raporlar', icon: 'chart', group: 'project',
-    can: 'km_view_reports',                        // projenin modülü verir: Module::capabilities()
+    can: 'km_view_reports',                        // projenin modülü verir: ProvidesCapabilities
     guide: 'Turdaki kısa tanıtım.',
     load: () => import('./panel/reports.js'),      // export function kmReports() { return { … } }
     template: 'panel/_reports.njk',                // profil klasöründe: <div x-data="kmReports">…</div>

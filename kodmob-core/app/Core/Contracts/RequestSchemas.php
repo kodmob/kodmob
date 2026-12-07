@@ -31,7 +31,7 @@ final class RequestSchemas
         'POST /v1/remote/autonomy/reset' => 'App\Modules\Remote\RemoteController::resetAutonomySchema',
     ];
 
-    /** @return array<string,array> "YÖNTEM /yol" → JSON Schema (çatınınkiler; paketler Module::schemas ile kendi şemalarını verir) */
+    /** @return array<string,array> "YÖNTEM /yol" → JSON Schema (çatının uçları; projenin modülününkiler ProvidesSchemas ile, Contracts birleştirir) */
     public static function bodies(): array
     {
         $providers = self::ROUTES;

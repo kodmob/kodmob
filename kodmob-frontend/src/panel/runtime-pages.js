@@ -11,6 +11,9 @@
  * sekmeli adresleri (`/panel/bulten/aboneler`) tanıtır.
  * Okunamazsa (ağ, eski sunucu) panel paket sayfası olmadan açılır.
  *
+ * Paketlerin içerik türleri (`types`; kodmob-tool.json `types`, profilin panel.js `TYPES` biçimi): projenin türleri
+ * gibi menüye, adreslere ve düzenleyiciye girer (project.js); alanlar ve liste sunucudan (şema).
+ *
  * Panelin her sayfasındaki parçalar (`shell`; kodmob-tool.json `panel_shell`): girişten sonra bir kez `loadShellParts()`
  * betiği (dışa açtığı işlevler Alpine bileşeni olur), üst bar parçasını (`topbar`) ve stili indirir; kök bileşen
  * (app.js) parçayı üst bardaki yuvaya koyar. Parça hangi sayfada olduğunu `km-page` olayından öğrenir.
@@ -19,14 +22,16 @@ import { expandMarkers } from '../ui/markers.js';
 
 let PAGES = [];
 let SHELL = [];
+let TYPES = {};
 const TEMPLATES = new Map();
 const STYLES = new Set();
 
 const TIMEOUT = 4000;
 
 /** Sayfa listesini doğrudan verir (Node testleri: paketlerin tanımından; tarayıcıda sunucu verir). */
-export function useRuntimePages(pages) {
+export function useRuntimePages(pages, types = {}) {
     PAGES = pages;
+    TYPES = types;
 }
 
 /** Sunucunun listesi (bir kez; panelin giriş dosyası bekler). */
@@ -40,13 +45,24 @@ export async function fetchRuntimePages() {
             const body = await res.json();
             PAGES = body.pages || [];
             SHELL = body.shell || [];
+            TYPES = body.types && typeof body.types === 'object' && !Array.isArray(body.types) ? body.types : {};
         }
     } catch {
         PAGES = [];
         SHELL = [];
+        TYPES = {};
     } finally {
         clearTimeout(timer);
     }
+}
+
+/**
+ * Paketlerin içerik türleri (ad → tanım), projenin tür biçiminde. `known`: projenin (profilin panel.js'i) ve çatının
+ * türleri; aynı adlı paket türü alınmaz (proje özelleştirir).
+ */
+export function runtimeTypes(known = new Set()) {
+    return Object.fromEntries(Object.entries(TYPES).filter(([name, t]) => !known.has(name) && t && typeof t === 'object')
+        .map(([name, t]) => [name, { orderable: false, group: 'project', ...t, runtime: true }]));
 }
 
 /**
@@ -127,14 +143,20 @@ export const runtimeTemplate = (view) => TEMPLATES.get(view) || '';
 const FLASH = 'km_flash';
 
 /**
- * Sunucudaki modül sayfaları panelin açılışındakinden farklı mı (modül eklendi, kapandı, kuruldu, kaldırıldı): menü,
- * adresler ve yetkiler açılışta kurulduğu için panel yeniden açılmalı (Araç Pazarı `done`).
+ * Sunucudaki modül sayfaları ya da içerik türleri panelin açılışındakinden farklı mı (modül eklendi, kapandı, kuruldu,
+ * kaldırıldı): menü, adresler ve yetkiler açılışta kurulduğu için panel yeniden açılmalı (Araç Pazarı `done`). Yalnızca
+ * türü olan paket de (Oteller) sayılır.
  */
 export async function runtimePagesChanged() {
-    const sign = (pages) => JSON.stringify(pages.map((p) => [p.key, p.script, p.template]).sort());
+    const sign = (pages, types) => JSON.stringify([
+        pages.map((p) => [p.key, p.script, p.template]).sort(),
+        Object.entries(types && typeof types === 'object' && !Array.isArray(types) ? types : {}).map(([name, t]) => [name, t?.slug]).sort(),
+    ]);
     try {
         const res = await fetch('/api/v1/extensions', { headers: { Accept: 'application/json' } });
-        return res.ok && sign((await res.json()).pages || []) !== sign(PAGES);
+        if (!res.ok) return false;
+        const body = await res.json();
+        return sign(body.pages || [], body.types) !== sign(PAGES, TYPES);
     } catch {
         return false;
     }

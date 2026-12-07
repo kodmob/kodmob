@@ -5,7 +5,7 @@
  * Sunucu, her konunun son değişme anını statik bir dosyada tutar (kodmob-core
  * Modules/Live; adres `GET /live` ile öğrenilir):
  *
- *     { "v": 1, "t": { "brief": 1759751234123, "notification": …, "jarvis_job": … } }
+ *     { "v": 1, "t": { "brief": 1759751234123, "notification": …, "domain_job": … } }
  *
  * - Dosyayı yalnızca **lider sekme** ve yalnızca **ekran açıkken** okur (PHP
  *   açılmaz; değişmediyse 304). Sonuç `BroadcastChannel` ile diğer sekmelere gider.
@@ -13,7 +13,7 @@
  * - İş çalışırken (Jarvis) daha sık okunur: `fast(true)`.
  * - Dosyaya ulaşılamazsa yetkili uca (`/live`) düşülür, daha seyrek.
  *
- * Kullanım: `$watch(() => $store.pulse.version('jarvis_job'), …)`. Açılışta okunan değerler başlangıç noktasıdır
+ * Kullanım: `$watch(() => $store.pulse.version('brief'), …)`. Açılışta okunan değerler başlangıç noktasıdır
  * (`seed`): `version()` konu açılıştan beri değişmediyse 0, değiştiyse yeni değeri verir. Böylece açılış izleyicileri
  * tetiklemez (önceden her bileşen veriyi ikinci kez çekiyordu). Ham değerler `topics`'te.
  */

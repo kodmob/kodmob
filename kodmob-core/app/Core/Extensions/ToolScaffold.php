@@ -207,14 +207,17 @@ TXT;
 
 namespace {{namespace}};
 
+use App\Core\Hooks\ProvidesCapabilities;
+use App\Core\Hooks\ProvidesSettings;
 use App\Core\Module;
 use App\Core\Settings\SettingDefinition;
 
 /**
- * {{label}} aracının modülü: yetkileri ve ayarları (Core\Module kancaları; events(), boot(), schedule(),
- * health(), aiCapabilities() ve oracles() de kullanılabilir). Araç Pazarı'nda kapatılınca hiçbiri yüklenmez, uçları 404 döner.
+ * {{label}} aracının modülü: yetkileri ve ayarları. Her kanca bir arayüz (App\Core\Hooks: ProvidesEvents, Boots,
+ * Schedules, ProvidesHealth…); uygulanan arayüzün yöntemi çağrılır. Araç Pazarı'nda kapatılınca hiçbiri yüklenmez,
+ * uçları 404 döner.
  */
-final class {{studly}}Module extends Module
+final class {{studly}}Module extends Module implements ProvidesCapabilities, ProvidesSettings
 {
     public const USE = 'km_use_{{snake}}';
 

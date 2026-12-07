@@ -63,57 +63,9 @@
             "url": "/panel/jarvis/5"
         },
         {
-            "name": "domains",
-            "params": {},
-            "url": "/panel/jarvis/domain-arama"
-        },
-        {
-            "name": "orders",
-            "params": {},
-            "url": "/panel/siparisler"
-        },
-        {
-            "name": "orders",
-            "params": {
-                "id": 7
-            },
-            "url": "/panel/siparisler/7"
-        },
-        {
-            "name": "coupons",
-            "params": {},
-            "url": "/panel/kuponlar"
-        },
-        {
             "name": "legal",
             "params": {},
             "url": "/panel/yasal-belgeler"
-        },
-        {
-            "name": "bookings",
-            "params": {},
-            "url": "/panel/rezervasyonlar"
-        },
-        {
-            "name": "list",
-            "params": {
-                "type": "tours"
-            },
-            "url": "/panel/turlar"
-        },
-        {
-            "name": "list",
-            "params": {
-                "type": "products"
-            },
-            "url": "/panel/urunler"
-        },
-        {
-            "name": "domains",
-            "params": {
-                "job": 3
-            },
-            "url": "/panel/jarvis/domain-arama/3"
         },
         {
             "name": "texts",
@@ -148,11 +100,6 @@
             "name": "builder",
             "params": {},
             "url": "/panel/sayfa-duzenleyici"
-        },
-        {
-            "name": "estimate",
-            "params": {},
-            "url": "/panel/teklif-hesaplayici"
         },
         {
             "name": "seo",
@@ -421,57 +368,9 @@
             "url": "/panel/jarvis/5"
         },
         {
-            "name": "domains",
-            "params": {},
-            "url": "/panel/domains"
-        },
-        {
-            "name": "orders",
-            "params": {},
-            "url": "/panel/orders"
-        },
-        {
-            "name": "orders",
-            "params": {
-                "id": 7
-            },
-            "url": "/panel/orders/7"
-        },
-        {
-            "name": "coupons",
-            "params": {},
-            "url": "/panel/coupons"
-        },
-        {
             "name": "legal",
             "params": {},
             "url": "/panel/legal"
-        },
-        {
-            "name": "bookings",
-            "params": {},
-            "url": "/panel/bookings"
-        },
-        {
-            "name": "list",
-            "params": {
-                "type": "tours"
-            },
-            "url": "/panel/tours"
-        },
-        {
-            "name": "list",
-            "params": {
-                "type": "products"
-            },
-            "url": "/panel/products"
-        },
-        {
-            "name": "domains",
-            "params": {
-                "job": 3
-            },
-            "url": "/panel/domains/3"
         },
         {
             "name": "texts",
@@ -506,11 +405,6 @@
             "name": "builder",
             "params": {},
             "url": "/panel/builder"
-        },
-        {
-            "name": "estimate",
-            "params": {},
-            "url": "/panel/estimate"
         },
         {
             "name": "seo",
@@ -789,10 +683,6 @@
             "name": "notFound"
         },
         {
-            "path": "/panel/jarvis/domain-arama",
-            "name": "domains"
-        },
-        {
             "path": "/panel/islem-gecmisi/tumu/9",
             "name": "history"
         },
@@ -836,20 +726,8 @@
             "url": "/panel/jarvis/5"
         },
         {
-            "hash": "#/jarvis/domains",
-            "url": "/panel/jarvis/domain-arama"
-        },
-        {
-            "hash": "#/jarvis/domains?job=3",
-            "url": "/panel/jarvis/domain-arama/3"
-        },
-        {
             "hash": "#/texts",
             "url": "/panel/diller/metinler"
-        },
-        {
-            "hash": "#/estimate",
-            "url": "/panel/teklif-hesaplayici"
         },
         {
             "hash": "#/seo?tab=redirects",

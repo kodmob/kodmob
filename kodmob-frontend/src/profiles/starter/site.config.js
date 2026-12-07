@@ -7,8 +7,8 @@
  * - `organization`: yapısal veri (schema.org) kurum bilgisi; panelde SEO > Ayarlar'dakiler bunun yerine geçer.
  * - `vocab`: sunucunun da bildiği sözlükler: ad → sözlükteki yer (blog kategorileri gibi).
  * - `searchPages`: site içi aramada sayfa olarak çıkan rotalar.
- * - `profile`: açık isteğe bağlı modüller ve içerik türleri. Modüller: blog, briefs (talepler / iletişim
- *   formu), estimate, jarvis, domains, sms, sites. İçerik türü yoksa boş liste; yenisi
+ * - `profile`: açık isteğe bağlı modüller ve içerik türleri. Modüller: blog, jarvis, sms, sites ve kurulu
+ *   paketler (briefs: talepler / iletişim formu, estimate: teklif hesaplayıcı…). İçerik türü yoksa boş liste; yenisi
  *   `php artisan kodmob:module` ile eklenir (buraya da yazar).
  * - `zones`: sayfa düzenleyicinin bölgelerindeki ilk bloklar (`{ type, data }`; `@anahtar` sözlükten). Panelde
  *   yayınlanan düzen bunların yerine geçer (vite/blocks.js, docs/done-onyuz-raporu.md).

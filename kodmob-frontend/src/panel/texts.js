@@ -30,7 +30,6 @@ const PAGES = {
     references: 'Referanslar',
     blog: 'Blog',
     contact: 'İletişim',
-    estimate: 'Teklif hesaplayıcı',
 };
 
 const SECTIONS = {

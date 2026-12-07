@@ -3,6 +3,8 @@
 namespace App\Modules\History;
 
 use App\Core\Content\Types;
+use App\Core\Extensions\Extensions;
+use App\Core\Modules;
 use App\Core\Records\RecordKinds;
 use App\Core\Support\PanelUrl;
 
@@ -19,13 +21,11 @@ final class SubjectLinks
         'seo' => ['label' => 'SEO', 'route' => ['seo', []]],
         'user' => ['label' => 'Kullanıcı', 'route' => ['users', []], 'id' => 'id'],
         'role' => ['label' => 'Rol', 'route' => ['roles', []]],
-        'jarvis_job' => ['label' => 'Jarvis işi', 'route' => ['domains', []], 'id' => 'job'],
         'conversation' => ['label' => 'Sohbet', 'route' => ['jarvis', []], 'id' => 'id'],
         'media' => ['label' => 'Görsel', 'route' => null],
         'settings' => ['label' => 'Ayarlar', 'route' => ['projectSettings', []]],
         'texts' => ['label' => 'Sayfa metinleri', 'route' => ['texts', []]],
         'language' => ['label' => 'Dil', 'route' => ['languages', ['tab' => 'list']]],
-        'estimate' => ['label' => 'Teklif hesaplayıcı', 'route' => ['estimate', []]],
         'tool' => ['label' => 'Araç', 'route' => ['tools', []]],
         'backup' => ['label' => 'Yedek', 'route' => ['settings', ['tab' => 'backup']]],
         'session' => ['label' => 'Oturum', 'route' => ['security', ['tab' => 'sessions']]],
@@ -34,7 +34,10 @@ final class SubjectLinks
         'profile' => ['label' => 'Profil', 'route' => ['profile', []]],
     ];
 
-    /** İçerik türü (kayıttan, Types) düzenleyiciye; modülün kayıt türü (RecordKinds) kendi sayfasına bağlanır. */
+    /**
+     * İçerik türü (kayıttan, Types) düzenleyiciye; modülün kayıt türü (RecordKinds) kendi sayfasına bağlanır. Kaydı
+     * olmayan tek sayfalık iş (ör. `estimate.updated`): açık paketin aynı anahtarlı panel sayfası.
+     */
     private static function content(string $kind): ?array
     {
         $content = Types::byKind($kind);
@@ -42,8 +45,18 @@ final class SubjectLinks
             return ['label' => $content->labels()[1], 'route' => ['editor', ['type' => $content->name()]], 'id' => 'id'];
         }
         $record = RecordKinds::get($kind);
+        if ($record) {
+            return ['label' => $record['label'], 'route' => $record['route'] !== null ? [$record['route'], []] : null, 'id' => $record['id']];
+        }
+        foreach (Extensions::loaded() as $key => $tool) {
+            foreach (Modules::enabled($key) ? $tool->panelPages : [] as $page) {
+                if (($page['key'] ?? null) === $kind) {
+                    return ['label' => (string) $page['label'], 'route' => [$kind, []]];
+                }
+            }
+        }
 
-        return $record ? ['label' => $record['label'], 'route' => $record['route'] !== null ? [$record['route'], []] : null, 'id' => $record['id']] : null;
+        return null;
     }
 
     /** @return array{type:string,id:int,label:string,type_label:string,url:?string} */

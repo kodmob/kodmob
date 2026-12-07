@@ -3,6 +3,7 @@
 namespace App\Core\Security;
 
 use App\Core\Content\Types;
+use App\Core\Module;
 use App\Core\Modules;
 use App\Core\Sites\Sites;
 
@@ -34,8 +35,6 @@ final class Capability
     // Site
     public const MANAGE_TEXTS = 'km_manage_texts';
 
-    public const MANAGE_ESTIMATE = 'km_manage_estimate';
-
     public const MANAGE_SETTINGS = 'km_manage_settings';
 
     public const MANAGE_SEO = 'km_manage_seo';
@@ -49,8 +48,6 @@ final class Capability
 
     // Jarvis
     public const USE_JARVIS = 'km_use_jarvis';
-
-    public const USE_DOMAINS = 'km_use_domains';
 
     public const MANAGE_AI = 'km_manage_ai';
 
@@ -92,23 +89,31 @@ final class Capability
      */
     public const CORE = [self::MANAGE_SYSTEM, self::MANAGE_AI, self::MANAGE_BACKUPS, self::MANAGE_SMS, self::VIEW_HEALTH, self::MANAGE_SITES, self::MANAGE_ROLES, self::MANAGE_SECURITY];
 
-    /** @var array<string,array{label:string,group:string}> modüllerin yetkileri (Module::capabilities; açılışta) */
+    /** @var array<string,array{label:string,group:string}> modüllerin yetkileri (ProvidesCapabilities; açılışta) */
     private static array $defined = [];
 
     /** @var array<string,list<string>> hazır rol → modüllerin o role verdiği yetkiler (`roles`) */
     private static array $roleGrants = [];
 
+    /** @var array<string,array{module:?string,main:bool}> yetki → tanımlayan modül sınıfı ve "yalnızca ana sitede" */
+    private static array $owners = [];
+
     /**
-     * Modüllerin yetkileri (AppServiceProvider her açılışta açık modüllerinkini verir). İsteğe bağlı `roles`: yetkinin
-     * hazır rollerdeki yeri (ör. `['editor', 'sales']`; Roles::defaults birleştirir, rolün özelleştirilmişi değişmez).
+     * Modüllerin yetkileri (AppServiceProvider her açılışta açık modüllerinkini, sınıfıyla verir). İsteğe bağlı `roles`:
+     * yetkinin hazır rollerdeki yeri (ör. `['editor', 'sales']`; Roles::defaults birleştirir, rolün özelleştirilmişi
+     * değişmez); `main`: yalnızca ana sitede (alt sitede yetki yok; ör. Çok proje). Modül sonradan kapanırsa (Araç
+     * Pazarı) yetkisi de düşer (all()).
+     *
+     * @param  class-string<Module>|null  $module
      */
-    public static function define(array $caps): void
+    public static function define(array $caps, ?string $module = null): void
     {
         foreach ($caps as $key => $cap) {
             if (! preg_match('/^km_[a-z0-9_]{2,60}$/', (string) $key)) {
                 throw new \InvalidArgumentException("Yetki anahtarı km_ ile başlamalı: {$key}");
             }
             self::$defined[$key] = ['label' => (string) $cap['label'], 'group' => (string) ($cap['group'] ?? 'Proje')];
+            self::$owners[$key] = ['module' => $module, 'main' => (bool) ($cap['main'] ?? false)];
             foreach ((array) ($cap['roles'] ?? []) as $role) {
                 self::$roleGrants[(string) $role][] = (string) $key;
             }
@@ -124,16 +129,9 @@ final class Capability
     public static function reset(): void
     {
         self::$defined = [];
+        self::$owners = [];
         self::$roleGrants = [];
     }
-
-    /** İsteğe bağlı modüllerin yetkileri (Core\Modules::OPTIONAL). Listede olmayan yetki çekirdektir. */
-    private const MODULE_OF = [
-        self::MANAGE_ESTIMATE => 'estimate',
-        self::USE_JARVIS => 'jarvis', self::USE_DOMAINS => 'domains',
-        self::MANAGE_SITES => 'sites',
-        self::MANAGE_SMS => 'sms',
-    ];
 
     /** @return array<string,array{label:string,group:string}> */
     public static function all(): array
@@ -145,15 +143,17 @@ final class Capability
         foreach (Types::editable() as $type) {
             $content[$type->capability()] = ['label' => $type->capabilityLabel(), 'group' => 'İçerik'];
         }
-        $caps = array_slice($caps, 0, 2, true) + $content + array_slice($caps, 2, null, true) + self::$defined;
+        // Modüllerin yetkileri: modülü açıkken (Araç Pazarı'nda kapatılan modülünki düşer; panelde, rol düzenleyicide
+        // ve rotalarda görünmez), `main` olan yalnızca ana sitede.
+        $open = array_flip(Modules::classes());
+        $main = Sites::isMain();
+        $modules = array_filter(self::$defined, static function (string $key) use ($open, $main) {
+            $owner = self::$owners[$key] ?? ['module' => null, 'main' => false];
 
-        // Alt siteler yalnızca ana siteden yönetilir.
-        if (! Sites::isMain()) {
-            unset($caps[self::MANAGE_SITES]);
-        }
+            return ($owner['module'] === null || isset($open[$owner['module']])) && (! $owner['main'] || $main);
+        }, ARRAY_FILTER_USE_KEY);
 
-        // Kapalı modülün yetkileri yok (Core\Modules): panelde, rol düzenleyicide ve rotalarda görünmez.
-        return array_filter($caps, static fn ($key) => Modules::enabled(self::MODULE_OF[$key] ?? ''), ARRAY_FILTER_USE_KEY);
+        return array_slice($caps, 0, 2, true) + $content + array_slice($caps, 2, null, true) + $modules;
     }
 
     /** @return list<string> */
@@ -171,19 +171,14 @@ final class Capability
     public const LOCKED = [self::ACCESS_PANEL, self::MANAGE_ROLES];
 
     /**
-     * Sözleşme (Core\Contracts): çatının yetkileri süzülmeden (modülü kapalı ya da alt sitede olsa da) ve ait
-     * oldukları isteğe bağlı modül. İçerik türlerinin ve modül sınıflarının yetkileri ayrıca toplanır.
+     * Sözleşme (Core\Contracts): çatının sabit yetkileri (çekirdeğin). İçerik türlerinin ve modül sınıflarının
+     * yetkileri ayrıca toplanır.
      *
      * @return array<string,array{label:string,group:string,module:?string}>
      */
     public static function catalog(): array
     {
-        $out = [];
-        foreach (self::core() as $key => $cap) {
-            $out[$key] = $cap + ['module' => self::MODULE_OF[$key] ?? null];
-        }
-
-        return $out;
+        return array_map(static fn (array $cap) => $cap + ['module' => null], self::core());
     }
 
     /** @return array<string,array{label:string,group:string}> çatının sabit yetkileri (etiket ve grup) */
@@ -198,16 +193,12 @@ final class Capability
             self::MANAGE_MEDIA => ['label' => 'Görsel yükleme ve alt metin düzenleme', 'group' => 'İçerik'],
 
             self::MANAGE_TEXTS => ['label' => 'Sayfa metinlerini düzenleme', 'group' => 'Site'],
-            self::MANAGE_ESTIMATE => ['label' => 'Teklif hesaplayıcı fiyatlarını düzenleme', 'group' => 'Site'],
             self::MANAGE_SETTINGS => ['label' => 'Site ayarlarını değiştirme', 'group' => 'Site'],
-            self::MANAGE_SMS => ['label' => 'SMS ayarları (NetGSM), onaylı başlıklar ve deneme SMS\'i', 'group' => 'Site'],
             self::MANAGE_SEO => ['label' => 'SEO: başlık ve açıklamalar, yönlendirmeler, 404, site haritası ve robots', 'group' => 'Site'],
             self::MANAGE_LANGUAGES => ['label' => 'Çoklu dil: sitenin dilleri, adres önekleri ve dil ayarları', 'group' => 'Site'],
             self::EDIT_LAYOUT => ['label' => 'Sayfa düzenleyici: sayfa bölümlerini (bloklar) düzenleme ve yayınlama', 'group' => 'Site'],
             self::MANAGE_LEGAL => ['label' => 'Yasal belgeler: aydınlatma metinlerini ve sözleşmeleri özelleştirme', 'group' => 'Site'],
 
-            self::USE_JARVIS => ['label' => 'Jarvis asistanıyla sohbet', 'group' => 'Jarvis'],
-            self::USE_DOMAINS => ['label' => 'Domain arama ve tarama', 'group' => 'Jarvis'],
             self::MANAGE_AI => ['label' => 'Yapay zekâ sağlayıcıları ve API anahtarları (Claude, OpenAI, Gemini)', 'group' => 'Site'],
 
             self::VIEW_ALL_HISTORY => ['label' => 'Herkesin bütün işlemlerini görme (İşlem Geçmişi)', 'group' => 'Yönetim'],
@@ -217,7 +208,6 @@ final class Capability
             self::MANAGE_ROLES => ['label' => 'Rolleri ve izinleri düzenleme', 'group' => 'Yönetim'],
             self::MANAGE_SECURITY => ['label' => 'Güvenlik: oturumlar, IP engelleri, güvenlik kayıtları ve ayarları', 'group' => 'Yönetim'],
             self::MANAGE_BACKUPS => ['label' => 'Yedek alma ve yedekten geri yükleme', 'group' => 'Yönetim'],
-            self::MANAGE_SITES => ['label' => 'Alt siteler: oluşturma, alan adları, güncelleme', 'group' => 'Yönetim'],
             self::VIEW_HEALTH => ['label' => 'Sistem sağlığını görme, hata kodlarını okuma, teknik servise bildirme', 'group' => 'Yönetim'],
             self::RESTORE_RECORDS => ['label' => 'Silinen kayıtları görme ve geri yükleme', 'group' => 'Yönetim'],
             self::MANAGE_SYSTEM => ['label' => 'Çekirdek (sistem): Sistem Ayarları, Araç Pazarı, e-posta sunucusu, arka plan işleri, geliştirici belgesi', 'group' => 'Yönetim'],

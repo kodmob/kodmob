@@ -6,7 +6,7 @@ Kullanım Kılavuzu turunda kendiliğinden yer alır. Kodmob'un hiçbir dosyası
 ## Gerekenler
 
 - [ ] Kurulu bir Kodmob projesi ([İlk proje](ilk-proje.md))
-- [ ] Sayfanın yetkisi: projenin modülü verir (`Module::capabilities()`); yoksa önce
+- [ ] Sayfanın yetkisi: projenin modülü verir (`ProvidesCapabilities`); yoksa önce
   [İçerik türü](icerik-turu.md) ya da [Başvuru › Ayar, yetki](../gelistirici/05-ayar-yetki.md)
 
 ## Adımlar

@@ -5,7 +5,7 @@ namespace Tests\Support\Portfolio;
 use App\Core\Content\ContentType;
 
 /**
- * Test türü (çatının testleri projenin koduna bağlı kalmasın): portföy sitesi örneği, kodmob.com'un türünden.
+ * Test türü (çatının testleri projenin koduna bağlı kalmasın): portföy sitesi örneği, bir ajans sitesinin türlerinden.
  *
  * Referanslar (müşteriler): logo şeridi (ana sayfa, Referanslar) ve müşteri
  * yorumları. Ad ve logo dilden bağımsızdır; yorum her dilde ayrı yazılır,

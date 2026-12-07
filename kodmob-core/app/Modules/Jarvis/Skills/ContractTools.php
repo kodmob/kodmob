@@ -22,7 +22,7 @@ final class ContractTools
         $items = static fn (array $body, array $keys) => array_map($only($keys), (array) ($body['items'] ?? $body['data'] ?? []));
 
         return [
-            new RouteSkill('seo_overview', 'SEO durumu', 'Sitenin SEO özeti: puan, eksik başlık ve açıklamalar, 404 ve yönlendirme sayıları, öneriler.', 'GET', '/v1/seo'),
+            new RouteSkill('seo_overview', 'SEO durumu', 'Sitenin SEO özeti: puan, eksik başlık ve açıklamalar, 404 ve yönlendirme sayıları, öneriler.', 'GET', '/v1/seo', icon: 'search'),
             new RouteSkill(
                 'seo_not_found', '404 kayıtları',
                 'Ziyaretçilerin ve botların rastladığı bulunamayan adresler: yol, kaç kez, iç bağlantıdan mı, önerilen hedef. Kırık adresleri onarmak için redirect_create ile birlikte kullan.',
@@ -32,8 +32,9 @@ final class ContractTools
                     'path' => $r['path'] ?? '', 'hits' => $r['hits'] ?? 0, 'internal' => $r['internal'] ?? false, 'bot' => $r['bot'] ?? false,
                     'suggestion' => $r['suggestion'] ?? '', 'status' => $r['status'] ?? '', 'referrer_host' => (string) parse_url((string) ($r['referrer'] ?? ''), PHP_URL_HOST),
                 ], (array) ($b['items'] ?? []))],
+                icon: 'alert-circle',
             ),
-            new RouteSkill('seo_broken_links', 'Kırık bağlantılar', 'Sitedeki iç bağlantı denetiminin son sonucu: hangi sayfada hangi bağlantı kırık.', 'GET', '/v1/seo/links'),
+            new RouteSkill('seo_broken_links', 'Kırık bağlantılar', 'Sitedeki iç bağlantı denetiminin son sonucu: hangi sayfada hangi bağlantı kırık.', 'GET', '/v1/seo/links', icon: 'link'),
             new RouteSkill(
                 'content_list', 'İçerik listesi',
                 'Bir içerik türünün kayıtları (başlık, durum, adres, güncelleme). Tür: '.implode(', ', array_keys(Types::editable())).'.',
@@ -41,6 +42,7 @@ final class ContractTools
                 ['type' => ['type' => 'string', 'enum' => array_keys(Types::editable())], 'q' => ['type' => 'string', 'description' => 'Başlıkta arama'], 'status' => ['type' => 'string', 'enum' => ['publish', 'draft', 'future']]],
                 ['type'],
                 pick: static fn (array $b) => ['total' => $b['total'] ?? null, 'items' => $items($b, ['id', 'title', 'status', 'slug', 'locale', 'locales', 'updated_at', 'date'])],
+                icon: 'list',
             ),
             new RouteSkill(
                 'system_health', 'Sistem sağlığı', 'Sunucu, güvenlik, hız, veritabanı, depolama, arka plan işleri ve yedek özeti; uyarılar.',
@@ -48,14 +50,16 @@ final class ContractTools
                 pick: static fn (array $b) => ['level' => $b['level'] ?? null, 'sections' => array_map(static fn ($s) => [
                     'title' => $s['title'] ?? '', 'level' => $s['level'] ?? '', 'flags' => array_map(static fn ($f) => trim(($f['text'] ?? '').' '.($f['fix'] ?? '')), (array) ($s['flags'] ?? [])),
                 ], (array) ($b['sections'] ?? []))],
+                icon: 'activity',
             ),
-            new RouteSkill('languages_health', 'Çeviri sağlığı', 'Eksik ve eskimiş çeviriler, dil adresleri ve dil sorunları.', 'GET', '/v1/languages/health'),
+            new RouteSkill('languages_health', 'Çeviri sağlığı', 'Eksik ve eskimiş çeviriler, dil adresleri ve dil sorunları.', 'GET', '/v1/languages/health', icon: 'globe'),
             new RouteSkill(
                 'legal_status', 'Yasal belgeler', 'Projede açık yasal belgeler, dil başına özelleştirilmiş mi, Proje Ayarları › Yasal\'da eksik bilgiler.',
                 'GET', '/v1/admin/legal',
                 pick: static fn (array $b) => ['missing' => $b['missing'] ?? [], 'items' => array_map(static fn ($d) => [
                     'name' => $d['name'] ?? '', 'title' => $d['title'] ?? '', 'customized' => array_keys(array_filter((array) ($d['locales'] ?? []), static fn ($l) => ! empty($l['customized']))),
                 ], (array) ($b['items'] ?? []))],
+                icon: 'file-check',
             ),
 
             // Operatör: yazma araçları (onaylı).
@@ -68,6 +72,7 @@ final class ContractTools
                 write: true,
                 pick: $only(['id', 'source', 'target', 'code', 'active']),
                 describe: static fn (array $in) => sprintf('Yönlendirme ekle: %s → %s (%d)', $in['source'] ?? '?', ($in['target'] ?? '') ?: '—', (int) ($in['code'] ?? 301)),
+                icon: 'swap',
             ),
             new RouteSkill(
                 'post_translate', 'Yazıyı çevir',
@@ -78,6 +83,7 @@ final class ContractTools
                 write: true,
                 pick: $only(['id', 'title', 'status', 'locale']),
                 describe: static fn (array $in) => sprintf('Yazı #%s için %s çevirisini taslak olarak oluştur', $in['id'] ?? '?', strtoupper((string) ($in['locale'] ?? '?'))),
+                icon: 'globe',
             ),
         ];
     }

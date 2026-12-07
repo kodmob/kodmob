@@ -6,24 +6,33 @@ use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
 
 /**
- * SMS gönderimi: metni denetler, numaraları düzeltir (tekrarları atar), ayarlı sağlayıcıyla tek
- * istekte gönderir ve her alıcıyı gönderim kaydına (SmsLog) yazar. Hemen gönderir (kuyruksuz):
- * sağlayıcının hatası (kredi bitti, başlık tanımsız…) paneldeki kişiye o anda gösterilir.
+ * SMS gönderimi: metni denetler, numaraları düzeltir (tekrarları atar), sağlayıcıyla tek istekte gönderir ve her
+ * alıcıyı gönderim kaydına (SmsLog) yazar. Hemen gönderir (kuyruksuz): sağlayıcının hatası (kredi bitti, başlık
+ * tanımsız…) paneldeki kişiye o anda gösterilir.
  *
  *   Sms::send([['to' => '0532 123 45 67', 'name' => 'Ayşe']], 'Toplantı 15:00\'te.', 'user.message');
  *
- * Mesaj metni hiçbir yerde saklanmaz.
+ * Sağlayıcı zinciri (SmsSettings::chain(): birincil, yedek): birincil gönderemezse aynı istekte yedek dener; ikisi de
+ * gönderemezse ikisinin hatası birlikte. `fallbackFirst`: yedekten başlar (ör. kod yeniden istendi: birincil isteği
+ * kabul edip telefon kapalı olduğu için göndermemiş olabilir). `via`: yalnızca o sağlayıcı (panelde deneme).
+ * Her deneme sağlayıcısıyla kayda geçer. Mesaj metni hiçbir yerde saklanmaz.
  */
 final class Sms
 {
     /**
      * @param  list<array{to:string,name?:string}>  $recipients
-     * @return array{sent:int,job:string,parts:int,encoding:string,invalid:list<array{name:string,to:string}>}
+     * @return array{sent:int,job:string,provider:string,parts:int,encoding:string,invalid:list<array{name:string,to:string}>}
      */
-    public static function send(array $recipients, string $text, string $kind): array
+    public static function send(array $recipients, string $text, string $kind, bool $fallbackFirst = false, ?string $via = null): array
     {
         $info = self::check($text);
-        $gateway = SmsSettings::gateway();
+        $chain = $via !== null ? [$via] : SmsSettings::chain();
+        if ($chain === []) {
+            SmsSettings::gateway();
+        }
+        $chain = $fallbackFirst ? array_reverse($chain) : $chain;
+        // Sağlayıcı kapalı ya da eksikse (via) numaralardan önce söylenir.
+        $gateways = [$chain[0] => SmsSettings::gateway($chain[0])];
 
         $valid = [];
         $invalid = [];
@@ -40,19 +49,31 @@ final class Sms
             throw ValidationException::field('to', count($recipients) === 1 ? 'Geçerli bir cep telefonu numarası yazın (ör. 0532 123 45 67).' : 'Alıcıların hiçbirinin geçerli cep telefonu numarası yok.');
         }
 
-        try {
-            $job = $gateway->send(array_map('strval', array_keys($valid)), $info['text'], $info['encoding']);
-        } catch (DomainException $e) {
-            foreach ($valid as $number => $name) {
-                SmsLog::record((string) $number, $name, $kind, false, $info['parts'], null, $e->getMessage());
-            }
-            throw $e;
-        }
-        foreach ($valid as $number => $name) {
-            SmsLog::record((string) $number, $name, $kind, true, $info['parts'], $job);
-        }
+        $failed = [];
+        foreach ($chain as $key) {
+            try {
+                $gateway = $gateways[$key] ?? SmsSettings::gateway($key);
+                $job = $gateway->send(array_map('strval', array_keys($valid)), $info['text'], $info['encoding']);
+            } catch (DomainException $e) {
+                foreach ($valid as $number => $name) {
+                    SmsLog::record((string) $number, $name, $kind, false, $info['parts'], null, $e->getMessage(), $key);
+                }
+                $failed[$key] = $e;
 
-        return ['sent' => count($valid), 'job' => $job, 'parts' => $info['parts'], 'encoding' => $info['encoding'], 'invalid' => $invalid];
+                continue;
+            }
+            foreach ($valid as $number => $name) {
+                SmsLog::record((string) $number, $name, $kind, true, $info['parts'], $job, null, $key);
+            }
+
+            return ['sent' => count($valid), 'job' => $job, 'provider' => $key, 'parts' => $info['parts'], 'encoding' => $info['encoding'], 'invalid' => $invalid];
+        }
+        if (count($failed) === 1) {
+            throw reset($failed);
+        }
+        $reasons = array_map(static fn (string $key, DomainException $e) => SmsSettings::label($key).' → '.$e->getMessage(), array_keys($failed), $failed);
+
+        throw new DomainException('km_sms_failed', 'SMS gönderilemedi. '.implode(' · ', $reasons), 502);
     }
 
     /**

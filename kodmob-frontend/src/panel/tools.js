@@ -34,7 +34,7 @@ const TABS = [
 const GRIDS = { installed: 'tools-installed', discover: 'tools-discover', blocks: 'tools-blocks' };
 
 /** Aracın ikonu (modül anahtarı). */
-const ICONS = { blog: 'pencil', estimate: 'clipboard', jarvis: 'sparkles', domains: 'link', sms: 'message', sites: 'layers', commerce: 'cart', booking: 'calendar', hotels: 'home', stripe: 'lock', paytr: 'lock' };
+const ICONS = { blog: 'pencil', jarvis: 'sparkles', sms: 'message', sites: 'layers' };
 
 const STATE = {
     on: { label: 'Açık', tone: 'success' },

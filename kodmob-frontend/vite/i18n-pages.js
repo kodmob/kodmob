@@ -60,8 +60,12 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
     // Sözlük: çatınınki (kodmob-frontend/src/i18n: ortak bileşenlerin metinleri) + profilinki üstüne (+ alt sitenin katmanı).
     const i18nDir = path.join(srcDir, 'i18n');
     const profileI18n = path.join(profileDir, 'i18n');
-    /** Profil rotasının göreli betiği profilin klasöründen (çatının rotaları `/pages/…` ile mutlak). */
-    const scriptOf = (route) => (route.script.startsWith('/') ? route.script : `/profiles/${profile}/${route.script}`);
+    /**
+     * Profil rotasının göreli betiği profilin klasöründen (çatının rotaları `/pages/…` ile mutlak). Yol kökten (src)
+     * görelidir: profil src/profiles altında değilse de (KM_PROFILE_DIR; uçtan uca deneme profili) derleme çözer.
+     */
+    const profileBase = `/${path.relative(srcDir, profileDir).split(path.sep).join('/')}`;
+    const scriptOf = (route) => (route.script.startsWith('/') ? route.script : `${profileBase}/${route.script}`);
     const exclude = new Set(site.exclude || []);
     const routes = overlay ? allRoutes.filter((r) => r.prefix !== false && !exclude.has(r.name)) : allRoutes;
     const routeByName = new Map(routes.map((r) => [r.name, r]));
@@ -485,7 +489,9 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
                 ...Object.fromEntries(codes.map((code) => [code, translator(code)(key)])),
             }])),
             // Modüllerin sayfa kabuğu, dil başına (pages/module; kodmob-core ModulePages).
-            moduleShells: Object.fromEntries(pages.filter((p) => p.route.shellOnly).map((p) => [p.locale, path.posix.relative(normalizePath(srcDir), p.file)])),
+            moduleShells: Object.fromEntries(pages.filter((p) => p.route.shellOnly && p.route.name === 'module').map((p) => [p.locale, path.posix.relative(normalizePath(srcDir), p.file)])),
+            // Paketlerin yasal belgelerinin kabuğu, dil başına (vite/legal.js legalShellRoute; kodmob-core Site\Legal\LegalRoutes).
+            legalShells: Object.fromEntries(pages.filter((p) => p.route.shellOnly && p.route.name === 'legalShell').map((p) => [p.locale, path.posix.relative(normalizePath(srcDir), p.file)])),
             routes: pages.filter((p) => !p.route.dev && !p.route.shellOnly && p.route.prefix !== false).map((p) => ({
                 name: p.route.name,
                 locale: p.locale,

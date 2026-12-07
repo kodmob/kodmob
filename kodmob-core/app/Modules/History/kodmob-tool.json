@@ -1,0 +1,8 @@
+{
+    "key": "history",
+    "label": "İşlem geçmişi",
+    "description": "Kim neyi ne zaman değiştirdi; herkes yetkisinin elverdiği kadarını görür.",
+    "kind": "core",
+    "namespace": "App\\Modules\\History",
+    "module": "HistoryModule"
+}

@@ -1,0 +1,8 @@
+{
+    "key": "files",
+    "label": "Dosyalar",
+    "description": "Kayıtlara dosya eki: izinli türler, boyut sınırı, yedekteki kayıt listesi.",
+    "kind": "core",
+    "namespace": "App\\Modules\\Files",
+    "module": "FilesModule"
+}

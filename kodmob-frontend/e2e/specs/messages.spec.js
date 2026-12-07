@@ -42,6 +42,22 @@ test('SMS ve e-posta: ayar, deneme, kullanıcıya ve topluca gönderim', async (
     await expect(page.locator('[data-testid=sms-username] ~ .field-error')).toContainText('kullanıcı adını');
     await page.selectOption('[data-testid=sms-provider]', 'log');
     await page.click('[data-testid=sms-save]');
+    // Kayıt bitmeden yapılan seçim, gelen yanıtla kayıtlı hâline döner: önce kaydın bitmesi beklenir.
+    await expect(page.locator('[data-testid=sms-save]')).toBeEnabled();
+
+    // Yedek sağlayıcı (httpSMS): kendi alanları, birincilden ayrı saklanır; deneme "yalnızca" biriyle de gönderilir.
+    await page.selectOption('[data-testid=sms-fallback]', 'httpsms');
+    await page.click('[data-testid=sms-save]');
+    await expect(page.locator('[data-testid=sms-from] ~ .field-error')).toContainText('httpSMS uygulamasının');
+    await page.fill('[data-testid=sms-api_key]', 'e2e-anahtar');
+    await page.fill('[data-testid=sms-from]', '0532 111 22 33');
+    await page.click('[data-testid=sms-save]');
+    await expect.poll(async () => (await api.get('/system/sms')).json.chain).toEqual(['log', 'httpsms']);
+    await expect(page.locator('[data-testid=sms-test-via] option')).toHaveCount(3);
+    await expect(page.locator('[data-testid=sms-api_key]')).toHaveValue('');
+    await page.selectOption('[data-testid=sms-fallback]', 'off');
+    await page.click('[data-testid=sms-save]');
+    await expect.poll(async () => (await api.get('/system/sms')).json.fallback).toBe('off');
 
     // Kullanıcının yan panelinden SMS: sayaç, emoji uyarısı, gönderim.
     await page.goto(`/panel/kullanicilar/${people[0].id}`);

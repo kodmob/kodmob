@@ -2,7 +2,7 @@
 
 namespace App\Modules\Site\Legal;
 
-use App\Core\Module;
+use App\Core\Hooks\ProvidesLegal;
 use App\Core\Modules;
 use App\Core\Settings\SettingsService;
 use App\Core\Support\SiteManifest;
@@ -11,14 +11,16 @@ use App\Modules\Site\Render\Router;
 use App\Modules\Site\SiteModule;
 
 /**
- * Yasal belge şablonunun verisi (kodmob-frontend/src/legal/<ad>/<dil>.html):
+ * Yasal belge şablonunun ve parçalarının verisi (kodmob-frontend/src/legal/<ad>/<dil>.html, paketin legal/):
  *
  *   site.name, site.url                          sitenin adı ve adresi
  *   controller.name|address|email|phone|tax|mersis|kep|court   Proje Ayarları › Yasal (zorunlu üçü boşsa köşeli parantezli uyarı)
  *   controllerCard                               veri sorumlusu kutusu (kaçışlı HTML; `{{{controllerCard}}}`)
- *   modules.<anahtar>                            açık isteğe bağlı modüller (`{{#modules.stripe}}…{{/modules.stripe}}`)
+ *   modules.<anahtar>                            açık isteğe bağlı modüller (modülün kendi metninde ailesi için: `{{#modules.booking}}`)
  *   links.<belge>                                açık belgelerin bu dildeki adresi
  *   …                                            modüllerin `legal()` kancası (retention.briefs, commerce.shippingFee…)
+ *
+ * `parts.<yer>` (açık modüllerin parçaları) buraya değil, çizerken eklenir (LegalPages, LegalParts).
  */
 final class LegalData
 {
@@ -45,9 +47,7 @@ final class LegalData
             'modules' => array_fill_keys(Modules::keys(), true),
             'links' => self::links($locale, $router),
         ];
-        foreach (Modules::classes() as $class) {
-            /** @var Module $module */
-            $module = new $class;
+        foreach (Modules::with(ProvidesLegal::class) as $module) {
             $data = array_replace_recursive($data, $module->legal($locale));
         }
 

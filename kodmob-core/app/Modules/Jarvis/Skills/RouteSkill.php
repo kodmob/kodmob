@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route as Router;
  * `pick` yanıttan modele gidecek kısmı seçer (kişisel veri ve gereksiz alan gitmesin), `describe` önerinin kullanıcıya
  * gösterilen tek cümlesidir.
  */
-final class RouteSkill implements Skill
+final class RouteSkill implements PresentsResult, Skill
 {
     /** Rotanın yetkisi (ilk sorguda okunur). */
     private ?string $capability = null;
@@ -37,6 +37,7 @@ final class RouteSkill implements Skill
         private readonly bool $write = false,
         private readonly ?Closure $pick = null,
         private readonly ?Closure $describe = null,
+        private readonly string $icon = 'zap',
     ) {}
 
     public function name(): string
@@ -47,6 +48,17 @@ final class RouteSkill implements Skill
     public function title(): string
     {
         return $this->title;
+    }
+
+    public function icon(): string
+    {
+        return $this->icon;
+    }
+
+    /** Sözleşme araçlarının sonucu ham veri olarak görünür (özet yok). */
+    public function present(array $result): array
+    {
+        return [];
     }
 
     public function description(): string

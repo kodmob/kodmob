@@ -60,47 +60,6 @@
     },
     "search": {
       "loading": "Aranıyor…"
-    },
-    "shop": {
-      "added": "Sepete eklendi.",
-      "updated": "Sepet güncellendi.",
-      "couponApplied": "Kupon uygulandı.",
-      "invalid": "Formdaki işaretli alanları düzeltin.",
-      "terms": "Sözleşmeyi onaylayın.",
-      "error": "İşlem yapılamadı; lütfen tekrar deneyin.",
-      "booking": {
-        "group": "Grup indirimi",
-        "season": "Sezon farkı",
-        "early": "Erken rezervasyon indirimi",
-        "left": "yer kaldı",
-        "groupTier": "{min}+ kişi",
-        "days": "{n} gün",
-        "persons": "Kişi",
-        "adults": "Yetişkin",
-        "adultsHint": "12 yaş ve üstü",
-        "children": "Çocuk",
-        "childrenHint": "2–12 yaş",
-        "infants": "Bebek",
-        "infantsHint": "0–2 yaş",
-        "quantity": "Adet",
-        "maxPersons": "En çok {max} kişi",
-        "perPerson": "kişi başı",
-        "perDay": "günlük",
-        "perBooking": "rezervasyon başı",
-        "rooms": "Oda",
-        "roomsHint": "Kaç oda",
-        "perNight": "gecelik",
-        "nights": "{n} gece",
-        "roomFor": "{n} kişilik",
-        "childrenStayHint": "12 yaş altı",
-        "boards": {
-          "ro": "Sadece oda",
-          "bb": "Oda kahvaltı",
-          "hb": "Yarım pansiyon",
-          "fb": "Tam pansiyon",
-          "ai": "Her şey dahil"
-        }
-      }
     }
   },
   "ui": {
@@ -119,152 +78,6 @@
     },
     "bottomNav": {
       "label": "Alt menü"
-    }
-  },
-  "shop": {
-    "meta": {
-      "title": "Mağaza",
-      "description": "Ürünlerimiz: fiyatlar, stok durumu ve güvenli sipariş."
-    },
-    "hero": {
-      "eyebrow": "Mağaza",
-      "title": "Ürünlerimiz",
-      "titleAccent": "",
-      "lead": "Seçin, sepete ekleyin, birkaç adımda sipariş verin."
-    },
-    "empty": "Şu anda satışta ürün yok.",
-    "addToCart": "Sepete ekle",
-    "quantity": "Adet",
-    "outOfStock": "Tükendi",
-    "taxIncluded": "KDV dahil",
-    "taxExcluded": "KDV hariç",
-    "digital": "Dijital ürün",
-    "backToShop": "Mağazaya dön",
-    "viewCart": "Sepete git",
-    "cart": {
-      "title": "Sepet",
-      "empty": "Sepetiniz boş.",
-      "remove": "Kaldır",
-      "coupon": "Kupon kodu",
-      "applyCoupon": "Uygula",
-      "removeCoupon": "Kuponu kaldır",
-      "checkout": "Ödemeye geç",
-      "continue": "Alışverişe devam et"
-    },
-    "totals": {
-      "subtotal": "Ara toplam",
-      "discount": "İndirim",
-      "shipping": "Kargo",
-      "free": "Ücretsiz",
-      "fee": "Ödeme ücreti",
-      "tax": "KDV",
-      "total": "Toplam"
-    },
-    "checkout": {
-      "title": "Ödeme",
-      "contact": "İletişim",
-      "delivery": "Teslimat adresi",
-      "payment": "Ödeme yöntemi",
-      "note": "Sipariş notu (isteğe bağlı)",
-      "name": "Ad soyad",
-      "email": "E-posta",
-      "phone": "Telefon",
-      "line": "Adres",
-      "district": "İlçe",
-      "city": "Şehir",
-      "postal": "Posta kodu",
-      "country": "Ülke",
-      "terms": "{link} ve {info} okudum, onaylıyorum.",
-      "termsLink": "Mesafeli satış sözleşmesini",
-      "submit": "Siparişi ver",
-      "sending": "Sipariş veriliyor…",
-      "noPayment": "Şu anda ödeme yöntemi açık değil; lütfen bizimle iletişime geçin.",
-      "infoLink": "ön bilgilendirme formunu"
-    },
-    "order": {
-      "title": "Siparişiniz",
-      "thanks": "Teşekkürler, siparişinizi aldık.",
-      "number": "Sipariş no",
-      "status": "Durum",
-      "payment": "Ödeme",
-      "items": "Ürünler",
-      "transfer": "Havale / EFT bilgileri",
-      "notFound": "Sipariş bulunamadı. E-postadaki bağlantıyı kullanın.",
-      "mail": "Ayrıntılar e-posta adresinize de gönderildi.",
-      "payNow": "Ödemeyi tamamla",
-      "unpaid": "Siparişinizin ödemesi bekleniyor.",
-      "cancelled": "Ödeme tamamlanmadı. Yeniden deneyebilirsiniz.",
-      "processing": "Ödemeniz işleniyor; onaylanınca durum \"Ödendi\" olur ve e-posta gelir."
-    },
-    "booking": {
-      "meta": {
-        "title": "Turlar ve etkinlikler",
-        "description": "Tarih seçin, kişi sayısını girin, birkaç adımda rezervasyon yapın."
-      },
-      "hero": {
-        "eyebrow": "Rezervasyon",
-        "title": "Turlar ve etkinlikler",
-        "titleAccent": "",
-        "lead": "Tarih seçin, kişi sayısını girin, birkaç adımda yerinizi ayırtın."
-      },
-      "empty": "Şu anda rezerve edilebilecek tur yok.",
-      "perPerson": "kişi başı",
-      "from": "başlayan fiyatlarla",
-      "date": "Tarih",
-      "adults": "Yetişkin",
-      "children": "Çocuk (2–12)",
-      "infants": "Bebek (0–2)",
-      "total": "Toplam",
-      "book": "Rezervasyon yap",
-      "duration": "Süre",
-      "includes": "Dahil olanlar",
-      "meeting": "Buluşma noktası",
-      "back": "Turlara dön",
-      "soldOut": "Bu tarihte yer kalmadı",
-      "left": "yer kaldı",
-      "startingAt": "Başlayan fiyat",
-      "perDay": "günlük",
-      "perBooking": "rezervasyon başı",
-      "packages": "Paket",
-      "pickup": "Alış tarihi",
-      "return": "Teslim tarihi",
-      "quantity": "Adet",
-      "persons": "Kişi sayısı",
-      "maxPersons": "En çok {max} kişi",
-      "groupTitle": "Grup indirimi",
-      "listPrice": "Liste fiyatı",
-      "saving": "Kazancınız",
-      "close": "Kapat",
-      "increase": "Artır",
-      "decrease": "Azalt",
-      "highlights": "Öne çıkanlar",
-      "itinerary": "Program",
-      "excludes": "Dahil olmayanlar",
-      "faq": "Sık sorulanlar",
-      "guideLanguages": "Rehberlik dilleri",
-      "details": "Bilgiler",
-      "checkIn": "Giriş",
-      "checkOut": "Çıkış",
-      "perNight": "gecelik",
-      "roomsTitle": "Oda ve pansiyon",
-      "amenities": "Olanaklar",
-      "checkInTime": "Giriş saati",
-      "checkOutTime": "Çıkış saati",
-      "location": "Konum"
-    },
-    "hotels": {
-      "meta": {
-        "title": "Oteller",
-        "description": "Giriş ve çıkış tarihini seçin, odanızı ve pansiyonunuzu belirleyin, birkaç adımda rezervasyon yapın."
-      },
-      "hero": {
-        "eyebrow": "Konaklama",
-        "title": "Oteller ve pansiyonlar",
-        "titleAccent": "",
-        "lead": "Tarihlerinizi seçin, odanızı ve pansiyonunuzu belirleyin; fiyatı anında görün."
-      },
-      "empty": "Şu anda rezerve edilebilecek otel yok.",
-      "back": "Otellere dön"
     }
   },
   "blocks": {
@@ -557,16 +370,6 @@
       "title": "Küçük bir ekip, büyük bir özen",
       "text": "Kim olduğunuzu, neyi neden yaptığınızı birkaç cümleyle anlatın. Ziyaretçinin size neden güvenmesi gerektiğini somut örneklerle gösterin.",
       "button": "Tanışalım"
-    },
-    "tours": {
-      "eyebrow": "Turlar",
-      "title": "Öne çıkan turlar",
-      "cta": "Tüm turlar"
-    },
-    "products": {
-      "eyebrow": "Mağaza",
-      "title": "Öne çıkan ürünler",
-      "cta": "Tüm ürünler"
     }
   },
   "legal": {
@@ -579,11 +382,7 @@
     "all": "Yasal belgeler",
     "open": "Oku",
     "groups": {
-      "general": "Genel",
-      "contact": "İletişim",
-      "newsletter": "Bülten",
-      "commerce": "Alışveriş",
-      "booking": "Rezervasyon"
+      "general": "Genel"
     },
     "privacy": {
       "title": "Gizlilik politikası",
@@ -604,46 +403,6 @@
       "title": "Kullanım koşulları",
       "description": "Sitemizin kullanım koşulları.",
       "lead": "Sitemizi kullanırken geçerli olan kurallar."
-    },
-    "contactNotice": {
-      "title": "İletişim ve talep formu aydınlatma metni",
-      "description": "İletişim ve talep formlarında işlenen kişisel veriler hakkında aydınlatma.",
-      "lead": "Formlarımızdan bize yazdığınızda kişisel verilerinizin nasıl işlendiği."
-    },
-    "newsletterConsent": {
-      "title": "Bülten aydınlatma metni ve ticari ileti onayı",
-      "description": "E-posta bülteni: ticari elektronik ileti onayı ve kişisel verilerin işlenmesi.",
-      "lead": "Bültenimize abone olduğunuzda verdiğiniz onay ve kişisel verilerinizin işlenmesi."
-    },
-    "shopTerms": {
-      "title": "Mesafeli satış sözleşmesi",
-      "description": "Sitemizden yapılan alışverişlerde geçerli mesafeli satış sözleşmesi.",
-      "lead": "Sitemizden yaptığınız alışverişlerde sizinle aramızda kurulan sözleşme."
-    },
-    "preInformation": {
-      "title": "Ön bilgilendirme formu",
-      "description": "Mesafeli Sözleşmeler Yönetmeliği uyarınca ön bilgilendirme.",
-      "lead": "Siparişinizi onaylamadan önce bilmeniz gerekenler."
-    },
-    "delivery": {
-      "title": "Teslimat ve kargo koşulları",
-      "description": "Siparişlerin teslim süresi, kargo ücreti ve teslimat koşulları.",
-      "lead": "Siparişiniz ne zaman, nasıl ve hangi ücretle ulaşır."
-    },
-    "returns": {
-      "title": "İptal, iade ve cayma koşulları",
-      "description": "Sipariş iptali, cayma hakkı ve iade süreci.",
-      "lead": "Siparişinizi nasıl iptal eder, cayma hakkınızı nasıl kullanır ve ücretinizi nasıl geri alırsınız."
-    },
-    "orderNotice": {
-      "title": "Müşteri aydınlatma metni",
-      "description": "Sipariş ve ödeme süreçlerinde işlenen kişisel veriler hakkında aydınlatma.",
-      "lead": "Alışveriş yaptığınızda kişisel verilerinizin nasıl işlendiği."
-    },
-    "bookingTerms": {
-      "title": "Rezervasyon koşulları",
-      "description": "Tur, etkinlik ve konaklama rezervasyonlarında geçerli koşullar.",
-      "lead": "Rezervasyonunuzun kesinleşmesi, değişiklik ve iptal koşulları."
     }
   },
   "builtWith": {

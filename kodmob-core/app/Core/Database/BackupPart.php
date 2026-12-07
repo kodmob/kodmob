@@ -3,11 +3,14 @@
 namespace App\Core\Database;
 
 /**
- * Modülün yedeğe giren tabloları (`Module::backup()`; Modules\Content\Backup). Satırlar kimlikleriyle taşınır
+ * Modülün yedeğe giren tabloları (`ProvidesBackup`; Modules\Content\Backup). Satırlar kimlikleriyle taşınır
  * (sipariş numarası gibi kimlikten türeyen değerler aynı kalır); geri yüklemede tablolar yedektekiyle değişir.
  *
  * Kişisel veri taşıyan parça (`personal`: siparişler, talepler, aboneler) indirilen yedeğe yalnızca istenince girer,
  * geri yüklemede ayrıca seçilir (yoksa mevcut kayıtlar kalır); uzak depoya giden yedek her zaman şifrelidir.
+ *
+ * Tablo tutmayan ayarlar (`options`: Core\Support\Options anahtarları, ör. bir aracın fiyat tablosu) da parçaya girer;
+ * geri yüklemede yedekteki değerle yazılır. Tablosuz parça yalnızca tam yedekte (aktarımda yok).
  *
  * Aktarım (Modules\Content\Transfer; docs/aktarim-raporu.md): parça başka siteye seçilerek ve birleştirilerek
  * taşınabilsin diye her tablonun **doğal anahtarı** (`keys`) verilir; anahtarı olmayan parça yalnızca tam yedekte.
@@ -27,6 +30,8 @@ final class BackupPart
      * @param  array<string,array<string,mixed>>  $transferReset  aktarım: tablo → sütun → değer; **yeni** satır bu
      *                                                            değerle yazılır, var olan satırda bu sütunlara dokunulmaz
      *                                                            (ör. yayın durumu hedefte kendi kuyruğundan işlesin)
+     * @param  list<string>  $options  seçenek anahtarları (Options; panelin `SettingDefinition` ayarları değil, onlar
+     *                                 yedekte zaten): değer olduğu gibi taşınır, okuyan sınıf bozuk değeri ayıklar
      */
     public function __construct(
         public readonly string $key,
@@ -38,6 +43,7 @@ final class BackupPart
         public readonly array $keys = [],
         public readonly array $refs = [],
         public readonly array $transferReset = [],
+        public readonly array $options = [],
     ) {}
 
     /** Aktarılabilir mi: her tablonun doğal anahtarı var. */

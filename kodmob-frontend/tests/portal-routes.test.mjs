@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizePortalConfig, portalProjectPages } from '../src/portal/extension.js';
-import { canAccess, portalHref, matchPortalRoute } from '../src/portal/routes.js';
+import { authTabFor, canAccess, portalHref, matchPortalRoute } from '../src/portal/routes.js';
 import { frameworkRoutes, portalRoute } from '../vite/framework-routes.js';
 
 test('portal: kapalı projede rota üretilmez (kodmob.com gibi tek kullanıcılı siteler)', () => {
@@ -14,7 +14,7 @@ test('portal: kapalı projede rota üretilmez (kodmob.com gibi tek kullanıcıl�
     assert.equal(normalizePortalConfig(false), null);
     assert.equal(normalizePortalConfig(undefined), null);
 
-    const routes = frameworkRoutes(['tr', 'en'], [], { tools: false, legal: {}, portal: null });
+    const routes = frameworkRoutes(['tr', 'en'], [], { legal: {}, portal: null });
     assert.equal(routes.some((r) => r.name === 'portal'), false);
 });
 
@@ -95,4 +95,14 @@ test('canAccess: rol, yetki, kurum ve birleşik | ifadelerini değerlendirir', (
     assert.equal(canAccess('role:supervisor', state), false);
     assert.equal(canAccess('perm:ops.view', state), true);
     assert.equal(canAccess('role:supervisor|org.manager', state), true);
+});
+
+test('giriş sekmesi: telefonla üyelik açıksa telefon birincil, kip adresi öbürlerini açar', () => {
+    assert.equal(authTabFor(null, { phoneSignup: true }), 'phone');
+    assert.equal(authTabFor(null, { phoneSignup: false }), 'login');
+    assert.equal(authTabFor('giris', { phoneSignup: true }), 'login');
+    assert.equal(authTabFor('telefon', { phoneSignup: false }), 'login');
+    assert.equal(authTabFor('kayit', { phoneSignup: true, register: true }), 'register');
+    assert.equal(authTabFor('kayit', { phoneSignup: true, register: false }), 'phone');
+    assert.equal(authTabFor('sifre', { phoneSignup: true }), 'forgot');
 });

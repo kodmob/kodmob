@@ -4,7 +4,7 @@
  * gönderilmez (MAIL_MAILER=log).
  */
 import { test, expect } from '@playwright/test';
-import { apiClient, consoleErrors, login, stamp } from '../helpers.js';
+import { apiClient, consoleErrors, login, requires, stamp } from '../helpers.js';
 
 test('e-posta: deneme kayda düşer, SMTP alanları doğrulanır, şifre geri gelmez', async ({ page, request }) => {
     const errors = consoleErrors(page);
@@ -37,6 +37,7 @@ test('e-posta: deneme kayda düşer, SMTP alanları doğrulanır, şifre geri ge
 });
 
 test('arka plan: cron yokken talep e-postaları yanıttan sonra gider', async ({ page, request }) => {
+    await requires(request, { packages: ['briefs'], modules: ['briefs'] });
     const errors = consoleErrors(page);
     const api = await apiClient(request);
     await login(page);

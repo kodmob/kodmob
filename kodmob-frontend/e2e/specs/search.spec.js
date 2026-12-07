@@ -3,7 +3,7 @@
  * sunucudaki kayıt, Türkçe karakterden bağımsız eşleşme, son açılanlar, mobil katman.
  */
 import { test, expect } from '@playwright/test';
-import { apiClient, consoleErrors, createProject, login, stamp, requires } from '../helpers.js';
+import { apiClient, consoleErrors, createProject, installedPackages, login, stamp, requires } from '../helpers.js';
 
 test('panel araması: sayfa, ayar ve kayıt', async ({ page, request }) => {
     await requires(request, { types: ['projects'] });
@@ -29,16 +29,18 @@ test('panel araması: sayfa, ayar ve kayıt', async ({ page, request }) => {
     await expect(page.locator('[data-setting="mail"]').locator('input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])').first()).toBeFocused({ timeout: 12000 });
     await expect(input).toHaveValue('');
 
-    // Ayar kaydındaki ayar (Talepler grubu): Proje Ayarları'nda alan ortalanır, odak alanda.
-    await input.click();
-    await input.fill('bildirim e-postasi');
-    const notify = results.locator('[data-search-key="set:brief.notify_email"]');
-    await expect(notify).toContainText('Proje Ayarları › Talepler');
-    await notify.click();
-    await expect(page).toHaveURL(/\/panel\/proje-ayarlari\?grup=talepler$/, { timeout: 12000 });
-    const field = page.locator('[data-setting="brief.notify_email"]');
-    await expect(field).toHaveClass(/pn-spotlight/, { timeout: 12000 });
-    await expect(field.locator('input')).toBeFocused();
+    // Ayar kaydındaki ayar (paketin grubu: Talepler, kuruluysa): Proje Ayarları'nda alan ortalanır, odak alanda.
+    if (installedPackages().includes('briefs')) {
+        await input.click();
+        await input.fill('bildirim e-postasi');
+        const notify = results.locator('[data-search-key="set:brief.notify_email"]');
+        await expect(notify).toContainText('Proje Ayarları › Talepler');
+        await notify.click();
+        await expect(page).toHaveURL(/\/panel\/proje-ayarlari\?grup=talepler$/, { timeout: 12000 });
+        const field = page.locator('[data-setting="brief.notify_email"]');
+        await expect(field).toHaveClass(/pn-spotlight/, { timeout: 12000 });
+        await expect(field.locator('input')).toBeFocused();
+    }
 
     // Türkçe karakter yazmadan: "iki adimli" → İki adımlı doğrulama (Profilim).
     await input.click();

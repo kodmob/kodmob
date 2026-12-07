@@ -1,6 +1,6 @@
 /**
  * Başlangıç profili (kodmob-frontend/src/profiles/starter): `npm run e2e -- --starter` site bu profille derlenince koşar
- * (kodmob.com derlemesinde atlanır). Sade site: ana sayfa, blog, iletişim formu (talebe düşer), yasal sayfalar,
+ * (projenin kendi profiliyle derlemede atlanır). Sade site: ana sayfa, blog, iletişim formu (talebe düşer), yasal sayfalar,
  * İngilizce, 404; panel profilin modülleriyle (blog, talepler), kodmob.com'un türleri ve araçları yok.
  */
 import { test, expect } from '@playwright/test';

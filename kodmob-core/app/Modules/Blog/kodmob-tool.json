@@ -1,0 +1,8 @@
+{
+    "key": "blog",
+    "label": "Blog",
+    "description": "Yazılar, kategoriler, RSS; çevirileri ve SEO'su.",
+    "kind": "base",
+    "namespace": "App\\Modules\\Blog",
+    "module": "BlogModule"
+}

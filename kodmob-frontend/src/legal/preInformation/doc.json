@@ -1,7 +1,0 @@
-{
-  "group": "commerce",
-  "order": 20,
-  "module": "commerce",
-  "updated": "2026-10-21",
-  "paths": { "tr": "on-bilgilendirme-formu", "en": "pre-contract-information", "de": "vorvertragliche-informationen" }
-}

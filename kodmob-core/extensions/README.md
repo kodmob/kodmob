@@ -14,3 +14,6 @@ php artisan kodmob:tool list                                     # kurulu ve yü
 Kurulu paket açıktır; Araç Pazarı'nda her projede ayrı kapatılır. Panel sayfaları derlemesiz gelir; paketin site
 sınıfları (Tailwind) bir sonraki derlemede sitenin stiline girer. Paketin testleri kendi `tests/` klasöründedir
 (`php artisan test` onları da koşar). Paket biçimi, kurallar ve katkı kontrol listesi: `docs/arac-paketi.md`.
+
+Çatının deposunda bu klasör Kodmob'un paketlerinin kaynaklarına bağlantı tutar (git dışı; `node tools/paketler.mjs
+bagla`): değişiklik kaynağa yazılır.

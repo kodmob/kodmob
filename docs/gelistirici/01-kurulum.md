@@ -99,7 +99,7 @@ yenileme için `npm run dev` (5173; `/api` istekleri 8090'a gider).
 ```bash
 cd kodmob-core && php artisan test          # backend (SQLite, bellek içi)
 cd kodmob-core && vendor/bin/pint           # PHP biçimi
-cd kodmob-core && vendor/bin/phpstan analyse --memory-limit=1G
+cd kodmob-core && vendor/bin/phpstan analyse --memory-limit=1G   # statik analiz: app/, routes/, extensions/ (seviye 5)
 cd kodmob-frontend && npm test                          # ön yüz birim testleri
 cd kodmob-frontend && npm run test:db                   # backend üç veritabanında (PostgreSQL kendiliğinden kurulur)
 cd kodmob-frontend && npm run test:db -- sqlite pgsql   # yerelde MySQL yoksa
@@ -109,9 +109,17 @@ cd kodmob-frontend && npm run e2e -- --shop | --tools   # başlangıç profili +
 ```
 
 Uçtan uca testler kendi veritabanını ve rastgele şifreli `e2e` yöneticisini kurar; yerel sitenize dokunmaz.
-Projede `npm run e2e` iki geçiştir: önce çatının senaryoları (`e2e/specs/`) başvuru kurulumunda (başlangıç profili,
+Çatının senaryoları deneme profiliyle koşar: her koşuda başlangıç profilinden üretilir (`e2e/portfoy-profil.mjs` →
+`e2e/.e2e/profil`, git dışı) ve üstüne deneme türlerinin (Projeler, Hizmetler, Referanslar; sunucuda
+`tests/Support/Portfolio`) liste ve kayıt sayfaları eklenir (`e2e/portfoy/`). İçerik düzenleyici, sıralama, arama,
+kayıt sayfası, 404 ve 301 senaryoları böylece bir projenin türlerine bağlı kalmaz. Başlangıç profilinin kendi senaryosu
+(`starter.spec`) `--starter` ile koşar.
+Projede `npm run e2e` iki geçiştir: önce çatının senaryoları (`e2e/specs/`) başvuru kurulumunda (deneme profili,
 projenin yapılandırması yok; açık depodaki kurulum), sonra projenin kendi senaryoları (`src/profiles/<ad>/e2e/`)
 projenin derlemesiyle. Projenin senaryosu `e2e/specs/`'e değil profiline yazılır (`e2e/specs/` çatınındır, güncelleme yeniler).
+Çatının senaryoları kurulu paketlerden Kodmob'un ücretsiz olanlarıyla (Talepler, Bülten, Üyelik…) ve örnek paketle
+(`merhaba`) koşar (`.e2e/extensions`); paketi kurulu olmayan senaryo atlanır (`requires(request, { packages: […] })`,
+`e2e/helpers.js`).
 Testler kodla birlikte yazılır: hata düzeltmesinde önce hatayı yakalayan test.
 
 ## Windows notları

@@ -26,15 +26,16 @@ const { ROUTES: SITE_ROUTES } = await fromProfile('routes.config.js');
 const { SITE: MAIN_SITE } = await fromProfile('site.config.js');
 const { LOCALES, DEFAULT_LOCALE, LANG_COOKIE } = await fromProfile('locales.js');
 // Yasal belgeler (vite/legal.js): çatınınkiler, profil aynı adla değiştirir ya da yenisini ekler.
-const LEGAL = readLegal([{ dir: resolve(SRC, 'legal'), source: 'framework' }, { dir: resolve(PROFILE_DIR, 'legal'), source: 'profile' }]);
+const LEGAL_SOURCES = [{ dir: resolve(SRC, 'legal'), source: 'framework' }, { dir: resolve(PROFILE_DIR, 'legal'), source: 'profile' }];
+const LEGAL = readLegal(LEGAL_SOURCES);
 // 3. Arayüz Portalı (isteğe bağlı: `site.config.js` `portal` açıkken `/app/` derlenir; `profiles/<ad>/portal.js` özel sayfaları).
 const PORTAL_FILE = resolve(PROFILE_DIR, 'portal.js');
 const PROFILE_PORTAL = fs.existsSync(PORTAL_FILE) ? PORTAL_FILE : resolve(SRC, 'portal', 'profile-none.js');
 const PORTAL_MOD = fs.existsSync(PORTAL_FILE) ? await import(pathToFileURL(PORTAL_FILE).href) : {};
 const PORTAL_CONFIG = normalizePortalConfig(MAIN_SITE.portal, PORTAL_MOD.PORTAL);
 const PORTAL_PAGES = portalProjectPages(PORTAL_MOD.PAGES || []);
-// Çatının araç sayfaları (Mağaza, Rezervasyon, Oteller, Bülten) profil yazmadıysa kapalı olarak girer (toolPages: false almaz).
-const ROUTES = [...SITE_ROUTES, ...frameworkRoutes(Object.keys(LOCALES), SITE_ROUTES, { tools: MAIN_SITE.toolPages !== false, legal: LEGAL, portal: PORTAL_CONFIG })];
+// Çatının rotaları (panel, yasal belgeler, blok sayfası); paketlerin sayfaları çalışma anında (ModulePages).
+const ROUTES = [...SITE_ROUTES, ...frameworkRoutes(Object.keys(LOCALES), SITE_ROUTES, { legal: LEGAL, portal: PORTAL_CONFIG })];
 // Projenin panel uzantısı (profilin panel.js'i): içerik türleri ve özel sayfalar km-manifest `panel`'e (kodmob-core
 // PanelUrl); özel sayfaların şablonları panelin kabuğuna (i18n-pages `panelPages`). Modüllerin panel sayfaları
 // derlemeye girmez: panel açılırken sunucudan gelir (src/panel/runtime-pages.js).

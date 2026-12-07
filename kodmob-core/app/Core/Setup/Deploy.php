@@ -8,6 +8,7 @@ use App\Core\Sites\Sites;
 use App\Core\Support\Paths;
 use App\Modules\I18n\I18nConfig;
 use App\Modules\Seo\Services\SeoConfig;
+use App\Modules\Site\Render\ModulePages;
 use Illuminate\Support\Facades\Artisan;
 use Symfony\Component\Console\Output\BufferedOutput;
 
@@ -36,8 +37,9 @@ final class Deploy
     }
 
     /**
-     * Yüklemeden sonra: ana sitenin ve (ana sitedeyken) alt projelerin tabloları, derlenen yapılandırmalar; sayfa
-     * önbelleği boşalır (eski sürümün varlık adreslerini taşıyan sayfalar kalmasın).
+     * Yüklemeden sonra: ana sitenin ve (ana sitedeyken) alt projelerin tabloları, derlenen yapılandırmalar, modüllerin
+     * site rotaları tablosu (render.php'nin Laravel'siz okuduğu; paket yeri değişmiş olabilir); sayfa önbelleği boşalır
+     * (eski sürümün varlık adreslerini taşıyan sayfalar kalmasın).
      *
      * @return array{main:string,sites:list<array{key:string,ok:bool,output:string}>}
      */
@@ -45,6 +47,7 @@ final class Deploy
     {
         $main = self::migrateHere();
         $sites = Sites::isMain() ? SiteRegistry::migrate() : [];
+        ModulePages::syncAll();
         PageCache::flush();
 
         return ['main' => $main, 'sites' => $sites];

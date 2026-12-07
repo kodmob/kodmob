@@ -4,6 +4,7 @@ namespace App\Core\Setup;
 
 use App\Core\Content\Types;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Extensions\Extensions;
 use App\Core\Support\Text;
 use Illuminate\Support\Str;
 
@@ -26,7 +27,7 @@ final class ModuleGenerator
     private const MARKER = '// kodmob:module';
 
     /**
-     * Rezervasyonlu türün birimine göre ilk özellikler ve sayfa bölümleri (Modules\Commerce\Booking\BookingProfile;
+     * Rezervasyonlu türün birimine göre ilk özellikler ve sayfa bölümleri (Kodmob\Booking\BookingProfile;
      * üretilen sınıfta açıkça yazılır, geliştirici değiştirir).
      */
     private const BOOKABLE = [
@@ -64,9 +65,16 @@ final class ModuleGenerator
         if ($label === '' || $singular === '') {
             throw ValidationException::field('label', 'Çoğul ve tekil etiket gerekli (ör. --label=Ürünler --singular=Ürün).');
         }
-        // Çatının modüllerinin türleri (blog, blok sayfaları, Mağaza'nın ürünleri) modül kapalıyken de ayrılmıştır.
-        if (in_array($name, ['posts', 'pages', 'products', 'tours', 'hotels'], true) || in_array($record, ['post', 'page', 'product', 'tour', 'hotel'], true)) {
-            throw ValidationException::field('name', "'{$name}' çatının türü (Blog / Blok sayfaları / Mağaza / Rezervasyon / Oteller); başka bir ad seçin.");
+        // Çatının türleri (blog, blok sayfaları) ve kurulu paketlerinkiler (`types`) paket kapalıyken de ayrılmıştır.
+        if (in_array($name, ['posts', 'pages'], true) || in_array($record, ['post', 'page'], true)) {
+            throw ValidationException::field('name', "'{$name}' çatının türü (Blog / Blok sayfaları); başka bir ad seçin.");
+        }
+        foreach (Extensions::loaded() as $key => $tool) {
+            foreach ($tool->panelTypes as $type => $def) {
+                if ($type === $name || ($def['record'] ?? '') === $record) {
+                    throw ValidationException::field('name', "'{$name}' kurulu {$key} paketinin türü; başka bir ad seçin.");
+                }
+            }
         }
         if (isset(Types::editable()[$name]) || Types::byKind($record)) {
             throw ValidationException::field('name', "'{$name}' türü zaten var.");
@@ -314,16 +322,17 @@ final class ModuleGenerator
             namespace App\\Project\\{$module};
 
             use App\\Core\\Content\\ContentType;
-            use App\\Modules\\Commerce\\Booking\\Bookable;
-            use App\\Modules\\Commerce\\Booking\\BookingFields;
-            use App\\Modules\\Commerce\\Booking\\BookingProfile;
-            use App\\Modules\\Commerce\\Booking\\BookingView;
+            use Kodmob\\Booking\\Bookable;
+            use Kodmob\\Booking\\BookingFields;
+            use Kodmob\\Booking\\BookingProfile;
+            use Kodmob\\Booking\\BookingView;
 
             /**
              * {$label} (php artisan kodmob:module --bookable ile üretildi): rezerve edilebilir tür. Rezervasyon profili
              * (birim, özellikler, sayfa bölümleri) fiyat alanlarını, kuralları, sepet satırını ve sitedeki kutuyu belirler;
-             * Mağaza ve Rezervasyon modülleri profilde açık olmalı (`profile.modules`: 'commerce', 'booking'). Sitedeki
-             * sayfa: profilin rotasında `dynamic: '{$record}'`, şablonda pages/shop/_booking-box.njk ve _booking-sections.njk.
+             * Mağaza ve Rezervasyon paketleri kurulu olmalı (`php artisan kodmob:add commerce`, `booking`). Sitedeki
+             * sayfa: profilin rotasında `dynamic: '{$record}'`, şablonda rezervasyon kutusu ve bölümleri paketin yuvalarıyla:
+             * `<!--km:slot booking.box-->`, `<!--km:slot booking.sections-->`.
              */
             final class {$class} extends ContentType implements Bookable
             {

@@ -120,51 +120,80 @@
       <template x-if="loading">
         <div class="flex flex-col gap-4"><span class="skeleton h-48"></span><span class="skeleton h-32"></span></div>
       </template>
+      {# Sağlayıcının alanları (kodmob-core SmsProvider::fields()); slot: provider (birincil) ya da fallback (yedek).
+         Değerler form.values[<sağlayıcı>], hatalar errors['<sağlayıcı>.<alan>']. #}
+      {% macro smsFields(slot) %}
+          <template x-for="field in providerOf('{{ slot }}')?.fields || []" :key="form.{{ slot }} + field.key">
+            <label class="pn-field pn-w-half" :data-setting="'sms.' + field.key">
+              <span class="field-label" x-text="field.label"></span>
+              <template x-if="field.type === 'select'">
+                <select class="input" x-model="form.values[form.{{ slot }}][field.key]" :data-testid="'sms-' + field.key">
+                  <template x-for="(label, value) in field.options" :key="value"><option :value="value" x-text="label" :selected="value === form.values[form.{{ slot }}][field.key]"></option></template>
+                </select>
+              </template>
+              <template x-if="field.type === 'secret'">
+                <input class="input" type="password" x-model="secrets[form.{{ slot }}][field.key]" autocomplete="new-password" :placeholder="providerOf('{{ slot }}').secrets?.[field.key] ? '•••••••• (kayıtlı; değiştirmek için yazın)' : ''" :data-testid="'sms-' + field.key">
+              </template>
+              <template x-if="field.type !== 'select' && field.type !== 'secret'">
+                <input class="input" x-model.trim="form.values[form.{{ slot }}][field.key]" :maxlength="field.max || 200" autocomplete="off" :placeholder="field.placeholder" :aria-invalid="!!errors[form.{{ slot }} + '.' + field.key]" :data-testid="'sms-' + field.key">
+              </template>
+              <span class="text-xs text-muted" x-show="field.type === 'secret' && providerOf('{{ slot }}').secrets?.[field.key]">Şifreli saklanıyor ve panele gösterilmiyor. <button type="button" class="font-medium text-primary hover:underline" @click="clearSecret('{{ slot }}', field)">Sil</button></span>
+              <span class="text-xs text-muted" x-show="field.help" x-text="field.help"></span>
+              <span class="field-error" x-show="errors[form.{{ slot }} + '.' + field.key]" x-text="errors[form.{{ slot }} + '.' + field.key]"></span>
+            </label>
+          </template>
+      {% endmacro %}
+      {# Bağlantı denemesinin getirdikleri: onaylı başlıklar (NetGSM) ya da hesaptaki telefonlar (httpSMS). #}
+      {% macro smsSenders(slot) %}
+        <div class="flex flex-wrap items-center gap-2" x-show="senders.slot === '{{ slot }}' && senders.list.length" data-testid="sms-senders">
+          <span class="text-sm text-muted" x-text="senderField('{{ slot }}') === 'from' ? 'Hesaptaki telefonlar:' : 'Onaylı başlıklar:'"></span>
+          <template x-for="s in senders.list" :key="s">
+            <button type="button" class="badge" :class="s === form.values[form.{{ slot }}][senderField('{{ slot }}')] ? 'badge-success' : 'badge-neutral hover:bg-line'" @click="useSender('{{ slot }}', s)" :title="s === form.values[form.{{ slot }}][senderField('{{ slot }}')] ? 'Kullanılan' : 'Bunu kullan'" x-text="s"></button>
+          </template>
+        </div>
+      {% endmacro %}
       <section class="card pn-group-card" x-show="!loading" x-cloak data-setting="sms">
         <h3 class="pn-group-title">Sağlayıcı</h3>
-        <p class="text-sm text-ink-2">Kullanıcılar sayfasındaki SMS düğmeleri bu ayarla çalışır. <span x-text="provider?.help || ''"></span></p>
+        <p class="text-sm text-ink-2">Kullanıcılar sayfasındaki SMS düğmeleri ve üyelerin telefonla girişi bu ayarla çalışır. <span x-text="providerOf('provider')?.help || ''"></span></p>
         <div class="pn-grid">
           <label class="pn-field pn-w-half" data-setting="sms.provider">
             <span class="field-label">Sağlayıcı</span>
-            <select class="input" :value="form.provider" @change="pickProvider($event.target.value)" data-testid="sms-provider">
+            <select class="input" :value="form.provider" @change="pickProvider('provider', $event.target.value)" data-testid="sms-provider">
               <option value="off" :selected="form.provider === 'off'">Kapalı</option>
               <template x-for="p in view?.providers || []" :key="p.key"><option :value="p.key" x-text="p.label" :selected="p.key === form.provider"></option></template>
             </select>
             <span class="field-error" x-show="errors.provider" x-text="errors.provider"></span>
           </label>
-          {# Sağlayıcının alanları (kodmob-core SmsProvider::fields()) #}
-          <template x-for="field in provider?.fields || []" :key="form.provider + field.key">
-            <label class="pn-field pn-w-half" :data-setting="'sms.' + field.key">
-              <span class="field-label" x-text="field.label"></span>
-              <template x-if="field.type === 'select'">
-                <select class="input" x-model="form.values[field.key]" :data-testid="'sms-' + field.key">
-                  <template x-for="(label, value) in field.options" :key="value"><option :value="value" x-text="label" :selected="value === form.values[field.key]"></option></template>
-                </select>
-              </template>
-              <template x-if="field.type === 'secret'">
-                <input class="input" type="password" x-model="secrets[field.key]" autocomplete="new-password" :placeholder="provider.secrets?.[field.key] ? '•••••••• (kayıtlı; değiştirmek için yazın)' : ''" :data-testid="'sms-' + field.key">
-              </template>
-              <template x-if="field.type !== 'select' && field.type !== 'secret'">
-                <input class="input" x-model.trim="form.values[field.key]" :maxlength="field.max || 200" autocomplete="off" :placeholder="field.placeholder" :aria-invalid="!!errors[field.key]" :data-testid="'sms-' + field.key">
-              </template>
-              <span class="text-xs text-muted" x-show="field.type === 'secret' && provider.secrets?.[field.key]">Şifreli saklanıyor ve panele gösterilmiyor. <button type="button" class="font-medium text-primary hover:underline" @click="clearSecret(field)">Sil</button></span>
-              <span class="text-xs text-muted" x-show="field.help" x-text="field.help"></span>
-              <span class="field-error" x-show="errors[field.key]" x-text="errors[field.key]"></span>
-            </label>
-          </template>
+          {{ smsFields('provider') }}
         </div>
+        {{ smsSenders('provider') }}
         <p class="rounded-control bg-warning-soft p-3 text-sm text-warning-ink" x-show="view?.problem" x-text="view?.problem"></p>
-        <div class="flex flex-wrap items-center gap-2" x-show="senders.length" data-testid="sms-senders">
-          <span class="text-sm text-muted">Onaylı başlıklar:</span>
-          <template x-for="s in senders" :key="s">
-            <button type="button" class="badge" :class="s === form.values[senderField] ? 'badge-success' : 'badge-neutral hover:bg-line'" @click="useSender(s)" :title="s === form.values[senderField] ? 'Kullanılan başlık' : 'Bu başlığı kullan'" x-text="s"></button>
-          </template>
+
+        <div class="flex flex-col gap-3 border-t border-line pt-4" x-show="form.provider !== 'off'" data-setting="sms.fallback">
+          <h4 class="text-sm font-semibold text-ink">Yedek sağlayıcı</h4>
+          <p class="text-sm text-ink-2">Birincil gönderemezse (hata, kredi bitti, telefon kapalı) SMS buradan gider; üyenin yeniden istediği kod da önce buradan. <span x-text="providerOf('fallback')?.help || ''"></span></p>
+          <div class="pn-grid">
+            <label class="pn-field pn-w-half">
+              <span class="field-label">Yedek</span>
+              <select class="input" :value="form.fallback" @change="pickProvider('fallback', $event.target.value)" data-testid="sms-fallback">
+                <option value="off" :selected="form.fallback === 'off'">Yok</option>
+                <template x-for="p in (view?.providers || []).filter((p) => p.key !== form.provider)" :key="p.key"><option :value="p.key" x-text="p.label" :selected="p.key === form.fallback"></option></template>
+              </select>
+              <span class="field-error" x-show="errors.fallback" x-text="errors.fallback"></span>
+            </label>
+            {{ smsFields('fallback') }}
+          </div>
+          {{ smsSenders('fallback') }}
+          <p class="rounded-control bg-warning-soft p-3 text-sm text-warning-ink" x-show="view?.fallback_problem" x-text="view?.fallback_problem"></p>
         </div>
+
         <div class="flex flex-wrap justify-end gap-2">
-          <button type="button" class="btn btn-secondary" @click="check()" :disabled="checking || saving || form.provider === 'off'" x-show="form.provider !== 'off'" data-testid="sms-check">
-            <svg class="icon icon-sm" :class="checking && 'animate-spin'" aria-hidden="true"><use :href="checking ? '#i-loader' : '#i-refresh'"/></svg>
-            <span>Bağlantıyı dene</span>
-          </button>
+          <template x-for="slot in ['provider', 'fallback'].filter((s) => form[s] !== 'off')" :key="slot">
+            <button type="button" class="btn btn-secondary" @click="check(slot)" :disabled="checking || saving" :data-testid="slot === 'provider' ? 'sms-check' : 'sms-check-fallback'">
+              <svg class="icon icon-sm" :class="checking === slot && 'animate-spin'" aria-hidden="true"><use :href="checking === slot ? '#i-loader' : '#i-refresh'"/></svg>
+              <span x-text="'Bağlantıyı dene' + (form.fallback !== 'off' ? ' (' + (providerOf(slot)?.label || '') + ')' : '')"></span>
+            </button>
+          </template>
           <button type="button" class="btn btn-primary" @click="save()" :disabled="saving" data-testid="sms-save">
             <svg class="icon icon-sm animate-spin" aria-hidden="true" x-show="saving" x-cloak><use href="#i-loader"/></svg>
             <span x-text="saving ? 'Kaydediliyor…' : 'Kaydet'">Kaydet</span>
@@ -175,7 +204,7 @@
       <section class="card pn-group-card" x-show="!loading && form.provider !== 'off'" x-cloak data-setting="sms.test">
         <h3 class="pn-group-title">Deneme</h3>
         <p class="text-sm text-ink-2">Kayıtlı ayarlarla hemen bir SMS gönderir (sağlayıcıda kredi harcar). Gönderilemezse sağlayıcının verdiği hata burada görünür.</p>
-        <div class="grid gap-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+        <div class="grid gap-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,12rem)]">
           <label class="field">
             <span class="field-label">Cep telefonu</span>
             <input class="input" type="tel" x-model.trim="testTo" placeholder="0532 123 45 67" :aria-invalid="!!errors.to" data-testid="sms-test-to">
@@ -186,6 +215,13 @@
             <input class="input" x-model="testMessage" maxlength="900" :aria-invalid="!!errors.message">
             <span class="field-help" x-show="testMessage" x-text="info.length + ' karakter · ' + info.parts + ' SMS' + (info.encoding ? ' · Türkçe karakterli' : '')"></span>
             <span class="field-error" x-show="errors.message" x-text="errors.message"></span>
+          </label>
+          <label class="field">
+            <span class="field-label">Gönderen</span>
+            <select class="input" x-model="testVia" data-testid="sms-test-via">
+              <option value="">Sırayla (birincil, yedek)</option>
+              <template x-for="key in view?.chain || []" :key="key"><option :value="key" x-text="'Yalnızca ' + providerLabel(key)"></option></template>
+            </select>
           </label>
         </div>
         <div class="flex justify-end">
@@ -206,7 +242,7 @@
               <span class="badge" :class="row.status === 'sent' ? 'badge-success' : 'badge-danger'" x-text="row.status === 'sent' ? 'Gitti' : 'Gitmedi'"></span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate font-medium text-ink"><span x-text="row.name || row.recipient"></span> <span class="font-mono text-xs text-muted" x-show="row.name" x-text="row.recipient"></span></span>
-                <span class="block truncate text-xs text-muted" x-text="kindLabel(row.kind) + ' · ' + row.parts + ' SMS · ' + relative(row.created_at) + (row.job ? ' · iş ' + row.job : '')"></span>
+                <span class="block truncate text-xs text-muted" x-text="kindLabel(row.kind) + (row.provider ? ' · ' + providerLabel(row.provider) : '') + ' · ' + row.parts + ' SMS · ' + relative(row.created_at) + (row.job ? ' · iş ' + row.job : '')"></span>
                 <span class="block text-xs text-danger" x-show="row.error" x-text="row.error"></span>
               </span>
             </li>

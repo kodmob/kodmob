@@ -2,8 +2,8 @@
  * Sayfa bileşenini parçalardan kurar. `{ ...a, ...b }` getter'ları değere
  * çevirir (reaktifliği bozar); burada özellik tanımları olduğu gibi kopyalanır.
  *
- *     function contactPage() {
- *         return compose(contactForm(), { get isValid() { … }, … });
+ *     function quotePage() {
+ *         return compose(formState(), { get isValid() { … }, … });
  *     }
  */
 export function compose(...parts) {

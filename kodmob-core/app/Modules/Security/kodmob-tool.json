@@ -1,0 +1,8 @@
+{
+    "key": "security",
+    "label": "Güvenlik",
+    "description": "Oturum süreleri, giriş kilidi, IP engeli, saldırı süzgeci, güvenlik başlıkları ve olay kaydı.",
+    "kind": "core",
+    "namespace": "App\\Modules\\Security",
+    "module": "SecurityModule"
+}

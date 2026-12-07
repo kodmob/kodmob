@@ -3,9 +3,10 @@
  * alınınca okundu olur.
  */
 import { test, expect } from '@playwright/test';
-import { apiClient, consoleErrors, login, stamp } from '../helpers.js';
+import { apiClient, consoleErrors, login, requires, stamp } from '../helpers.js';
 
 test('talebin yolu: açınca okundu, Yanıtladım, arşiv ve geri', async ({ page, request }) => {
+    await requires(request, { packages: ['briefs'], modules: ['briefs'] });
     const errors = consoleErrors(page);
     const api = await apiClient(request);
     const created = await request.post('/api/v1/briefs', {

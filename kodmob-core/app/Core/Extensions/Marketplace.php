@@ -23,7 +23,7 @@ final class Marketplace
     private const CURRENCIES = ['TRY', 'USD', 'EUR'];
 
     /**
-     * @return list<array{key:string,label:string,description:string,author:string,license:string,version:string,kodmob:string,repository:string,download:string,sha256:string,verified:bool,commercial:?array{price:float,currency:string,prices:array<string,float>,period:string,purchase_url:string,server:string,product:string}}>
+     * @return list<array{key:string,label:string,description:string,author:string,license:string,version:string,kodmob:string,repository:string,download:string,sha256:string,verified:bool,requires:list<string>,commercial:?array{price:float,currency:string,prices:array<string,float>,period:string,purchase_url:string,server:string,product:string}}>
      */
     public static function tools(?string $file = null): array
     {

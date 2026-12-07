@@ -116,12 +116,40 @@ class ExtensionsTest extends TestCase
         File::ensureDirectoryExists($this->temp.'/bozuk');
         file_put_contents($this->temp.'/bozuk/kodmob-tool.json', '{"key": "bozuk"');
         File::ensureDirectoryExists($this->temp.'/tanimsiz'); // tanımı olmayan klasör paket sayılmaz
+        // 4.x modülü: kanca yöntemleri var, arayüzleri yok (sessizce ayarsız ve açılışsız çalışmasın).
+        File::copyDirectory(self::FIXTURES.'/merhaba', $this->temp.'/dortlu');
+        $this->rewrite($this->temp.'/dortlu', ['key' => 'dortlu', 'namespace' => 'KodmobTools\\Dortlu', 'module' => 'DortluModule', 'panel' => []]);
+        File::cleanDirectory($this->temp.'/dortlu/php');
+        file_put_contents($this->temp.'/dortlu/php/DortluModule.php', <<<'PHP'
+            <?php
+
+            namespace KodmobTools\Dortlu;
+
+            use App\Core\Hooks\ProvidesCapabilities;
+            use App\Core\Module;
+
+            final class DortluModule extends Module implements ProvidesCapabilities
+            {
+                public function capabilities(): array
+                {
+                    return [];
+                }
+
+                public function settings(): array
+                {
+                    return [];
+                }
+
+                public function boot(): void {}
+            }
+            PHP);
 
         config(['kodmob.extensions_path' => $this->temp]);
         Extensions::forget();
         $this->assertSame([], Extensions::loaded());
         $problems = Extensions::problems();
-        $this->assertSame(['bozuk', 'eski', 'jarvis'], array_keys($problems));
+        $this->assertSame(['bozuk', 'dortlu', 'eski', 'jarvis'], array_keys($problems));
+        $this->assertSame('Kodmob 5.0 öncesi modül: settings() için ProvidesSettings, boot() için Boots arayüzü eksik; paket yüklenmedi.', $problems['dortlu']);
         $this->assertStringContainsString('uyumsuz', $problems['eski']);
         $this->assertStringContainsString('çakışıyor', $problems['jarvis']);
         $this->assertStringContainsString('bozuk', $problems['bozuk']);
@@ -182,7 +210,7 @@ class ExtensionsTest extends TestCase
     /**
      * Tek modül sözleşmesi (docs/modul-sozlesmesi-raporu.md): yayımcıya göre ayrıcalık yok. Kodmob'un paketi de
      * (`Kodmob\` ad alanı, temel yapı) aynı klasörden aynı kurallarla yüklenir, kurulu olduğu sürece kuruludur ve
-     * kaldırılabilir. Paketlere kapalı olan yalnızca çatının kendi modüllerinin anahtarlarıdır (Modules::OPTIONAL).
+     * kaldırılabilir. Paketlere kapalı olan yalnızca çatının kendi modüllerinin anahtarlarıdır (Modules::framework).
      */
     public function test_kodmob_packages_have_no_special_treatment(): void
     {
@@ -200,6 +228,7 @@ class ExtensionsTest extends TestCase
         $this->assertSame([ToolManifest::COMMUNITY, 'Kodmob\\Resmi'], [$tool->source, $tool->data['namespace']]);
         $this->assertFalse(Extensions::reserved('resmi'));
         $this->assertTrue(Extensions::reserved('jarvis'), 'çatının modülünün anahtarı paketlere kapalı');
+        $this->assertTrue(Extensions::reserved('users'), 'çekirdek modülünün anahtarı da');
         $this->assertContains('resmi', Modules::installed());
 
         $item = collect($this->getJson('/v1/system/tools', $h)->json('items'))->firstWhere('key', 'resmi');

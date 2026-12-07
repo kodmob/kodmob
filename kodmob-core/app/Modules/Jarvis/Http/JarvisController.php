@@ -5,16 +5,14 @@ namespace App\Modules\Jarvis\Http;
 use App\Core\Activity\Activity;
 use App\Core\Ai\AiSettings;
 use App\Core\Http\Controller;
-use App\Core\Modules;
-use App\Modules\Domains\Jobs\JobRunner;
 use App\Modules\Jarvis\Skills\SkillRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Jarvis uçları (km_use_jarvis). Domain arama ayrı modüldür (Domains\Http\DomainsController).
+ * Jarvis uçları (km_use_jarvis). Paketler becerilerini SkillRegistry'ye ekler; uçları kendilerinindir.
  *
- *   GET    /jarvis                        beceriler, etkin işler (domain arama açıksa), yapay zekâ durumu
+ *   GET    /jarvis                        beceriler, yapay zekâ durumu
  *   POST   /jarvis/skills/{name}          beceriyi doğrudan çalıştır (gövde = girdi)
  */
 final class JarvisController extends Controller
@@ -23,7 +21,6 @@ final class JarvisController extends Controller
     {
         return [
             'skills' => SkillRegistry::describe(Auth::user()),
-            'jobs' => Modules::enabled('domains') ? array_map(static fn ($j) => $j->toArray(), (new JobRunner)->repository()->active()) : [],
             'ai' => AiSettings::view(),
         ];
     }

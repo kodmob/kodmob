@@ -3,6 +3,7 @@
 namespace App\Core\Support;
 
 use App\Core\Content\Locales;
+use App\Modules\Site\Render\ModulePages;
 use App\Modules\Site\Render\Router;
 
 /**
@@ -62,8 +63,9 @@ final class SiteManifest
     }
 
     /**
-     * Kayıt sayfaları: sitenin rotalarındaki `dynamic` (kayıt adı: post, project…) → rota adı (ilki).
-     * Hangi içerik türünün kendi sayfası olduğu buradan bilinir (Types::paged()).
+     * Kayıt sayfaları: sitenin rotalarındaki `dynamic` (kayıt adı: post, project…) → rota adı (ilki); açık paketlerin
+     * kayıt sayfaları da (SiteRenderModulePages::records). Hangi içerik türünün kendi sayfası olduğu buradan bilinir
+     * (Types::paged()).
      *
      * @return array<string,string>
      */
@@ -77,7 +79,8 @@ final class SiteManifest
             }
         }
 
-        return $out;
+        // Paketlerin kayıt sayfaları (site rotasında `dynamic: "<kayıt adı>"`): derlemede aynı kayıt yoksa.
+        return $out + (function_exists('app') && app()->bound('config') ? ModulePages::records() : []);
     }
 
     /** Dilin metni: istenen dil → varsayılan dil → `$fallback`. */

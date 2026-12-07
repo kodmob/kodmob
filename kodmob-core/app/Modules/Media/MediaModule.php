@@ -2,6 +2,8 @@
 
 namespace App\Modules\Media;
 
+use App\Core\Hooks\Boots;
+use App\Core\Hooks\ProvidesSettings;
 use App\Core\Module;
 use App\Core\Settings\SettingDefinition;
 use App\Core\Support\PanelUrl;
@@ -11,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  * Görseller: yükleme, ara boyutlar (srcset), çok dilli alt metin.
  * Uçlar: MediaController (/admin/media).
  */
-final class MediaModule extends Module
+final class MediaModule extends Module implements Boots, ProvidesSettings
 {
     public const WEBP = 'media.webp';
 

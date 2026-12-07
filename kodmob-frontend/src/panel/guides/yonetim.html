@@ -16,7 +16,7 @@
     <tr><td>Yönetici</td><td>Bütün sayfalar ve işlemler. Yetkileri değişmez.</td></tr>
     <tr><td>Editör</td><td>İçerik, görseller, sayfa metinleri, SEO ve diller; yayınlar, siler; talepleri görür; Jarvis.</td></tr>
     <tr><td>Yazar</td><td>Blog yazısı yazar, görsel yükler; yayına almayı Editör ya da Yönetici yapar.</td></tr>
-    <tr><td>Satış</td><td>Talepleri yönetir, teklif hesaplayıcı fiyatlarını düzenler, domain arar.</td></tr>
+    <tr><td>Satış</td><td>Talepleri yönetir, teklif hesaplayıcı fiyatlarını düzenler.</td></tr>
   </tbody>
 </table></div>
 <p><a data-route="roles">Roller ve İzinler</a>'de rolü seçin:</p>
@@ -54,7 +54,7 @@
 <p class="note note-info">Sağlayıcı sohbet ortasında değiştirilebilir, geçmiş korunur. Talep sahiplerinin kişisel verisi hiçbir sağlayıcıya gönderilmez.</p>
 
 <h2 id="arka-plan">Arka plan işleri</h2>
-<p><a data-route="settings" data-tab="jobs">Arka plan</a>: e-postalar, otomatik yedek, domain taramaları ve günlük bakım (ör. saklama süresi dolan taleplerin silinmesi) zamanlanmış görevlerle çalışır. Bunun için sunucuda <strong>cron</strong> gerekir: Hostinger › Cron Jobs'ta her dakika <code>php …/kodmob-core/artisan schedule:run</code>. Cron'un çalışıp çalışmadığı sayfanın başında görünür; başarısız işler listelenir, <em>Yeniden dene</em> ile tekrar çalıştırılır.</p>
+<p><a data-route="settings" data-tab="jobs">Arka plan</a>: e-postalar, otomatik yedek, paketlerin zamanlanmış işleri ve günlük bakım (ör. saklama süresi dolan taleplerin silinmesi) zamanlanmış görevlerle çalışır. Bunun için sunucuda <strong>cron</strong> gerekir: Hostinger › Cron Jobs'ta her dakika <code>php …/kodmob-core/artisan schedule:run</code>. Cron'un çalışıp çalışmadığı sayfanın başında görünür; başarısız işler listelenir, <em>Yeniden dene</em> ile tekrar çalıştırılır.</p>
 
 <h2 id="kenar-onbellegi">Kenar önbelleği (Cloudflare)</h2>
 <p>Site Cloudflare arkasındaysa sayfalar uzak ziyaretçiye yakındaki sunucudan gelebilir. <a data-route="settings">Sistem Ayarları</a> › Kenar önbelleği:</p>

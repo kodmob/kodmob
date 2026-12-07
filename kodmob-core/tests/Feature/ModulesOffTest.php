@@ -11,12 +11,12 @@ use App\Modules\Jarvis\JarvisModule;
 use Tests\TestCase;
 
 /**
- * İsteğe bağlı modüller kapalıyken (uygulama KODMOB_MODULES=estimate ile açılır: blog ve Jarvis
+ * İsteğe bağlı modüller kapalıyken (uygulama KODMOB_MODULES=sms ile açılır: blog ve Jarvis
  * kapalı): sınıfları yüklenmez, yetkileri yok, rotaları 404, ayarları ve arama grupları yok.
  */
 class ModulesOffTest extends TestCase
 {
-    private const ENV = 'estimate';
+    private const ENV = 'sms';
 
     protected function setUp(): void
     {
@@ -34,22 +34,22 @@ class ModulesOffTest extends TestCase
 
     public function test_closed_modules_are_gone_everywhere(): void
     {
-        $this->assertSame(['estimate'], Modules::keys());
+        $this->assertSame(['sms'], Modules::keys());
         $this->assertNotContains(JarvisModule::class, Modules::classes());
 
         // Yetkiler: yönetici dahil kimsede yok; hazır rollerden de düşer.
         $caps = Capability::keys();
-        foreach (['km_use_jarvis', 'km_use_domains', 'km_manage_posts'] as $cap) {
+        foreach (['km_use_jarvis', 'km_manage_posts'] as $cap) {
             $this->assertNotContains($cap, $caps, $cap);
         }
-        $this->assertContains('km_manage_estimate', $caps);
+        $this->assertContains('km_manage_sms', $caps);
         $this->assertContains('km_manage_ai', $caps, 'yapay zekâ ayarı çekirdek (içerik çevirisi de kullanır)');
         $this->assertContains('km_manage_projects', $caps, 'içerik türleri content_types listesinden');
         $this->assertNotContains('km_manage_posts', Roles::capsOf('editor'));
 
         $admin = $this->admin();
         $me = $this->getJson('/v1/me', $admin)->assertOk()->json();
-        $this->assertSame(['estimate'], $me['modules']);
+        $this->assertSame(['sms'], $me['modules']);
         $this->assertNotContains('km_use_jarvis', $me['capabilities']);
 
         // Rotalar 404 (kapalı modülün ucu yokmuş gibi), açık modülünki çalışır.
@@ -57,7 +57,7 @@ class ModulesOffTest extends TestCase
         $this->getJson('/v1/jarvis/conversations', $admin)->assertNotFound();
         $this->getJson('/v1/system/ai', $admin)->assertOk();
         $this->getJson('/v1/admin/content/posts', $admin)->assertNotFound();
-        $this->getJson('/v1/admin/estimate', $admin)->assertOk();
+        $this->getJson('/v1/system/sms', $admin)->assertOk();
 
         // Blog içerik türü değil, ayarları ve arama sağlayıcıları yok.
         $this->assertArrayNotHasKey('posts', Types::editable());

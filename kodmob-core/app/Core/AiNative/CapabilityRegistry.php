@@ -7,7 +7,7 @@ use App\Core\Exceptions\NotFoundException;
 /**
  * Katman 1: Anlamlı Yetenek Kayıt Defteri (Capability Registry).
  *
- * Modüller ve çekirdek kendi yeteneklerini açılışta (`Module::boot`) buraya kaydeder.
+ * Modüller ve çekirdek kendi yeteneklerini açılışta (`Boots`) buraya kaydeder.
  * Kayıtlar kodla tanımlanır (site verisi değildir; ArchitectureTest::STATIC_NOT_SITE_DATA).
  */
 final class CapabilityRegistry

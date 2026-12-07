@@ -39,7 +39,6 @@
           <p class="text-xs text-muted" x-text="modelLabel + (current ? ' · ' + fmt.number((current.input_tokens || 0) + (current.output_tokens || 0)) + ' token' : '')"></p>
         </div>
       </div>
-      <a :href="$href('domains')" class="btn btn-ghost btn-sm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-globe"/></svg><span class="hidden sm:inline">Domain arama</span></a>
     </div>
 
     <div class="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6" x-ref="scroller">
@@ -87,7 +86,7 @@
                       <template x-if="part.type === 'tool'">
                         <div class="rounded-control border border-line bg-surface-subtle">
                           <button type="button" class="flex w-full items-center gap-2.5 px-3 py-2 text-left" @click="toggle(part)" :aria-expanded="isOpen(part)">
-                            <span class="tone-icon h-7 w-7" :class="part.is_error ? 'tone-danger' : 'tone-info'"><svg class="icon icon-sm" aria-hidden="true"><use :href="'#i-' + toolIcon(part.name)"/></svg></span>
+                            <span class="tone-icon h-7 w-7" :class="part.is_error ? 'tone-danger' : 'tone-info'"><svg class="icon icon-sm" aria-hidden="true"><use :href="'#i-' + (part.icon || 'zap')"/></svg></span>
                             <span class="min-w-0 flex-1">
                               <span class="block text-sm font-medium text-ink" x-text="part.title"></span>
                               <span class="block truncate text-xs" :class="part.is_error ? 'text-danger' : 'text-muted'" x-text="toolSummary(part)"></span>
@@ -103,22 +102,24 @@
                               <button type="button" class="btn btn-primary btn-sm" @click="decide(actionFor(part), true)" :disabled="deciding !== null" data-testid="jarvis-approve"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg> Onayla</button>
                             </div>
                           </template>
-                          {# İş kartı (tarama başlatıldı / iş durumu) #}
-                          <template x-if="jobOf(part)">
-                            <div class="flex flex-wrap items-center gap-3 border-t border-line px-3 py-2 text-sm">
-                              <span class="badge" :class="status('job', jobOf(part).status).cls" x-text="status('job', jobOf(part).status).label"></span>
-                              <span class="min-w-0 flex-1 truncate text-ink-2" x-text="jobOf(part).title"></span>
-                              <a class="link-arrow" :href="$href('domains', { job: jobOf(part).id })">Sonuçlar <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+                          {# Sonucun bağlandığı kayıt (becerinin görünümü: rozet, başlık, panel bağlantısı). #}
+                          <template x-if="part.view?.card">
+                            <div class="flex flex-wrap items-center gap-3 border-t border-line px-3 py-2 text-sm" data-testid="jarvis-card">
+                              <template x-if="part.view.card.badge"><span class="badge" :class="badgeCls(part.view.card.badge)" x-text="part.view.card.badge.label"></span></template>
+                              <span class="min-w-0 flex-1 truncate text-ink-2" x-text="part.view.card.title"></span>
+                              <template x-if="cardHref(part.view.card)">
+                                <a class="link-arrow" :href="cardHref(part.view.card)"><span x-text="part.view.card.link.label"></span> <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+                              </template>
                             </div>
                           </template>
                           <div class="border-t border-line" x-show="isOpen(part)" x-collapse>
-                            <template x-if="domainRows(part).length">
+                            <template x-if="part.view?.rows?.length">
                               <ul class="max-h-72 divide-y divide-line overflow-y-auto">
-                                <template x-for="row in domainRows(part)" :key="row.domain">
+                                <template x-for="(row, i) in part.view.rows" :key="i">
                                   <li class="flex items-center gap-3 px-3 py-1.5 text-sm">
-                                    <span class="code min-w-0 flex-1 truncate text-ink" x-text="row.domain"></span>
-                                    <span class="hidden text-xs text-muted sm:inline" x-text="row.expires_at ? 'bitiş ' + fmt.date(row.expires_at) : ''"></span>
-                                    <span class="badge" :class="status('domain', row.status).cls" x-text="status('domain', row.status).label"></span>
+                                    <span class="code min-w-0 flex-1 truncate text-ink" x-text="row.text"></span>
+                                    <span class="hidden text-xs text-muted sm:inline" x-text="row.meta || ''"></span>
+                                    <template x-if="row.badge"><span class="badge" :class="badgeCls(row.badge)" x-text="row.badge.label"></span></template>
                                   </li>
                                 </template>
                               </ul>

@@ -2,7 +2,7 @@
   "name": "kodmob-frontend",
   "private": true,
   "license": "AGPL-3.0-only",
-  "version": "4.12.0",
+  "version": "5.0.0",
   "type": "module",
   "scripts": {
     "new": "node scripts/new.mjs",
@@ -17,7 +17,7 @@
     "deploy:local": "node scripts/deploy-local.mjs",
     "serve:local": "node scripts/serve-local.mjs",
     "release": "node scripts/package-release.mjs",
-    "test": "node --import ./tests/profile-hook.mjs --test tests/*.test.mjs src/profiles/*/tests/*.test.mjs ../kodmob-core/extensions/*/tests/*.test.mjs",
+    "test": "node scripts/test.mjs",
     "e2e": "node e2e/run.mjs",
     "blocks:previews": "node scripts/block-previews.mjs",
     "module:build": "node scripts/module-build.mjs",

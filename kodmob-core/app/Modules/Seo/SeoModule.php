@@ -4,6 +4,11 @@ namespace App\Modules\Seo;
 
 use App\Core\Content\Types;
 use App\Core\Events\EventRecorded;
+use App\Core\Hooks\Boots;
+use App\Core\Hooks\ProvidesEvents;
+use App\Core\Hooks\ProvidesSearch;
+use App\Core\Hooks\ProvidesSettings;
+use App\Core\Hooks\Schedules;
 use App\Core\Module;
 use App\Core\Settings\SettingDefinition;
 use App\Core\Settings\SettingsRegistry;
@@ -33,7 +38,7 @@ use Illuminate\Support\Facades\Event;
  * - Renderer (sayfa üretimi): başlık/açıklama, noindex, canonical, paylaşım görseli,
  *   şema, doğrulama etiketleri, içindekiler, dış bağlantılar; llms.txt.
  */
-final class SeoModule extends Module
+final class SeoModule extends Module implements Boots, ProvidesEvents, ProvidesSearch, ProvidesSettings, Schedules
 {
     public const GROUP = 'SEO';
 

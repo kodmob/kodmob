@@ -9,7 +9,7 @@ use App\Core\Support\Text;
 /**
  * İzlenebilirlik zincirinin bir halkası: "kim, ne zaman, neye, ne yaptı".
  *
- * - `type`: noktalı olay adı, ör. `brief.received`, `jarvis.job_finished`.
+ * - `type`: noktalı olay adı, ör. `brief.received`, `domains.job_finished`.
  * - `subjectType` / `subjectId`: olayın asıl nesnesi, ör. `brief` / 7.
  * - `related`: zincirdeki diğer nesneler, ör. `['service' => 2]`.
  * - `payload`: olay anındaki değerler. Geçmiş değiştirilmediği için olay kendi

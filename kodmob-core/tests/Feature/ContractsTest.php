@@ -3,11 +3,14 @@
 namespace Tests\Feature;
 
 use App\Core\Contracts\Contracts;
+use App\Core\Hooks\ProvidesSchemas;
 use App\Core\Http\Field;
 use App\Core\Http\Schema;
+use App\Core\Module;
 use App\Core\Security\Capability;
 use App\Core\Security\Roles;
 use App\Modules\Users\UserService;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
@@ -51,15 +54,15 @@ class ContractsTest extends TestCase
         $contract = Contracts::build();
         $modules = $contract['modules'];
         // Kapalı modüller de listelenir; paketler girmez.
-        $this->assertSame('tool', $modules['commerce']['kind']);
-        $this->assertSame(['booking'], $modules['hotels']['requires']);
+        $this->assertSame('tool', $modules['sms']['kind']);
         $this->assertSame('main', $modules['sites']['scope']);
-        $status = collect($modules['commerce']['routes'])->firstWhere('path', '/v1/admin/commerce/orders/{id}/status');
-        $this->assertSame(['POST', true, ['km_manage_orders'], 'Sipariş durumu değişti'], [$status['method'], $status['auth'], $status['caps'], $status['summary']]);
-        $public = collect($modules['commerce']['routes'])->first(static fn ($r) => $r['path'] === '/v1/shop/cart/coupon' && $r['method'] === 'POST');
+        $this->assertArrayNotHasKey('commerce', $modules);
+        $saved = collect($modules['sms']['routes'])->first(static fn ($r) => $r['path'] === '/v1/system/sms' && $r['method'] === 'PUT');
+        $this->assertSame([true, ['km_manage_sms'], 'SMS ayarları değişti'], [$saved['auth'], $saved['caps'], $saved['summary']]);
+        $public = collect($modules['auth']['routes'])->first(static fn ($r) => $r['path'] === '/v1/auth/forgot' && $r['method'] === 'POST');
         $this->assertFalse($public['auth']);
-        $this->assertSame('20/1', $public['throttle']);
-        $this->assertSame('40 3 * * *', $modules['commerce']['schedule']['commerce:carts']);
+        $this->assertSame('5/1', $public['throttle']);
+        $this->assertSame('30 3 * * *', $modules['security']['schedule']['security:prune']);
         $this->assertArrayHasKey('km_manage_legal', $contract['capabilities']);
         // İçerik türlerinin yetkileri projeye göre değişir: tek işaret.
         $content = collect($modules['content']['routes'])->firstWhere('path', '/v1/admin/content/{type}');
@@ -98,6 +101,17 @@ class ContractsTest extends TestCase
             ->assertJsonPath('details.fields.code', 'Geçersiz yönlendirme türü.');
     }
 
+    /** Projenin modülü istek şemalarını ProvidesSchemas ile verir; OpenAPI istek gövdesi oradan (paketler sözleşmeye girmez). */
+    public function test_module_request_schemas_enter_openapi(): void
+    {
+        Route::post('v1/test/raporlar', static fn () => []);
+        config(['project.modules' => [ContractReportsModule::class]]);
+        $doc = json_decode(Contracts::files()['openapi.json'], true);
+        $body = $doc['paths']['/v1/test/raporlar']['post']['requestBody']['content']['application/json']['schema'];
+        $this->assertSame(['title'], $body['required']);
+        $this->assertSame(2, $body['properties']['title']['minLength']);
+    }
+
     public function test_openapi_is_served_only_to_authorized_users(): void
     {
         $this->getJson('/v1/system/openapi')->assertUnauthorized();
@@ -106,5 +120,19 @@ class ContractsTest extends TestCase
         $this->assertSame('3.1.0', $doc['openapi']);
         $this->assertSame([['bearer' => []]], $doc['paths']['/v1/users']['post']['security']);
         $this->assertSame('^[a-z0-9._-]{3,40}$', $doc['paths']['/v1/users']['post']['requestBody']['content']['application/json']['schema']['properties']['username']['pattern']);
+    }
+}
+
+/** Projenin modülüne örnek: bir ucun istek şeması. */
+class ContractReportsModule extends Module implements ProvidesSchemas
+{
+    public function schemas(): array
+    {
+        return ['POST /v1/test/raporlar' => [self::class, 'schema']];
+    }
+
+    public static function schema(): Schema
+    {
+        return Schema::object(['title' => Field::string('Başlık gerekli.')->min(2)]);
     }
 }

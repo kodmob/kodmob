@@ -224,10 +224,11 @@ final class SiteRegistry
         }
         if (array_key_exists('modules', $input) && $input['modules'] !== null) {
             $modules = array_values(array_unique(array_map('strval', (array) $input['modules'])));
-            if ($unknown = array_diff($modules, array_keys(Modules::OPTIONAL))) {
+            $bundled = array_keys(Modules::bundled());
+            if ($unknown = array_diff($modules, $bundled)) {
                 $errors['modules'] = 'Bilinmeyen modül: '.implode(', ', $unknown).'.';
             }
-            $entry['modules'] = array_values(array_intersect(array_keys(Modules::OPTIONAL), $modules));
+            $entry['modules'] = array_values(array_intersect($bundled, $modules));
         }
 
         return $entry;

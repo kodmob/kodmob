@@ -260,21 +260,6 @@
             <a :href="$href('tools', { tab: 'discover' })" class="pn-module is-add" x-show="$store.session.can('km_manage_settings')"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Araç ekle</span></a>
           </div>
         </template>
-
-        {# Domain taramaları (özel kart; veriyi kendisi ister) #}
-        <template x-if="w.key === 'domains'">
-          <div class="px-5 pb-5" x-data="{ jobs: [] }" x-init="api.jarvis().then((r) => { jobs = r.jobs || []; }).catch(() => {})">
-            <p class="text-sm text-ink-2" x-show="!jobs.length">Süren tarama yok. Domain aramada kısa adları tarayabilirsiniz.</p>
-            <ul class="flex flex-col gap-3" x-show="jobs.length">
-              <template x-for="job in jobs" :key="job.id">
-                <li><a :href="$href('domains', { job: job.id })" class="block rounded-control border border-line p-3 hover:bg-surface-subtle">
-                  <span class="flex items-center justify-between gap-3 text-sm"><span class="truncate font-medium text-ink" x-text="job.title"></span><span class="num shrink-0 text-xs text-ink-2" x-text="job.found + ' boş · %' + job.progress"></span></span>
-                  <span class="progress mt-2 block"><span :style="{ width: job.progress + '%' }"></span></span>
-                </a></li>
-              </template>
-            </ul>
-          </div>
-        </template>
       </section>
     </template>
   </div>

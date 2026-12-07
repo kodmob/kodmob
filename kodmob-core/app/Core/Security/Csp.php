@@ -2,6 +2,7 @@
 
 namespace App\Core\Security;
 
+use App\Core\Hooks\ProvidesCsp;
 use App\Core\Modules;
 use App\Core\Support\Paths;
 use Illuminate\Support\Facades\Log;
@@ -9,7 +10,7 @@ use Throwable;
 
 /**
  * İçerik Güvenliği Politikası (Content-Security-Policy): tek kaynak. Temel politika dışarıya kapalıdır; bir modül
- * dış kaynağa (harita altlığı, video, yazı tipi servisi) ihtiyaç duyarsa `Module::csp()` ile bildirir:
+ * dış kaynağa (harita altlığı, video, yazı tipi servisi) ihtiyaç duyarsa `ProvidesCsp` ile bildirir:
  *
  *     public function csp(): array
  *     {
@@ -63,7 +64,7 @@ final class Csp
         'worker-src' => true,
     ];
 
-    /** @var array<string,list<string>> kodla eklenenler (Module::csp() dışında; ör. ayara bağlı kaynak) */
+    /** @var array<string,list<string>> kodla eklenenler (ProvidesCsp dışında; ör. ayara bağlı kaynak) */
     private static array $extra = [];
 
     /** Kayıt: `Csp::allow('img-src', 'https://tile.openstreetmap.org')` (modülün `boot()`'unda; ayara bağlıysa). */
@@ -136,10 +137,10 @@ final class Csp
                 $out[$directive][] = $source;
             }
         };
-        foreach (Modules::classes() as $class) {
-            foreach ((new $class)->csp() as $directive => $sources) {
+        foreach (Modules::with(ProvidesCsp::class) as $module) {
+            foreach ($module->csp() as $directive => $sources) {
                 foreach ((array) $sources as $source) {
-                    $add((string) $directive, (string) $source, $class);
+                    $add((string) $directive, (string) $source, $module::class);
                 }
             }
         }

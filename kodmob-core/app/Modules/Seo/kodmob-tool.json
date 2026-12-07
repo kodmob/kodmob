@@ -1,0 +1,8 @@
+{
+    "key": "seo",
+    "label": "SEO",
+    "description": "SEO sayfası ve ayarları: yönlendirmeler, 404 izleme, site haritası, yapay zekâ botları.",
+    "kind": "core",
+    "namespace": "App\\Modules\\Seo",
+    "module": "SeoModule"
+}

@@ -1,0 +1,8 @@
+{
+    "key": "content",
+    "label": "İçerik ve yedek",
+    "description": "İçerik türlerinin ortak uçları, sayfa verisi ve metinleri, tam yedek, otomatik yedek ve aktarım.",
+    "kind": "core",
+    "namespace": "App\\Modules\\Content",
+    "module": "ContentModule"
+}

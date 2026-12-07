@@ -1,7 +1,7 @@
 /**
  * Araç paketi (docs/arac-paketi.md): e2e ortamı kodmob-core/tests/fixtures/extensions'daki `merhaba` paketini
  * yükler (`kodmob:tool new` çıktısı; e2e/run.mjs). Paketin sayfası menüde ve kendi adresinde açılır, ucu
- * projenin ayarını okur, Araç Pazarı'nda "Topluluk" olarak görünür ve kapatılınca menüden kalkar.
+ * projenin ayarını okur, Araç Pazarı'nda "Paket" olarak görünür ve kapatılınca menüden kalkar.
  */
 import { test, expect } from '@playwright/test';
 import { confirmYes, consoleErrors, gridRow, login, openFromMenu, rowAction } from '../helpers.js';
@@ -23,10 +23,10 @@ test('araç paketi: sayfası, ayarı, Araç Pazarı\'nda aç / kapat', async ({ 
     await page.goto('/panel/merhaba');
     await expect(page.locator('[data-testid=tool-merhaba-message]')).toHaveText('Selam, e2e!');
 
-    // Araç Pazarı: paket "Topluluk" rozeti ve sürümüyle; kapatılınca menüden kalkar, açılınca döner.
+    // Araç Pazarı: "Paket" rozeti ve sürümüyle; kapatılınca menüden kalkar, açılınca döner.
     await page.goto('/panel/araclar');
     const card = await gridRow(page, '[data-testid=tools-installed]', 'merhaba', 'Merhaba');
-    await expect(card).toContainText('Topluluk');
+    await expect(card).toContainText('Paket');
     await expect(card).toContainText('v0.1.0 · Kodmob · MIT');
     await card.locator('label.grid-switch').click();
     await confirmYes(page);

@@ -1,0 +1,8 @@
+{
+    "key": "users",
+    "label": "Kullanıcılar ve roller",
+    "description": "Çok kullanıcılı yönetim: kullanıcılar, roller ve yetkiler; kullanıcılara e-posta ve SMS.",
+    "kind": "core",
+    "namespace": "App\\Modules\\Users",
+    "module": "UsersModule"
+}

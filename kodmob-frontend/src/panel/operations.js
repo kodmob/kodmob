@@ -102,24 +102,12 @@ export const CARDS = [
     },
     {
         key: 'jarvis', title: 'Araçlar', icon: 'sparkles', tone: 'primary',
-        text: 'Projede açık araçlar: yapay zekâ asistanı, domain arama, teklif hesaplayıcı.',
+        text: 'Projede açık araçlar: yapay zekâ asistanı ve kurulu paketlerin sayfaları.',
         links: () => [
             page('jarvis', 'Siteyle ilgili sorular, metin yazdırma ve çeviri.'),
-            page('domains', 'Alan adı uygunluğu ve toplu tarama.'),
-            page('estimate', 'Teklif hesaplayıcının kalemleri ve fiyatları.'),
             // Modüllerin sayfaları (kodmob-core/modules ve extensions; runtime-pages.js).
             ...PROJECT_PAGES.filter((p) => p.tool && !p.hidden).map((p) => page(p.key, p.hint || p.guide || p.label)),
             page('tools-add', 'Projeye yeni araç: çatının araçları ve nasıl eklendiği.'),
-        ],
-    },
-    {
-        key: 'commerce', title: 'Mağaza', icon: 'cart', tone: 'success',
-        text: 'Siparişler, kuponlar ve mağaza ayarları; ürünler İçerik kartında.',
-        links: () => [
-            page('orders', 'Gelen siparişler: ödeme bekleyen, hazırlanan, kargodaki; durum değiştirme.'),
-            page('coupons', 'İndirim kuponları: yüzde ya da tutar, alt sınır, kullanım ve tarih sınırı.'),
-            page('bookings', 'Tur ve etkinlik rezervasyonları: tarih, kişi sayıları, müşteri, ödeme durumu.'),
-            shortcut('shop-settings', 'project-settings', 'Mağaza ayarları', ['projectSettings'], 'Para birimi, KDV, kargo, havale ve kapıda ödeme.', 'km_manage_settings', 'cart'),
         ],
     },
     {

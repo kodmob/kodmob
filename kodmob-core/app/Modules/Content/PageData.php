@@ -20,14 +20,13 @@ use App\Modules\Site\SiteModule;
  *
  * Her sayfada: `site` (iletişim, sosyal medya, yasal), diller ve profilin her sayfada istediği
  * içerik türleri (`profile.needs`; kodmob.com: hizmetler, alt bilgi listesi). Rotanın istediği ek
- * veriler (`needs`): içerik türü adları (projects, references…), posts (blog), estimate (teklif
- * hesaplayıcının fiyatları). Kayıt sayfasında (`dynamic` rota) `entry` (adresle bulunan kayıt);
- * yoksa `notFound: true`.
+ * veriler (`needs`): içerik türü adları (projects, references…), posts (blog). Kayıt sayfasında (`dynamic` rota)
+ * `entry` (adresle bulunan kayıt); yoksa `notFound: true`.
  */
 final class PageData
 {
     /** İçerik türü olmayan ihtiyaçlar. */
-    public const NEEDS = ['posts', 'estimate'];
+    public const NEEDS = ['posts'];
 
     /** Kayıt sayfasında türün listesi ("benzer projeler", "ilgili yazılar") en çok bu kadar kayıt. */
     public const RELATED = 24;
@@ -112,8 +111,6 @@ final class PageData
         foreach ($limits as $need => $limit) {
             if ($need === 'posts') {
                 $data['posts'] ??= (new BlogPosts)->publicList($locale, $limit);
-            } elseif ($need === 'estimate') {
-                $data['estimate'] = EstimateConfig::get();
             } else {
                 $data[$need] ??= $types[$need]->publicList($locale, $limit);
             }

@@ -139,8 +139,11 @@ final class Renderer
             }
         }
 
-        if (! empty($route['fragment']) && empty($data['notFound']) && ! isset($data['available'])) {
-            // Modülün sayfası: dil seçici bu sayfanın diğer dillerdeki adresine (kabuk dilden bağımsız derlendi).
+        // Çalışma anında eklenen sayfa (ModulePages: modülün sayfası ya da paketin yasal belgesi): kabuk ortak derlendi.
+        $runtime = ! empty($route['fragment']) || ! empty($route['runtime']);
+        // Kayıt sayfasında dil karşılıkları kaydın çevirilerinden (tarayıcıdaki içerik deposu; entry.slugs).
+        if ($runtime && empty($data['notFound']) && empty($data['entry']) && ! isset($data['available'])) {
+            // Dil seçici bu sayfanın diğer dillerdeki adresine (kabuk dilden bağımsız derlendi).
             $alternates = ModulePages::head($route, $match['locale'], $this->router, $match['slug'])['alternates'];
             $data['available'] = array_map(
                 static fn (string $code, string $href) => ['code' => $code, 'label' => (string) (Languages::find($code)['native'] ?? $code), 'url' => $href],
@@ -162,9 +165,18 @@ final class Renderer
         // Modülün sayfası (ModulePages): genel kabuğa modülün parçası, stili ve betiği; bölgeleri aşağıda çizilir.
         if (! empty($route['fragment'])) {
             $html = ModulePages::apply($html, $route, $match['locale'], $this->router);
+            if (! empty($route['pattern']) && ! empty($data['entry'])) {
+                $html = ModulePages::named($html, (string) $route['name'], (string) ($route['dynamic'] ?? ''));
+            }
+        } elseif ($runtime && empty($data['notFound'])) {
+            $html = ModulePages::named($html, (string) $route['name']);
         }
         // Yuvalar (`<!--km:slot ad-->`): açık modüllerin başka sayfaya kattığı parçalar (Hesabım'ın bölümleri, profilin düğmeleri).
         $html = ModulePages::fillSlots($html, $match['locale'], $this->router);
+        // Derlenmiş sayfanın çalışma anındaki rotalara bağlantısı (`km://route/contactNotice`: paketin yasal belgesi).
+        $html = ModulePages::routeLinks($html, $match['locale'], $this->router);
+        // Tarayıcının rota bilgisine paket rotaları (adres, kayıt kalıbı, liste → kayıt rotası).
+        $html = ModulePages::clientRoutes($html, $match['locale'], $this->router);
         // Bölgeler önce: blokların liste şablonları (Son yazılar) aşağıda ListSsr'dan geçer.
         $html = ZoneSsr::apply($html, $layouts, $match['locale'], $this->router, $preview, $scoped);
         // Yasal belgeler (Site\Legal): metin, içindekiler, yan menü; açık modüllere ve Proje Ayarları › Yasal'a göre.
@@ -189,10 +201,10 @@ final class Renderer
             $html = preg_replace('#<title>.*?</title>#s', '<title>'.self::e($title).'</title>', $html, 1) ?? $html;
             $html = str_replace('<!--km:head-->', $head, $html);
             $html = SeoHead::entryPage($html, $match['locale'], $site, ! empty($provided['head']['noindex']), str_contains($head, 'og:image'));
-            if (! empty($route['fragment']) && (! empty($provided['head']['noindex']) || ! empty($route['noindex']))) {
+            if ($runtime && (! empty($provided['head']['noindex']) || ! empty($route['noindex']))) {
                 $html = self::noindex($html);
             }
-        } elseif (! empty($route['fragment'])) {
+        } elseif ($runtime && empty($data['notFound'])) {
             [$title, $head, $noindex] = $this->moduleHead($route, $match['locale'], $match['slug'], $site);
             $html = preg_replace('#<title>.*?</title>#s', '<title>'.self::e($title).'</title>', $html, 1) ?? $html;
             $html = str_replace('<!--km:head-->', $head, $html);
@@ -449,7 +461,7 @@ final class Renderer
         }
     }
 
-    /** Rota projede kapalı bir modüle mi ait (`module`: estimate…; Core\Modules, Araç Pazarı). */
+    /** Rota projede kapalı bir modüle mi ait (`module`: sms, bir paketin anahtarı…; Core\Modules, Araç Pazarı). */
     public static function moduleOff(array $route): bool
     {
         return ! empty($route['module']) && ! Modules::enabled((string) $route['module']);

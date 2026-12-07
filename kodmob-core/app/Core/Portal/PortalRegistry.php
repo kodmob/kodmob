@@ -8,8 +8,8 @@ use Closure;
 /**
  * 3. Arayüz (Üye & Uygulama Portalı) merkezi kayıt defteri.
  *
- * Çekirdekten modüllere bağımlılık kurmadan (ArchitectureTest) tüm açık modüllerin (`Module::portalRoles`,
- * `Module::portalGroups`, `Module::portalPages`), araç paketlerinin (`kodmob-tool.json` `portal`/`account`)
+ * Çekirdekten modüllere bağımlılık kurmadan (ArchitectureTest) tüm açık modüllerin (`ProvidesPortalRoles`,
+ * `ProvidesPortalGroups`, `ProvidesPortalPages`), araç paketlerinin (`kodmob-tool.json` `portal`/`account`)
  * ve projenin kendi yapılandırmasının (`config/project.php` → `member_roles`, `portal`) tek noktada
  * birleşmesini sağlar. Yetki ve menü süzmesi her zaman sunucuda yapılır.
  */
@@ -80,7 +80,7 @@ final class PortalRegistry
     }
 
     /**
-     * Modül veya proje PHP kodundan Portal sayfaları kaydeder (`Module::portalPages()`).
+     * Modül veya proje PHP kodundan Portal sayfaları kaydeder (`ProvidesPortalPages`).
      *
      * @param  list<array<string,mixed>>  $pages
      */

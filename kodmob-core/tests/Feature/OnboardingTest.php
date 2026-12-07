@@ -10,7 +10,7 @@ use App\Modules\Site\SiteProfile;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Sıradaki adımlar (Core\Setup\Onboarding; Module::steps): gerçek veriden "yapıldı", yetkiye göre. */
+/** Sıradaki adımlar (Core\Setup\Onboarding; ProvidesSteps): gerçek veriden "yapıldı", yetkiye göre. */
 class OnboardingTest extends TestCase
 {
     private function steps(array $h): array

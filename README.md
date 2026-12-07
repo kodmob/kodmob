@@ -30,7 +30,8 @@ Paylaşımlı hostinge sunucuda derleme gerekmeden kurulur. [kodmob.com](https:/
 - **Altyapı:** otomatik yedek (uzak depoya şifreli), e-posta ve SMS, arka plan işleri, tek kurulumdan çok proje,
   SQLite / MySQL / PostgreSQL, çatı güncellemesi (`kodmob:upgrade`).
 - **İsteğe bağlı araçlar:** Mağaza (Stripe, PayTR), Rezervasyon, Oteller, Bülten, talepler, Jarvis yapay zekâ
-  asistanı (Claude, OpenAI, Gemini), domain arama; Araç Pazarı'ndan proje başına açılıp kapanır. Topluluk araç
+  asistanı (Claude, OpenAI, Gemini), domain arama ve teklif hesaplayıcı (Keşfet'ten paket); Araç Pazarı'ndan proje
+  başına açılıp kapanır. Topluluk araç
   paketleri: [docs/arac-paketi.md](docs/arac-paketi.md).
 - **Yapay zekâ ile geliştirmeye hazır:** asistan rehberi ([CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md)), kayıt
   tabanlı mimari, koddan üretilen sözleşme ve OpenAPI (`docs/contracts/`), niyet dosyasından içerik türü.

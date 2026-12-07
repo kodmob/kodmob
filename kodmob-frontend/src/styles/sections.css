@@ -404,10 +404,6 @@
   .option:has(input:checked) .option-check { @apply border-primary bg-primary; box-shadow: inset 0 0 0 4px var(--color-surface); }
   .option:has(input:focus-visible) { @apply ring-4 ring-primary/15; }
 
-  /* ============================================================ teklif hesaplayıcı */
-  .estimate-result { @apply sticky top-24 rounded-card p-6 text-white; background: linear-gradient(150deg, var(--color-primary) 0%, var(--color-navy-2) 100%); box-shadow: var(--shadow-lift); }
-  .estimate-range { @apply tabular-nums text-3xl font-bold sm:text-4xl; }
-
   /* ============================================================ cihaz çerçevesi
      Ekran görüntüsü dizüstü çerçevesinde; uzun görsel üstüne gelince kayar. */
   .device-laptop { @apply relative mx-auto w-full; }

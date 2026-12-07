@@ -12,6 +12,7 @@ use App\Core\Extensions\PackageLicenses;
 use App\Core\Extensions\ToolInstaller;
 use App\Core\Extensions\ToolManifest;
 use App\Core\Http\Controller;
+use App\Core\ModuleDescriptor;
 use App\Core\Modules;
 use App\Core\ModuleState;
 use App\Core\Sites\Sites;
@@ -151,13 +152,16 @@ final class ToolsController extends Controller
         return $this->index();
     }
 
-    /** @return array<string,string> kurulu paket → katalogdaki daha yeni sürüm */
+    /**
+     * @param  array<string,ModuleDescriptor>  $optional
+     * @return array<string,string> kurulu paket → katalogdaki daha yeni sürüm
+     */
     private static function updates(array $optional): array
     {
         $out = [];
         foreach (Marketplace::tools() as $tool) {
             $installed = $optional[$tool['key']] ?? null;
-            if (($installed['source'] ?? '') === 'extension' && version_compare((string) $tool['version'], (string) ($installed['version'] ?? '0'), '>')) {
+            if ($installed !== null && ! $installed->framework() && version_compare((string) $tool['version'], $installed->version ?: '0', '>')) {
                 $out[$tool['key']] = (string) $tool['version'];
             }
         }
@@ -231,7 +235,7 @@ final class ToolsController extends Controller
     {
         $catalog = collect(Modules::catalog())->keyBy('key');
         $item = $catalog[$key] ?? throw ValidationException::field('key', 'Böyle bir araç yok.');
-        if (! Modules::framework($item)) {
+        if ($item['source'] !== ModuleDescriptor::FRAMEWORK) {
             throw ValidationException::field('key', "{$item['label']} bir topluluk paketi: Keşfet'ten kurulur, Kurulu'dan kaldırılır.");
         }
         $add = filter_var($this->input($request)['installed'] ?? false, FILTER_VALIDATE_BOOLEAN);

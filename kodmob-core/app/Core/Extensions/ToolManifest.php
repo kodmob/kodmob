@@ -3,9 +3,11 @@
 namespace App\Core\Extensions;
 
 use App\Core\Exceptions\ValidationException;
+use App\Core\ModuleDescriptor;
 
 /**
- * Modülün tanımı (`kodmob-tool.json`; docs/arac-paketi.md): Kodmob'un ve topluluğun paketleri aynı biçimde. Tek klasör:
+ * Modülün tanımı (`kodmob-tool.json`; docs/arac-paketi.md): Kodmob'un ve topluluğun paketleri aynı biçimde; çatının
+ * modülleri de (`app/Modules/<Klasör>/`; farkı `framework()`'te, kaydı Core\ModuleDescriptor). Paketin klasörü:
  *
  *   kodmob-tool.json   key, label, description, version, kodmob (uyumlu çatı), author, license, namespace, module
  *   php/               ad alanının kökü (PSR-4): Module sınıfı, controller'lar; php/routes.php (isteğe bağlı)
@@ -19,11 +21,15 @@ use App\Core\Exceptions\ValidationException;
  *   "panel_shell": {"script", "topbar"?, "style"?}  (isteğe bağlı) panelin her sayfasında: girişten sonra bir kez
  *                      yüklenen ES modülü (dışa açtığı işlevler Alpine bileşeni olur) ve üst bardaki yuvaya giren HTML
  *                      parçası (`topbar`); ör. Birlikte çalışma'nın avatarları. Dosyalar `panel/` altında
+ *   "types": {...}     (isteğe bağlı) içerik türlerinin panel tanımı: modül sınıfının `contentTypes()`'ındaki türün adı →
+ *                      profilin panel.js `TYPES` biçimi (label, singular, newLabel, icon, slug, record, can, orderable,
+ *                      guide); panel menüsü, adresleri ve düzenleyicisi (GET /v1/extensions). Sitedeki sayfası
+ *                      `site.routes`'ta `"dynamic": "<kayıt adı>"`
  *   "account": [...]   (isteğe bağlı) üye paneli sayfaları (Hesabım; Site üyeliği modülü sunar): anahtar, parça
  *                      (`site/<page>.<dil>.html`), ad, ikon, koşul (`can`: ACCOUNT_CAN), sıra
  *   tests/             PHP testleri · README.md · LICENSE
  *
- * Anahtar klasörün adıdır; çatının modül anahtarlarıyla çakışamaz. Uyum: `"kodmob": ">=4.0 <5"` (boşlukla
+ * Anahtar klasörün adıdır; çatının modül anahtarlarıyla çakışamaz. Uyum: `"kodmob": ">=5.0 <6"` (boşlukla
  * ayrılmış koşullar: >=, >, <=, <, =, ^). İsteğe bağlı `"requires": ["commerce"]`: paket o modüle takılır,
  * o açık değilken kapalıdır.
  */
@@ -62,19 +68,20 @@ final class ToolManifest
     public const PORTAL_LAYOUTS = ['default', 'wide', 'full', 'custom'];
 
     /**
-     * @param  array{key:string,label:string,description:string,version:string,kodmob:string,author:string,license:string,namespace:string,module:string,homepage:string,icon:string,kind:string,table_prefix:string}  $data
+     * @param  array{key:string,label:string,description:string,version:string,kodmob:string,author:string,license:string,namespace:string,module:string,homepage:string,icon:string,kind:string,table_prefix:string,shell:bool}  $data
      * @param  list<string>  $requires  takıldığı modüller (`"requires": ["commerce"]`; çatının ya da başka paketin anahtarı)
      * @param  array<string,string>  $publicRoutes  herkese açık uçlar ("POST v1/yol" → gerekçe; ör. ödeme sağlayıcısının
      *                                              imzalı bildirimi). Mimari testi bu listeyi çatınınkine ekler.
      * @param  list<array<string,mixed>>  $panelPages  derlemesiz panel sayfaları (`panel`; dosya yolları paketin köküne göre)
-     * @param  string  $source  COMMUNITY (`extensions/`)
+     * @param  string  $source  COMMUNITY (`extensions/`) ya da ModuleDescriptor::FRAMEWORK (`app/Modules/`)
      * @param  list<array<string,mixed>>  $sitePages  site sayfaları (`site.routes`; denetlenmiş)
      * @param  array<string,string>  $siteSlots  yuva → parça (`site.slots`)
      * @param  list<array{key:string,path:string,page:string,label:array<string,string>,icon:string,group:string,layout:string,can:string,order:int}>  $accountPages
      *                                                                                                                                                                üye paneli / portal sayfaları (`account` / `portal`; denetlenmiş)
      * @param  array{script?:string,topbar?:string,style?:string}  $panelShell  panelin her sayfasındaki parça (`panel_shell`)
+     * @param  array<string,array<string,mixed>>  $panelTypes  içerik türlerinin panel tanımı (`types`; denetlenmiş)
      */
-    public function __construct(public readonly string $dir, public readonly array $data, public readonly array $requires = [], public readonly array $publicRoutes = [], public readonly array $panelPages = [], public readonly string $source = self::COMMUNITY, public readonly array $sitePages = [], public readonly array $siteSlots = [], public readonly array $accountPages = [], public readonly array $panelShell = []) {}
+    public function __construct(public readonly string $dir, public readonly array $data, public readonly array $requires = [], public readonly array $publicRoutes = [], public readonly array $panelPages = [], public readonly string $source = self::COMMUNITY, public readonly array $sitePages = [], public readonly array $siteSlots = [], public readonly array $accountPages = [], public readonly array $panelShell = [], public readonly array $panelTypes = []) {}
 
     /**
      * Klasördeki tanımı okur ve denetler; hata: alan → Türkçe ileti. `$folder`: klasörün adı anahtarla aynı
@@ -95,6 +102,7 @@ final class ToolManifest
         $account = $data['account'] ?? [];
         $portal = $data['portal'] ?? [];
         $shell = $data['panel_shell'] ?? [];
+        $types = $data['types'] ?? [];
         // Ücretli paketin Keşfet'teki vitrin kopyası (tanım ve belgeler; kod lisansla gelir): kurulmaz, yüklenmez.
         $vitrine = ($data['shell'] ?? false) === true;
         $data = array_map(static fn ($v) => is_scalar($v) ? trim((string) $v) : '', array_intersect_key($data, array_flip(['key', 'label', 'description', 'version', 'kodmob', 'author', 'license', 'namespace', 'module', 'homepage', 'icon', 'kind', 'table_prefix'])))
@@ -142,7 +150,21 @@ final class ToolManifest
                     break;
                 }
                 $names[$route['name']] = true;
-                $sitePages[] = array_intersect_key($route, array_flip(['name', 'paths', 'page', 'title', 'description', 'noindex', 'sitemap', 'dynamic', 'zones', 'needs']));
+                $sitePages[] = array_intersect_key($route, array_flip(['name', 'paths', 'page', 'title', 'description', 'noindex', 'sitemap', 'dynamic', 'fallback', 'zones', 'needs']));
+            }
+        }
+        // İçerik türlerinin panel tanımı: tür adı → menü adı, tekil ad, adres parçası, kayıt adı, yetki…
+        $panelTypes = [];
+        if (! is_array($types) || ($types !== [] && array_is_list($types))) {
+            $errors['types'] = 'types, tür adı → panel tanımı olmalı, ör. {"products": {"label": "Ürünler", …}}.';
+        } else {
+            foreach ($types as $name => $type) {
+                $problem = self::typeProblem((string) $name, is_array($type) ? $type : []);
+                if ($problem !== null) {
+                    $errors['types'] = "types.{$name}: {$problem}";
+                    break;
+                }
+                $panelTypes[(string) $name] = array_intersect_key($type, array_flip(['label', 'singular', 'newLabel', 'icon', 'slug', 'record', 'can', 'orderable', 'featured', 'guide', 'menu']));
             }
         }
         // Yuvalar: başka sayfanın `<!--km:slot ad-->` yerine modülün parçası (site/<parça>.<dil>.html).
@@ -216,7 +238,7 @@ final class ToolManifest
             $errors['version'] = 'Sürüm x.y.z biçiminde olmalı (ör. 0.1.0).';
         }
         if (self::constraint($data['kodmob']) === null) {
-            $errors['kodmob'] = 'Uyumlu çatı sürümü yazılmalı, ör. ">=4.0 <5".';
+            $errors['kodmob'] = 'Uyumlu çatı sürümü yazılmalı, ör. ">=5.0 <6".';
         }
         if (! preg_match(self::NAMESPACE_PATTERN, $data['namespace']) || in_array(explode('\\', $data['namespace'])[0], self::RESERVED, true)) {
             $errors['namespace'] = 'Ad alanı kendi adınızla başlamalı, ör. "KodmobTools\\StokTakibi" (App, Tests, Illuminate… olamaz).';
@@ -229,11 +251,204 @@ final class ToolManifest
         if ($folder && $data['key'] !== '' && basename($dir) !== $data['key']) {
             $errors['key'] = "Klasörün adı anahtarla aynı olmalı: {$data['key']}";
         }
+        if (($legal = self::legalProblem($dir)) !== null) {
+            $errors['legal'] = $legal;
+        }
         if ($errors) {
             throw ValidationException::fields($errors, 'Araç tanımı geçersiz ('.self::FILE.'): '.implode(' ', $errors));
         }
 
-        return new self($dir, $data, array_values(array_unique($requires)), $public, $pages, self::COMMUNITY, $sitePages, $siteSlots, $accountPages, $panelShell);
+        return new self($dir, $data, array_values(array_unique($requires)), $public, $pages, self::COMMUNITY, $sitePages, $siteSlots, $accountPages, $panelShell, $panelTypes);
+    }
+
+    /** Çatının modülünün türü: çekirdek de olabilir (paketin değil). */
+    public const FRAMEWORK_KINDS = ['core', 'base', 'tool'];
+
+    /**
+     * Çatının modülünün tanımında olmayan alanlar: sürüm, uyum, yazar ve lisans çatınındır; panel ve site sayfaları,
+     * türler çatıda derlenir, uçlar routes/api.php'de yazılır.
+     */
+    private const PACKAGE_ONLY = ['version', 'kodmob', 'author', 'license', 'homepage', 'icon', 'table_prefix', 'shell', 'public', 'panel', 'panel_shell', 'site', 'types', 'account', 'portal'];
+
+    /**
+     * Çatının modülünün tanımı (`app/Modules/<Klasör>/kodmob-tool.json`): paketinkiyle aynı dosya ve alanlar; ikisinin
+     * farkı yalnızca burada. Anahtar klasörün küçük harfli adı, ad alanı `App\Modules\<Klasör>`, modül sınıfı klasörün
+     * kökünde (Composer yükler); çekirdek (`core`) başka modüle takılmaz. Geçersiz tanım çatının hatasıdır
+     * (LogicException; ArchitectureTest her klasörü denetler).
+     */
+    public static function framework(string $dir): self
+    {
+        $dir = rtrim($dir, '/\\');
+        $folder = basename($dir);
+        $file = $dir.'/'.self::FILE;
+        $raw = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+        if (! is_array($raw)) {
+            throw new \LogicException("Çatının modülünün tanımı yok ya da bozuk: app/Modules/{$folder}/".self::FILE);
+        }
+        $data = array_map(static fn ($v) => is_scalar($v) ? trim((string) $v) : '', array_intersect_key($raw, array_flip(['key', 'label', 'description', 'kind', 'namespace', 'module'])))
+            + ['key' => '', 'label' => '', 'description' => '', 'kind' => '', 'namespace' => '', 'module' => ''];
+        $requires = $raw['requires'] ?? [];
+        $errors = [];
+        if ($extra = array_values(array_intersect(array_keys($raw), self::PACKAGE_ONLY))) {
+            $errors[] = 'paketin alanları çatının modülünde olmaz: '.implode(', ', $extra).'.';
+        }
+        if ($data['key'] !== strtolower($folder)) {
+            $errors[] = 'key klasörün küçük harfli adı olmalı: '.strtolower($folder).'.';
+        }
+        if ($data['label'] === '' || $data['description'] === '') {
+            $errors[] = 'label ve description boş olamaz.';
+        }
+        if (! in_array($data['kind'], self::FRAMEWORK_KINDS, true)) {
+            $errors[] = 'kind, "core", "base" ya da "tool" olmalı.';
+        }
+        if ($data['namespace'] !== 'App\\Modules\\'.$folder) {
+            $errors[] = "namespace App\\Modules\\{$folder} olmalı.";
+        }
+        if (! preg_match('/^[A-Z][A-Za-z0-9]*$/', $data['module']) || ! is_file($dir.'/'.$data['module'].'.php')) {
+            $errors[] = 'module, klasörün kökündeki modül sınıfının adı olmalı (ör. "'.$folder.'Module").';
+        }
+        if (! is_array($requires) || ! array_is_list($requires) || array_filter($requires, static fn ($r) => ! is_string($r) || ! preg_match(self::KEY, $r) || $r === $data['key'])
+            || ($data['kind'] === 'core' && $requires !== [])) {
+            $errors[] = 'requires, takıldığı isteğe bağlı modüllerin anahtar listesi olmalı (çekirdekte boş).';
+        }
+        if ($errors) {
+            throw new \LogicException("Çatının modülünün tanımı geçersiz (app/Modules/{$folder}/".self::FILE.'): '.implode(' ', $errors));
+        }
+
+        return new self($dir, $data + ['version' => '', 'kodmob' => '', 'author' => '', 'license' => '', 'homepage' => '', 'icon' => '', 'table_prefix' => '', 'shell' => false], array_values(array_unique($requires)), source: ModuleDescriptor::FRAMEWORK);
+    }
+
+    /** İçerik türünün panel tanımının sorunu (yoksa null). */
+    private static function typeProblem(string $name, array $type): ?string
+    {
+        if (! preg_match('/^[a-z][a-z0-9_]{1,30}$/', $name) || in_array($name, ['posts', 'pages'], true)) {
+            return 'tür adı küçük harf, rakam ve alt çizgi olmalı (posts ve pages çatınındır).';
+        }
+        foreach (['label', 'singular'] as $field) {
+            if (! is_string($type[$field] ?? null) || trim($type[$field]) === '') {
+                return "{$field} (panelde görünen ad) gerekli.";
+            }
+        }
+        if (! is_string($type['slug'] ?? null) || ! preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $type['slug'])) {
+            return 'slug, paneldeki adres parçası olmalı (küçük harf, rakam, tire; ör. "urunler").';
+        }
+        if (! is_string($type['record'] ?? null) || ! preg_match('/^[a-z][a-z0-9_]{1,30}$/', $type['record'])) {
+            return 'record, kayıt adı olmalı (ör. "product").';
+        }
+        if (! is_string($type['can'] ?? null) || ! preg_match('/^km_[a-z0-9_]+$/', $type['can'])) {
+            return 'can, düzenleme yetkisi olmalı (ör. "km_manage_products").';
+        }
+        foreach (['newLabel', 'icon', 'guide'] as $field) {
+            if (isset($type[$field]) && ! is_string($type[$field])) {
+                return "{$field} metin olmalı.";
+            }
+        }
+        foreach (['orderable', 'featured', 'menu'] as $field) {
+            if (isset($type[$field]) && ! is_bool($type[$field])) {
+                return "{$field} true ya da false olmalı.";
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Yasal metinlerin sorunu (yoksa null; Site\Legal\LegalDocs okur). `legal/` isteğe bağlı:
+     *
+     *   legal/legal.json                     { "order": 10 }: parçaların sırası (öteki modüllerinkiyle)
+     *   legal/<belge>/<yer>.<dil>.html       başka belgenin yerine parça (`{{{parts.<yer>}}}`; ör. kvkk/data.tr.html)
+     *   legal/<ad>/doc.json + <dil>.html     paketin kendi belgesi: group, order, updated, paths, title (dil başına);
+     *                                        isteğe bağlı description, lead
+     *
+     * Şablonlar blok şablon dilinde (bölümler kapanır), satır içi stil ve betik yok (CSP).
+     */
+    private static function legalProblem(string $dir): ?string
+    {
+        $root = $dir.'/legal';
+        if (! is_dir($root)) {
+            return null;
+        }
+        if (is_file($root.'/legal.json')) {
+            $settings = json_decode((string) file_get_contents($root.'/legal.json'), true);
+            if (! is_array($settings) || ! is_int($settings['order'] ?? null)) {
+                return 'legal/legal.json: {"order": 10} olmalı (tam sayı).';
+            }
+            foreach ((array) ($settings['groups'] ?? []) as $group => $labels) {
+                if (! is_string($group) || ! preg_match('/^[a-z][a-zA-Z0-9]*$/', $group) || ! is_array($labels) || $labels === []
+                    || array_filter($labels, static fn ($v, $k) => ! is_string($k) || ! is_string($v) || $v === '', ARRAY_FILTER_USE_BOTH)) {
+                    return 'legal/legal.json: groups, grup adı → dil → etiket olmalı (ör. {"groups": {"shop": {"tr": "Alışveriş"}}}).';
+                }
+            }
+        }
+        foreach (glob($root.'/*') ?: [] as $path) {
+            $name = basename($path);
+            if (! is_dir($path)) {
+                if ($name !== 'legal.json') {
+                    return "legal/{$name}: legal/ altında yalnızca legal.json ve belge klasörleri olur.";
+                }
+
+                continue;
+            }
+            if (! preg_match('/^[a-z][a-zA-Z0-9]{1,40}$/', $name)) {
+                return "legal/{$name}: belge adı küçük harfle başlar, harf ve rakamdır (ör. contactNotice).";
+            }
+            $own = is_file($path.'/doc.json');
+            foreach (glob($path.'/*') ?: [] as $file) {
+                $base = basename($file);
+                $html = str_ends_with($base, '.html') ? (string) file_get_contents($file) : '';
+                if ($own && $base !== 'doc.json' && ! preg_match('/^[a-z]{2}(-[A-Z]{2})?\.html$/', $base)) {
+                    return "legal/{$name}/{$base}: belgenin klasöründe doc.json ve <dil>.html olur (ör. tr.html).";
+                }
+                if (! $own && ! preg_match('/^[a-z][a-zA-Z0-9]{0,40}\.[a-z]{2}(-[A-Z]{2})?\.html$/', $base)) {
+                    return "legal/{$name}/{$base}: parça <yer>.<dil>.html olmalı (ör. recipients.tr.html).";
+                }
+                if (preg_match('/\sstyle\s*=|<script\b/i', $html)) {
+                    return "legal/{$name}/{$base}: satır içi stil ya da betik olamaz (CSP).";
+                }
+                if (! self::sectionsClosed($html)) {
+                    return "legal/{$name}/{$base}: şablonun bölümleri ({{#…}}…{{/…}}) kapanmıyor.";
+                }
+            }
+            if ($own && ($problem = self::legalDocProblem($path)) !== null) {
+                return "legal/{$name}/doc.json: {$problem}";
+            }
+        }
+
+        return null;
+    }
+
+    private static function legalDocProblem(string $path): ?string
+    {
+        $def = json_decode((string) file_get_contents($path.'/doc.json'), true);
+        $words = static fn (mixed $map, string $pattern) => is_array($map) && $map !== [] && ! array_is_list($map)
+            && ! array_filter($map, static fn ($v) => ! is_string($v) || ! preg_match($pattern, $v));
+
+        return match (true) {
+            ! is_array($def) => 'okunamadı.',
+            ! is_string($def['group'] ?? null) || ! preg_match('/^[a-z][a-zA-Z0-9]*$/', $def['group']) => 'group yazılmalı (ör. "contact").',
+            ! is_int($def['order'] ?? null) && ! is_float($def['order'] ?? null) => 'order bir sayı olmalı.',
+            ! preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($def['updated'] ?? '')) => 'updated YYYY-AA-GG olmalı.',
+            ! $words($def['paths'] ?? null, '/^[a-z0-9]+(-[a-z0-9]+)*$/') => 'paths, dil → adres parçası olmalı (küçük harf, rakam, tire; ör. {"tr": "iletisim-aydinlatma-metni"}).',
+            ! $words($def['title'] ?? null, '/\S/') => 'title, dil → başlık olmalı.',
+            ! glob($path.'/*.html') => 'şablon yok (<dil>.html).',
+            default => null,
+        };
+    }
+
+    /** Şablonun bölümleri sırayla kapanıyor mu (`{{#a}}…{{/a}}`, `{{^a}}…{{/a}}`). */
+    private static function sectionsClosed(string $html): bool
+    {
+        preg_match_all('/\{\{([#^\/])\s*([^}]*?)\s*\}\}/', $html, $tags, PREG_SET_ORDER);
+        $open = [];
+        foreach ($tags as [, $sigil, $name]) {
+            if ($sigil !== '/') {
+                $open[] = $name;
+            } elseif (array_pop($open) !== $name) {
+                return false;
+            }
+        }
+
+        return $open === [];
     }
 
     /**
@@ -307,6 +522,14 @@ final class ToolManifest
             return "ad (name) küçük harfle başlayan harf ve rakam olmalı ({$name}).";
         }
         $dynamic = ! empty($route['dynamic']);
+        // Kayıt sayfası: `true` (kaydı modülün PHP'si verir) ya da paketin içerik türünün kayıt adı (`"product"`).
+        if (isset($route['dynamic']) && ! is_bool($route['dynamic'])
+            && (! is_string($route['dynamic']) || ! preg_match('/^[a-z][a-z0-9_]{1,30}$/', $route['dynamic']) || in_array($route['dynamic'], ['module', 'page', 'post'], true))) {
+            return "{$name}: dynamic, true ya da paketin içerik türünün kayıt adı olmalı (ör. \"product\").";
+        }
+        if (isset($route['fallback']) && (! is_string($route['fallback']) || ! preg_match('/^[a-z][a-zA-Z0-9]{1,40}$/', $route['fallback']))) {
+            return "{$name}: fallback, kayıt bulunmayınca dönülecek rotanın adı olmalı.";
+        }
         $paths = $route['paths'] ?? null;
         if (! is_array($paths) || $paths === [] || array_is_list($paths)) {
             return "{$name}: paths, dil → adres olmalı, ör. {\"tr\": \"/bulten/\", \"en\": \"/newsletter/\"}.";

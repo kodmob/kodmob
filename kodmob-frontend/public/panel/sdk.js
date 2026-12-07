@@ -87,3 +87,20 @@ export const geo = sdk.geo;
  * (varsayılan alanların son değeri), `b.history('alan')` (öneri listesi), `b.remember({ alan: değer }, ['alan'])`.
  */
 export const formMemory = sdk.formMemory;
+
+/** Panoya kopyala (HTTP adresinde de): `await copyText('metin')` → kopyalandıysa true. */
+export const copyText = sdk.copyText;
+
+/** Sunucunun alan hataları (`ValidationException::fields`): `errors = fieldErrors(hata)` → `{ alan: 'mesaj' }`. */
+export const fieldErrors = sdk.fieldErrors;
+
+/**
+ * Canlı şerit izlemesi yalnızca değer değişince çalışsın:
+ * `this.$watch(() => this.$store.pulse.version('konu'), whenChanged(() => this.load()))`. Konu modülün olay kaydının
+ * adıdır (kodmob-core `PulseFile::touch`).
+ */
+export const whenChanged = sdk.whenChanged;
+
+/** Para: kuruş ↔ tutar ("12,50" ↔ 1250); sitenin SDK'sındakiyle aynı (`fromMinor`, `toMinor`). */
+export const fromMinor = sdk.fromMinor;
+export const toMinor = sdk.toMinor;

@@ -1,0 +1,8 @@
+{
+    "key": "remote",
+    "label": "Uzaktan yönetim",
+    "description": "Yapay zekâyla uzaktan yönetim (Kodmob Remote, MCP): yetenekler, doğrulama orakılları, sağlık kartı.",
+    "kind": "core",
+    "namespace": "App\\Modules\\Remote",
+    "module": "RemoteModule"
+}

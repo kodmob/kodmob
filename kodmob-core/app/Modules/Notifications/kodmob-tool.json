@@ -1,0 +1,8 @@
+{
+    "key": "notifications",
+    "label": "Bildirimler",
+    "description": "Paneldeki zil ve anlık bildirim: modüller bildirimi yetkisi olanlara bırakır (ör. yeni talep).",
+    "kind": "core",
+    "namespace": "App\\Modules\\Notifications",
+    "module": "NotificationsModule"
+}

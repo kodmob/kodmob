@@ -3,6 +3,14 @@
 namespace App\Core\Contracts;
 
 use App\Core\Activity\ActivityCatalog;
+use App\Core\Hooks\ProvidesAiCapabilities;
+use App\Core\Hooks\ProvidesCapabilities;
+use App\Core\Hooks\ProvidesEvents;
+use App\Core\Hooks\ProvidesOracles;
+use App\Core\Hooks\ProvidesSchemas;
+use App\Core\Hooks\ProvidesSettings;
+use App\Core\Hooks\Schedules;
+use App\Core\Http\Schema;
 use App\Core\Module;
 use App\Core\Modules;
 use App\Core\Security\Capability;
@@ -20,13 +28,8 @@ use Illuminate\Support\Facades\Route as Router;
  */
 final class Contracts
 {
-    /** Çekirdek alanların adları (modül sınıfı olanlar ve yalnızca uçları olanlar). */
-    private const AREAS = [
-        'system' => 'Sistem', 'site' => 'Site', 'media' => 'Medya', 'notifications' => 'Bildirimler', 'live' => 'Canlı şerit',
-        'security' => 'Güvenlik', 'seo' => 'SEO', 'i18n' => 'Çoklu dil', 'content' => 'İçerik', 'auth' => 'Oturum',
-        'users' => 'Kullanıcılar ve roller', 'history' => 'İşlem geçmişi', 'records' => 'Silinenler', 'setup' => 'Kurulum',
-        'remote' => 'Uzaktan yönetim', 'project' => 'Proje',
-    ];
+    /** Modülü olmayan, yalnızca uçları olan alanların adları (modüllerinki tanımlarından). */
+    private const AREAS = ['setup' => 'Kurulum', 'project' => 'Proje'];
 
     /** @return array{modules:array<string,array>,capabilities:array<string,array>} */
     public static function build(): array
@@ -37,7 +40,7 @@ final class Contracts
             $known[$cap] = ['label' => $def['label'], 'group' => $def['group'], 'module' => $def['module'] ?? 'core'];
         }
         foreach ($modules as $key => $module) {
-            foreach ($module['instance']?->capabilities() ?? [] as $cap => $def) {
+            foreach ($module['instance'] instanceof ProvidesCapabilities ? $module['instance']->capabilities() : [] as $cap => $def) {
                 $known[$cap] = ['label' => (string) $def['label'], 'group' => (string) ($def['group'] ?? 'Proje'), 'module' => $key];
             }
         }
@@ -54,11 +57,11 @@ final class Contracts
                 'scope' => $key === 'sites' ? 'main' : 'each',
                 'routes' => array_values(array_map(static fn ($r) => array_diff_key($r, ['module' => 1]), array_filter($routes, static fn ($r) => $r['module'] === $key))),
                 'capabilities' => array_keys(array_filter($known, static fn ($c) => $c['module'] === $key)) ?: null,
-                'settings' => $instance ? self::settings($instance) : null,
-                'events' => $instance ? self::events($instance) : null,
-                'schedule' => $instance ? self::schedule($instance) : null,
-                'ai_capabilities' => $instance ? self::aiCapabilities($instance) : null,
-                'oracles' => $instance ? self::oracles($instance) : null,
+                'settings' => $instance instanceof ProvidesSettings ? self::settings($instance) : null,
+                'events' => $instance instanceof ProvidesEvents ? self::events($instance) : null,
+                'schedule' => $instance instanceof Schedules ? self::schedule($instance) : null,
+                'ai_capabilities' => $instance instanceof ProvidesAiCapabilities ? self::aiCapabilities($instance) : null,
+                'oracles' => $instance instanceof ProvidesOracles ? self::oracles($instance) : null,
             ], static fn ($v) => $v !== null && $v !== []);
         }
         ksort($out);
@@ -73,8 +76,27 @@ final class Contracts
 
         return [
             'modules.json' => OpenApi::encode($contract),
-            'openapi.json' => OpenApi::encode(OpenApi::build($contract, RequestSchemas::bodies())),
+            'openapi.json' => OpenApi::encode(OpenApi::build($contract, self::bodies())),
         ];
+    }
+
+    /** @return array<string,array> "YÖNTEM /yol" → JSON Schema: çatının uçları (RequestSchemas) + modüllerin ProvidesSchemas'ı */
+    private static function bodies(): array
+    {
+        $out = RequestSchemas::bodies();
+        foreach (self::modules() as $module) {
+            if (! $module['instance'] instanceof ProvidesSchemas) {
+                continue;
+            }
+            foreach ($module['instance']->schemas() as $route => $provider) {
+                /** @var Schema $schema */
+                $schema = call_user_func($provider);
+                $out[$route] = $schema->json();
+            }
+        }
+        ksort($out);
+
+        return $out;
     }
 
     /** @return array<string,array{label:string,kind:string,requires:list<string>,class:?string,instance:?Module,namespace:?string}> */
@@ -91,18 +113,16 @@ final class Contracts
                 'namespace' => $class ? substr($class, 0, (int) strrpos($class, '\\')) : null,
             ];
         };
-        foreach (Modules::CORE as $class) {
-            $key = strtolower(preg_replace('/Module$/', '', class_basename($class)) ?? '');
-            $add($key, self::AREAS[$key] ?? $key, 'core', $class);
-        }
-        foreach (Modules::OPTIONAL as $key => $def) {
-            $add($key, $def['label'], $def['kind'], $def['class'], (array) ($def['requires'] ?? []));
+        // Çatının modülleri tanımlarından (app/Modules/<Klasör>/kodmob-tool.json).
+        foreach (Modules::framework() as $key => $module) {
+            $add($key, $module->label, $module->kind->value, $module->class, $module->requires);
         }
         // Paketler (kodmob-core/extensions) çatının sözleşmesine girmez: yayımcısı kim olursa olsun kendi tanımlarını taşır.
         foreach ((array) config('project.modules', []) as $class) {
             $add(lcfirst(preg_replace('/Module$/', '', class_basename($class)) ?? ''), class_basename($class), 'project', $class);
         }
-        foreach (['content', 'auth', 'users', 'history', 'records', 'setup', 'project'] as $key) {
+        // Modülü olmayan alanlar.
+        foreach (['setup', 'project'] as $key) {
             if (! isset($list[$key])) {
                 $add($key, self::AREAS[$key], 'core', null);
             }
@@ -116,7 +136,7 @@ final class Contracts
     {
         $titles = ActivityCatalog::types();
         foreach ($modules as $module) {
-            foreach ($module['instance']?->events() ?? [] as $type => $def) {
+            foreach ($module['instance'] instanceof ProvidesEvents ? $module['instance']->events() : [] as $type => $def) {
                 $titles[$type] ??= $def;
             }
         }
@@ -190,7 +210,7 @@ final class Contracts
     }
 
     /** @return list<array<string,mixed>> */
-    private static function settings(Module $module): array
+    private static function settings(ProvidesSettings $module): array
     {
         return array_map(static fn ($d) => array_filter([
             'key' => $d->key,
@@ -207,7 +227,7 @@ final class Contracts
     }
 
     /** @return array<string,string> olay türü → başlık */
-    private static function events(Module $module): array
+    private static function events(ProvidesEvents $module): array
     {
         $out = array_map(static fn ($def) => (string) $def[0], $module->events());
         ksort($out);
@@ -216,7 +236,7 @@ final class Contracts
     }
 
     /** @return array<string,string> görev adı → cron ifadesi */
-    private static function schedule(Module $module): array
+    private static function schedule(Schedules $module): array
     {
         $schedule = new Schedule;
         $module->schedule($schedule);
@@ -230,7 +250,7 @@ final class Contracts
     }
 
     /** @return list<array{id:string,title:string,trust_tier:int,blast_radius:string,reversible:bool}> */
-    private static function aiCapabilities(Module $module): array
+    private static function aiCapabilities(ProvidesAiCapabilities $module): array
     {
         $items = array_map(static function ($handler) {
             $def = $handler->definition();
@@ -249,7 +269,7 @@ final class Contracts
     }
 
     /** @return list<array{id:string,kind:string,title:string}> */
-    private static function oracles(Module $module): array
+    private static function oracles(ProvidesOracles $module): array
     {
         $items = array_map(static fn ($probe) => [
             'id' => $probe->id(),

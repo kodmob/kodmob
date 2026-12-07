@@ -60,47 +60,6 @@
     },
     "search": {
       "loading": "Searching…"
-    },
-    "shop": {
-      "added": "Added to cart.",
-      "updated": "Cart updated.",
-      "couponApplied": "Coupon applied.",
-      "invalid": "Please correct the marked fields.",
-      "terms": "Please accept the terms.",
-      "error": "Something went wrong; please try again.",
-      "booking": {
-        "group": "Group discount",
-        "season": "Season difference",
-        "early": "Early booking discount",
-        "left": "places left",
-        "groupTier": "{min}+ people",
-        "days": "{n} day(s)",
-        "persons": "People",
-        "adults": "Adults",
-        "adultsHint": "Age 12+",
-        "children": "Children",
-        "childrenHint": "Age 2–12",
-        "infants": "Infants",
-        "infantsHint": "Age 0–2",
-        "quantity": "Quantity",
-        "maxPersons": "Up to {max} people",
-        "perPerson": "per person",
-        "perDay": "per day",
-        "perBooking": "per booking",
-        "rooms": "Rooms",
-        "roomsHint": "How many rooms",
-        "perNight": "per night",
-        "nights": "{n} night(s)",
-        "roomFor": "for {n}",
-        "childrenStayHint": "Under 12",
-        "boards": {
-          "ro": "Room only",
-          "bb": "Bed & breakfast",
-          "hb": "Half board",
-          "fb": "Full board",
-          "ai": "All inclusive"
-        }
-      }
     }
   },
   "ui": {
@@ -119,152 +78,6 @@
     },
     "bottomNav": {
       "label": "Bottom menu"
-    }
-  },
-  "shop": {
-    "meta": {
-      "title": "Shop",
-      "description": "Our products: prices, availability and secure ordering."
-    },
-    "hero": {
-      "eyebrow": "Shop",
-      "title": "Our products",
-      "titleAccent": "",
-      "lead": "Choose, add to cart and order in a few steps."
-    },
-    "empty": "No products for sale right now.",
-    "addToCart": "Add to cart",
-    "quantity": "Quantity",
-    "outOfStock": "Sold out",
-    "taxIncluded": "VAT included",
-    "taxExcluded": "VAT excluded",
-    "digital": "Digital product",
-    "backToShop": "Back to shop",
-    "viewCart": "View cart",
-    "cart": {
-      "title": "Cart",
-      "empty": "Your cart is empty.",
-      "remove": "Remove",
-      "coupon": "Coupon code",
-      "applyCoupon": "Apply",
-      "removeCoupon": "Remove coupon",
-      "checkout": "Checkout",
-      "continue": "Continue shopping"
-    },
-    "totals": {
-      "subtotal": "Subtotal",
-      "discount": "Discount",
-      "shipping": "Shipping",
-      "free": "Free",
-      "fee": "Payment fee",
-      "tax": "VAT",
-      "total": "Total"
-    },
-    "checkout": {
-      "title": "Checkout",
-      "contact": "Contact",
-      "delivery": "Delivery address",
-      "payment": "Payment method",
-      "note": "Order note (optional)",
-      "name": "Full name",
-      "email": "Email",
-      "phone": "Phone",
-      "line": "Address",
-      "district": "District",
-      "city": "City",
-      "postal": "Postal code",
-      "country": "Country",
-      "terms": "I have read and accept the {link} and the {info}.",
-      "termsLink": "distance sales contract",
-      "submit": "Place order",
-      "sending": "Placing order…",
-      "noPayment": "No payment method is available right now; please contact us.",
-      "infoLink": "pre-contract information"
-    },
-    "order": {
-      "title": "Your order",
-      "thanks": "Thank you, we received your order.",
-      "number": "Order no",
-      "status": "Status",
-      "payment": "Payment",
-      "items": "Items",
-      "transfer": "Bank transfer details",
-      "notFound": "Order not found. Please use the link in the email.",
-      "mail": "The details were also sent to your email address.",
-      "payNow": "Complete payment",
-      "unpaid": "Your order is awaiting payment.",
-      "cancelled": "The payment was not completed. You can try again.",
-      "processing": "Your payment is being processed; the status turns to \"Paid\" when confirmed and you get an email."
-    },
-    "booking": {
-      "meta": {
-        "title": "Tours and activities",
-        "description": "Pick a date, enter the number of people and book in a few steps."
-      },
-      "hero": {
-        "eyebrow": "Booking",
-        "title": "Tours and activities",
-        "titleAccent": "",
-        "lead": "Pick a date, enter the number of people and reserve your place in a few steps."
-      },
-      "empty": "No tours to book right now.",
-      "perPerson": "per person",
-      "from": "from",
-      "date": "Date",
-      "adults": "Adults",
-      "children": "Children (2–12)",
-      "infants": "Infants (0–2)",
-      "total": "Total",
-      "book": "Book now",
-      "duration": "Duration",
-      "includes": "Included",
-      "meeting": "Meeting point",
-      "back": "Back to tours",
-      "soldOut": "No places left on this date",
-      "left": "places left",
-      "startingAt": "From",
-      "perDay": "per day",
-      "perBooking": "per booking",
-      "packages": "Package",
-      "pickup": "Pick-up date",
-      "return": "Return date",
-      "quantity": "Quantity",
-      "persons": "People",
-      "maxPersons": "Up to {max} people",
-      "groupTitle": "Group discount",
-      "listPrice": "List price",
-      "saving": "You save",
-      "close": "Close",
-      "increase": "Increase",
-      "decrease": "Decrease",
-      "highlights": "Highlights",
-      "itinerary": "Itinerary",
-      "excludes": "Not included",
-      "faq": "FAQ",
-      "guideLanguages": "Guide languages",
-      "details": "Details",
-      "checkIn": "Check-in",
-      "checkOut": "Check-out",
-      "perNight": "per night",
-      "roomsTitle": "Room and board",
-      "amenities": "Amenities",
-      "checkInTime": "Check-in time",
-      "checkOutTime": "Check-out time",
-      "location": "Location"
-    },
-    "hotels": {
-      "meta": {
-        "title": "Hotels",
-        "description": "Choose your dates, pick your room and board, and book in a few steps."
-      },
-      "hero": {
-        "eyebrow": "Stays",
-        "title": "Hotels and guesthouses",
-        "titleAccent": "",
-        "lead": "Choose your dates, pick your room and board; see the price instantly."
-      },
-      "empty": "There are no hotels available to book right now.",
-      "back": "Back to hotels"
     }
   },
   "blocks": {
@@ -557,16 +370,6 @@
       "title": "A small team with great care",
       "text": "Tell visitors who you are and what you do, and why, in a few sentences. Show with concrete examples why they can trust you.",
       "button": "Meet us"
-    },
-    "tours": {
-      "eyebrow": "Tours",
-      "title": "Featured tours",
-      "cta": "All tours"
-    },
-    "products": {
-      "eyebrow": "Shop",
-      "title": "Featured products",
-      "cta": "All products"
     }
   },
   "legal": {
@@ -579,11 +382,7 @@
     "all": "Legal documents",
     "open": "Read",
     "groups": {
-      "general": "General",
-      "contact": "Contact",
-      "newsletter": "Newsletter",
-      "commerce": "Shopping",
-      "booking": "Bookings"
+      "general": "General"
     },
     "privacy": {
       "title": "Privacy policy",
@@ -604,46 +403,6 @@
       "title": "Terms of use",
       "description": "Terms of use of our site.",
       "lead": "The rules that apply when you use our site."
-    },
-    "contactNotice": {
-      "title": "Contact and enquiry form notice",
-      "description": "Information on personal data processed in our contact and enquiry forms.",
-      "lead": "How your personal data is processed when you write to us through our forms."
-    },
-    "newsletterConsent": {
-      "title": "Newsletter notice and marketing consent",
-      "description": "E-mail newsletter: consent to commercial electronic messages and processing of personal data.",
-      "lead": "The consent you give when subscribing to our newsletter and how your data is processed."
-    },
-    "shopTerms": {
-      "title": "Distance sales contract",
-      "description": "The distance sales contract that applies to purchases on our site.",
-      "lead": "The contract concluded between you and us when you shop on our site."
-    },
-    "preInformation": {
-      "title": "Pre-contract information",
-      "description": "Pre-contract information under the Turkish Distance Contracts Regulation.",
-      "lead": "What you need to know before you confirm your order."
-    },
-    "delivery": {
-      "title": "Delivery and shipping",
-      "description": "Delivery times, shipping costs and delivery conditions.",
-      "lead": "When, how and at what cost your order reaches you."
-    },
-    "returns": {
-      "title": "Cancellation, returns and withdrawal",
-      "description": "Order cancellation, right of withdrawal and the return process.",
-      "lead": "How to cancel an order, withdraw from the contract and get your money back."
-    },
-    "orderNotice": {
-      "title": "Customer privacy notice",
-      "description": "Information on personal data processed for orders and payments.",
-      "lead": "How your personal data is processed when you shop with us."
-    },
-    "bookingTerms": {
-      "title": "Booking terms",
-      "description": "Terms for tour, activity and accommodation bookings.",
-      "lead": "How your booking is confirmed, changed and cancelled."
     }
   },
   "builtWith": {

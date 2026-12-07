@@ -3,6 +3,10 @@
 namespace App\Modules\Security;
 
 use App\Core\Health\Health;
+use App\Core\Hooks\ProvidesHealth;
+use App\Core\Hooks\ProvidesLegal;
+use App\Core\Hooks\ProvidesSettings;
+use App\Core\Hooks\Schedules;
 use App\Core\Module;
 use App\Core\Settings\SettingDefinition;
 use App\Core\Settings\SettingsService;
@@ -14,7 +18,7 @@ use Illuminate\Console\Scheduling\Schedule;
  * güvenlik başlıkları ve güvenlik olay kaydı. Ayarları panelde Güvenlik >
  * Ayarlar sekmesindedir (`km_manage_security`).
  */
-final class SecurityModule extends Module
+final class SecurityModule extends Module implements ProvidesHealth, ProvidesLegal, ProvidesSettings, Schedules
 {
     public const GROUP = 'Güvenlik';
 

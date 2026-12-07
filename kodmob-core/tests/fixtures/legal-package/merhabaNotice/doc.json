@@ -1,0 +1,9 @@
+{
+  "group": "general",
+  "order": 90,
+  "updated": "2026-12-06",
+  "paths": { "tr": "merhaba-aydinlatma-metni", "en": "merhaba-notice" },
+  "title": { "tr": "Merhaba aydınlatma metni", "en": "Merhaba notice" },
+  "description": { "tr": "Merhaba formunda işlenen veriler.", "en": "Data processed in the Merhaba form." },
+  "lead": { "tr": "Merhaba formuna yazdığınızda verileriniz.", "en": "Your data when you use the Merhaba form." }
+}

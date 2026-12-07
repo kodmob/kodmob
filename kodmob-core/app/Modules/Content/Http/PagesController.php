@@ -8,7 +8,6 @@ use App\Core\Exceptions\ValidationException;
 use App\Core\Http\Controller;
 use App\Core\Support\Paths;
 use App\Core\Support\Text;
-use App\Modules\Content\EstimateConfig;
 use App\Modules\Content\PageData;
 use App\Modules\Content\PageTexts;
 use App\Modules\I18n\ContentTranslator;
@@ -17,12 +16,10 @@ use App\Modules\Site\Render\Suggestions;
 use Illuminate\Http\Request;
 
 /**
- * Sayfa metinleri, teklif hesaplayıcı (panel) ve ziyaretçi sayfa verisi.
+ * Sayfa metinleri (panel) ve ziyaretçi sayfa verisi.
  *
  *   GET /admin/texts       { texts: { anahtar: { on, tr, en, de } }, values: { dil: { anahtar: metin } } }
  *   PUT /admin/texts       { values: { dil: { anahtar: metin } } } — boş metin sözlüğe döner
- *   GET /admin/estimate    { value, defaults, labels: { types, designs, features } }
- *   PUT /admin/estimate    { value } → { value }
  *
  *   GET /page-data?route=project&locale=tr&slug=harman&needs=projects,posts   (herkese açık)
  *   GET /page-data?route=listings&locale=tr&page=2&term=meyve&filter[city]=konya   (sayfalı liste)
@@ -61,18 +58,6 @@ final class PagesController extends Controller
         }
 
         return ['texts' => (object) (new ContentTranslator)->translate($texts, (string) ($in['from'] ?? ''), (string) ($in['to'] ?? ''))];
-    }
-
-    public function estimate(): array
-    {
-        return ['value' => EstimateConfig::get(), 'defaults' => EstimateConfig::DEFAULTS, 'labels' => $this->labels()];
-    }
-
-    public function saveEstimate(Request $request): array
-    {
-        Activity::with(['fields' => []]);
-
-        return ['value' => EstimateConfig::save((array) ($this->input($request)['value'] ?? []))];
     }
 
     public function pageData(Request $request): array
@@ -114,21 +99,5 @@ final class PagesController extends Controller
     public function searchIndex(Request $request): array
     {
         return PageData::search(Text::key($request->query('locale', '')));
-    }
-
-    /** Seçeneklerin Türkçe adları (sayfa metinlerindeki haliyle). */
-    private function labels(): array
-    {
-        $definitions = PageTexts::definitions();
-        $d = EstimateConfig::DEFAULTS;
-        $groups = ['types' => array_keys($d['weeks']), 'designs' => array_keys($d['design']), 'features' => array_keys($d['featureWeeks'])];
-        $labels = [];
-        foreach ($groups as $group => $keys) {
-            foreach ($keys as $key) {
-                $labels[$group][$key] = PageTexts::get("estimate.{$group}.{$key}", Locales::default(), $definitions) ?: $key;
-            }
-        }
-
-        return $labels;
     }
 }

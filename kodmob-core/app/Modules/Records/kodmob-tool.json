@@ -1,0 +1,8 @@
+{
+    "key": "records",
+    "label": "Silinenler",
+    "description": "Tablolarda genel \"Sil\" ve Silinenler: silinen kaydı görme ve geri alma.",
+    "kind": "core",
+    "namespace": "App\\Modules\\Records",
+    "module": "RecordsModule"
+}

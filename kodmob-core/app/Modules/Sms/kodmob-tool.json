@@ -1,0 +1,8 @@
+{
+    "key": "sms",
+    "label": "SMS",
+    "description": "NetGSM ile SMS: ayarlar, deneme, kullanıcılara SMS.",
+    "kind": "tool",
+    "namespace": "App\\Modules\\Sms",
+    "module": "SmsModule"
+}

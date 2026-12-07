@@ -6,6 +6,11 @@ testler geçiyor.
 Kodmob'un yeni sürümü panelde kendiliğinden görünmez: sürüm notları [CHANGELOG](../../CHANGELOG.md)'da, paket
 `kodmob-<sürüm>.zip`. Panelde görünen "güncelle" yalnızca araç paketleri içindir (Araç Pazarı › Kurulu).
 
+::: warning 4.x'ten 5.0'a
+5.0 kırıcı sürümdür: paketler, modül sınıfları ve canlıya kurulum için ayrı adımlar var. Bu rehber yerine
+[4.x'ten 5.0'a geç](gecis-5.md).
+:::
+
 ## Gerekenler
 
 - [ ] Yeni sürümün paketi: `kodmob-<sürüm>.zip` (Kodmob deposunda `php artisan kodmob:pack` üretir)
@@ -59,7 +64,7 @@ cd ../kodmob-frontend && npm ci && npm test && npm run start
 
 **5. Belgeleri tara:** sürüm notlarındaki **Yükseltme** başlıkları (ör. 4.0'da komut adları İngilizce oldu: kendi
 betiklerinde ve CI'da eski adları değiştir). Araç paketlerinin `kodmob-tool.json` `"kodmob"` aralığı yeni sürümü
-kapsamalı (ör. `">=4.0 <5"`), yoksa paket yüklenmez.
+kapsamalı (ör. `">=5.0 <6"`), yoksa paket yüklenmez.
 
 **6. Birleştir:** `git switch main && git merge cati-<sürüm>`
 

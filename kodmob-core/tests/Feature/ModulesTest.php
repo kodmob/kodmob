@@ -4,7 +4,14 @@ namespace Tests\Feature;
 
 use App\Core\Content\Types;
 use App\Core\Events\EventCatalog;
+use App\Core\Extensions\ToolManifest;
+use App\Core\Hooks\ProvidesCapabilities;
+use App\Core\Hooks\ProvidesContentTypes;
+use App\Core\Hooks\ProvidesEvents;
+use App\Core\Hooks\ProvidesSettings;
 use App\Core\Module;
+use App\Core\ModuleDescriptor;
+use App\Core\ModuleKind;
 use App\Core\Modules;
 use App\Core\ModuleState;
 use App\Core\Security\Capability;
@@ -27,7 +34,7 @@ use Tests\TestCase;
  */
 class ModulesTest extends TestCase
 {
-    private const ALL = ['blog', 'estimate', 'jarvis', 'domains', 'sms', 'sites'];
+    private const ALL = ['blog', 'jarvis', 'sms', 'sites'];
 
     /** Profili verilen (ya da profilsiz) geçici site derlemesi. */
     private function site(?array $profile): void
@@ -54,7 +61,7 @@ class ModulesTest extends TestCase
         $this->assertSame(self::ALL, Modules::keys());
         $this->assertContains(JarvisModule::class, Modules::classes());
         $this->assertArrayHasKey('posts', Types::editable());
-        foreach (['km_use_jarvis', 'km_use_domains', 'km_manage_sms', 'km_manage_sites', 'km_manage_estimate', 'km_manage_posts'] as $cap) {
+        foreach (['km_use_jarvis', 'km_manage_sms', 'km_manage_sites', 'km_manage_posts'] as $cap) {
             $this->assertContains($cap, Capability::keys());
         }
         $this->assertSame(self::ALL, $this->getJson('/v1/me', $this->admin())->json('modules'));
@@ -63,7 +70,7 @@ class ModulesTest extends TestCase
         config(['kodmob.modules' => ['jarvis', 'olmayan']]);
         $this->assertSame(['jarvis'], Modules::keys());
         $this->assertTrue(Modules::enabled('seo'));
-        $this->assertFalse(Modules::enabled('domains'));
+        $this->assertFalse(Modules::enabled('sms'));
         $enabled = array_column(Modules::view(), 'enabled', 'key');
         $this->assertSame([false, true], [$enabled['blog'], $enabled['jarvis']]);
     }
@@ -80,27 +87,23 @@ class ModulesTest extends TestCase
         // paket kurulu değilse modül yok: paket profilden değil kurulumdan gelir (kodmob:add).
         $this->site(['modules' => Modules::STARTER]);
         $this->assertSame(['blog'], Modules::keys());
-        foreach (['km_use_jarvis', 'km_use_domains', 'km_manage_sms', 'km_manage_sites', 'km_manage_estimate'] as $cap) {
+        foreach (['km_use_jarvis', 'km_manage_sms', 'km_manage_sites'] as $cap) {
             $this->assertNotContains($cap, Capability::keys());
         }
     }
 
-    public function test_domains_sms_and_sites_close_on_their_own(): void
+    public function test_sms_and_sites_close_on_their_own(): void
     {
         $h = $this->admin();
         $this->modules(['jarvis']);
-        $this->getJson('/v1/jarvis', $h)->assertOk()->assertJsonPath('jobs', []);
-        $this->getJson('/v1/jarvis/domains/options', $h)->assertNotFound();
-        $this->postJson('/v1/jarvis/tick', [], $h)->assertNotFound();
+        $this->getJson('/v1/jarvis', $h)->assertOk()->assertJsonStructure(['skills', 'ai']);
         $this->getJson('/v1/system/sms', $h)->assertNotFound();
         $this->postJson('/v1/users/sms', ['ids' => [1], 'message' => 'Deneme'], $h)->assertNotFound();
         $this->assertFalse($this->getJson('/v1/users/options', $h)->assertOk()->json('messaging.sms'));
         $this->getJson('/v1/system/sites', $h)->assertNotFound();
         $this->assertNotContains('km_manage_sites', $this->getJson('/v1/me', $h)->json('capabilities'));
 
-        // Domain arama Jarvis kapalıyken de açılabilir.
-        $this->modules(['domains']);
-        $this->getJson('/v1/jarvis/domains/options', $h)->assertOk()->assertJsonStructure(['tlds']);
+        $this->modules(['sms']);
         $this->getJson('/v1/jarvis', $h)->assertNotFound();
     }
 
@@ -140,64 +143,55 @@ class ModulesTest extends TestCase
     /** Araç Pazarı: kurulu araç bu projede çalışma anında kapanır / açılır; kurulu olmayan açılamaz. */
     public function test_tools_toggle_per_project_at_runtime(): void
     {
-        $this->site(['modules' => ['blog', 'domains', 'jarvis']]);
+        $this->site(['modules' => ['blog', 'jarvis']]);
         $h = $this->admin();
         $catalog = collect($this->getJson('/v1/system/tools', $h)->assertOk()->json('items'))->keyBy('key');
-        $this->assertSame([true, true, 'tool'], [$catalog['domains']['installed'], $catalog['domains']['enabled'], $catalog['domains']['kind']]);
+        $this->assertSame([true, true, 'tool'], [$catalog['jarvis']['installed'], $catalog['jarvis']['enabled'], $catalog['jarvis']['kind']]);
         $this->assertSame([false, false, 'base'], [$catalog['sms']['installed'], $catalog['sms']['enabled'], $catalog['blog']['kind']]);
 
-        $this->putJson('/v1/system/tools/domains', ['enabled' => false], $h)->assertOk()->assertJsonPath('enabled', false)->assertJsonPath('installed', true);
-        $this->assertNotContains('domains', $this->getJson('/v1/me', $h)->json('modules'));
-        $this->getJson('/v1/jarvis/domains/options', $h)->assertNotFound();
-        $this->assertNotContains('km_use_domains', Capability::keys());
+        $this->putJson('/v1/system/tools/jarvis', ['enabled' => false], $h)->assertOk()->assertJsonPath('enabled', false)->assertJsonPath('installed', true);
+        $this->assertNotContains('jarvis', $this->getJson('/v1/me', $h)->json('modules'));
+        $this->getJson('/v1/jarvis', $h)->assertNotFound();
+        $this->assertNotContains('km_use_jarvis', Capability::keys());
         $this->assertFileExists($this->app->storagePath('framework/modules.json'));
 
-        $this->putJson('/v1/system/tools/domains', ['enabled' => true], $h)->assertOk()->assertJsonPath('enabled', true);
-        $this->getJson('/v1/jarvis/domains/options', $h)->assertOk();
+        $this->putJson('/v1/system/tools/jarvis', ['enabled' => true], $h)->assertOk()->assertJsonPath('enabled', true);
+        $this->getJson('/v1/jarvis', $h)->assertOk();
         $this->putJson('/v1/system/tools/sms', ['enabled' => true], $h)->assertStatus(422);
         $this->putJson('/v1/system/tools/blog', ['enabled' => false], $h)->assertStatus(422)->assertJsonPath('details.fields.key', fn ($m) => str_contains($m, 'temel'));
-        $this->putJson('/v1/system/tools/domains', ['enabled' => false], $this->as('editor'))->assertForbidden();
+        $this->putJson('/v1/system/tools/jarvis', ['enabled' => false], $this->as('editor'))->assertForbidden();
 
         // Kapalı aracın site sayfası (rotanın `module`'ü) bulunamaz; site haritasına girmez.
-        ModuleState::set('domains', false);
-        $this->assertTrue(Renderer::moduleOff(['name' => 'x', 'module' => 'domains']));
+        ModuleState::set('jarvis', false);
+        $this->assertTrue(Renderer::moduleOff(['name' => 'x', 'module' => 'jarvis']));
         $this->assertFalse(Renderer::moduleOff(['name' => 'x', 'module' => 'blog']));
         $this->assertFalse(Renderer::moduleOff(['name' => 'x']));
-        ModuleState::set('domains', true);
+        ModuleState::set('jarvis', true);
     }
 
-    /** Araç Pazarı › Keşfet: çatının aracı derlemesiz eklenir (takıldıklarıyla birlikte), panelden eklenen çıkarılır. */
+    /** Araç Pazarı › Keşfet: çatının aracı derlemesiz eklenir, panelden eklenen çıkarılır; profildeki çıkarılmaz. */
     public function test_framework_tools_are_added_and_removed_from_the_panel(): void
     {
         $this->site(['modules' => ['blog']]);
         $h = $this->admin();
-        $this->assertFalse(Modules::enabled('hotels'));
-        $this->putJson('/v1/system/tools/hotels', ['enabled' => true], $h)->assertStatus(422)->assertJsonPath('details.fields.key', "Oteller bu projede kurulu değil; önce Keşfet'ten ekleyin.");
+        $this->assertFalse(Modules::enabled('sms'));
+        $this->putJson('/v1/system/tools/sms', ['enabled' => true], $h)->assertStatus(422)->assertJsonPath('details.fields.key', "SMS bu projede kurulu değil; önce Keşfet'ten ekleyin.");
 
-        $res = $this->putJson('/v1/system/tools/hotels/install', ['installed' => true], $h)->assertOk();
-        $this->assertSame(['Mağaza', 'Rezervasyon'], $res->json('with'));
-        Types::forget();
-        foreach (['commerce', 'booking', 'hotels'] as $key) {
-            $this->assertTrue(Modules::enabled($key), $key);
-        }
-        $this->assertContains('km_manage_hotels', Capability::keys());
-        $this->assertArrayHasKey('hotels', Types::all());
+        $res = $this->putJson('/v1/system/tools/sms/install', ['installed' => true], $h)->assertOk();
+        $this->assertSame([], $res->json('with'));
+        $this->assertTrue(Modules::enabled('sms'));
         $items = collect($res->json('items'))->keyBy('key');
-        $this->assertSame([true, true, true], [$items['hotels']['installed'], $items['hotels']['enabled'], $items['hotels']['added']]);
+        $this->assertSame([true, true, true], [$items['sms']['installed'], $items['sms']['enabled'], $items['sms']['added']]);
         $this->assertFalse($items['blog']['added']);
-        $this->assertSame(['added' => ['booking', 'commerce', 'hotels']], array_intersect_key(json_decode((string) file_get_contents($this->app->storagePath('framework/modules.json')), true), ['added' => 1]));
+        $this->assertSame(['added' => ['sms']], array_intersect_key(json_decode((string) file_get_contents($this->app->storagePath('framework/modules.json')), true), ['added' => 1]));
 
-        // Profildeki araç panelden çıkarılmaz; takılı araç varken altındaki de çıkmaz.
+        // Profildeki araç panelden çıkarılmaz; panelden eklenen çıkarılır.
         $this->putJson('/v1/system/tools/blog/install', ['installed' => false], $h)->assertStatus(422);
-        $this->putJson('/v1/system/tools/commerce/install', ['installed' => false], $h)->assertStatus(422)
-            ->assertJsonPath('details.fields.key', 'Mağaza çıkarılamaz: önce Rezervasyon çıkarılmalı.');
-        foreach (['hotels', 'booking', 'commerce'] as $key) {
-            $this->putJson("/v1/system/tools/{$key}/install", ['installed' => false], $h)->assertOk();
-        }
-        $this->assertFalse(Modules::enabled('commerce'));
-        // Bir ekleme, üç çıkarma (reddedilenler yazılmaz).
-        $this->assertSame(4, DB::table('events')->where('event_type', 'tools.installed')->count());
-        $this->putJson('/v1/system/tools/commerce/install', ['installed' => true], $this->as('editor'))->assertForbidden();
+        $this->putJson('/v1/system/tools/sms/install', ['installed' => false], $h)->assertOk();
+        $this->assertFalse(Modules::enabled('sms'));
+        // Bir ekleme, bir çıkarma (reddedilen yazılmaz).
+        $this->assertSame(2, DB::table('events')->where('event_type', 'tools.installed')->count());
+        $this->putJson('/v1/system/tools/sms/install', ['installed' => true], $this->as('editor'))->assertForbidden();
     }
 
     /** Projenin modülü (config/project.php `modules`): her zaman açık; yetkileri ve olayları kayda girer. */
@@ -205,6 +199,9 @@ class ModulesTest extends TestCase
     {
         config(['project.modules' => [ProjectReportsModule::class]]);
         $this->assertContains(ProjectReportsModule::class, Modules::classes());
+        // Kancayı uygulayanlar (Modules::with): projenin modülü olayları verir, ayar vermez.
+        $this->assertContains(ProjectReportsModule::class, array_map(static fn (object $m) => $m::class, Modules::with(ProvidesEvents::class)));
+        $this->assertNotContains(ProjectReportsModule::class, array_map(static fn (object $m) => $m::class, Modules::with(ProvidesSettings::class)));
         (new AppServiceProvider($this->app))->boot();
         Sites::forgetMemory();
 
@@ -216,7 +213,47 @@ class ModulesTest extends TestCase
         Capability::define(['view_reports' => ['label' => 'Öneksiz']]);
     }
 
-    /** Modülün içerik türü (Module::contentTypes): profil listesine bağlı değil, modülle gelir; adı çakışırsa projeninki kalır. */
+    /**
+     * Çatının modülü paketle aynı tanım dosyasını taşır (O4); farkı ToolManifest::framework'te: çekirdek olabilir, sürüm
+     * ve uçlar tanımda olmaz, çekirdek modül başka modüle takılmaz. Paket çekirdek olamaz.
+     */
+    public function test_framework_module_definition_is_the_package_file_with_its_differences(): void
+    {
+        $dir = $this->storage.'/Modules/Ornek';
+        File::ensureDirectoryExists($dir);
+        file_put_contents($dir.'/OrnekModule.php', "<?php\n");
+        $write = fn (array $extra = []) => file_put_contents($dir.'/'.ToolManifest::FILE, json_encode($extra + [
+            'key' => 'ornek', 'label' => 'Örnek', 'description' => 'Deneme.', 'kind' => 'core', 'namespace' => 'App\\Modules\\Ornek', 'module' => 'OrnekModule',
+        ]));
+
+        $write();
+        $module = ModuleDescriptor::of(ToolManifest::framework($dir));
+        $this->assertSame(['ornek', ModuleKind::Core, 'App\\Modules\\Ornek\\OrnekModule', ModuleDescriptor::FRAMEWORK, []], [$module->key, $module->kind, $module->class, $module->source, $module->requires]);
+        $this->assertTrue($module->framework());
+        $this->assertFalse($module->kind->optional());
+
+        foreach ([
+            'paketin alanları' => ['version' => '1.0.0', 'panel' => []],
+            'çekirdekte boş' => ['requires' => ['blog']],
+            'namespace App' => ['namespace' => 'Kodmob\\Ornek'],
+            'key klasörün' => ['key' => 'baska'],
+        ] as $expected => $extra) {
+            $write($extra);
+            try {
+                ToolManifest::framework($dir);
+                $this->fail("geçmemeli: {$expected}");
+            } catch (\LogicException $e) {
+                $this->assertStringContainsString($expected, $e->getMessage());
+            }
+        }
+
+        // İsteğe bağlı çatı modülü takılabilir; paketin tanımında `core` geçersiz (yalnızca çatının).
+        $write(['kind' => 'tool', 'requires' => ['blog']]);
+        $this->assertSame([ModuleKind::Tool, ['blog']], [ModuleDescriptor::of(ToolManifest::framework($dir))->kind, ToolManifest::framework($dir)->requires]);
+        $this->assertNotContains('core', ToolManifest::KINDS);
+    }
+
+    /** Modülün içerik türü (ProvidesContentTypes): profil listesine bağlı değil, modülle gelir; adı çakışırsa projeninki kalır. */
     public function test_module_brings_content_types(): void
     {
         $this->site(['modules' => self::ALL, 'contentTypes' => ['projects']]);
@@ -235,7 +272,7 @@ class ModulesTest extends TestCase
 }
 
 /** Projenin modülüne örnek (testte): bir yetki, bir olay, bir içerik türü. */
-class ProjectReportsModule extends Module
+class ProjectReportsModule extends Module implements ProvidesCapabilities, ProvidesContentTypes, ProvidesEvents
 {
     public function capabilities(): array
     {

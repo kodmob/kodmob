@@ -17,6 +17,7 @@
  *   `url('project', slug)` sitenin o dildeki adresi (çalışma anında; `km://route/…`), `zone('x.y')` Sayfa düzenleyicinin
  *   bölgesi (etiketi ve ilk blokları tanımın `zones`'unda), `locale` dil kodu.
  * - `site/src/<page>.js` → `site/<page>.js`: `import { component, http } from 'kodmob'` site SDK'sına (`/sdk/site.js`).
+ *   Betiğin `t('a.b')`'si tarayıcıda sözlüğün `client.a.b`'sinden: her dilde yoksa derleme durur (checkClientKeys).
  * - `site/src/<page>.css` → `site/<page>.css` (esbuild; küçültülmüş).
  *
  * Çatının iç dosyası içe aktarılamaz (modül yalnızca SDK'ya bağlanır). Kaynağı olmayan dosyaya dokunulmaz.
@@ -32,8 +33,12 @@ export const SITE_SDK_URL = '/sdk/site.js';
 const BANNER = '/* Derlendi (npm run module:build): kaynak src/; elle değiştirmeyin. */';
 const LOCALE = /^[a-z]{2}(-[A-Za-z]{2,4})?$/;
 
-/** SDK adı (`kodmob`) dışarıda kalır; modülün klasörü dışındaki göreli içe aktarma reddedilir. */
+/**
+ * SDK adı (`kodmob`) dışarıda kalır; modülün klasörü dışındaki göreli içe aktarma reddedilir. Klasör bir bağlantıysa
+ * (çatının deposunda kurulu paket kaynağa bağlantıdır) esbuild gerçek yolu çözer: sınır ikisiyle de karşılaştırılır.
+ */
 function sdkPlugin(root, url) {
+    const roots = [...new Set([root, fs.realpathSync(root)])].map((r) => r + path.sep);
     return {
         name: 'kodmob-sdk',
         setup(build) {
@@ -41,7 +46,7 @@ function sdkPlugin(root, url) {
             build.onResolve({ filter: /^\/(panel\/sdk|sdk\/site)\.js$/ }, (args) => ({ path: args.path, external: true }));
             build.onResolve({ filter: /^\.{1,2}\// }, (args) => {
                 const file = path.resolve(args.resolveDir, args.path);
-                if (!file.startsWith(root + path.sep)) {
+                if (!roots.some((r) => file.startsWith(r))) {
                     return { errors: [{ text: `Modülün dışından içe aktarma: ${args.path}. Çatının araçları SDK'dan gelir: import { … } from 'kodmob'.` }] };
                 }
                 return undefined;
@@ -95,6 +100,25 @@ export function dictionaries(dir) {
 
 const lookup = (dict, key) => key.split('.').reduce((node, part) => (node == null ? undefined : node[part]), dict);
 
+/**
+ * Site betiğinin düz `t('a.b')` anahtarı sözlüğün `client` dalında her dilde olmalı: tarayıcı metni sayfanın
+ * `#km-i18n`'inden (`client.a.b`) okur, yoksa anahtarın kendisini gösterir. Değişkenli anahtar (`t(x)`) denetlenmez.
+ */
+export function checkClientKeys(dir, dicts = dictionaries(dir)) {
+    const folder = path.join(dir, 'site', 'src');
+    if (!fs.existsSync(folder) || !Object.keys(dicts).length) return;
+    for (const file of fs.readdirSync(folder, { recursive: true }).map(String).filter((f) => f.endsWith('.js')).sort()) {
+        const source = fs.readFileSync(path.join(folder, file), 'utf8');
+        for (const [, key] of source.matchAll(/\bt\(\s*['"]([\w.-]+)['"]/g)) {
+            for (const [locale, dict] of Object.entries(dicts)) {
+                if (lookup(dict, `client.${key}`) === undefined) {
+                    throw new Error(`[modül] istemci sözlüğünde yok: client.${key} (${locale}; site/src/${file.replace(/\\/g, '/')}, i18n/${locale}.json)`);
+                }
+            }
+        }
+    }
+}
+
 /** Site şablonunun ortamı: t, url, zone, locale. */
 function siteEnv(folder, dicts, locale, first) {
     const env = new nunjucks.Environment(new nunjucks.FileSystemLoader(folder), { autoescape: true, trimBlocks: true, lstripBlocks: true });
@@ -133,6 +157,7 @@ export async function compile(dir) {
         }
     }
     const dicts = dictionaries(root);
+    checkClientKeys(root, dicts);
     for (const page of siteSources(root)) {
         const target = (ext) => path.join(root, 'site', `${page.page}${ext}`);
         if (page.njk) {
@@ -146,12 +171,16 @@ export async function compile(dir) {
     return out;
 }
 
-/** Derler ve yazar; `check` ise yalnızca karşılaştırır. Dönüş: değişen (ya da eskiyen) dosyalar. */
+/**
+ * Derler ve yazar; `check` ise yalnızca karşılaştırır. Dönüş: değişen (ya da eskiyen) dosyalar. Satır sonu
+ * karşılaştırılmaz: Windows checkout'u (core.autocrlf) derlenmiş dosyayı CRLF yazar, içerik aynıdır.
+ */
 export async function build(dir, { check = false } = {}) {
     const changed = [];
+    const lf = (text) => text.replace(/\r\n/g, '\n');
     for (const [file, text] of await compile(dir)) {
         const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
-        if (current === text) continue;
+        if (current !== null && lf(current) === lf(text)) continue;
         changed.push(file);
         if (!check) {
             fs.mkdirSync(path.dirname(file), { recursive: true });

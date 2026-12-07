@@ -3,13 +3,14 @@
 namespace App\Modules\Live;
 
 use App\Core\Events\EventRecorded;
+use App\Core\Hooks\Boots;
 use App\Core\Module;
 use Illuminate\Support\Facades\Event;
 
 /**
  * Canlı güncelleme: bir şey değişince açık panel sekmelerinin haberdar olması.
  *
- * - Olay defterine düşen her olay konusunu (`brief`, `jarvis_job` …) işaretler.
+ * - Olay defterine düşen her olay konusunu (`brief`, `domain_job` …) işaretler.
  * - İçerik kayıtları `content` konusunu kendileri işaretler (ContentType, BlogPosts).
  * - Diğer modüller doğrudan `PulseFile::touch('notification')` çağırabilir.
  *
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Event;
  *
  *   GET /live → { url, topics }: nabız dosyasının adresi ve şu anki değerleri.
  */
-final class LiveModule extends Module
+final class LiveModule extends Module implements Boots
 {
     public function boot(): void
     {

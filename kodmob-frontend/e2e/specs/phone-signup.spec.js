@@ -1,6 +1,7 @@
 /**
- * Telefonla üyelik ve giriş (araç `members` + `sms`; ayar members.phone_signup): Hesabım'da numara → SMS kodu → numara
- * üye değilse aynı kodla ad ve onay (e-postasız üye) → hesabım; çıkıp aynı numarayla kodla yeniden giriş.
+ * Telefonla üyelik ve giriş (araç `members` + `sms`; ayar members.phone_signup, varsayılan açık): SMS ayarlıyken Hesabım
+ * telefon formuyla açılır; numara → SMS kodu → numara üye değilse aynı kodla ad ve onay (e-postasız üye) → hesabım; çıkıp
+ * aynı numarayla kodla yeniden giriş. SMS gönderilemezse e-posta ve şifre formuna geçilir.
  * Deneme SMS yöntemi metni kaydetmez: kod e2e veritabanına bilinen değerle yazılır (Laravel uygulamanın anahtarıyla
  * özetler; anahtar testte görünmez). `npm run e2e -- --tools` koşar.
  */
@@ -21,22 +22,29 @@ function plantCode(phone) {
     execFileSync(PHP, ['-r', code], { cwd: API, env: { ...phpEnv(), E2E_PHONE: phone, E2E_CODE: CODE } });
 }
 
-test('telefonla üyelik: kod, yeni numarada ad ve onay, e-postasız hesabım, kodla yeniden giriş', async ({ page, request }) => {
+test('telefonla üyelik: birincil form, kod, yeni numarada ad ve onay, e-postasız hesabım, kodla yeniden giriş', async ({ page, request }) => {
     await requires(request, { modules: ['members', 'sms'] });
     const api = await apiClient(request);
     expect((await api.put('/system/sms', { provider: 'log' })).status).toBe(200);
-    expect((await api.put('/settings', { values: { 'members.phone_signup': true } })).status).toBe(200);
-    const errors = consoleErrors(page);
+    // 409: SMS kapatılınca telefonla giriş kapalı yanıtı (senaryonun sonu; form şifreye geçer).
+    const errors = consoleErrors(page, /status of (401|404|409|410|422|429)/);
     const digits = String(Date.now()).slice(-7);
     const phone = `+90532${digits}`;
 
     try {
+        // SMS ayarlıyken giriş telefonla başlar; e-posta ve şifre ikinci seçenek.
         await page.goto('/hesap/');
-        await page.getByTestId('account-to-phone').click();
         const form = page.getByTestId('account-phone');
+        await expect(form).toBeVisible();
+        await form.getByTestId('account-to-password').click();
+        await expect(page.getByTestId('account-login')).toBeVisible();
+        await page.getByTestId('account-to-phone').click();
         await form.getByTestId('account-phone-number').fill(`0532 ${digits}`);
         await form.getByTestId('account-phone-submit').click();
         await expect(page.getByTestId('account-message')).toContainText('Kod gönderildi');
+        // Kodu yeniden istemek (sunucu yedek sağlayıcıdan başlar; burada yedek yok, deneme yöntemi gönderir).
+        await form.getByTestId('account-phone-resend').click();
+        await expect(page.getByTestId('account-message')).toContainText('Yeni kod gönderildi');
 
         // Yeni numara: kod doğru, ad ve onay istenir (aynı kodla).
         plantCode(phone);
@@ -56,7 +64,7 @@ test('telefonla üyelik: kod, yeni numarada ad ve onay, e-postasız hesabım, ko
 
         // Çıkış; aynı numarayla kodla doğrudan giriş (ad sorulmaz).
         await page.getByTestId('account-logout').click();
-        await page.getByTestId('account-to-phone').click();
+        await expect(form).toBeVisible();
         await form.getByTestId('account-phone-number').fill(phone);
         await form.getByTestId('account-phone-submit').click();
         await expect(page.getByTestId('account-message')).toContainText('Kod gönderildi');
@@ -65,9 +73,16 @@ test('telefonla üyelik: kod, yeni numarada ad ve onay, e-postasız hesabım, ko
         await form.getByTestId('account-phone-submit').click();
         await expect(dashboard).toBeVisible();
         await expect(page.getByTestId('account-nav')).toContainText('Telefon Üye');
+
+        // SMS gönderilemiyor (burada kapatıldı): kod istenince e-posta ve şifre formuna geçilir, nedeni yazılır.
+        await page.getByTestId('account-logout').click();
+        await form.getByTestId('account-phone-number').fill(phone);
+        expect((await api.put('/system/sms', { provider: 'off' })).status).toBe(200);
+        await form.getByTestId('account-phone-submit').click();
+        await expect(page.getByTestId('account-login')).toBeVisible();
+        await expect(page.getByTestId('account-message')).toContainText('SMS gönderilemedi');
         expect(errors()).toEqual([]);
     } finally {
-        await api.put('/settings', { values: { 'members.phone_signup': false } });
         await api.put('/system/sms', { provider: 'off' });
     }
 });

@@ -6,6 +6,12 @@ use App\Core\Content\EdgeCache;
 use App\Core\Content\PageCache;
 use App\Core\Content\Types;
 use App\Core\Events\EventRecorded;
+use App\Core\Hooks\Boots;
+use App\Core\Hooks\ProvidesContentTypes;
+use App\Core\Hooks\ProvidesSettings;
+use App\Core\Hooks\ProvidesSteps;
+use App\Core\Hooks\ProvidesWidgets;
+use App\Core\Hooks\Schedules;
 use App\Core\Module;
 use App\Core\Security\Capability;
 use App\Core\Settings\SettingDefinition;
@@ -28,7 +34,7 @@ use Illuminate\Support\Facades\Event;
  * Değerler /panel/ > Ayarlar'dan düzenlenir; herkese açık olanlar `GET /site`
  * ve sayfa verisiyle (Content\PageData) sayfalara gider.
  */
-final class SiteModule extends Module
+final class SiteModule extends Module implements Boots, ProvidesContentTypes, ProvidesSettings, ProvidesSteps, ProvidesWidgets, Schedules
 {
     public const EMAIL = 'site.email';
 

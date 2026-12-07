@@ -91,6 +91,13 @@ jobs:
         env:
           CI: 'true'
           KM_PHP: php
+      # Başlangıç profili (yeni projenin başladığı site; starter.spec): tam koşu deneme profiliyle derlenir.
+      - name: Uçtan uca testler (başlangıç profili)
+        working-directory: kodmob-frontend
+        run: npm run e2e -- --starter
+        env:
+          CI: 'true'
+          KM_PHP: php
       # Mağaza, Rezervasyon, Oteller: başlangıç profili + modüller ortamdan (shop.spec).
       - name: Uçtan uca testler (mağaza)
         working-directory: kodmob-frontend

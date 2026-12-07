@@ -1,6 +1,6 @@
 {
     "name": "kodmob",
-    "version": "4.12.0",
+    "version": "5.0.0",
     "description": "Çatının dosyaları: kodmob:upgrade yalnızca `framework` desenlerindeki (ve `project` / `exclude` dışındaki) dosyaları yeniler. Proje, bilerek değiştirdiği bir çatı dosyasını `project` listesine ekleyebilir (güncelleme korur). Araç paketleri (kodmob-core/extensions/<anahtar>/) üçüncü sahiptir: çatı deseninde değildir, kodmob:upgrade dokunmaz; kodmob:add kurar.",
     "framework": [
         ".githooks/**",
@@ -32,6 +32,7 @@
         "kodmob-core/phpunit.xml",
         "kodmob-core/phpstan.neon",
         "kodmob-core/phpstan-baseline.neon",
+        "kodmob-core/phpstan-project.php",
         "kodmob-core/.env.example",
         "kodmob-core/app/Core/**",
         "kodmob-core/app/Modules/**",

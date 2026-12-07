@@ -3,6 +3,7 @@
 namespace App\Modules\Jarvis\Assistant;
 
 use App\Core\Support\Text;
+use App\Modules\Jarvis\Skills\PresentsResult;
 use App\Modules\Jarvis\Skills\SkillRegistry;
 
 /**
@@ -42,6 +43,7 @@ final class Transcript
                         $decoded = json_decode((string) $raw, true);
                         $items[$i]['parts'][$p]['result'] = $decoded ?? $raw;
                         $items[$i]['parts'][$p]['is_error'] = ! empty($block['is_error']);
+                        $items[$i]['parts'][$p]['view'] = empty($block['is_error']) && is_array($decoded) ? self::view($items[$i]['parts'][$p]['name'], $decoded) : null;
                     } elseif (($block['type'] ?? '') === 'text') {
                         $texts[] = (string) $block['text'];
                     }
@@ -65,14 +67,17 @@ final class Transcript
                     $items[$last]['parts'][] = ['type' => 'text', 'text' => (string) $block['text']];
                 } elseif ($type === 'tool_use') {
                     $name = (string) $block['name'];
+                    $skill = SkillRegistry::has($name) ? SkillRegistry::get($name) : null;
                     $items[$last]['parts'][] = [
                         'type' => 'tool',
                         'id' => (string) $block['id'],
                         'name' => $name,
-                        'title' => SkillRegistry::has($name) ? SkillRegistry::get($name)->title() : $name,
+                        'title' => $skill?->title() ?? $name,
+                        'icon' => $skill instanceof PresentsResult ? $skill->icon() : null,
                         'input' => $block['input'] ?? new \stdClass,
                         'result' => null,
                         'is_error' => false,
+                        'view' => null,
                     ];
                     $tools[(string) $block['id']] = [$last, count($items[$last]['parts']) - 1];
                 } elseif ($type === 'server_tool_use' && ($block['name'] ?? '') === 'web_search') {
@@ -99,5 +104,20 @@ final class Transcript
         }
 
         return $items;
+    }
+
+    /** Becerinin sonucunun görünümü (PresentsResult); beceri yoksa ya da görünüm vermiyorsa null. Satırlar en çok 100. */
+    private static function view(string $name, array $result): ?array
+    {
+        $skill = SkillRegistry::has($name) ? SkillRegistry::get($name) : null;
+        if (! $skill instanceof PresentsResult) {
+            return null;
+        }
+        $view = $skill->present($result);
+        if (isset($view['rows'])) {
+            $view['rows'] = array_slice($view['rows'], 0, 100);
+        }
+
+        return $view ?: null;
     }
 }

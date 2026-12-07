@@ -3,9 +3,11 @@
  * (tek tek ve seçerek), sil. Bildirimi yeni talep üretir (talep yetkisi olanlara gider).
  */
 import { test, expect } from '@playwright/test';
-import { apiClient, confirmYes, consoleErrors, login, stamp } from '../helpers.js';
+import { apiClient, confirmYes, consoleErrors, login, requires, stamp } from '../helpers.js';
 
 test('bildirimler: zilden sayfaya, süzgeç, okundu / okunmadı, sil', async ({ page, request }) => {
+    // Bildirimi yeni talep doğurur (Talepler paketi).
+    await requires(request, { packages: ['briefs'], modules: ['briefs'] });
     const errors = consoleErrors(page);
     const api = await apiClient(request);
     await api.post('/notifications/read', { all: true });

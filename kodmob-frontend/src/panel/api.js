@@ -90,8 +90,6 @@ export const api = {
     blocks: () => http.get('/admin/blocks'),
     toggleBlock: (type, added) => http.put(`/admin/blocks/${type}`, { added }),
 
-    estimate: () => http.get('/admin/estimate'),
-    saveEstimate: (value) => http.put('/admin/estimate', { value }),
 
     settings: () => http.get('/settings'),
 
@@ -107,8 +105,8 @@ export const api = {
     // SMS (Ayarlar > SMS; NetGSM)
     smsSettings: () => http.get('/system/sms'),
     saveSmsSettings: (body) => http.put('/system/sms', body),
-    smsSenders: () => http.post('/system/sms/senders', {}, { timeout: 45000 }),
-    testSms: (to, message) => http.post('/system/sms/test', { to, message }, { timeout: 45000 }),
+    smsSenders: (provider = '') => http.post('/system/sms/senders', provider ? { provider } : {}, { timeout: 45000 }),
+    testSms: (to, message, provider = '') => http.post('/system/sms/test', provider ? { to, message, provider } : { to, message }, { timeout: 45000 }),
     jobs: () => http.get('/system/jobs'),
     retryJob: (uuid) => http.post(`/system/jobs/${encodeURIComponent(uuid)}/retry`),
     forgetJob: (uuid) => http.delete(`/system/jobs/${encodeURIComponent(uuid)}`),
@@ -119,7 +117,7 @@ export const api = {
     healthReport: () => http.post('/system/health/report', {}, { timeout: 60000 }),
     saveSettings: (values) => http.put('/settings', { values }),
 
-    // Yedek: `personal` kişisel kayıtlar da (siparişler, talepler, aboneler; Module::backup)
+    // Yedek: `personal` kişisel kayıtlar da (siparişler, talepler, aboneler; ProvidesBackup)
     backup: (personal = false) => http.get(`/admin/backup${personal ? '?personal=1' : ''}`, undefined, { timeout: 120000 }),
     restore: (backup, personal = false) => http.post('/admin/backup', { ...backup, personal }, { timeout: 600000 }),
     restoreFile: (form) => http.post('/admin/backup', form, { timeout: 600000 }),
@@ -159,17 +157,6 @@ export const api = {
 
     // Jarvis (Modules/Jarvis)
     jarvis: () => http.get('/jarvis'),
-    jarvisJobs: (query) => http.get('/jarvis/jobs', query),
-    jarvisJob: (id) => http.get(`/jarvis/jobs/${id}`),
-    jarvisJobControl: (id, action) => http.post(`/jarvis/jobs/${id}/${action}`),
-    jarvisJobDelete: (id) => http.delete(`/jarvis/jobs/${id}`),
-    jarvisTick: (body = {}) => http.post('/jarvis/tick', body, { timeout: 45000 }),
-    domainOptions: () => http.get('/jarvis/domains/options'),
-    domainPreview: (spec) => http.post('/jarvis/domains/preview', spec),
-    domainScan: (spec) => http.post('/jarvis/domains/scan', spec, { timeout: 45000 }),
-    domainCheck: (body) => http.post('/jarvis/domains/check', body, { timeout: 90000 }),
-    domains: (query) => http.get('/jarvis/domains', query),
-    domainExport: (query) => http.download('/jarvis/domains/export', query, { timeout: 120000 }),
     conversations: () => http.get('/jarvis/conversations'),
     conversationCreate: (body = {}) => http.post('/jarvis/conversations', body),
     conversation: (id) => http.get(`/jarvis/conversations/${id}`),
@@ -305,14 +292,6 @@ export const api = {
     // Menü rozetleri (modüllerin badges()'i).
     badges: () => http.get('/me/badges'),
 
-    // Mağaza (commerce): siparişler ve kuponlar
-    orders: (query) => http.get('/admin/commerce/orders', query),
-    shopOrder: (id) => http.get(`/admin/commerce/orders/${id}`),
-    orderStatus: (id, status) => http.post(`/admin/commerce/orders/${id}/status`, { status }),
-    coupons: () => http.get('/admin/commerce/coupons'),
-    saveCoupon: (id, body) => (id ? http.put(`/admin/commerce/coupons/${id}`, body) : http.post('/admin/commerce/coupons', body)),
-    deleteCoupon: (id) => http.delete(`/admin/commerce/coupons/${id}`),
-    bookings: () => http.get('/admin/commerce/bookings'),
     // Yasal belgeler (kodmob-core Site\Legal)
     legalDocs: () => http.get('/admin/legal'),
     legalDoc: (name, locale) => http.get(`/admin/legal/${name}/${locale}`),

@@ -90,7 +90,7 @@ final class Recipes
     }
 
     /**
-     * Bilinen modüller ve bağımlılıkları: çatının isteğe bağlı modülleri (Modules::OPTIONAL), kurulu paketler
+     * Bilinen modüller ve bağımlılıkları: çatının isteğe bağlı modülleri (Modules::bundled), kurulu paketler
      * (kodmob-core/extensions/<anahtar>) ve Keşfet kataloğundakiler (kurulu değilse `kodmob:add <anahtar>` ile gelir).
      *
      * @return array<string,list<string>> anahtar → gerektirdikleri
@@ -98,8 +98,8 @@ final class Recipes
     public function knownModules(): array
     {
         $known = [];
-        foreach (Modules::OPTIONAL as $key => $module) {
-            $known[$key] = $module['requires'] ?? [];
+        foreach (Modules::bundled() as $key => $module) {
+            $known[$key] = $module->requires;
         }
         foreach (Marketplace::tools() as $tool) {
             $known[$tool['key']] ??= $tool['requires'];
@@ -168,7 +168,7 @@ final class Recipes
         file_put_contents($file, $updated);
 
         $done = ["tarif: {$recipe['label']} → modüller: ".($recipe['modules'] ? implode(', ', $recipe['modules']) : 'yok')];
-        $missing = array_values(array_filter($recipe['modules'], fn ($key) => ! isset(Modules::OPTIONAL[$key]) && ! isset($this->installedPackages()[$key])));
+        $missing = array_values(array_filter($recipe['modules'], fn ($key) => ! isset(Modules::bundled()[$key]) && ! isset($this->installedPackages()[$key])));
         if ($missing) {
             $done[] = 'Keşfet paketleri (kurulu değil): '.implode(' ', array_map(static fn ($key) => "php artisan kodmob:add {$key}", $missing));
         }
