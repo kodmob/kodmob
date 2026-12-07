@@ -36,7 +36,7 @@ import { panelManifest } from '../src/panel/routes.js';
 import { pathFor as sitePath, entryOf, shellPath, localeProblems, updateHistory, withPrefix } from './site-urls.js';
 import { CATEGORIES, ZONE_KEY, blockEntry, instanceOf, readBlocks, renderInstance, spriteIcons } from './blocks.js';
 import { legalManifest } from './legal.js';
-import { moduleRoutePaths, siteNav } from './site-nav.js';
+import { modulePathOf, moduleRoutePaths, siteNav } from './site-nav.js';
 
 /** Dinamik rotanın kabuk adresindeki yer tutucu. */
 const ENTRY = '__entry';
@@ -169,17 +169,12 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
 
     /** Dilin ana sayfası (`/`, `/en/`). */
     const homeOf = (locale) => withPrefix(locales[locale]?.prefix || '', '/');
-    // Kullanıcı menüsü ve mobil alt menü (site.config.js `userMenu`, `bottomNav`; vite/site-nav.js). Hesabım ve üye
-    // profili modül rotası (Site üyeliği): adresleri modülün tanımından; modül kapalıysa sunucu 404 verir, menü durur.
+    // Modüllerin site sayfaları (paketin kodmob-tool.json `site.routes`'u, ör. Teklif hesaplayıcı, Hesabım): derlemenin
+    // rotaları arasında değiller, sunucu ekler. Menü, şablonun url()'si ve blokların `route:` bağlantısı profilde o adda
+    // rota yoksa adresi buradan alır; modül kapalıysa sunucu 404 verir.
     const core = path.resolve(srcDir, '../../kodmob-core');
-    const moduleRoutes = site.userMenu || site.bottomNav
-        ? moduleRoutePaths([path.join(core, 'modules'), process.env.KODMOB_EXTENSIONS || path.join(core, 'extensions')])
-        : new Map();
-    const modulePath = (name, locale, slug = null) => {
-        const p = moduleRoutes.get(name)?.[locale];
-        if (!p) return null;
-        return withPrefix(locales[locale]?.prefix || '', slug === null ? p : p.replace(':slug', slug));
-    };
+    const moduleRoutes = moduleRoutePaths([path.join(core, 'app', 'Modules'), process.env.KODMOB_EXTENSIONS || path.join(core, 'extensions')]);
+    const modulePath = (name, locale, params = {}) => modulePathOf(moduleRoutes, name, locale, locales[locale]?.prefix || '', params);
     const membersOn = (site.profile?.modules || []).includes('members');
     // Önceden yüklenen yazı tipleri (shell/head.html): profilin site.config.js `fonts.preload`'u, yoksa çatınınki.
     // Temanın kendi yazı tipi varsa çatınınki boşuna inmesin; panel her zaman çatının yazı tipiyle.
@@ -203,7 +198,7 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
         routeHref: (name) => (routeByName.has(name) ? pathFor(routeByName.get(name), locale, {}) : modulePath(name, locale)),
         // Üye portalı açıksa hesap bağlantıları (kullanıcı menüsü, alt menü, kayıt) portala; Hesabım oraya yönlenir.
         accountHref: membersOn ? (portalConfig?.basePath || modulePath('account', locale)) : null,
-        memberHref: membersOn ? modulePath('member', locale, '{slug}') : null,
+        memberHref: membersOn ? modulePath('member', locale, { slug: '{slug}' }) : null,
     });
 
     // ------------------------------------------------------------ bloklar ve bölgeler
@@ -315,7 +310,7 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
                 routeZones.set(routeName, list);
             }
             zoneUse.set(key, use);
-            const href = (name) => (routeByName.has(name) ? pathFor(routeByName.get(name), locale, {}) : null);
+            const href = (name) => (routeByName.has(name) ? pathFor(routeByName.get(name), locale, {}) : modulePath(name, locale));
             const html = zoneDefaults(key).map((instance) => renderInstance(blocks[instance.type], instance, locale, href)).join('');
             return new nunjucks.runtime.SafeString(`<!--km:zone ${key}-->${html}<!--/km:zone-->`);
         });
@@ -325,8 +320,11 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
             const route = routeByName.get(name);
             // Alt sitede derlenmeyen rota (exclude, panel): bağlantı yok; şablon {% if url(...) %} ile gizler.
             if (!route && allRoutes.some((r) => r.name === name)) return null;
-            if (!route) throw new Error(`[i18n] tanımsız rota: ${name}`);
-            return pathFor(route, locale, params);
+            if (route) return pathFor(route, locale, params);
+            // Profilde yoksa modülün site sayfası (ör. Teklif hesaplayıcı paketinin `estimate`'i).
+            const own = modulePath(name, locale, params);
+            if (!own) throw new Error(`[i18n] tanımsız rota: ${name}`);
+            return own;
         });
         // <script type="application/json|ld+json"> içine güvenli JSON (</script> kapanmasın).
         env.addFilter('json', (value) => new nunjucks.runtime.SafeString(JSON.stringify(value).replace(/</g, '\\u003c')));
@@ -379,8 +377,8 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
             alternates: Object.fromEntries(alternates.map((a) => [a.locale, a.href])),
             banner: Object.fromEntries(codes.map((code) => [code, dicts[code].langBanner])),
             searchPages: (site.searchPages || ['home'])
-                .filter((name) => routeByName.has(name))
-                .map((name) => ({ title: t(`nav.${name}`), url: pathFor(routeByName.get(name), locale) }))
+                .filter((name) => routeByName.has(name) || modulePath(name, locale))
+                .map((name) => ({ title: t(`nav.${name}`), url: routeByName.has(name) ? pathFor(routeByName.get(name), locale) : modulePath(name, locale) }))
                 .filter((item) => item.url),
         };
     }

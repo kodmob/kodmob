@@ -6,6 +6,8 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 5.0.1 — 2026-12-07
+
 ### Değişti
 
 - **Stripe ve PayTR 2.0.1:** paketin ana sayfası Keşfet'teki yeri (`kodmob-explore/tools/<anahtar>`); eski ayna
@@ -13,8 +15,15 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ### Düzeltildi
 
+- **Şablon paketin sayfasına bağlanabilir:** `url('estimate')` gibi bir çağrı profilde o adda rota yoksa paketin site
+  sayfasının (`kodmob-tool.json` `site.routes`) adresini verir; 5.0.0'da derleme "tanımsız rota" diye duruyordu
+  (profil kendi sayfasını bırakıp paketinkine geçince, ör. Teklif hesaplayıcı). Bölgelerin varsayılan bloklarındaki
+  `route:` bağlantısı ve `searchPages` de paketin sayfasını bulur (`vite/site-nav.js` `modulePathOf`).
 - **Üçüncü taraf lisansları güncel:** `THIRD-PARTY-NOTICES.md` `paragonie/sodium_compat`'ı (ISC) da sayar; 5.0.0'da
   eksik kaldığı için açık deponun CI'ı lisans denetiminde düşüyordu. Sürüm betiği dökümü artık her sürümde yeniler.
+- **Uçtan uca testler paketsiz kurulumda da geçer:** kılavuzun rehber sayısı, gizlilik politikasının "Bize
+  yazdığınızda" bölümü, iletişim formu ve başlangıç profilinin Talepler / Görevler modülleri yalnızca paket kuruluysa
+  beklenir (açık depoda paket yok; CI 4.10'dan beri bu senaryolarda düşüyordu).
 
 ## 5.0.0 — 2026-12-07
 

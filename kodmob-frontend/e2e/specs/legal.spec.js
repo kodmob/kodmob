@@ -48,10 +48,13 @@ test('Yasal belgeler: adresler, modüle göre belgeler, panelden özelleştirme'
     await expect(body).toContainText('[Unvan: Proje Ayarları › Yasal]');
     await expect(body).not.toContainText('Alışveriş yaptığınızda');
     await expect(page.locator('.legal-nav a[aria-current=page]')).toHaveText('Gizlilik politikası');
-    await expect(page.locator('.legal-toc a[href="#bize-yazdiginizda"]')).toBeVisible();
-    // İletişim formunun onay bağlantısı iletişim aydınlatma metnine.
-    await page.goto('/iletisim/');
-    expect(await page.locator('a[href="/yasal/iletisim-aydinlatma-metni/"]').count()).toBeGreaterThan(0);
+    // Talepler paketinin gizlilik bölümü (açık depoda paket yok).
+    if (briefs) await expect(page.locator('.legal-toc a[href="#bize-yazdiginizda"]')).toBeVisible();
+    // İletişim formunun (Talepler paketi) onay bağlantısı iletişim aydınlatma metnine.
+    if (briefs) {
+        await page.goto('/iletisim/');
+        expect(await page.locator('a[href="/yasal/iletisim-aydinlatma-metni/"]').count()).toBeGreaterThan(0);
+    }
 
     // Panel: Türkçe gizlilik politikasını özelleştir, sitede gör, şablona dön.
     await login(page);

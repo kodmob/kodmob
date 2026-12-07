@@ -23,15 +23,17 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { withPrefix } from './site-urls.js';
 
 const ICON = /^[a-z][a-z0-9-]{0,40}$/;
 const KEY = /^[a-z][a-z0-9-]{1,40}$/;
 
 /**
  * Paketlerin site rotaları (kodmob-tool.json `site.routes`): ad → dil → yol.
- * Modül rotaları derlemenin rotaları arasında değildir (sunucu çalışma anında ekler); menü onların adresini buradan alır.
+ * Modül rotaları derlemenin rotaları arasında değildir (sunucu çalışma anında ekler); menü, şablonun `url()`'si ve
+ * blokların `route:` bağlantısı onların adresini buradan alır.
  *
- * @param {string[]} dirs  modül klasörlerinin üst klasörleri (kodmob-core/modules, kodmob-core/extensions)
+ * @param {string[]} dirs  modül klasörlerinin üst klasörleri (kodmob-core/app/Modules, kodmob-core/extensions)
  * @returns {Map<string, Record<string, string>>}
  */
 export function moduleRoutePaths(dirs) {
@@ -51,6 +53,18 @@ export function moduleRoutePaths(dirs) {
         }
     }
     return out;
+}
+
+/**
+ * Modülün site sayfasının o dildeki adresi (`moduleRoutePaths`'in haritasından); modülde o rota ya da dil yoksa null.
+ * Yer tutucular (`:slug`) `params`'tan; değeri verilmeyen yer tutucu olduğu gibi kalır. Paket kapalıysa sayfa 404'tür.
+ *
+ * @param {Map<string, Record<string, string>>} routes
+ */
+export function modulePathOf(routes, name, locale, prefix = '', params = {}) {
+    const p = routes.get(name)?.[locale];
+    if (!p) return null;
+    return withPrefix(prefix, p.replace(/:(\w+)/g, (all, key) => (params[key] === undefined ? all : String(params[key]))));
 }
 
 function label(value, locale, t) {

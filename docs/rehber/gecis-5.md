@@ -86,7 +86,7 @@ Paketin `schemas()` eşlemesi artık okunmaz (sözleşmeye yalnızca çatının 
 | Nerede | Ne değişir |
 |---|---|
 | Profilin `routes.config.js`'i | `import { bookingRoutes, commerceRoutes, hotelRoutes } from '../../../vite/commerce-routes.js'` ve `...commerceRoutes(…)`, `...bookingRoutes(…)`, `...hotelRoutes(…)` satırları silinir (başlangıç profilinden kurulan her projede vardır). Rotalar paketlerin |
-| Teklif hesaplayıcı sayfası | `@/features/estimator.js` ya da `estimate-config.js`'e dayanan sayfa kalkar; paketin sayfası (`/teklif-hesapla/`) ya da Sayfa düzenleyicideki **Teklif hesaplayıcı** bloğu kullanılır. Seçenek adlarını Sayfa metinleri'nde değiştirdiysen blokta yeniden yaz |
+| Teklif hesaplayıcı sayfası | `@/features/estimator.js` ya da `estimate-config.js`'e dayanan sayfa kalkar; paketin sayfası (`/teklif-hesapla/`) ya da Sayfa düzenleyicideki **Teklif hesaplayıcı** bloğu kullanılır. Seçenek adlarını Sayfa metinleri'nde değiştirdiysen blokta yeniden yaz. Profilin rotasını da sil: şablondaki `url('estimate')` paketin sayfasına gider (5.0.1). Hesabı okuyan kendi formun varsa oturum belleğinin anahtarı `km_estimate`; seçilen tür `type` alanında |
 | Rezervasyonlu türün sayfası | `pages/shop/_booking-box.njk` ve `_booking-sections.njk` yerine `<!--km:slot booking.box-->`, `<!--km:slot booking.sections-->` |
 | PHP: Mağaza sınıfları | `App\Modules\Commerce\…` → `Kodmob\Commerce\…` (`Kodmob\Booking`, `Kodmob\Hotels`) |
 | PHP: panel adresi | `PanelUrl::to('orders')` → `'commerce-orders'`, `coupons` → `commerce-coupons`, `bookings` → `booking` |
@@ -138,6 +138,7 @@ Zip'i eskisinin üzerine açma: 4.x'ten kalan dosyalar (`app/Modules/Commerce/`�
 | Araç Pazarı: "Çatının 5.0.0 sürümüyle uyumsuz (paket: >=4.11 <5)"; paketin testleri "sınıf bulunamadı" | 4.x sürümü: `kodmob:add <anahtar> --update`; kendi paketinse `kodmob-tool.json`'da `">=5.0 <6"` (3. adım). |
 | `ArchitectureTest`: "… arayüzü eksik" | Projenin modül sınıfı: 3. adımdaki komut. |
 | Derleme `vite/commerce-routes.js`'i bulamıyor | Profilin `routes.config.js`'inden o satırlar (4. adım). |
+| Derleme "[i18n] tanımsız rota: estimate" diyor | Profil kendi sayfasını bıraktı, şablon paketin sayfasına bağlanıyor: çatı 5.0.1 ya da sonrası gerekir (`url()` paketin rotasını 5.0.1'den beri bulur). |
 | Mağaza ya da Rezervasyon sayfası 404 | Paket kurulu değil ya da kapalı: 2. adım, Araç Pazarı › Kurulu. |
 | `/panel/jarvis/domain-arama` açılmıyor | Yeni adres `/panel/domain-arama` (paket kurulu olmalı). |
 | `ContractsTest` düşüyor | `php artisan kodmob:contracts` ve commit. |

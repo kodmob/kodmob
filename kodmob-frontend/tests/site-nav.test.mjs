@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { moduleRoutePaths, siteNav } from '../vite/site-nav.js';
+import { modulePathOf, moduleRoutePaths, siteNav } from '../vite/site-nav.js';
 import { isActive } from '../src/ui/site/bottom-nav.js';
 import { hasHint, initials } from '../src/ui/site/member-hint.js';
 
@@ -79,4 +79,15 @@ test('paket rotaları: Site üyeliğinin Hesabım ve üye profili adresleri (mem
     const routes = moduleRoutePaths([EXTENSIONS]);
     assert.equal(routes.get('account').tr, '/hesap/');
     assert.match(routes.get('member').tr, /:slug/);
+});
+
+test('modülün site sayfasının adresi: dil öneki, yer tutucu, olmayan rota ve dil', () => {
+    const routes = new Map([['estimate', { tr: '/teklif-hesapla/', en: '/estimate/' }], ['member', { tr: '/uye/:slug/' }]]);
+    assert.equal(modulePathOf(routes, 'estimate', 'tr'), '/teklif-hesapla/');
+    assert.equal(modulePathOf(routes, 'estimate', 'en', 'en'), '/en/estimate/');
+    assert.equal(modulePathOf(routes, 'member', 'tr', '', { slug: 'ayse' }), '/uye/ayse/');
+    assert.equal(modulePathOf(routes, 'member', 'tr', '', { slug: '{slug}' }), '/uye/{slug}/');
+    assert.equal(modulePathOf(routes, 'member', 'tr'), '/uye/:slug/');
+    assert.equal(modulePathOf(routes, 'estimate', 'de'), null);
+    assert.equal(modulePathOf(routes, 'shop', 'tr'), null);
 });

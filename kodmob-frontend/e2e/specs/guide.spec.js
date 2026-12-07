@@ -5,7 +5,7 @@
  * telefonda menü çekmecesiyle tur.
  */
 import { test, expect } from '@playwright/test';
-import { consoleErrors, login } from '../helpers.js';
+import { consoleErrors, installedPackages, login } from '../helpers.js';
 
 const card = (page) => page.locator('[data-testid=tour-card]');
 
@@ -82,8 +82,9 @@ test('kılavuz: tur, menünün bölümleri, rehberler', async ({ page }) => {
     await expect(page.locator('[data-testid=tour]')).toBeHidden();
     await expect(page.locator('#guides-title')).toBeFocused();
 
-    // Rehberler: beşi de (Yönetici); okuyucu, içindekiler, bağlantılar rota tablosundan.
-    await expect(page.locator('[data-guide]')).toHaveCount(5);
+    // Rehberler: hepsi (Yönetici); Talepler rehberi Talepler paketiyle (açık depoda paket yok). Okuyucu, içindekiler,
+    // bağlantılar rota tablosundan.
+    await expect(page.locator('[data-guide]')).toHaveCount(installedPackages().includes('briefs') ? 5 : 4);
     await page.locator('[data-guide=baslangic]').getByRole('button').click();
     await expect(page).toHaveURL(/\/panel\/kilavuz\?rehber=baslangic$/);
     const article = page.locator('[data-testid=guide-article]');
@@ -96,7 +97,7 @@ test('kılavuz: tur, menünün bölümleri, rehberler', async ({ page }) => {
     // Geri tuşu listeye döner; paylaşılan adres rehberi açar, tur başlamaz.
     await page.goBack();
     await expect(page).toHaveURL(/\/panel\/kilavuz$/);
-    await expect(page.locator('[data-guide]')).toHaveCount(5);
+    await expect(page.locator('[data-guide]')).toHaveCount(installedPackages().includes('briefs') ? 5 : 4);
     await page.goto('/panel/kilavuz?rehber=yonetim');
     await expect(page.locator('[data-testid=guide-article] h2#siteler')).toBeVisible();
     await expect(page.locator('[data-testid=tour]')).toBeHidden();
