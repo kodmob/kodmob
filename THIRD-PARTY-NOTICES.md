@@ -69,7 +69,7 @@ elle düzenlemeyin.
 
 ## API (kodmob-core, PHP)
 
-82 paket: MIT 72, BSD-3-Clause 6, LGPL-2.1 1, LGPL-2.1-or-later 1, LGPL-3.0-or-later 1, Apache-2.0 1.
+83 paket: MIT 72, BSD-3-Clause 6, LGPL-2.1 1, LGPL-2.1-or-later 1, LGPL-3.0-or-later 1, ISC 1, Apache-2.0 1.
 
 | Paket | Sürüm | Lisans |
 |---|---|---|
@@ -106,6 +106,7 @@ elle düzenlemeyin.
 | nette/schema | 1.4.0 | BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only |
 | nette/utils | 4.1.6 | BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only |
 | nunomaduro/termwind | 2.4.1 | MIT |
+| paragonie/sodium_compat | 2.6.0 | ISC |
 | php-http/discovery | 1.20.0 | MIT |
 | phpoption/phpoption | 1.10.0 | Apache-2.0 |
 | psr/clock | 1.0.0 | MIT |

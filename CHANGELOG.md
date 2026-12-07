@@ -6,6 +6,16 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+### Değişti
+
+- **Stripe ve PayTR 2.0.1:** paketin ana sayfası Keşfet'teki yeri (`kodmob-explore/tools/<anahtar>`); eski ayna
+  depolar arşivlendi. Kod aynı.
+
+### Düzeltildi
+
+- **Üçüncü taraf lisansları güncel:** `THIRD-PARTY-NOTICES.md` `paragonie/sodium_compat`'ı (ISC) da sayar; 5.0.0'da
+  eksik kaldığı için açık deponun CI'ı lisans denetiminde düşüyordu. Sürüm betiği dökümü artık her sürümde yeniler.
+
 ## 5.0.0 — 2026-12-07
 
 - **Kırıcı sürüm: modül ve paket düzeni yeni.** Mağaza, Rezervasyon, Oteller, Domain arama ve Teklif hesaplayıcı
