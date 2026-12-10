@@ -36,7 +36,7 @@ class ExtensionsTest extends TestCase
         $_ENV['KODMOB_EXTENSIONS'] = $_SERVER['KODMOB_EXTENSIONS'] = $path;
         Extensions::forget();
         parent::setUp();
-        $this->temp = sys_get_temp_dir().'/km-test-tools-'.uniqid();
+        $this->temp = sys_get_temp_dir().'/km-test-tools-'.uniqid('', true);
         File::ensureDirectoryExists($this->temp);
     }
 

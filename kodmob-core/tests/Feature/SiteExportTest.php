@@ -20,7 +20,7 @@ class SiteExportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->out = sys_get_temp_dir().'/km-export-'.uniqid();
+        $this->out = sys_get_temp_dir().'/km-export-'.uniqid('', true);
         SiteRegistry::create([
             'key' => 'demo', 'name' => 'Demo', 'domains' => ['demo.kodmob.test'],
             'admin' => ['username' => 'demo-yonetici', 'email' => 'demo@kodmob.test', 'password' => 'gizli-sifre-123'],

@@ -19,7 +19,7 @@ class DatabaseMoveTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->file = sys_get_temp_dir().'/km-move-'.uniqid().'.sqlite';
+        $this->file = sys_get_temp_dir().'/km-move-'.uniqid('', true).'.sqlite';
         touch($this->file);
     }
 

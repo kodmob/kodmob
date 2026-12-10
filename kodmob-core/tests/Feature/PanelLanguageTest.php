@@ -110,6 +110,10 @@ class PanelLanguageTest extends TestCase
         $response = $this->putJson('/v1/me/panel-language', ['code' => 'xx'], $this->admin())->assertStatus(422);
         $this->assertSame(MessageCatalog::code('Bu dil kurulu değil.'), $response->json('message_code'));
 
+        // Katalog projenin hazır rollere verdiği adları da taşır (komut config/project.php'yi okur; TestCase çatının
+        // testlerinde onları boşaltır): beklenen katalog projenin gerçek adlarıyla.
+        $project = config_path('project.php');
+        config(['project.roles' => is_file($project) ? ((array) ((require $project)['roles'] ?? [])) : []]);
         $file = resource_path('messages.json');
         $expected = json_encode(MessageCatalog::framework(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n";
         $this->assertSame($expected, str_replace("\r\n", "\n", (string) file_get_contents($file)), 'Mesaj kataloğu güncel değil: php artisan kodmob:messages');
@@ -167,10 +171,13 @@ class PanelLanguageTest extends TestCase
         $this->assertStringStartsWith('Used as the page title suffix', $en['help']);
         $this->assertSame('hours', $find($items, 'site.hours_start')['unit']);
         $this->assertSame(['off' => 'Off', 'admins' => 'For administrators', 'manage' => 'For everyone who manages', 'all' => 'For everyone (members included)'], (array) $find($items, 'security.require_2fa')['options']);
-        // Her ayarın adı ve açıklaması İngilizce kataloğundan (Türkçe kalan yok).
+        // Her ayarın adı ve açıklaması İngilizce kataloğundan: çatınınki eksiksiz; projenin ve paketin İngilizcesi isteğe
+        // bağlı, eksik olan Türkçe kalır.
         $english = MessageCatalog::english();
+        $core = MessageCatalog::core();
+        $want = static fn (string $text) => $text === '' ? '' : ($english[MessageCatalog::code($text)] ?? (isset($core[MessageCatalog::code($text)]) ? null : $text));
         foreach ($turkish as $item) {
-            $this->assertSame([$english[MessageCatalog::code($item['label'])] ?? null, $item['help'] === '' ? '' : ($english[MessageCatalog::code($item['help'])] ?? null)], [$find($items, $item['key'])['label'], $find($items, $item['key'])['help']], $item['key']);
+            $this->assertSame([$want($item['label']), $want($item['help'])], [$find($items, $item['key'])['label'], $find($items, $item['key'])['help']], $item['key']);
         }
     }
 
@@ -196,7 +203,9 @@ class PanelLanguageTest extends TestCase
 
                     continue;
                 }
-                $this->assertSame($english[MessageCatalog::code($item['label'])] ?? 'çevirisi yok: '.$item['label'], $roles->json("capabilities.{$i}.items.{$j}.label"), $item['key']);
+                // Çatının yetkisi İngilizce; projenin ve paketin yetkisinin İngilizcesi isteğe bağlı (eksikse Türkçe kalır).
+                $code = MessageCatalog::code($item['label']);
+                $this->assertSame($english[$code] ?? (isset($core[$code]) ? 'çevirisi yok: '.$item['label'] : $item['label']), $roles->json("capabilities.{$i}.items.{$j}.label"), $item['key']);
             }
         }
 

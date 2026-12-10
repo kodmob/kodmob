@@ -34,7 +34,7 @@ class PackageInstallTest extends TestCase
     protected function setUp(): void
     {
         // Kurulumun paket klasörü testte boş bir geçici klasör (uygulama açılmadan bilinsin).
-        $this->root = sys_get_temp_dir().'/km-test-paket-'.uniqid();
+        $this->root = sys_get_temp_dir().'/km-test-paket-'.uniqid('', true);
         @mkdir($this->root.'/extensions', 0755, true);
         putenv('KODMOB_EXTENSIONS='.$this->root.'/extensions');
         $_ENV['KODMOB_EXTENSIONS'] = $_SERVER['KODMOB_EXTENSIONS'] = $this->root.'/extensions';

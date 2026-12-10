@@ -30,7 +30,7 @@ class SitesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->main = sys_get_temp_dir().'/km-sites-'.uniqid();
+        $this->main = sys_get_temp_dir().'/km-sites-'.uniqid('', true);
         File::ensureDirectoryExists($this->main);
         file_put_contents($this->main.'/sites.json', json_encode(['sites' => [
             'demo' => ['name' => 'Demo', 'domains' => ['Demo.Kodmob.test', 'www.ikinci.test'], 'modules' => ['blog'], 'db' => ['driver' => 'sqlite']],

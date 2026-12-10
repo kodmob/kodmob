@@ -57,7 +57,7 @@ class CspTest extends TestCase
         $this->assertSame(["'self'", 'blob:'], $directives['worker-src']);
         $this->assertSame(Csp::BASE['script-src'], $directives['script-src']);
 
-        $file = sys_get_temp_dir().'/km-csp-'.uniqid().'.htaccess';
+        $file = sys_get_temp_dir().'/km-csp-'.uniqid('', true).'.htaccess';
         file_put_contents($file, "<If x>\n        Header always set Content-Security-Policy \"".Csp::basePolicy()."; frame-ancestors 'none'\"\n</If>\n");
         $this->assertTrue(Csp::syncHtaccess($file, Csp::policy()));
         $text = (string) file_get_contents($file);

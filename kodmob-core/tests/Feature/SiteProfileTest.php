@@ -32,7 +32,7 @@ class SiteProfileTest extends TestCase
     public function test_values_are_kept_when_the_build_has_no_vocabulary(): void
     {
         // Sözlüğü taşımayan eski derleme: kategoriler silinmemeli.
-        $root = sys_get_temp_dir().'/km-site-'.uniqid();
+        $root = sys_get_temp_dir().'/km-site-'.uniqid('', true);
         mkdir($root);
         $manifest = json_decode((string) file_get_contents(base_path('tests/fixtures/site/km-manifest.json')), true);
         unset($manifest['vocab']);

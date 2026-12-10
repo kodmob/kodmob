@@ -247,7 +247,7 @@ class BlocksTest extends TestCase
 
     public function test_link_to_a_closed_tools_page_is_empty(): void
     {
-        $root = sys_get_temp_dir().'/km-site-'.uniqid();
+        $root = sys_get_temp_dir().'/km-site-'.uniqid('', true);
         mkdir($root);
         $manifest = json_decode((string) file_get_contents(Paths::siteRoot().'/km-manifest.json'), true);
         $manifest['routes'][] = ['name' => 'sms', 'locale' => 'tr', 'path' => '/sms/', 'shell' => 'tr/index.html', 'needs' => [], 'module' => 'sms', 'sitemap' => true];

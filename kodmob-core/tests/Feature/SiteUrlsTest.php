@@ -42,7 +42,7 @@ class SiteUrlsTest extends TestCase
         $this->assertSame('page', Router::load(Paths::siteRoot(), '/yok')->match('/')['kind']);
 
         // Varsayılan dil önekli bir derleme: kök adres o dilin ana sayfasına 302.
-        $root = sys_get_temp_dir().'/km-site-'.uniqid();
+        $root = sys_get_temp_dir().'/km-site-'.uniqid('', true);
         mkdir($root);
         $manifest = json_decode((string) file_get_contents(Paths::siteRoot().'/km-manifest.json'), true);
         $manifest['locales']['tr']['prefix'] = 'tr';
@@ -65,7 +65,7 @@ class SiteUrlsTest extends TestCase
 
     public function test_inactive_language_redirects_to_default(): void
     {
-        $file = sys_get_temp_dir().'/km-i18n-'.uniqid().'.json';
+        $file = sys_get_temp_dir().'/km-i18n-'.uniqid('', true).'.json';
         file_put_contents($file, json_encode(['default' => 'tr', 'languages' => $this->vectors['inactive']['languages']]));
         $router = Router::load(Paths::siteRoot(), $file);
         $this->assertSame(['tr'], $router->activeLocales());
@@ -115,7 +115,7 @@ class SiteUrlsTest extends TestCase
     public function test_llms_txt_survives_a_language_without_headings(): void
     {
         // Derlemeye sonradan eklenen dil (bölüm başlığı tanımlı değil): İngilizce başlıklar, dilin kendi adı.
-        $root = sys_get_temp_dir().'/km-site-'.uniqid();
+        $root = sys_get_temp_dir().'/km-site-'.uniqid('', true);
         mkdir($root);
         $manifest = json_decode((string) file_get_contents(Paths::siteRoot().'/km-manifest.json'), true);
         $manifest['locales']['fr'] = ['prefix' => 'fr', 'label' => 'Français', 'short' => 'FR', 'intl' => 'fr-FR', 'og' => 'fr_FR'];

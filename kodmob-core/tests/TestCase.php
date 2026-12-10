@@ -87,7 +87,7 @@ abstract class TestCase extends BaseTestCase
         // Yedekler, sayfa önbelleği ve projede kapatılan araçlar (storage/framework/modules.json) geliştirme
         // klasörüne yazılmasın ve oradan okunmasın: uygulama daha açılırken geçici depolamada (modüller açılışta
         // seçilir; yerel sitede kapatılan araç testleri etkilemesin).
-        $this->storage = sys_get_temp_dir().'/km-test-storage-'.uniqid();
+        $this->storage = sys_get_temp_dir().'/km-test-storage-'.uniqid('', true);
         foreach (['app', 'framework/cache', 'framework/views', 'logs'] as $dir) {
             @mkdir($this->storage.'/'.$dir, 0755, true);
         }
@@ -101,7 +101,7 @@ abstract class TestCase extends BaseTestCase
         if (! self::isFrameworkTest(static::class)) {
             $this->app->make(Kernel::class)->call('migrate', ['--force' => true]);
         }
-        $this->mediaRoot = sys_get_temp_dir().'/km-test-media-'.uniqid();
+        $this->mediaRoot = sys_get_temp_dir().'/km-test-media-'.uniqid('', true);
         $this->app->useStoragePath($this->storage);
         // Çok site kaydı (storage/sites.json) da geçici depolamada: yereldeki alt sitelere dokunulmaz.
         SiteContext::reset();

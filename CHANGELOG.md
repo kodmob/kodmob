@@ -6,6 +6,19 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 6.0.1 — 2026-12-10
+
+### Düzeltildi
+
+- **Kendi modülü ya da rolü olan projede dil testleri düşüyordu (6.0.0):** `PanelLanguageTest` projenin yetki ve ayar
+  adlarının da İngilizcesini istiyordu (projenin İngilizcesi isteğe bağlı: `app/Project/messages.en.json`, eksik olan
+  Türkçe kalır) ve mesaj kataloğunu projenin rollerinin adları olmadan karşılaştırıyordu (`kodmob:messages` onları
+  `config/project.php`'den yazar). Çatının metinlerinin İngilizcesi yine eksiksiz istenir.
+- **Geçiş rehberinde (5.x → 6.0) adımların sırası:** önce paketler, sonra tek `php artisan migrate` (komut satırındaki
+  `kodmob:add` tablo kurmaz; migration'lar tarih sırasıyla koşar, çatının üye taşıması paketlerinkinden önce).
+- **Aynı anda koşan iki projenin testleri geçici klasörde çakışabiliyordu:** testlerin geçici klasör adı daha seyrek
+  çakışan `uniqid('', true)` ile (`node tools/yay.mjs` iki ürünü birlikte sınar; `mkdir(): File exists`).
+
 ## 6.0.0 — 2026-12-10
 
 - **Kırıcı sürüm: tek giriş, yönetim ve app.** Sitenin üyeleri yönetimin kullanıcılarıyla tek kimlikte (Site üyeliği
@@ -519,11 +532,12 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 Adım adım: [Rehber › 5.x'ten 6.0'a geç](docs/rehber/gecis-6.md).
 
-- `kodmob:upgrade`'den sonra önce `php artisan migrate`: Site üyeliğinin üyeleri kişiye taşınır (rapor
-  `users.member_move` seçeneğinde); üyesi olan sitede Ayarlar › Üyelik › Kayıt açık olur.
-- Sonra Kodmob'un her paketi `php artisan kodmob:add <anahtar> --update`; `extensions/members` silinir. Üyeliğin
-  kurumlarını, engelleme / şikâyetini, Google / Apple / SMS girişini kullanan site `orgs`, `safety`, `google-login`,
-  `apple-login`, `sms-login` paketlerini kurar (kurumlar kısa adla kopyalanır).
+- `kodmob:upgrade`'den sonra Kodmob'un her paketi `php artisan kodmob:add <anahtar> --update`; `extensions/members`
+  silinir. Üyeliğin kurumlarını, engelleme / şikâyetini, Google / Apple / SMS girişini kullanan site `orgs`, `safety`,
+  `google-login`, `apple-login`, `sms-login` paketlerini kurar.
+- Sonra bir kez `php artisan migrate` (komut satırındaki `kodmob:add` tablo kurmaz): önce çatınınki Site üyeliğinin
+  üyelerini kişiye taşır (rapor `users.member_move` seçeneğinde), sonra paketlerinki kendi verisini çevirir (kurumlar
+  kısa adla kopyalanır); üyesi olan sitede Ayarlar › Üyelik › Kayıt açık olur.
 - Kendi paketin: `"kodmob": ">=6.0 <7"` ve ana sürüm; üyeye bağlı verisi `member_moves`'la kişiye, portal sayfaları
   tanımın `app` listesine.
 - Profil: `$store.member.portalUrl(…)` → `url('app')`; `tx()` kullanan sayfa bölgeye; koddaki `/panel/…` adresleri

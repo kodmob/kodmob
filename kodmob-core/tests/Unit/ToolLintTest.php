@@ -20,7 +20,7 @@ class ToolLintTest extends TestCase
 
     private function package(array $tables, bool $backup, string $prefix = ''): ToolManifest
     {
-        $this->dir = sys_get_temp_dir().'/km-lint-'.uniqid().'/licenses';
+        $this->dir = sys_get_temp_dir().'/km-lint-'.uniqid('', true).'/licenses';
         File::ensureDirectoryExists($this->dir.'/php');
         File::ensureDirectoryExists($this->dir.'/database/migrations');
         File::put($this->dir.'/kodmob-tool.json', (string) json_encode([

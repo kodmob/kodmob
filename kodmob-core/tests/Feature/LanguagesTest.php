@@ -86,7 +86,7 @@ class LanguagesTest extends TestCase
     public function test_sync_adds_built_languages_as_inactive(): void
     {
         // Derlemede Fransızca da var (yeni build yüklendi): kayda pasif eklenir, adları derlemeden.
-        $root = sys_get_temp_dir().'/km-site-'.uniqid();
+        $root = sys_get_temp_dir().'/km-site-'.uniqid('', true);
         mkdir($root);
         $manifest = json_decode((string) file_get_contents(base_path('tests/fixtures/site/km-manifest.json')), true);
         $manifest['locales']['fr'] = ['prefix' => 'fr', 'label' => 'Français', 'short' => 'FR', 'intl' => 'fr-FR', 'og' => 'fr_FR', 'flag' => '/assets/img/flags/fr.svg'];

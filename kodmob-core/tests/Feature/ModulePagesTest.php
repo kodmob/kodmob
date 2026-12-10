@@ -28,7 +28,7 @@ class ModulePagesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->temp = sys_get_temp_dir().'/km-test-pages-'.uniqid();
+        $this->temp = sys_get_temp_dir().'/km-test-pages-'.uniqid('', true);
         ToolScaffold::create($this->temp, 'duyuru', 'Duyurular');
         $dir = $this->temp.'/duyuru';
         $manifest = json_decode((string) file_get_contents($dir.'/kodmob-tool.json'), true);

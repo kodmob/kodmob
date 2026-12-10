@@ -40,7 +40,7 @@ class LegalTest extends TestCase
     /** Kurulu paket: test paketi (merhaba) ve yasal klasörü (tests/fixtures/legal-package: belge + parçalar). */
     private function withLegalPackage(): void
     {
-        $this->packages = sys_get_temp_dir().'/km-legal-'.uniqid();
+        $this->packages = sys_get_temp_dir().'/km-legal-'.uniqid('', true);
         File::copyDirectory(__DIR__.'/../fixtures/extensions/merhaba', $this->packages.'/merhaba');
         File::copyDirectory(__DIR__.'/../fixtures/legal-package', $this->packages.'/merhaba/legal');
         config(['kodmob.extensions_path' => $this->packages]);
@@ -144,7 +144,7 @@ class LegalTest extends TestCase
 
     public function test_package_with_a_broken_legal_folder_is_not_loaded(): void
     {
-        $dir = sys_get_temp_dir().'/km-legal-bad-'.uniqid().'/merhaba';
+        $dir = sys_get_temp_dir().'/km-legal-bad-'.uniqid('', true).'/merhaba';
         File::copyDirectory(__DIR__.'/../fixtures/extensions/merhaba', $dir);
         File::copyDirectory(__DIR__.'/../fixtures/legal-package', $dir.'/legal');
         try {

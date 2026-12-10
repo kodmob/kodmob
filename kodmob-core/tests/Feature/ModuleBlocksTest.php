@@ -24,7 +24,7 @@ class ModuleBlocksTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->temp = sys_get_temp_dir().'/km-test-blocks-'.uniqid();
+        $this->temp = sys_get_temp_dir().'/km-test-blocks-'.uniqid('', true);
         ToolScaffold::create($this->temp, 'kartlar', 'Kartlar');
         $dir = $this->temp.'/kartlar';
         $this->write($dir.'/blocks/kart/block.json', [

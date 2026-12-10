@@ -32,7 +32,7 @@ class ModuleGeneratorTest extends TestCase
         $this->assertStringContainsString('namespace Tests\\Project;', $files['tests/Project/CoursesContentTest.php']['content']);
 
         // Üretilen sınıf yüklenir ve kendini tanımlar.
-        $file = sys_get_temp_dir().'/km-course-type-'.uniqid().'.php';
+        $file = sys_get_temp_dir().'/km-course-type-'.uniqid('', true).'.php';
         file_put_contents($file, $files['app/Project/Courses/CourseType.php']['content']);
         require_once $file;
         @unlink($file);
@@ -129,7 +129,7 @@ class ModuleGeneratorTest extends TestCase
         $files = collect((new ModuleGenerator)->plan($intent + ['frontend' => null]))->keyBy(fn ($f) => basename($f['path']));
         $source = $files['LessonType.php']['content'];
         $this->assertStringContainsString('Okulun dersleri: seviye ve süre.', $source);
-        $file = sys_get_temp_dir().'/km-lesson-type-'.uniqid().'.php';
+        $file = sys_get_temp_dir().'/km-lesson-type-'.uniqid('', true).'.php';
         file_put_contents($file, $source);
         require_once $file;
         @unlink($file);

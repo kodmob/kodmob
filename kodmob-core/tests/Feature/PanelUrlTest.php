@@ -33,7 +33,7 @@ class PanelUrlTest extends TestCase
     /** İngilizce varsayılan dilli site (K35): kök /manage, İngilizce adlar; kişinin dili adresi değiştirmez. */
     public function test_english_site_uses_manage_and_english_slugs(): void
     {
-        $root = sys_get_temp_dir().'/km-en-'.uniqid();
+        $root = sys_get_temp_dir().'/km-en-'.uniqid('', true);
         mkdir($root);
         $manifest = json_decode((string) file_get_contents(base_path('tests/fixtures/site/km-manifest.json')), true);
         $manifest['panel'] = ['base' => '/manage', 'locale' => 'en'] + $manifest['panel'];
@@ -87,7 +87,7 @@ class PanelUrlTest extends TestCase
 
     public function test_without_manifest_every_link_is_panel_root(): void
     {
-        config(['kodmob.site_root' => sys_get_temp_dir().'/km-yok-'.uniqid()]);
+        config(['kodmob.site_root' => sys_get_temp_dir().'/km-yok-'.uniqid('', true)]);
         // Çatının rotası manifestten gelir; modül sayfaları (talepler) tanımlarından çözülür, onlar burada sınanmaz.
         $this->assertSame('/panel/', PanelUrl::to('editor', ['type' => 'posts', 'id' => 12]));
     }

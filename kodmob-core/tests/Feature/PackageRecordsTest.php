@@ -30,7 +30,7 @@ class PackageRecordsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->temp = sys_get_temp_dir().'/km-test-records-'.uniqid();
+        $this->temp = sys_get_temp_dir().'/km-test-records-'.uniqid('', true);
         ToolScaffold::create($this->temp, 'ilan', 'İlanlar');
         $dir = $this->temp.'/ilan';
         $manifest = json_decode((string) file_get_contents($dir.'/kodmob-tool.json'), true);

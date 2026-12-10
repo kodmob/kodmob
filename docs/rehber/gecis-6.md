@@ -34,22 +34,9 @@ php artisan kodmob:upgrade --from=../../kodmob-6.0.0.zip
 
 `conflict` (`.kodmob-new`) satırında 6.0'ın dosyasını al; `orphan` satırı `app/Modules/` altındaysa sil.
 
-**2. Tabloları kur: üyeler kişiye taşınır**
+**2. Paketleri 6.0 sürümüne al**
 
-```bash
-composer install
-php artisan migrate
-```
-
-Önce çatının tabloları: Site üyeliğinin üyeleri `users`'a taşınır. Doğrulanmış e-postalı üye aynı e-postalı
-kullanıcıyla birleşir; e-postası doğrulanmamış üye ayrı, e-postasız kişi olur. Şifre, Google / Apple bağı, telefon,
-profil, kayıtlar ve bildirimler taşınır. Eşleme `member_moves` tablosunda (paketler kendi verisini bununla çevirir),
-rapor `users.member_move` seçeneğinde; eski üye tabloları 6.0 boyunca salt okunur kalır. Üyesi olan sitede Ayarlar ›
-Üyelik › Kayıt **açık** olur (yeni sitede kapalı).
-
-**3. Paketleri 6.0 sürümüne al**
-
-Kurulu her Kodmob paketi güncellenir (paket kendi tablolarını kurar; çatının tabloları 2. adımda kurulmuş olmalı):
+Kurulu her Kodmob paketi güncellenir (komut yalnızca dosyaları yazar; tablolar 3. adımda):
 
 ```bash
 php artisan kodmob:add briefs --update
@@ -68,6 +55,19 @@ Kendi paketin: `kodmob-tool.json`'da `"kodmob": ">=6.0 <7"`, sürüm ana sürüm
 migration'ı `member_moves`'la kişiye çevirir; kişiye bildirim `create()` (app'in zili), yönetenlere `notifyCapable`;
 hesap sayfaları tanımın `app` listesine ([arac-paketi.md](../arac-paketi.md)). Portal sayfaları (`portal`,
 `ProvidesPortalPages`) artık açılmaz.
+
+**3. Tabloları kur: üyeler kişiye taşınır**
+
+```bash
+composer install
+php artisan migrate
+```
+
+Migration'lar tarih sırasıyla koşar: önce çatınınki, Site üyeliğinin üyeleri `users`'a taşınır; sonra paketlerinki
+kendi verisini bu eşlemeyle çevirir (kurumlar, yazışmalar, akış). Doğrulanmış e-postalı üye aynı e-postalı kullanıcıyla
+birleşir; e-postası doğrulanmamış üye ayrı, e-postasız kişi olur. Şifre, Google / Apple bağı, telefon, profil, kayıtlar
+ve bildirimler taşınır. Eşleme `member_moves` tablosunda, rapor `users.member_move` seçeneğinde; eski üye tabloları 6.0
+boyunca salt okunur kalır. Üyesi olan sitede Ayarlar › Üyelik › Kayıt **açık** olur (yeni sitede kapalı).
 
 **4. Profili ve projenin kodunu düzelt**
 
@@ -102,7 +102,7 @@ kalır, 4.x'ten 5.0'a geçişin 7. adımı).
 
 | Belirti | Çözüm |
 |---|---|
-| Araç Pazarı: "Çatının 6.0.0 sürümüyle uyumsuz (paket: >=5.0 <6)" | `kodmob:add <anahtar> --update`; kendi paketinse `">=6.0 <7"` (3. adım). |
+| Araç Pazarı: "Çatının 6.0.0 sürümüyle uyumsuz (paket: >=5.0 <6)" | `kodmob:add <anahtar> --update`; kendi paketinse `">=6.0 <7"` (2. adım). |
 | Üye giremiyor | E-postası doğrulanmamış üye e-postasız kişi oldu: raporda (`users.member_move`) bulunur; yönetimden e-posta yazılır, şifre sıfırlanır. |
-| Kurumlarım boş | Kurumlar paketi kurulmadı (3. adım); kurulunca Site üyeliğinin kurumlarını kopyalar. |
+| Kurumlarım boş | Kurumlar paketi kurulmadı (2. adım); kurulup `migrate` koşunca Site üyeliğinin kurumlarını kopyalar. |
 | `ContractsTest` düşüyor | `php artisan kodmob:contracts` ve commit. |
