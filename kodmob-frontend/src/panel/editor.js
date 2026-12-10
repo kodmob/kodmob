@@ -1,6 +1,6 @@
 /**
  * Kayıt düzenleyici — bütün içerik türleri için tek bileşen. Form, sunucunun
- * şemasından çizilir (`GET /admin/schema/<tür>`, kodmob-core Core\Content\Fields):
+ * şemasından çizilir (`GET /schema/<tür>`, kodmob-core Core\Content\Fields):
  * ortak alanlar sağ sütunda, dil alanları solda kayda eklenmiş dillerin sekmelerinde
  * (dil ekleme/kaldırma, dil başına yayın, çeviriler: panel/editor-languages.js).
  *
@@ -9,9 +9,10 @@
  * - Kaydedilmemiş değişiklik `$store.panel.dirty` ile izlenir (sayfadan çıkışta sorulur).
  * - Ctrl+S kaydeder. Alan hataları (`i18n.en.title`) ilgili alana ve sekmeye düşer.
  */
-import { href, navigate, replaceUrl } from './routes.js';
+import { href, navigate, replaceUrl } from '../shell/nav.js';
 import { api } from './api.js';
-import { TYPES, STATUS, relative, localeLabels, localeCodes, defaultLocale } from './meta.js';
+import { TYPES } from './content-types.js';
+import { STATUS, relative, localeLabels, localeCodes, defaultLocale } from './content-meta.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
 import { deleteRecord } from '../ui/records/records.js';
@@ -20,8 +21,9 @@ import { pageInfo, recordPatterns } from '../i18n/client.js';
 import { downloadJson, readJson } from './files.js';
 import { editorLanguages, TEXT_TYPES } from './editor-languages.js';
 import { fromMinor, toMinor } from '../domain/money.js';
+import { t } from '../shell/i18n.js';
 
-/** Sağ sütundaki ortak bölümler; diğerleri sol sütunda. */
+/** Sağ sütundaki ortak bölümler (alanın `sectionKey`i); diğerleri sol sütunda. */
 const SIDE_SECTIONS = ['Genel', 'Görseller', 'Yayın'];
 const isEmpty = (value) => value === '' || value === null || value === undefined || (Array.isArray(value) && (!value.length || value.every((v) => v === '')));
 
@@ -182,10 +184,11 @@ export function kmEditor(type, id) {
             const groups = [];
             for (const field of fields) {
                 if (field.hidden) continue;
-                const name = field.section || 'Genel';
-                if (side !== undefined && SIDE_SECTIONS.includes(name) !== side) continue;
-                let group = groups.find((g) => g.name === name);
-                if (!group) groups.push((group = { name, fields: [] }));
+                // Bölüm anahtarı tanımdaki Türkçe ad (yerleşim ondan); gösterilen ad sunucudan panelin dilinde.
+                const key = field.sectionKey || field.section || 'Genel';
+                if (side !== undefined && SIDE_SECTIONS.includes(key) !== side) continue;
+                let group = groups.find((g) => g.key === key);
+                if (!group) groups.push((group = { key, name: field.section || key, fields: [] }));
                 group.fields.push(field);
             }
             return groups;
@@ -304,7 +307,7 @@ export function kmEditor(type, id) {
                 if (this.hasLanguages() && !this.item.locales[this.tab]) this.tab = this.sourceLocale();
                 this.snapshot = this.serialize();
                 this.$store.panel.dirty = false;
-                toast.success(this.published ? 'Kaydedildi ve yayında.' : this.item.status === 'draft' ? 'Taslak kaydedildi.' : 'Kaydedildi.');
+                toast.success(this.published ? t('editor.savedLive') : this.item.status === 'draft' ? t('editor.savedDraft') : t('editor.saved'));
                 if (!id) {
                     this.id = id = saved.id;
                     replaceUrl(this.editorUrl());
@@ -322,7 +325,7 @@ export function kmEditor(type, id) {
                     const locale = LOCALES.find((l) => this.localeHasError(l));
                     if (this.errors.locales) toast.error(this.errors.locales);
                     if (locale) this.tab = locale;
-                    toast.error(paths.length === 1 ? Object.values(this.errors)[0] : 'Formdaki işaretli alanları düzeltin.');
+                    toast.error(paths.length === 1 ? Object.values(this.errors)[0] : t('editor.fixFields'));
                     this.$nextTick(() => this.$root.querySelector('[aria-invalid="true"]')?.focus());
                 } else {
                     toast.error(error);
@@ -335,17 +338,17 @@ export function kmEditor(type, id) {
 
         /** Kayıt açıldıktan sonra değişmiş: kim, ne zaman; "Yine de kaydet" üstüne yazar, "Vazgeç" formu bırakır. */
         async resolveConflict(details) {
-            const who = details.self ? 'Siz (başka bir sekmede ya da pencerede)' : details.by || 'Başka biri';
+            const who = details.self ? t('editor.conflictSelf') : details.by || t('editor.someoneElse');
             const at = details.modified ? new Date(details.modified).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '';
             const ok = await confirmAction({
-                title: 'Bu kayıt siz açtıktan sonra değişti',
-                message: `${who} bu kaydı${at ? ` ${at}'de` : ''} kaydetti. Şimdi kaydederseniz o değişiklikler sizinkilerle değişir. Vazgeçerseniz değişiklikleriniz formda kalır; gerekirse metni kopyalayıp sayfayı yenileyerek güncel hâli görün.`,
-                confirmText: 'Yine de kaydet',
-                cancelText: 'Vazgeç',
+                title: t('editor.conflictTitle'),
+                message: t(at ? 'editor.conflictAt' : 'editor.conflict', { who, at }),
+                confirmText: t('editor.saveAnyway'),
+                cancelText: t('ui.cancel'),
                 tone: 'danger',
             });
             if (ok) await this.save({ force: true });
-            else toast.info('Kaydedilmedi; değişiklikleriniz formda duruyor.');
+            else toast.info(t('editor.notSaved'));
         },
 
         /**
@@ -354,7 +357,7 @@ export function kmEditor(type, id) {
          */
         async review(approve) {
             if (this.reviewing || !id) return;
-            if (!approve && !this.reviewNote.trim() && !(await confirmAction({ title: 'Gerekçesiz reddedilsin mi?', message: 'Üye neyi düzeltmesi gerektiğini göremez.', confirmText: 'Reddet', tone: 'danger' }))) return;
+            if (!approve && !this.reviewNote.trim() && !(await confirmAction({ title: t('editor.rejectConfirm'), message: t('editor.rejectConfirmText'), confirmText: t('editor.reject'), tone: 'danger' }))) return;
             if (this.dirty) await this.save();
             if (this.dirty) return;
             this.reviewing = true;
@@ -364,7 +367,7 @@ export function kmEditor(type, id) {
                 this.snapshot = this.serialize();
                 this.$store.panel.dirty = false;
                 this.reviewNote = '';
-                toast.success(approve ? 'Onaylandı ve yayında.' : 'Reddedildi; üyeye bildirildi.');
+                toast.success(approve ? t('editor.approved') : t('editor.rejected'));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -459,14 +462,14 @@ export function kmEditor(type, id) {
                 locale,
                 title: this.title,
                 exported: new Date().toISOString(),
-                note: 'fields ve images[].alt değerlerini hedef dile çevirip panelde "JSON içe aktar" ile ekleyin. Anahtarları değiştirmeyin.',
+                note: t('editor.exportNote'),
                 fields,
                 images: this.imageRefs().map(({ field, media }) => ({ id: media.id, field, alt: media.alts?.[locale] || '' })),
             };
             const slug = (localized ? this.item.i18n[this.sourceLocale()]?.slug : this.item.slug) || `${type}-${this.item.id || 'yeni'}`;
             downloadJson(record, `${slug}-${locale}.json`);
             navigator.clipboard?.writeText(JSON.stringify(record, null, 2)).catch(() => {});
-            toast.success(`${LOCALE_LABELS[locale] || locale} içeriği JSON olarak indirildi (panoya da kopyalandı).`);
+            toast.success(t('editor.exported', { name: LOCALE_LABELS[locale] || locale }));
         },
 
         openImport() {
@@ -499,7 +502,7 @@ export function kmEditor(type, id) {
                 return;
             }
             if (record.type && record.type !== type) {
-                this.importer.error = `Bu JSON başka bir içerik türüne ait (${record.type}); burası ${type}.`;
+                this.importer.error = t('editor.wrongType', { found: record.type, type });
                 return;
             }
             const localized = this.schema.localized.length > 0;
@@ -542,13 +545,13 @@ export function kmEditor(type, id) {
             if (localized) this.tab = locale;
             this.importer.open = false;
             if (!filled && !alts) {
-                toast.info(skipped ? `Doldurulacak boş alan yok; ${skipped} dolu alan atlandı. Üzerine yazmak için "Dolu alanların da üzerine yaz" kutusunu işaretleyin.` : 'JSON\'da bu kayda uyan dolu alan bulunamadı.');
+                toast.info(skipped ? t('editor.import.nothingEmpty', { count: skipped }) : t('editor.import.nothingFound'));
                 return;
             }
-            const parts = [`${filled} alan dolduruldu`];
-            if (alts) parts.push(`${alts} görsel alt metni eklendi`);
-            if (skipped) parts.push(`${skipped} dolu alan atlandı`);
-            toast.success(`${parts.join(', ')}. Kaydet'e basınca yazılır.`);
+            const parts = [t('editor.import.filled', { count: filled })];
+            if (alts) parts.push(t('editor.import.alts', { count: alts }));
+            if (skipped) parts.push(t('editor.import.skipped', { count: skipped }));
+            toast.success(`${parts.join(', ')}. ${t('editor.writtenOnSave')}`);
         },
 
         // ------------------------------------------------------------ listeler
@@ -582,9 +585,9 @@ export function kmEditor(type, id) {
             const target = this.tab;
             if (source === target) return;
             const ok = await confirmAction({
-                title: `${LOCALE_LABELS[source]} içeriği kopyalansın mı?`,
-                message: `${LOCALE_LABELS[target]} sekmesindeki alanlar ${LOCALE_LABELS[source]} metinleriyle değiştirilir; sonra çevirirsiniz. Adres (slug) kopyalanmaz.`,
-                confirmText: 'Kopyala',
+                title: t('editor.copyTitle', { name: LOCALE_LABELS[source] }),
+                message: t('editor.copyText', { source: LOCALE_LABELS[source], target: LOCALE_LABELS[target] }),
+                confirmText: t('ui.copy'),
             });
             if (!ok) return;
             const slug = this.item.i18n[target]?.slug ?? '';

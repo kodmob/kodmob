@@ -3,6 +3,7 @@
 namespace App\Core\Extensions;
 
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Secret;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -46,13 +47,15 @@ final class PackageLicenses
                 'key' => $key, 'device' => self::device(), 'product' => $entry['commercial']['product'],
             ]);
         } catch (Throwable $e) {
-            throw ValidationException::field('license', 'Lisans sunucusuna ulaşılamadı: '.mb_substr($e->getMessage(), 0, 160));
+            throw ValidationException::field('license', MessageCatalog::format('Lisans sunucusuna ulaşılamadı: {error}', ['error' => mb_substr($e->getMessage(), 0, 160)]));
         }
         $data = (array) $response->json();
         if (! $response->successful()) {
             $message = trim((string) ($data['message'] ?? $data['error']['message'] ?? ''));
 
-            throw ValidationException::field('license', 'Lisans sunucusu indirmeye izin vermedi'.($message !== '' ? ": {$message}" : " (HTTP {$response->status()})."));
+            throw ValidationException::field('license', $message !== ''
+                ? MessageCatalog::format('Lisans sunucusu indirmeye izin vermedi: {error}', ['error' => $message])
+                : MessageCatalog::format('Lisans sunucusu indirmeye izin vermedi (HTTP {status}).', ['status' => $response->status()]));
         }
         $url = (string) ($data['url'] ?? '');
         $sha = strtolower((string) ($data['sha256'] ?? ''));

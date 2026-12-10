@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Core\Content\Locales;
+use App\Core\Http\UiLanguage;
 use App\Core\Support\Paths;
 use App\Modules\I18n\I18nConfig;
 use App\Modules\Site\Render\Router;
@@ -41,6 +42,11 @@ class LanguagePageTest extends TestCase
         $health = collect($this->getJson('/v1/languages/health', $h)->assertOk()->json('items'))->keyBy('key');
         $this->assertSame(1, $health['missing.projects.en']['count']);
         $this->assertSame(['route' => 'list', 'params' => ['type' => 'projects'], 'query' => ['translation' => 'missing']], $health['missing.projects.en']['link']);
+        // Sorunların metni isteğin dilinde (6.0, K41).
+        $this->assertStringEndsWith(' çevirisi eksik', $health['missing.projects.en']['title']);
+        $english = collect($this->getJson('/v1/languages/health', $h + [UiLanguage::HEADER => 'en'])->assertOk()->json('items'))->keyBy('key');
+        $this->assertStringEndsWith(' translation missing', $english['missing.projects.en']['title']);
+        $this->assertSame('Live records not added in this language or still in draft.', $english['missing.projects.en']['detail']);
 
         $this->getJson('/v1/languages/overview', $this->as('author'))->assertForbidden();
     }
@@ -84,23 +90,5 @@ class LanguagePageTest extends TestCase
 
         $this->putJson('/v1/settings', ['values' => ['i18n.enabled' => true]], $h)->assertOk();
         $this->assertSame(['tr', 'en', 'de'], Locales::active());
-    }
-
-    public function test_texts_translate_with_jarvis_sends_only_the_texts(): void
-    {
-        $h = $this->admin();
-        $this->postJson('/v1/admin/texts/translate', ['from' => 'tr', 'to' => 'en', 'texts' => ['home.hero.title' => 'Merhaba']], $h)
-            ->assertStatus(422)->assertJsonPath('code', 'km_ai_not_configured');
-
-        $seen = [];
-        app()->instance('i18n.translator', static function (array $fields, string $from, string $to) use (&$seen) {
-            $seen = $fields;
-
-            return array_map(static fn ($v) => 'EN '.$v, $fields);
-        });
-        $this->postJson('/v1/admin/texts/translate', ['from' => 'tr', 'to' => 'en', 'texts' => ['home.hero.title' => 'Merhaba', 'home.hero.lead' => '', 'x' => ['dizi']]], $h)
-            ->assertOk()->assertJsonPath('texts', ['home.hero.title' => 'EN Merhaba']);
-        $this->assertSame(['home.hero.title' => 'Merhaba'], $seen, 'çeviri motoruna yalnızca dolu metinler gider');
-        $this->postJson('/v1/admin/texts/translate', ['from' => 'tr', 'to' => 'en', 'texts' => ['a' => 'b']], $this->as('author'))->assertForbidden();
     }
 }

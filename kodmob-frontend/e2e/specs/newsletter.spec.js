@@ -24,12 +24,12 @@ test('Bülten: aç, abone ol ve onayla, bülten gönder, abonelikten çık, kapa
     expect((await page.request.get('/bulten/')).status()).toBe(404);
 
     // Araç Pazarı › Kurulu: aç (derlemesiz; menüde ve sitede belirir).
-    await page.goto('/panel/araclar');
+    await page.goto('/yonetim/araclar');
     const row = await gridRow(page, '[data-testid=tools-installed]', 'newsletter', 'Bülten');
     await expect(row).toContainText('Kapalı');
     await row.locator('label.grid-switch').click();
     await expect(row).toContainText('Açık');
-    await openFromMenu(page, 'growth', '/panel/bulten');
+    await openFromMenu(page, 'growth', '/yonetim/bulten');
 
     // Ziyaretçi: Bülten sayfası (bölgenin ilk bloğu Bülten aboneliği); onay kutusu zorunlu.
     await page.goto('/bulten/');
@@ -52,7 +52,7 @@ test('Bülten: aç, abone ol ve onayla, bülten gönder, abonelikten çık, kapa
     expect(page.url()).not.toContain(token);
 
     // Panel: bülten yaz, kendime deneme, gönder (cron yok: sayfa bir parça gönderir), ilerleme.
-    await page.goto('/panel/bulten');
+    await page.goto('/yonetim/bulten');
     await page.click('[data-testid=campaign-new]');
     const modal = page.locator('[data-testid=campaign-form]');
     await modal.locator('#campaign-subject').fill(`Ekim bülteni ${tag}`);
@@ -67,7 +67,7 @@ test('Bülten: aç, abone ol ve onayla, bülten gönder, abonelikten çık, kapa
     await expect(card.locator('[data-testid=campaign-sent]')).toHaveText('1');
 
     await page.locator('[data-testid=newsletter] [data-tab=subscribers]').click();
-    await expect(page).toHaveURL(/\/panel\/bulten\/aboneler/);
+    await expect(page).toHaveURL(/\/yonetim\/bulten\/aboneler/);
     await expect(page.locator('[data-testid=newsletter]').getByText(email).first()).toBeVisible();
 
     // Abonelikten çıkma: bağlantı sorar, düğmeyle çıkar.
@@ -79,7 +79,7 @@ test('Bülten: aç, abone ol ve onayla, bülten gönder, abonelikten çık, kapa
     await expect(page.locator('[data-testid=newsletter-invalid]')).toBeVisible();
 
     // Paketi kapat: sayfa 404 (veri kalır).
-    await page.goto('/panel/araclar');
+    await page.goto('/yonetim/araclar');
     const off = await gridRow(page, '[data-testid=tools-installed]', 'newsletter', 'Bülten');
     await off.locator('label.grid-switch').click();
     await confirmYes(page);

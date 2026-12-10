@@ -1,0 +1,171 @@
+{# App › Hesabım › Giriş yöntemleri (3f3a; K55): şifre, iki adımlı doğrulama, geçiş anahtarları, oturumlar.
+   Mantık: app/account/sign-in.js, two-factor.js, passkeys.js. #}
+<div class="pn-page" x-data="kmAccountSignIn" data-testid="app-sign-in">
+  <div class="grid items-start gap-5 xl:grid-cols-2">
+    {# Şifre #}
+    <form class="card pn-group-card" @submit.prevent="changePassword()" x-show="me.has_password !== false" data-testid="password-form" data-setting="profile.password">
+      <h3 class="pn-group-title" x-t="profile.password.title"></h3>
+      <p class="text-sm text-ink-2" x-text="me.password_changed_at ? $t('profile.password.changedAt', { date: fmt.dateTime(me.password_changed_at) }) + ' ' + $t('profile.password.endsOthers') : $t('profile.password.endsOthers')"></p>
+      <input type="text" class="hidden" autocomplete="username" :value="me.username" aria-hidden="true" tabindex="-1">
+      <label class="field">
+        <span class="field-label" x-t="profile.password.current"></span>
+        <input class="input" :type="showPw ? 'text' : 'password'" x-model="pw.current_password" autocomplete="current-password" required :aria-invalid="!!pwErrors.current_password">
+        <span class="field-error" x-show="pwErrors.current_password" x-text="pwErrors.current_password"></span>
+      </label>
+      <label class="field">
+        <span class="field-label" x-t="profile.password.new"></span>
+        <input class="input" :type="showPw ? 'text' : 'password'" x-model="pw.password" autocomplete="new-password" required :aria-invalid="!!pwErrors.password">
+        <template x-if="strength">
+          <span class="flex items-center gap-2">
+            <span class="progress flex-1"><span :class="{ '!bg-danger': strength.tone === 'danger', '!bg-warning': strength.tone === 'warning', '!bg-success': strength.tone === 'success' }" :style="{ width: strength.width + '%' }"></span></span>
+            <span class="text-xs font-medium" :class="{ 'text-danger': strength.tone === 'danger', 'text-warning-ink': strength.tone === 'warning', 'text-success-ink': strength.tone === 'success' }" x-text="strength.label"></span>
+          </span>
+        </template>
+        <span class="field-help" x-text="$t('profile.password.rules', { count: me.password_min || 10 })"></span>
+        <span class="field-error" x-show="pwErrors.password" x-text="pwErrors.password"></span>
+      </label>
+      <label class="field">
+        <span class="field-label" x-t="profile.password.repeat"></span>
+        <input class="input" :type="showPw ? 'text' : 'password'" x-model="pw.password_confirmation" autocomplete="new-password" required :aria-invalid="!!pwErrors.password_confirmation">
+        <span class="field-error" x-show="pwErrors.password_confirmation" x-text="pwErrors.password_confirmation"></span>
+      </label>
+      <label class="flex items-center gap-2 text-sm text-ink-2"><input type="checkbox" class="h-4.5 w-4.5 accent-primary" x-model="showPw"> <span x-t="profile.password.show"></span></label>
+      <div><button type="submit" class="btn btn-primary" :disabled="pwSaving || !pw.current_password || !pw.password" x-t="profile.password.change"></button></div>
+    </form>
+    <section class="card pn-group-card" x-show="me.has_password === false" x-cloak data-setting="profile.password">
+      <h3 class="pn-group-title" x-t="profile.password.title"></h3>
+      <p class="text-sm text-ink-2" x-t="app.account.noPassword"></p>
+    </section>
+
+    {# İki adımlı doğrulama (app/account/two-factor.js) #}
+    <section class="card pn-group-card" x-data="kmTwoFactor" data-testid="two-factor" data-setting="profile.two_factor">
+      <div class="flex flex-wrap items-center gap-3">
+        <h3 class="pn-group-title flex-1" x-t="profile.twoFactor.title"></h3>
+        <span class="badge" :class="state.enabled ? 'badge-success' : 'badge-neutral'" x-text="state.enabled ? $t('ui.on') : $t('ui.off')" data-testid="two-factor-state"></span>
+      </div>
+      <p class="text-sm text-warning-ink" x-show="!state.enabled && state.required" x-cloak x-t="app.account.twoFactorRequired" data-testid="two-factor-required"></p>
+      <p class="text-sm text-ink-2" x-show="step === 'idle' && !state.enabled" x-t="profile.twoFactor.intro"></p>
+      <p class="text-sm text-ink-2" x-show="step === 'idle' && state.enabled" x-text="$t('profile.twoFactor.enabledText', { count: state.recovery_left })"></p>
+      <div class="flex flex-wrap gap-2" x-show="step === 'idle'">
+        <button type="button" class="btn btn-primary" x-show="!state.enabled" @click="ask('setup')" data-testid="two-factor-enable" x-t="profile.twoFactor.enable"></button>
+        <button type="button" class="btn btn-secondary" x-show="state.enabled" @click="ask('recovery')" x-t="profile.twoFactor.newCodes"></button>
+        <button type="button" class="btn btn-ghost text-danger" x-show="state.enabled" @click="ask('disable')" data-testid="two-factor-disable" x-t="profile.twoFactor.disable"></button>
+      </div>
+
+      {# Şifre onayı #}
+      <form class="flex flex-wrap items-end gap-2" x-show="step === 'password'" x-cloak @submit.prevent="submitPassword()">
+        <label class="field min-w-60 flex-1">
+          <span class="field-label" x-text="action === 'disable' ? $t('profile.twoFactor.passwordToDisable') : $t('profile.twoFactor.passwordToContinue')"></span>
+          <input class="input" type="password" x-model="password" autocomplete="current-password" :aria-invalid="!!errors.password" data-testid="two-factor-password">
+          <span class="field-error" x-show="errors.password" x-text="errors.password"></span>
+        </label>
+        <button type="submit" class="btn btn-primary min-h-11" :disabled="busy || !password" x-text="action === 'disable' ? $t('profile.twoFactor.disable') : $t('ui.continue')"></button>
+        <button type="button" class="btn btn-ghost min-h-11" @click="reset()" x-t="ui.cancel"></button>
+      </form>
+
+      {# QR ve ilk kod #}
+      <div class="flex flex-col gap-4 sm:flex-row" x-show="step === 'scan'" x-cloak>
+        <div class="h-44 w-44 shrink-0 rounded-tile border border-line bg-white p-1" x-html="qr" data-testid="two-factor-qr"></div>
+        <form class="flex min-w-0 flex-1 flex-col gap-3" @submit.prevent="confirm()">
+          <p class="text-sm text-ink-2" x-t="profile.twoFactor.scan"></p>
+          <code class="break-all rounded bg-surface-subtle px-2 py-1 font-mono text-sm" x-text="secretGroups" data-testid="two-factor-secret"></code>
+          <label class="field max-w-60">
+            <span class="field-label" x-t="profile.twoFactor.code"></span>
+            <input class="input font-mono tracking-widest" x-model="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" :aria-invalid="!!errors.code" data-testid="two-factor-code">
+            <span class="field-error" x-show="errors.code" x-text="errors.code"></span>
+          </label>
+          <div class="flex gap-2">
+            <button type="submit" class="btn btn-primary" :disabled="busy || code.trim().length < 6" data-testid="two-factor-confirm"><span x-t="profile.twoFactor.confirm"></span></button>
+            <button type="button" class="btn btn-ghost" @click="reset()" x-t="ui.cancel"></button>
+          </div>
+        </form>
+      </div>
+
+      {# Yedek kodlar (bir kez gösterilir) #}
+      <div class="flex flex-col gap-3" x-show="step === 'codes'" x-cloak data-testid="two-factor-codes">
+        <p class="text-sm text-ink-2"><strong class="text-ink" x-t="profile.twoFactor.keepCodes"></strong> <span x-t="profile.twoFactor.keepCodesText"></span></p>
+        <ul class="grid grid-cols-2 gap-x-6 gap-y-1 rounded-tile bg-surface-subtle p-3 font-mono text-sm sm:grid-cols-4">
+          <template x-for="c in codes" :key="c"><li x-text="c"></li></template>
+        </ul>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-secondary" @click="downloadCodes()" x-t="ui.download"></button>
+          <button type="button" class="btn btn-secondary" @click="copyCodes()" x-t="ui.copy"></button>
+          <button type="button" class="btn btn-primary" @click="reset()" data-testid="two-factor-done" x-t="profile.twoFactor.saved"></button>
+        </div>
+      </div>
+    </section>
+
+    {# Geçiş anahtarları (app/account/passkeys.js): şifresiz giriş, iki adımlı doğrulamanın yerini tutar #}
+    <section class="card pn-group-card" x-data="kmPasskeys" data-testid="passkeys" data-setting="profile.passkeys">
+      <div class="flex flex-wrap items-center gap-3">
+        <h3 class="pn-group-title flex-1" x-t="profile.passkeys.title"></h3>
+        <span class="badge" :class="items.length ? 'badge-success' : 'badge-neutral'" x-text="items.length ? $t('profile.passkeys.count', { count: items.length }) : $t('profile.passkeys.none')" data-testid="passkeys-count"></span>
+      </div>
+      <p class="text-sm text-ink-2" x-t="profile.passkeys.intro"></p>
+      <ul class="flex flex-col divide-y divide-line rounded-control border border-line" x-show="items.length" x-cloak data-testid="passkeys-list">
+        <template x-for="item in items" :key="item.id">
+          <li class="flex flex-wrap items-center gap-3 px-3 py-2.5">
+            <svg class="icon icon-sm text-primary" aria-hidden="true"><use href="#i-key"/></svg>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-medium text-ink" x-text="item.name"></span>
+              <span class="block text-xs text-muted" x-text="$t('profile.passkeys.meta', { added: date(item.created_at), used: date(item.last_used_at) })"></span>
+            </span>
+            <button type="button" class="btn btn-ghost btn-sm text-danger" @click="remove(item)" :aria-label="$t('profile.passkeys.deleteNamed', { name: item.name })" x-t="ui.delete"></button>
+          </li>
+        </template>
+      </ul>
+      <form class="flex flex-wrap items-end gap-2" @submit.prevent="add()">
+        <label class="field min-w-60 flex-1">
+          <span class="field-label" x-t="profile.passkeys.name"></span>
+          <input class="input" x-model="name" maxlength="80" x-t:placeholder="profile.passkeys.namePlaceholder" data-testid="passkey-name">
+        </label>
+        <button type="submit" class="btn btn-primary" :disabled="busy || !support.ok" data-testid="passkey-add">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"/></svg>
+          <span x-text="busy ? $t('profile.passkeys.waiting') : $t('profile.passkeys.add')"></span>
+        </button>
+      </form>
+      <p class="text-sm text-warning-ink" x-show="!support.ok" x-text="support.reason" x-cloak data-testid="passkeys-unsupported"></p>
+      <p class="pn-alert" x-show="error" x-text="error" role="alert" x-cloak></p>
+    </section>
+
+    {# Bağlı hesaplar (app/account/identities.js; K61): Google, Apple… paketlerden; site bir yöntem sunmuyorsa görünmez #}
+    <section class="card pn-group-card" x-data="kmIdentities" x-show="accounts.length" x-cloak data-testid="identities" data-setting="profile.identities">
+      <h3 class="pn-group-title" x-t="app.account.identitiesTitle"></h3>
+      <p class="text-sm text-ink-2" x-t="app.account.identitiesIntro"></p>
+      <ul class="flex flex-col divide-y divide-line rounded-control border border-line">
+        <template x-for="item in accounts" :key="item.key">
+          <li class="flex flex-wrap items-center gap-3 px-3 py-2.5" :data-testid="'identity-' + item.key">
+            <svg class="icon icon-sm text-primary" aria-hidden="true"><use :href="'#i-' + item.icon"/></svg>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-medium text-ink" x-text="item.label"></span>
+              <span class="block truncate text-xs text-muted" x-text="item.linked ? (item.email || $t('app.account.linked')) : $t('app.account.notLinked')"></span>
+            </span>
+            <button type="button" class="btn btn-secondary btn-sm" x-show="!item.linked && item.available" @click="link(item)" :disabled="!!busy" x-t="app.account.link"></button>
+            <button type="button" class="btn btn-ghost btn-sm text-danger" x-show="item.linked" @click="unlink(item)" :disabled="!!busy" x-t="app.account.unlink"></button>
+          </li>
+        </template>
+      </ul>
+    </section>
+
+    {# Oturumlarım #}
+    <section class="card" data-testid="my-sessions" data-setting="profile.sessions">
+      <div class="card-header">
+        <h3 class="card-title" x-t="profile.sessions.title"></h3>
+        <button type="button" class="btn btn-ghost btn-sm text-danger" x-show="sessions.length > 1" @click="endOthers()" x-t="profile.sessions.endOthers"></button>
+      </div>
+      <ul class="divide-y divide-line">
+        <template x-for="s in sessions" :key="s.id">
+          <li class="flex items-center gap-3 px-4 py-3 md:px-5">
+            <span class="icon-tile icon-tile-sm" :class="s.current && '!bg-success-soft !text-success-ink'"><svg class="icon icon-sm" aria-hidden="true"><use :href="/iPhone|iPad|Android/.test(s.device) ? '#i-smartphone' : '#i-monitor'"/></svg></span>
+            <span class="min-w-0 flex-1 text-sm">
+              <span class="block font-medium text-ink"><span x-text="s.device"></span> <span class="badge badge-success ml-1" x-show="s.current" x-t="profile.sessions.thisDevice"></span></span>
+              <span class="block text-xs text-muted" x-text="$t('profile.sessions.meta', { ip: s.ip, seen: fmt.relative(s.last_seen_at || s.started_at), started: fmt.dateTime(s.started_at) })"></span>
+            </span>
+            <button type="button" class="btn btn-ghost btn-sm" x-show="!s.current" @click="endSession(s)" x-t="profile.sessions.end"></button>
+          </li>
+        </template>
+        <li class="px-5 py-6 text-sm text-muted" x-show="!sessions.length" x-t="profile.sessions.loading"></li>
+      </ul>
+    </section>
+  </div>
+</div>

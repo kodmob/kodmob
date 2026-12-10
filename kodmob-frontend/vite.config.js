@@ -9,10 +9,10 @@ import { readLegal } from './vite/legal.js';
 import { i18nPages } from './vite/i18n-pages.js';
 import { htmlMinifier, iconSprite } from './vite/plugins.js';
 import { panelStrings } from './vite/panel-strings.js';
+import { uiDictionary } from './vite/ui-dictionary.js';
 import { wellKnown } from './vite/well-known.js';
 import { panelTypes, projectPages } from './src/panel/extension.js';
-import { usePages, useTypes } from './src/panel/routes.js';
-import { normalizePortalConfig, portalProjectPages } from './src/portal/extension.js';
+import { usePages, useSiteLocale, useTypes } from './src/panel/routes.js';
 
 const SRC = resolve(__dirname, 'src');
 // Profilin site stili (varsa src/profiles/<ad>/site.css): renk / yazı belirteçlerini ezer, profil bloklarının stili.
@@ -28,19 +28,16 @@ const { LOCALES, DEFAULT_LOCALE, LANG_COOKIE } = await fromProfile('locales.js')
 // Yasal belgeler (vite/legal.js): çatınınkiler, profil aynı adla değiştirir ya da yenisini ekler.
 const LEGAL_SOURCES = [{ dir: resolve(SRC, 'legal'), source: 'framework' }, { dir: resolve(PROFILE_DIR, 'legal'), source: 'profile' }];
 const LEGAL = readLegal(LEGAL_SOURCES);
-// 3. Arayüz Portalı (isteğe bağlı: `site.config.js` `portal` açıkken `/app/` derlenir; `profiles/<ad>/portal.js` özel sayfaları).
-const PORTAL_FILE = resolve(PROFILE_DIR, 'portal.js');
-const PROFILE_PORTAL = fs.existsSync(PORTAL_FILE) ? PORTAL_FILE : resolve(SRC, 'portal', 'profile-none.js');
-const PORTAL_MOD = fs.existsSync(PORTAL_FILE) ? await import(pathToFileURL(PORTAL_FILE).href) : {};
-const PORTAL_CONFIG = normalizePortalConfig(MAIN_SITE.portal, PORTAL_MOD.PORTAL);
-const PORTAL_PAGES = portalProjectPages(PORTAL_MOD.PAGES || []);
-// Çatının rotaları (panel, yasal belgeler, blok sayfası); paketlerin sayfaları çalışma anında (ModulePages).
-const ROUTES = [...SITE_ROUTES, ...frameworkRoutes(Object.keys(LOCALES), SITE_ROUTES, { legal: LEGAL, portal: PORTAL_CONFIG })];
+// Çatının rotaları (yönetim, app, giriş sayfaları, yasal belgeler, blok sayfası); paketlerin sayfaları çalışma anında
+// (ModulePages). 6.0'da 3. Arayüz Portalı (`site.config.js` `portal`, profilin portal.js'i) kalktı: yerinde app (K53).
+const ROUTES = [...SITE_ROUTES, ...frameworkRoutes(Object.keys(LOCALES), SITE_ROUTES, { legal: LEGAL, defaultLocale: DEFAULT_LOCALE })];
 // Projenin panel uzantısı (profilin panel.js'i): içerik türleri ve özel sayfalar km-manifest `panel`'e (kodmob-core
 // PanelUrl); özel sayfaların şablonları panelin kabuğuna (i18n-pages `panelPages`). Modüllerin panel sayfaları
 // derlemeye girmez: panel açılırken sunucudan gelir (src/panel/runtime-pages.js).
 const PANEL = await fromProfile('panel.js');
 const PANEL_PAGES = projectPages(PANEL.PAGES);
+// Yönetimin kökü ve adres dili sitenin varsayılan dilinden (K35): /yonetim/ ya da /manage/.
+useSiteLocale(DEFAULT_LOCALE);
 useTypes(panelTypes(PANEL.TYPES));
 usePages(PANEL_PAGES);
 
@@ -101,8 +98,6 @@ export default defineConfig(async ({ command, mode }) => {
                 profile: PROFILE,
                 profileDir: PROFILE_DIR,
                 panelPages: PANEL_PAGES.map((p) => ({ key: p.key, template: p.template })),
-                portalConfig: PORTAL_CONFIG,
-                portalPages: PORTAL_PAGES.map((p) => ({ key: p.key, template: p.template })),
                 // Sayfa düzenleyicinin blokları (vite/blocks.js): çatınınkiler ve profilinkiler. Modüllerinki derlemeye girmez,
                 // sunucu çalışma anında ekler (kodmob-core Site\Blocks\ModuleBlocks).
                 blockSources: [
@@ -113,8 +108,10 @@ export default defineConfig(async ({ command, mode }) => {
                 legal: LEGAL,
             }),
             iconSprite({ file: resolve(SRC, 'shell/icons.html') }),
-            // Çok dilli panel: panelin metin kataloğu (km-panel-strings.json; frontend-lang.json bundan).
-            panelStrings({ dirs: ['pages/panel', 'panel', 'ui/grid', 'ui/confirm', 'ui/toast', 'ui/records'].map((d) => resolve(SRC, d)) }),
+            // Çok dilli panel: anahtarlı sözlüğün kataloğu (km-panel-strings.json; içe aktarılan dilin dosyası bundan).
+            panelStrings({ langDir: resolve(SRC, 'shell/lang') }),
+            // Ortak kabuğun anahtarlı sözlüğü (6.0, K24): eksik çeviri derlemeyi durdurur.
+            uiDictionary({ langDir: resolve(SRC, 'shell/lang'), dirs: [...['pages/panel', 'panel', 'shell', 'ui'].map((d) => resolve(SRC, d)), resolve(PROFILE_DIR, 'panel')], root: __dirname }),
             htmlMinifier(),
             // Mobil uygulamanın doğrulama dosyaları (profilin mobile/app.config.json'u varsa): dist/.well-known/.
             // Alt sitelerin derlemesinde yok (build-sites.mjs yalnızca sayfaları ve assets'i alır).
@@ -143,8 +140,7 @@ export default defineConfig(async ({ command, mode }) => {
         resolve: {
             // @profile: etkin site profili (tarayıcı kodu dilleri buradan alır: @profile/locales.js).
             // @profile-style: profilin site.css'i (yoksa boş; styles/app.css).
-            // @profile-portal: profilin portal.js'i (yoksa boş; portal/profile-none.js).
-            alias: { '@': SRC, '@profile': PROFILE_DIR, '@profile-style': PROFILE_STYLE, '@profile-portal': PROFILE_PORTAL },
+            alias: { '@': SRC, '@profile': PROFILE_DIR, '@profile-style': PROFILE_STYLE },
         },
     };
 });

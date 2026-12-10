@@ -8,7 +8,7 @@ use Illuminate\Database\Query\Builder;
  * Basit sayfalı liste (sorgu oluşturucudan): `{ items, total, page, per_page, pages }`. Süzgeci, sırası ve sütunları
  * çağıran kurar; tablo deposu gerektirmeyen listeler için (bildirimler, üyeler). Panelin sayfa düğmeleri bu biçimi okur.
  *
- *   Paged::of(DB::table('members')->where(...)->orderByDesc('id'), $page, 25, fn ($row) => [...])
+ *   Paged::of(DB::table('users')->where(...)->orderByDesc('id'), $page, 25, fn ($row) => [...])
  *
  * @phpstan-type Page array{items:list<array<string,mixed>>,total:int,page:int,per_page:int,pages:int}
  */

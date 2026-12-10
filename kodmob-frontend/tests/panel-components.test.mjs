@@ -2,7 +2,8 @@
  * Panel bileşenleri (src/panel/*.js; Alpine): init / destroy'da `this.x = …` ile atanan her özellik bileşenin döndürdüğü
  * nesnede tanımlı olmalı. Alpine tanımsız özelliği en dıştaki bileşene (panel) yazar: kapanan görünümün `destroyed`'ı
  * ya da olay dinleyicisi (`_onRoute`) sonraki görünüme geçer (Sayfa düzenleyici ikinci açılışta "Sayfa açılıyor…"da
- * kalıyordu). Karışım nesnesi (editor-languages) katıldığı bileşenin tanımlarıyla birlikte denetlenir.
+ * kalıyordu). Karışım nesnesi (editor-languages; yönetimin kökü için ortak kabuk shell/surface.js) katıldığı bileşenin
+ * tanımlarıyla birlikte denetlenir.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/panel');
-const MIXINS = { 'editor-languages.js': 'editor.js' };
+const MIXINS = { 'editor-languages.js': 'editor.js', 'app.js': '../shell/surface.js' };
 
 /** Bileşen nesnesinin üst düzey anahtarları (8 boşluk girintili: `ad:`, `ad,`, `ad(`, `get ad(`, `async ad(`). */
 const declared = (source) => new Set([...source.matchAll(/^ {8}(?:async |get |set )?([A-Za-z_$][\w$]*)\s*(?:[:,(]|$)/gm)].map((m) => m[1]));

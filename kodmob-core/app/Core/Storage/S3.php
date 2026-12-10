@@ -3,6 +3,7 @@
 namespace App\Core\Storage;
 
 use App\Core\Exceptions\DomainException;
+use App\Core\Http\MessageCatalog;
 use GuzzleHttp\Psr7\Utils;
 use Illuminate\Support\Facades\Http;
 
@@ -30,12 +31,12 @@ final class S3
                 fclose($handle);
             }
         }
-        $this->assert($response, 'yükleme');
+        $this->assert($response, MessageCatalog::text('yükleme'));
     }
 
     public function delete(string $key): void
     {
-        $this->assert($this->send('DELETE', $key, '', hash('sha256', '')), 'silme', [204, 200]);
+        $this->assert($this->send('DELETE', $key, '', hash('sha256', '')), MessageCatalog::text('silme'), [204, 200]);
     }
 
     /** Bağlantı denemesi: küçük bir dosya yazılıp silinir. */
@@ -43,7 +44,7 @@ final class S3
     {
         $key = trim((string) ($this->config['prefix'] ?? ''), '/').'/.kodmob-baglanti-denemesi';
         $body = 'kodmob '.date(DATE_ATOM);
-        $this->assert($this->send('PUT', ltrim($key, '/'), $body, hash('sha256', $body), ['content-type' => 'text/plain']), 'deneme yüklemesi');
+        $this->assert($this->send('PUT', ltrim($key, '/'), $body, hash('sha256', $body), ['content-type' => 'text/plain']), MessageCatalog::text('deneme yüklemesi'));
         $this->delete(ltrim($key, '/'));
     }
 
@@ -86,7 +87,7 @@ final class S3
     {
         foreach (['endpoint', 'bucket', 'key', 'secret'] as $required) {
             if (trim((string) ($this->config[$required] ?? '')) === '') {
-                throw new DomainException('km_s3_config', 'Uzak depo ayarları eksik: '.$required.'.', 422);
+                throw new DomainException('km_s3_config', MessageCatalog::format('Uzak depo ayarları eksik: {field}.', ['field' => $required]), 422);
             }
         }
         $request = $this->sign($method, $key, $payloadHash, $headers);
@@ -101,7 +102,7 @@ final class S3
     {
         if (! in_array($response->status(), $ok, true)) {
             $message = preg_match('#<Message>([^<]+)</Message>#', (string) $response->body(), $m) ? $m[1] : 'HTTP '.$response->status();
-            throw new DomainException('km_s3_failed', "Uzak depo {$action} başarısız: {$message}", 502);
+            throw new DomainException('km_s3_failed', MessageCatalog::format('Uzak depo {action} başarısız: {error}', ['action' => $action, 'error' => $message]), 502);
         }
     }
 }

@@ -1,0 +1,95 @@
+<p class="lead">Who sees what, the site's sending and AI settings, backups and sub-sites opened from the same installation. Every change is written to the Activity log.</p>
+
+<h2 id="kullanicilar">Users</h2>
+<ol class="steps">
+  <li><a data-route="users">Users</a> › <strong>New user</strong>: full name, username (lowercase letters, digits, dots, hyphens; used to sign in), email (also works instead of the username when signing in), phone and role.</li>
+  <li>Type a password or create a strong one with <em>Generate</em> and copy it; pass it on to the person in a safe way.</li>
+  <li>Instead of deleting someone who has left, <strong>deactivate</strong> them: they can't sign in and their history stays. <em>Sign out all their sessions</em> ends their open sessions right away.</li>
+</ol>
+<p>From a user's details you can send an <strong>SMS</strong> or <strong>email</strong> (sending must be set up); emails go out with the site's template, and replies come to you.</p>
+
+<h2 id="roller">Roles and permissions</h2>
+<p>The pages each user sees and the actions they can take come from their role. Built-in roles:</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Role</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Administrator</td><td>All pages and actions. Its permissions can't be changed.</td></tr>
+    <tr><td>Editor</td><td>Content, images, Page builder, SEO and languages; publishes and deletes; sees requests; Jarvis.</td></tr>
+    <tr><td>Author</td><td>Writes blog posts and uploads images; an Editor or Administrator publishes them.</td></tr>
+    <tr><td>Sales</td><td>Manages requests and edits the quote calculator's prices.</td></tr>
+  </tbody>
+</table></div>
+<p>In <a data-route="roles">Roles and permissions</a>, choose a role:</p>
+<ul>
+  <li><strong>Pages</strong>: the pages the role can open. <strong>Action permissions</strong>: what it can do inside pages (publishing, deleting, adding users…).</li>
+  <li>The menu has the same five sections for everyone; each person only sees the pages they have permission for.</li>
+  <li><strong>New role</strong>: name, description and starting permissions (from a built-in role or empty); you can change them afterwards.</li>
+</ul>
+
+<h2 id="guvenlik">Security</h2>
+<ul>
+  <li>The <a data-route="security">Security</a> summary: open sessions, failed sign-ins and blocked requests in the last 24 hours, IP blocks; an audit list.</li>
+  <li><strong>Sessions</strong>: everyone's open sessions; sign them out one by one or all together. A session is a device; a session you sign out ends immediately.</li>
+  <li><strong>IP blocks</strong>: block an address or a range (e.g. <code>203.0.113.0/24</code>) for a set time or indefinitely.</li>
+  <li><strong>Locked sign-ins</strong>: after repeated failed attempts, sign-in is locked and unlocks when the time is up; <em>Unlock</em> opens it without waiting.</li>
+  <li><strong>Session signing key</strong>: <em>Renew key</em> invalidates all sessions and everyone (you too) signs in again. Use it when you suspect a session has been compromised.</li>
+</ul>
+
+<h2 id="ayarlar">Project settings and System settings</h2>
+<p><a data-route="projectSettings">Project settings</a>: this project's Identity (site name, logo text and image, colours), Contact, Social media, Legal, Requests, Images and tool settings. Changes update the site as soon as you save. <a data-route="settings">System settings</a> are for the whole installation: email, SMS, AI, background jobs, backup and the system health report. You can also find settings with the search at the top.</p>
+
+<h2 id="gonderim">Email and SMS</h2>
+<ul>
+  <li><a data-route="settings" data-tab="mail">Email</a>: request notifications and replies to visitors go out this way. SMTP for Hostinger: <code>smtp.hostinger.com</code>, 465, SSL; the username is the email address itself. <em>Send test</em> tries it straight away; if it can't be sent, the server's error is shown. The password is stored encrypted and never shown again.</li>
+  <li><a data-route="settings" data-tab="sms">SMS</a>: NetGSM subscriber number, API password and approved sender header. <em>Test connection</em> fetches the approved headers; a test SMS uses credit. Commercial messages only go to recipients with consent in İYS.</li>
+</ul>
+
+<h2 id="yapay-zeka">AI provider</h2>
+<p><a data-route="settings" data-tab="ai">AI</a>: Jarvis, content translation and the Site wizard work with this setting.</p>
+<ol class="steps">
+  <li>Choose the provider (Claude, OpenAI or Gemini) and paste the API key. The key is stored encrypted.</li>
+  <li>Choose the model with <em>Fetch models</em>, and see that it works with <em>Test request</em>.</li>
+  <li>If you like, set the thinking level, how many tools Jarvis may call in one answer, and web search.</li>
+</ol>
+<p class="note note-info">The provider can be changed in the middle of a conversation; the history is kept. Senders' personal data is never sent to any provider.</p>
+
+<h2 id="arka-plan">Background jobs</h2>
+<p><a data-route="settings" data-tab="jobs">Background</a>: emails, automatic backups, packages' scheduled jobs and daily maintenance (e.g. deleting requests whose retention period has ended) run as scheduled tasks. This needs <strong>cron</strong> on the server: in Hostinger › Cron Jobs, every minute, <code>php …/kodmob-core/artisan schedule:run</code>. Whether cron is running is shown at the top of the page; failed jobs are listed and run again with <em>Retry</em>.</p>
+
+<h2 id="kenar-onbellegi">Edge cache (Cloudflare)</h2>
+<p>If the site is behind Cloudflare, pages can reach distant visitors from a nearby server. <a data-route="settings">System settings</a> › Edge cache:</p>
+<ol class="steps">
+  <li>In Cloudflare, add a <strong>Cache Rule</strong>: site addresses (except <code>/api/</code> and <code>/panel/</code>) "Eligible for cache", duration "respect origin headers".</li>
+  <li>In Cloudflare › My Profile › API Tokens, create a token with only the <em>Zone › Cache Purge</em> permission; enter the Zone ID and the token, then turn the setting on.</li>
+  <li>When content or settings change, Cloudflare's cache is purged on its own; filtered lists, previews and error pages aren't kept at the edge.</li>
+</ol>
+
+<h2 id="yedek">Backup</h2>
+<ul>
+  <li><a data-route="settings" data-tab="backup">Backup</a> › <strong>Take a backup</strong>: all content, settings, page texts, SEO details and image alt texts are written to a single file that downloads to your computer. Image files stay on the server. Orders, requests and newsletter subscribers (personal data) are only included if <em>Include personal records</em> is ticked.</li>
+  <li><strong>Restore</strong>: choose a backup file you downloaded (or an automatic backup's zip). Personal records are asked about separately; if you don't tick them, the site's orders and requests stay as they are. Before restoring, the site's current state is saved on its own (the last 10); if something goes wrong, you go back from there.</li>
+  <li><strong>Automatic backup</strong>: every day or once a week; how many backups to keep and whether to include images. So that the backup isn't lost along with the server, it can also be sent to S3-compatible storage (Cloudflare R2, Backblaze B2…); the copy sent there is encrypted with the <strong>backup password</strong>. Keep the password in a password manager: if the server is lost, the file in remote storage (<code>.kmbak</code>) is uploaded here and opened with this password. Requires cron.</li>
+</ul>
+<p class="note note-warn">Before a big change (a bulk import, a version upgrade), take a backup by hand and keep the file on your computer.</p>
+
+<h2 id="saglik">System health</h2>
+<p><a data-route="health">System health</a> is the installation at a glance: server, security, speed, database, storage, background and backup (and, on the main site, the sub-sites). Anything that needs attention is at the top under <strong>Findings</strong>, together with what to do.</p>
+<ul>
+  <li><strong>Error codes</strong>: if an unexpected error happens in the panel or on the site, the user sees a code in the message (e.g. <code>DB-3F9A1C</code>). When the user passes it on, type it into the search here: when it happened, to whom, in which action, and the error itself are shown.</li>
+  <li><strong>Report</strong>: emails the summary to the report recipient. The recipient and "send automatically once a month" are in <a data-route="settings">System settings</a> › General. Only the cards' summary is sent; no content, requests or personal data.</li>
+  <li>The page only reads; to fix something, go to the relevant page through the link next to the finding.</li>
+</ul>
+
+<h2 id="siteler">Projects and the Site wizard</h2>
+<p><a data-route="sites">Projects</a> (on the main project only; also from the project switcher at the top of the menu): new projects (sites) from the same installation. Each has its own domain, database, users, settings and images; the code and new versions are shared.</p>
+<ol class="steps">
+  <li><strong>New site</strong> › <strong>Set up with the wizard</strong>: site name, sector, city and a few sentences describing the business. Only write accurate figures in the "Real facts" field (year founded, number of branches); the AI doesn't make up figures, years or customer names. Choose the tone of voice, the main colour and the languages.</li>
+  <li><strong>Create a suggestion</strong>: the AI suggests a logo text, colours, a site description, page texts and services (about a minute). Without an AI key, only a logo text and colour are suggested. You can correct everything in the preview.</li>
+  <li>Enter the domains, modules, database and the site's <strong>first administrator</strong>, then set it up. Services arrive as drafts; review them and publish.</li>
+  <li>On the server, point the domain to the <strong>same folder</strong> as the main site. Hostinger: for a subdomain, use <code>public_html</code> as the folder; add another domain to the main site as an alias. Then sign in to the new site's panel with the first administrator.</li>
+</ol>
+<ul>
+  <li><strong>Empty site</strong>: sets up without a suggestion, using the main site's template texts.</li>
+  <li>When a new version is uploaded, <em>Update all</em> updates every site's tables; for one site, <em>Update tables</em>.</li>
+  <li><em>Unregister</em>: the domains now open the main site. The database, settings and images aren't deleted; setting it up again with the same key brings the site back.</li>
+</ul>

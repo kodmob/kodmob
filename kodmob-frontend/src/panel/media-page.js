@@ -2,11 +2,19 @@
  * İçerik › Medya (kodmob-core Modules\Media): kitaplıktaki bütün görseller, arama, "Kullanılmayanlar", yükleme, alt
  * metin, görselin kullanıldığı yerler (MediaUsage), silme ve kullanılmayanları toplu temizleme. Yetki
  * `km_manage_media`. Görsel seçme penceresi ayrı ($store.media, media.js).
+ *
+ * App'te de aynı görünüm (4c, K78–K80): kısa formla kayıt giren kişi (`km_submit_content`) kendi görsellerini görür,
+ * alt metnini yazar, kullanılmayanı siler; kullanılan görseli zorla silmek ve toplu temizlik görsel yönetimi
+ * yetkisiyle (sunucu da ister). Kullanıldığı yerin bağlantısını yüzey kurar (shell/nav.js `href`).
  */
 import { api } from './api.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
-import { languages, defaultLocale } from './meta.js';
+import { languages, defaultLocale } from './content-meta.js';
+import { href } from '../shell/nav.js';
+import { t } from '../shell/i18n.js';
+
+const MANAGE = 'km_manage_media';
 
 export function kmMediaPage() {
     return {
@@ -28,6 +36,16 @@ export function kmMediaPage() {
 
         init() {
             this.load();
+        },
+
+        /** Toplu temizlik ve kullanılan görseli zorla silme (sunucu da ister). */
+        get canManage() {
+            return !!this.$store?.session?.can?.(MANAGE);
+        },
+
+        /** Kullanıldığı yerin bağlantısı: içerik kaydı bu yüzeyin düzenleyicisinde, öbürü sunucunun adresi. */
+        placeUrl(place) {
+            return (place.type && place.id && href('editor', { type: place.type, id: place.id })) || place.url || '';
         },
 
         get altLanguages() {
@@ -95,7 +113,7 @@ export function kmMediaPage() {
                 const saved = await api.saveAlts(this.current.id, this.alts);
                 this.items = this.items.map((i) => (i.id === saved.id ? { ...i, ...saved } : i));
                 this.current = { ...this.current, ...saved };
-                toast.success('Alt metin kaydedildi.');
+                toast.success(t('media.altSaved'));
             } catch (error) {
                 toast.error(error.details?.fields?.[`alts.${defaultLocale()}`] || error);
             } finally {
@@ -108,13 +126,17 @@ export function kmMediaPage() {
             const item = this.current;
             if (!item || this.places === null) return;
             const used = this.places.length;
+            if (used && !this.canManage) {
+                toast.error(t('media.removeFirst'));
+                return;
+            }
             const message = used
-                ? `Bu görsel ${used} yerde kullanılıyor. Silinirse oralarda "resim yok" görseli görünür; logo ya da paylaşım görseli gibi ayarlar varsayılanına döner. Görsel ve bütün boyutları kalıcı olarak silinir.`
-                : 'Görsel ve bütün boyutları kalıcı olarak silinir; geri alınamaz.';
-            if (!(await confirmAction({ title: `${item.filename} silinsin mi?`, message, confirmText: used ? 'Yine de sil' : 'Sil', tone: 'danger' }))) return;
+                ? t('media.deleteUsed', { count: used })
+                : t('media.deleteUnused');
+            if (!(await confirmAction({ title: t('records.confirmTitle', { name: item.filename }), message, confirmText: used ? t('media.deleteAnyway') : t('ui.delete'), tone: 'danger' }))) return;
             try {
                 await api.mediaDelete(item.id, used > 0);
-                toast.success('Görsel silindi.');
+                toast.success(t('media.deleted'));
                 this.close();
                 this.load();
             } catch (error) {
@@ -127,7 +149,7 @@ export function kmMediaPage() {
         /** Kullanılmayanların hepsi (bir günden eskiler); sunucu istek başına 200 siler, kalan varsa sürer. */
         async purge() {
             if (this.purging) return;
-            if (!(await confirmAction({ title: 'Kullanılmayan görseller silinsin mi?', message: 'Hiçbir kayıtta, sayfada ya da ayarda kullanılmayan ve bir günden eski görseller dosyalarıyla kalıcı olarak silinir.', confirmText: 'Hepsini sil', tone: 'danger' }))) return;
+            if (!(await confirmAction({ title: t('media.deleteUnusedTitle'), message: t('media.deleteUnusedText'), confirmText: t('media.deleteAll'), tone: 'danger' }))) return;
             this.purging = true;
             let deleted = 0;
             try {
@@ -136,7 +158,7 @@ export function kmMediaPage() {
                     deleted += res.deleted;
                     if (!res.remaining || !res.deleted) break;
                 }
-                toast.success(deleted ? `${deleted} görsel silindi.` : 'Silinecek eski görsel yok (son bir günde yüklenenler kalır).');
+                toast.success(deleted ? t('media.deletedMany', { count: deleted }) : t('media.nothingToDelete'));
                 this.close();
                 this.page = 1;
                 this.load();
@@ -150,7 +172,7 @@ export function kmMediaPage() {
         async uploadFiles(files) {
             for (const file of [...files]) {
                 if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
-                    toast.error(`${file.name}: yalnızca JPG, PNG ya da WebP yüklenebilir.`);
+                    toast.error(t('media.onlyImages', { name: file.name }));
                     continue;
                 }
                 this.uploading++;

@@ -17,6 +17,7 @@ import { api } from './api.js';
 import { PAGES, SECTIONS } from './meta.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
+import { t } from '../shell/i18n.js';
 
 const MENU_PAGES = PAGES.filter((p) => !p.hidden);
 const fold = (s) => String(s || '').toLocaleLowerCase('tr-TR');
@@ -72,7 +73,7 @@ export function kmRoles() {
         async pick(slug, force = false) {
             if (!force && slug === this.slug) return;
             if (!force && this.dirty) {
-                const ok = await confirmAction({ title: 'Kaydedilmemiş değişiklik', message: `${this.role?.label} rolündeki değişiklikler kaydedilmedi. Bırakılsın mı?`, confirmText: 'Bırak', tone: 'danger' });
+                const ok = await confirmAction({ title: t('roles.unsaved'), message: t('roles.leaveText', { role: this.role?.label }), confirmText: t('roles.leave'), tone: 'danger' });
                 if (!ok) return;
             }
             this.slug = slug;
@@ -203,7 +204,7 @@ export function kmRoles() {
                 const label = this.role.label;
                 await api.saveRoleCaps(this.slug, this.draft);
                 await this.load(this.slug);
-                toast.success(`${label} rolünün izinleri kaydedildi. O roldeki kişilerin paneli hemen güncellenir.`);
+                toast.success(t('roles.saved', { role: label }));
                 this.refreshOwn();
             } catch (error) {
                 toast.error(error);
@@ -213,14 +214,14 @@ export function kmRoles() {
         },
 
         async resetRole() {
-            const ok = await confirmAction({ title: 'Varsayılana dön', message: `${this.role.label} rolünün izinleri varsayılana dönsün mü?`, confirmText: 'Varsayılana Dön', tone: 'danger' });
+            const ok = await confirmAction({ title: t('ui.resetDefault'), message: t('roles.resetText', { role: this.role.label }), confirmText: t('ui.resetDefault'), tone: 'danger' });
             if (!ok) return;
             this.saving = true;
             try {
                 const label = this.role.label;
                 await api.saveRoleCaps(this.slug, null);
                 await this.load(this.slug);
-                toast.success(`${label} rolü varsayılan izinlere döndü.`);
+                toast.success(t('roles.resetDone', { role: label }));
                 this.refreshOwn();
             } catch (error) {
                 toast.error(error);
@@ -246,7 +247,7 @@ export function kmRoles() {
                 const role = await api.createRole({ label: form.label, description: form.description, copy_from: form.copy_from || undefined });
                 this.creating = null;
                 await this.load(role.slug);
-                toast.success(`${role.label} rolü eklendi. Sayfalarını ve işlem yetkilerini ayarlayın.`);
+                toast.success(t('roles.added', { role: role.label }));
             } catch (error) {
                 form.errors = error.details?.fields || {};
                 toast.error(error);
@@ -264,7 +265,7 @@ export function kmRoles() {
                 await api.renameRole(this.slug, { label: form.label, description: form.description });
                 this.renaming = null;
                 await this.load(this.slug);
-                toast.success('Rol bilgileri kaydedildi.');
+                toast.success(t('roles.infoSaved'));
             } catch (error) {
                 form.errors = error.details?.fields || {};
                 toast.error(error);
@@ -273,13 +274,13 @@ export function kmRoles() {
 
         async remove() {
             const role = this.role;
-            const ok = await confirmAction({ title: `${role.label} rolü silinsin mi?`, message: 'Rol kalıcı olarak silinir. Bu rolde kullanıcı varsa önce başka rol verin.', confirmText: 'Rolü sil', tone: 'danger' });
+            const ok = await confirmAction({ title: t('roles.deleteTitle', { role: role.label }), message: t('roles.deleteText'), confirmText: t('roles.delete'), tone: 'danger' });
             if (!ok) return;
             try {
                 await api.deleteRole(role.slug);
                 this.slug = '';
                 await this.load();
-                toast.success(`${role.label} rolü silindi.`);
+                toast.success(t('roles.deleted', { role: role.label }));
             } catch (error) {
                 toast.error(error);
             }

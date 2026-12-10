@@ -4,6 +4,7 @@ namespace App\Modules\Jarvis\Skills;
 
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\NotFoundException;
+use App\Core\Http\UiSurface;
 use App\Core\Security\Capability;
 use App\Modules\Auth\Models\User;
 
@@ -30,11 +31,17 @@ final class SkillRegistry
     /** @var list<\Closure(): list<Skill>> ilk kullanımda kaydedilen beceriler (açılışta veritabanına dokunmasın) */
     private static array $providers = [];
 
-    /** Kullanıcı yoksa (konsol, zamanlanmış iş) serbest. Yetki `a|b` ise biri yeter. */
+    /**
+     * Kullanıcı yoksa (konsol, zamanlanmış iş) serbest. Yetki `a|b` ise biri yeter. App'teki sohbette (6.0, K25, K92)
+     * Jarvis kişinin çalışma alanıyla sınırlı: yönetimin uçlarının araçları ve sistem yetenekleri verilmez.
+     */
     public static function allowed(string $name, ?User $user): bool
     {
         if ($user === null) {
             return true;
+        }
+        if (UiSurface::current() === UiSurface::APP && ! self::inApp($name)) {
+            return false;
         }
         foreach (explode('|', self::capability($name)) as $cap) {
             if ($user->can($cap)) {
@@ -43,6 +50,18 @@ final class SkillRegistry
         }
 
         return false;
+    }
+
+    /** App'te verilebilir mi: uç app'in de (yönetime giriş istemez) ve sistem yeteneği değil. */
+    private static function inApp(string $name): bool
+    {
+        self::resolve();
+        $skill = self::$skills[$name] ?? null;
+        if ($skill instanceof RouteSkill) {
+            return ! $skill->manageOnly();
+        }
+
+        return ! in_array(Capability::MANAGE_SYSTEM, explode('|', self::capability($name)), true);
     }
 
     /** Becerinin yetkisi: kayıttaki, yoksa becerinin kendi bildirdiği (RouteSkill: rotanın `cap:`'ı), yoksa Jarvis. */

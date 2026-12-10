@@ -2,6 +2,7 @@
 
 namespace App\Core\Events;
 
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\UserNames;
 
 /**
@@ -30,7 +31,7 @@ final class EventCatalog
     /** Olay türünün okunur adı (tanımlı değilse türün kendisi). */
     public static function title(string $type): string
     {
-        return self::$types[$type]['title'] ?? $type;
+        return isset(self::$types[$type]) ? MessageCatalog::text(self::$types[$type]['title']) : $type;
     }
 
     /**
@@ -53,7 +54,8 @@ final class EventCatalog
             }
 
             return $event->toArray() + [
-                'title' => $def['title'] ?? $event->type,
+                // Başlık ve metin isteğin dilinde (6.0, K41): ayrıntılar okunurken birleşir (MessageCatalog::format).
+                'title' => $def ? MessageCatalog::text($def['title']) : $event->type,
                 'text' => $text,
                 'tone' => $def['tone'] ?? 'neutral',
                 'user_name' => $event->userId ? ($names[$event->userId] ?? null) : null,

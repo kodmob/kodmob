@@ -7,6 +7,7 @@ use App\Core\Content\PageCache;
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Http\Controller;
+use App\Core\Http\MessageCatalog;
 use App\Core\Security\Csp;
 use App\Core\Settings\SettingsRegistry;
 use App\Core\Settings\SettingsService;
@@ -127,10 +128,10 @@ final class SystemController extends Controller
         foreach ($keys as $key) {
             $definition = SettingsRegistry::get((string) $key);
             if (! $definition) {
-                throw ValidationException::field('keys', 'Tanımsız ayar: '.$key);
+                throw ValidationException::field('keys', MessageCatalog::format('Tanımsız ayar: {key}', ['key' => $key]));
             }
             if (! SettingsAccess::allows($user, $definition)) {
-                throw new DomainException('km_forbidden', 'Bu ayarı değiştirme yetkiniz yok: '.$definition->label, 403);
+                throw new DomainException('km_forbidden', MessageCatalog::format('Bu ayarı değiştirme yetkiniz yok: {label}', ['label' => MessageCatalog::text($definition->label)]), 403);
             }
         }
         foreach ($keys as $key) {

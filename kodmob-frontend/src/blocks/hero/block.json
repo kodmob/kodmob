@@ -12,6 +12,7 @@
     { "name": "primaryUrl", "type": "link", "label": "Ana düğmenin bağlantısı", "default": "route:contact" },
     { "name": "secondary", "type": "text", "label": "İkinci düğme", "localized": true, "max": 40, "default": "@blocks.hero.secondary" },
     { "name": "secondaryUrl", "type": "link", "label": "İkinci düğmenin bağlantısı", "default": "route:blog" },
-    { "name": "align", "type": "select", "label": "Hizalama", "options": { "center": "Ortada", "start": "Solda" }, "default": "center" }
+    { "name": "align", "type": "select", "label": "Hizalama", "options": { "center": "Ortada", "start": "Solda" }, "default": "center" },
+    { "name": "compact", "type": "bool", "label": "Sayfa başlığı boyu (iç sayfalar: Blog, İletişim)", "default": false }
   ]
 }

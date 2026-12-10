@@ -47,7 +47,7 @@ Node.js 20+, PHP 8.4 (pdo_sqlite) ve Composer yeterli; yerelde veritabanı SQLit
 ```bash
 git clone https://github.com/kodmob/kodmob.git benim-projem && cd benim-projem/kodmob-frontend
 npm run new        # sihirbaz: nerede çalışacak, mobil uygulama, ne tür uygulama; gerisini kurar
-npm run start      # site http://127.0.0.1:8090/  ·  panel /panel/
+npm run start      # site http://127.0.0.1:8090/  ·  yönetim /yonetim/ (İngilizce sitede /manage/)
 ```
 
 Aynı komut kurulu projede menü açar: mobil uygulama ya da masaüstü programı eklemek, sıradaki adımlar. Adım adım:

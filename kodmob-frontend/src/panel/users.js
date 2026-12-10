@@ -20,6 +20,7 @@ import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
 import { analyze, MAX_PARTS } from '../domain/sms.js';
 import { passwordStrength } from '../domain/password-strength.js';
+import { t } from '../shell/i18n.js';
 
 const EMPTY = { username: '', display_name: '', email: '', phone: '', role: 'editor', password: '', weak_password: false };
 
@@ -94,38 +95,38 @@ export function kmUsers(route = {}) {
                 values: { status: 'active' },
                 live: { types: ['user'] },
                 exportName: 'kullanicilar',
-                empty: { title: 'Kullanıcı yok', text: 'Ekip arkadaşlarınızı ekleyip her birine rol verin.', icon: 'users' },
+                empty: { title: t('users.empty'), text: t('users.emptyText'), icon: 'users' },
                 columns: [
-                    { key: 'display_name', label: 'Ad', sortable: true, strong: true, card: 'title' },
-                    { key: 'username', label: 'Kullanıcı adı', sortable: true, mono: true, card: 'subtitle' },
-                    { key: 'role_label', label: 'Rol', sortable: true, sortKey: 'role', filterBy: 'role', filterValue: 'role', card: 'spec' },
-                    { key: 'status', label: 'Durum', badge: 'user', card: 'badge' },
-                    { key: 'email', label: 'E-posta', hideBelow: 'lg', muted: true, card: 'meta' },
-                    { key: 'phone', label: 'Telefon', hideBelow: 'xl', muted: true, hidden: true },
-                    { key: 'sessions', label: 'Oturum', format: 'number', hideBelow: 'lg', card: 'spec' },
-                    { key: 'two_factor', label: 'İki adım', chips: (r) => (r?.two_factor ? [{ label: 'Açık', tone: 'success', title: 'İki adımlı doğrulama açık' }] : []), hideBelow: 'xl' },
-                    { key: 'last_login_at', label: 'Son giriş', format: 'relative', sortable: true, hideBelow: 'md', card: 'spec' },
-                    { key: 'created_at', label: 'Eklenme', format: 'date', sortable: true, hidden: true, hideBelow: 'xl' },
+                    { key: 'display_name', label: t('users.col.name'), sortable: true, strong: true, card: 'title' },
+                    { key: 'username', label: t('users.username'), sortable: true, mono: true, card: 'subtitle' },
+                    { key: 'role_label', label: t('users.role'), sortable: true, sortKey: 'role', filterBy: 'role', filterValue: 'role', card: 'spec' },
+                    { key: 'status', label: t('grid.status'), badge: 'user', card: 'badge' },
+                    { key: 'email', label: t('profile.email'), hideBelow: 'lg', muted: true, card: 'meta' },
+                    { key: 'phone', label: t('profile.phone'), hideBelow: 'xl', muted: true, hidden: true },
+                    { key: 'sessions', label: t('users.col.session'), format: 'number', hideBelow: 'lg', card: 'spec' },
+                    { key: 'two_factor', label: t('users.col.twoFactor'), chips: (r) => (r?.two_factor ? [{ label: t('ui.on'), tone: 'success', title: t('users.twoFactorOn') }] : []), hideBelow: 'xl' },
+                    { key: 'last_login_at', label: t('users.col.lastLogin'), format: 'relative', sortable: true, hideBelow: 'md', card: 'spec' },
+                    { key: 'created_at', label: t('users.col.created'), format: 'date', sortable: true, hidden: true, hideBelow: 'xl' },
                 ],
                 filters: [
-                    { key: 'q', type: 'search', placeholder: 'Ad, kullanıcı adı, e-posta ya da telefon' },
-                    { key: 'status', type: 'tabs', label: 'Durum', statusKind: 'user' },
-                    { key: 'role', type: 'select', label: 'Rol', options: [], loadOptions: async () => (await api.userOptions()).roles },
+                    { key: 'q', type: 'search', placeholder: t('users.searchPlaceholder') },
+                    { key: 'status', type: 'tabs', label: t('grid.status'), statusKind: 'user' },
+                    { key: 'role', type: 'select', label: t('users.role'), options: [], loadOptions: async () => (await api.userOptions()).roles },
                 ],
                 rowActions: [
-                    { key: 'edit', label: 'Düzenle', primary: true, open: true },
-                    { key: 'deactivate', label: 'Pasife al', icon: 'ban', tone: 'danger', can: 'km_manage_users', when: (r) => r.status === 'active' && !r.is_self },
-                    { key: 'activate', label: 'Aktifleştir', icon: 'check-circle', can: 'km_manage_users', when: (r) => r.status !== 'active' },
-                    { key: 'sessions', label: 'Oturumlarını kapat', icon: 'logout', can: 'km_manage_users', when: (r) => r.sessions > 0 && !r.is_self },
-                    { key: 'sms', label: 'SMS gönder', icon: 'message', can: 'km_message_users', when: (r) => !!r.phone && this.canSms },
-                    { key: 'mail', label: 'E-posta gönder', icon: 'mail', can: 'km_message_users', when: (r) => !!r.email && this.canMail },
-                    { key: 'two_factor', label: 'İki adımlı doğrulamayı sıfırla', icon: 'shield', tone: 'danger', can: 'km_manage_users', when: (r) => r.two_factor && !r.is_self },
+                    { key: 'edit', label: t('ui.edit'), primary: true, open: true },
+                    { key: 'deactivate', label: t('users.deactivate'), icon: 'ban', tone: 'danger', can: 'km_manage_users', when: (r) => r.status === 'active' && !r.is_self },
+                    { key: 'activate', label: t('users.activate'), icon: 'check-circle', can: 'km_manage_users', when: (r) => r.status !== 'active' },
+                    { key: 'sessions', label: t('users.endSessions'), icon: 'logout', can: 'km_manage_users', when: (r) => r.sessions > 0 && !r.is_self },
+                    { key: 'sms', label: t('users.sendSms'), icon: 'message', can: 'km_message_users', when: (r) => !!r.phone && this.canSms },
+                    { key: 'mail', label: t('users.sendMail'), icon: 'mail', can: 'km_message_users', when: (r) => !!r.email && this.canMail },
+                    { key: 'two_factor', label: t('users.reset2fa'), icon: 'shield', tone: 'danger', can: 'km_manage_users', when: (r) => r.two_factor && !r.is_self },
                 ],
                 bulkActions: [
-                    { key: 'deactivate', label: 'Pasife al', icon: 'ban', tone: 'danger', can: 'km_manage_users' },
-                    { key: 'activate', label: 'Aktifleştir', icon: 'check-circle', can: 'km_manage_users' },
-                    { key: 'sms', label: 'SMS gönder', icon: 'message', can: 'km_message_users', when: () => this.canSms },
-                    { key: 'mail', label: 'E-posta gönder', icon: 'mail', can: 'km_message_users', when: () => this.canMail },
+                    { key: 'deactivate', label: t('users.deactivate'), icon: 'ban', tone: 'danger', can: 'km_manage_users' },
+                    { key: 'activate', label: t('users.activate'), icon: 'check-circle', can: 'km_manage_users' },
+                    { key: 'sms', label: t('users.sendSms'), icon: 'message', can: 'km_message_users', when: () => this.canSms },
+                    { key: 'mail', label: t('users.sendMail'), icon: 'mail', can: 'km_message_users', when: () => this.canMail },
                 ],
                 deletable: false,
             };
@@ -146,11 +147,11 @@ export function kmUsers(route = {}) {
         async onBulk({ action, rows }) {
             if (action === 'sms' || action === 'mail') return this.openCompose(action, rows);
             const list = rows.filter((r) => (action === 'deactivate' ? r.status === 'active' && !r.is_self : r.status !== 'active'));
-            if (!list.length) return toast.info('Seçilenler arasında bu işlemi bekleyen kullanıcı yok.');
+            if (!list.length) return toast.info(t('users.noneWaiting'));
             const ok = await confirmAction({
-                title: `${list.length} kullanıcı ${action === 'deactivate' ? 'pasife alınsın' : 'aktifleştirilsin'} mi?`,
-                message: action === 'deactivate' ? 'Panele giremezler; açık oturumları hemen kapanır. İşlem geçmişleri korunur.' : 'Panele yeniden girebilirler.',
-                confirmText: action === 'deactivate' ? 'Pasife al' : 'Aktifleştir',
+                title: action === 'deactivate' ? t('users.bulkDeactivateTitle', { count: list.length }) : t('users.bulkActivateTitle', { count: list.length }),
+                message: action === 'deactivate' ? t('users.bulkDeactivateText') : t('users.bulkActivateText'),
+                confirmText: action === 'deactivate' ? t('users.deactivate') : t('users.activate'),
                 tone: action === 'deactivate' ? 'danger' : 'primary',
             });
             if (!ok) return;
@@ -163,23 +164,23 @@ export function kmUsers(route = {}) {
                     toast.error(`${row.display_name}: ${error.message}`);
                 }
             }
-            if (done) toast.success(`${done} kullanıcı güncellendi.`);
+            if (done) toast.success(t('users.bulkDone', { count: done }));
             this.reload();
         },
 
         async setActive(row, active) {
             if (!active) {
                 const ok = await confirmAction({
-                    title: `${row.display_name} pasife alınsın mı?`,
-                    message: 'Panele giremez; açık oturumları hemen kapanır. Kullanıcı silinmez, işlem geçmişi korunur; istediğinizde aktifleştirebilirsiniz.',
-                    confirmText: 'Pasife al',
+                    title: t('users.deactivateTitle', { name: row.display_name }),
+                    message: t('users.deactivateText'),
+                    confirmText: t('users.deactivate'),
                     tone: 'danger',
                 });
                 if (!ok) return;
             }
             try {
                 const user = await (active ? api.activateUser(row.id) : api.deactivateUser(row.id));
-                toast.success(active ? `${user.display_name} aktifleştirildi.` : `${user.display_name} pasife alındı.`);
+                toast.success(active ? t('users.activated', { name: user.display_name }) : t('users.deactivated', { name: user.display_name }));
                 if (this.user?.id === row.id) this.user = { ...this.user, ...user };
                 this.reload();
             } catch (error) {
@@ -189,15 +190,15 @@ export function kmUsers(route = {}) {
 
         async endSessions(row) {
             const ok = await confirmAction({
-                title: `${row.display_name} kullanıcısının oturumları kapatılsın mı?`,
-                message: 'Bütün cihazlarda panelden çıkar; yeniden giriş yapması gerekir.',
-                confirmText: 'Oturumları kapat',
+                title: t('users.endSessionsTitle', { name: row.display_name }),
+                message: t('users.endSessionsText'),
+                confirmText: t('users.endSessionsConfirm'),
                 tone: 'danger',
             });
             if (!ok) return;
             try {
                 const res = await api.endUserSessions(row.id);
-                toast.success(`${res.ended} oturum kapatıldı.`);
+                toast.success(t('profile.sessions.endedMany', { count: res.ended }));
                 if (this.user?.id === row.id) this.edit(row);
                 this.reload();
             } catch (error) {
@@ -208,15 +209,15 @@ export function kmUsers(route = {}) {
         /** Telefonunu kaybeden kullanıcı: iki adımlı doğrulama kapanır, oturumları kapatılır. */
         async resetTwoFactor(row) {
             const ok = await confirmAction({
-                title: `${row.display_name} için iki adımlı doğrulama sıfırlansın mı?`,
-                message: 'Kapanır ve bütün oturumları kapatılır; yalnızca şifresiyle girip Profilim\'den yeniden açar. Yalnızca kimliğinden emin olduğunuz kişi için yapın (ör. telefonunu kaybetti).',
-                confirmText: 'Sıfırla',
+                title: t('users.reset2faTitle', { name: row.display_name }),
+                message: t('users.reset2faText'),
+                confirmText: t('users.reset'),
                 tone: 'danger',
             });
             if (!ok) return;
             try {
                 const user = await api.resetUserTwoFactor(row.id);
-                toast.success(`${user.display_name}: iki adımlı doğrulama sıfırlandı.`);
+                toast.success(t('users.reset2faDone', { name: user.display_name }));
                 if (this.user?.id === row.id) this.user = { ...this.user, ...user };
                 this.reload();
             } catch (error) {
@@ -229,7 +230,7 @@ export function kmUsers(route = {}) {
             const field = channel === 'sms' ? 'phone' : 'email';
             const list = rows.map((r) => ({ id: r.id, name: r.display_name, ok: !!String(r[field] || '').trim() }));
             if (!list.some((r) => r.ok)) {
-                return toast.info(channel === 'sms' ? 'Seçilenlerin hiçbirinin telefonu kayıtlı değil.' : 'Seçilenlerin hiçbirinin e-postası kayıtlı değil.');
+                return toast.info(channel === 'sms' ? t('users.noPhones') : t('users.noEmails'));
             }
             this.compose = { open: true, channel, rows: list, subject: '', message: '', sending: false, errors: {} };
             this.$nextTick(() => this.$root.querySelector('[data-compose-first]')?.focus());
@@ -261,7 +262,7 @@ export function kmUsers(route = {}) {
 
         names(list, max = 6) {
             const shown = list.slice(0, max).map((r) => r.name).join(', ');
-            return list.length > max ? `${shown} ve ${list.length - max} kişi daha` : shown;
+            return list.length > max ? t('users.andMore', { names: shown, count: list.length - max }) : shown;
         },
 
         async sendCompose() {
@@ -272,10 +273,10 @@ export function kmUsers(route = {}) {
             const ids = this.composeTargets.map((r) => r.id);
             try {
                 const res = c.channel === 'sms' ? await api.smsUsers(ids, c.message) : await api.mailUsers(ids, c.subject, c.message);
-                if (c.channel === 'sms') toast.success(`${res.sent} kişiye SMS gönderildi (${res.parts} boy).`);
-                else if (res.queued) toast.success(`${res.sent} e-posta arka planda gönderiliyor. Sonuçlar Ayarlar > E-posta'da.`);
-                else toast.success('E-posta gönderildi.');
-                if (res.skipped?.length) toast.info(`Gönderilmedi: ${res.skipped.map((s) => `${s.name} (${s.reason})`).join(', ')}`);
+                if (c.channel === 'sms') toast.success(t('users.smsSent', { count: res.sent, parts: res.parts }));
+                else if (res.queued) toast.success(t('users.mailQueued', { count: res.sent }));
+                else toast.success(t('users.mailSent'));
+                if (res.skipped?.length) toast.info(t('users.notSent', { list: res.skipped.map((s) => `${s.name} (${s.reason})`).join(', ') }));
                 c.sending = false;
                 c.open = false;
             } catch (error) {
@@ -362,9 +363,9 @@ export function kmUsers(route = {}) {
         /** Şifre kuralının açıklaması: zayıf şifreye izin verilince yalnızca en az uzunluk. */
         get passwordHelp() {
             const rule = this.form.weak_password
-                ? `Zayıf şifreye izin verildi: en az ${this.options.password_weak_min || 4} karakter yeter. Bilgisayar internete açıksa önerilmez.`
-                : `En az ${this.options.password_min} karakter, harf ve rakam; yaygın ya da sızmış şifre olamaz.`;
-            return `${rule} ${this.isNew ? "Kullanıcıya güvenli bir yoldan iletin; ilk girişte Profilim'den değiştirebilir." : 'Değişince kullanıcının açık oturumları kapanır.'}`;
+                ? t('users.weakRule', { count: this.options.password_weak_min || 4 })
+                : t('users.passwordRule', { count: this.options.password_min });
+            return `${rule} ${this.isNew ? t('users.passwordNew') : t('users.passwordChange')}`;
         },
 
         roleDescription(slug) {
@@ -387,7 +388,7 @@ export function kmUsers(route = {}) {
                     delete body.weak_password;
                 }
                 const user = this.isNew ? await api.createUser(body) : await api.updateUser(this.user.id, body);
-                toast.success(this.isNew ? `${user.display_name} eklendi. Şifreyi kendisine güvenli bir yoldan iletin.` : 'Kullanıcı kaydedildi.');
+                toast.success(this.isNew ? t('users.added', { name: user.display_name }) : t('users.saved'));
                 this.reload();
                 await this.edit(user);
             } catch (error) {
@@ -401,9 +402,9 @@ export function kmUsers(route = {}) {
         async copyPassword() {
             try {
                 await navigator.clipboard.writeText(this.form.password);
-                toast.success('Şifre kopyalandı.');
+                toast.success(t('users.copied'));
             } catch {
-                toast.error('Kopyalanamadı; şifreyi elle seçin.');
+                toast.error(t('users.copyFailed'));
             }
         },
     };

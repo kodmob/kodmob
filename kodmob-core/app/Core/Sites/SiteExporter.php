@@ -5,6 +5,7 @@ namespace App\Core\Sites;
 use App\Core\Database\DatabaseMover;
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Clock;
 use App\Core\Support\Paths;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,7 @@ final class SiteExporter
             throw new DomainException('km_site_main_only', 'Siteler yalnızca ana siteden yönetilir.', 403);
         }
         $main = (string) Sites::current()['main_storage'];
-        $entry = SiteContext::registry($main)[$key] ?? throw new DomainException('km_site_not_found', "Kayıtlı olmayan site: {$key}.", 404);
+        $entry = SiteContext::registry($main)[$key] ?? throw new DomainException('km_site_not_found', MessageCatalog::format('Kayıtlı olmayan site: {key}.', ['key' => $key]), 404);
         $site = SiteContext::describe($key, $entry, $main);
         $dir = rtrim($dir, '/\\');
         if (is_dir($dir) && (new \FilesystemIterator($dir))->valid()) {

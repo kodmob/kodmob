@@ -10,10 +10,11 @@ use Closure;
 use Illuminate\Http\Request;
 
 /**
- * Zorunlu iki adımlı doğrulama (Güvenlik › Ayarlar › `security.require_2fa`: off | admins | all): kapsamdaki kişi
- * doğrulamayı açana kadar panelde yalnızca oturum, Profilim ve iki adımlı doğrulama adreslerini kullanabilir; diğerleri
- * 403 `km_two_factor_required` döner, panel kişiyi Profilim'e götürür. Kendi oturumunu kilitlememesi için ayarı
- * değiştiren yöneticiye de uygulanır ama Profilim her zaman açıktır.
+ * Zorunlu iki adımlı doğrulama (Güvenlik › Ayarlar › `security.require_2fa`: off | admins | manage | all; 6.0'da tek
+ * kimlik: `manage` yönetime girebilen herkes, `all` üyeler dahil herkes, 6.0 öncesinin `all`'ı `manage`'e taşındı): kapsamdaki kişi
+ * doğrulamayı açana kadar yalnızca oturum, kendi hesabı (`me/…`) ve iki adımlı doğrulama adreslerini kullanabilir;
+ * diğerleri 403 `km_two_factor_required` döner, yönetim ve app kişiyi app'in Hesabım › Giriş yöntemleri'ne götürür
+ * (6.0, K55). Kendi oturumunu kilitlememesi için ayarı değiştiren yöneticiye de uygulanır ama hesabı her zaman açıktır.
  */
 final class RequireTwoFactor
 {
@@ -24,7 +25,12 @@ final class RequireTwoFactor
             return false;
         }
         $mode = (string) (SettingsService::instance()->get(SecurityModule::REQUIRE_2FA) ?: 'off');
-        $applies = $mode === 'all' || ($mode === 'admins' && $user->isAdmin());
+        $applies = match ($mode) {
+            'all' => $user->isActive(),
+            'manage' => $user->canAccessPanel(),
+            'admins' => $user->isAdmin(),
+            default => false,
+        };
 
         return $applies && ! TwoFactor::enabled($user);
     }
@@ -32,7 +38,7 @@ final class RequireTwoFactor
     public function handle(Request $request, Closure $next): mixed
     {
         if (self::pending($request->user()) && ! $this->allowed($request)) {
-            throw new DomainException('km_two_factor_required', 'Bu hesap için iki adımlı doğrulama zorunlu. Profilim\'den açın, sonra devam edin.', 403);
+            throw new DomainException('km_two_factor_required', 'Bu hesap için iki adımlı doğrulama zorunlu. Hesabım › Giriş yöntemleri\'nden açın, sonra devam edin.', 403);
         }
 
         return $next($request);

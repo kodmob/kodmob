@@ -87,7 +87,7 @@ final class UserRepository extends TableRepository
             'email' => (string) $row['email'],
             'phone' => (string) ($row['phone'] ?? ''),
             'role' => (string) $row['role'],
-            'role_label' => $role['label'] ?? (string) $row['role'],
+            'role_label' => $role ? Roles::shown($role)['label'] : (string) $row['role'],
             'status' => (string) ($row['status'] ?: 'active'),
             'last_login_at' => Clock::local($row['last_login_at'] ?? null),
             'last_seen_at' => $sessions?->seen ? Clock::local((string) $sessions->seen) : null,
@@ -96,13 +96,7 @@ final class UserRepository extends TableRepository
             'two_factor' => ! empty($row['two_factor_confirmed_at']),
             'deactivated_at' => Clock::local($row['deactivated_at'] ?? null),
             'created_at' => Clock::local($row['created_at'] ?? null),
-            'avatar_url' => self::avatar((string) $row['email']),
             'is_self' => (int) $row['id'] === $currentUserId,
         ];
-    }
-
-    public static function avatar(string $email): string
-    {
-        return 'https://www.gravatar.com/avatar/'.md5(strtolower(trim($email))).'?s=96&d=mp';
     }
 }

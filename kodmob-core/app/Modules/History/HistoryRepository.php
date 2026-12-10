@@ -108,6 +108,7 @@ final class HistoryRepository extends TableRepository
             $item['group_label'] = EventGroups::label($group);
             $item['subject'] = SubjectLinks::of((string) $row['subject_type'], (int) $row['subject_id'], (string) ($row['subject_label'] ?? ''));
             $item['ip'] = (string) ($row['ip'] ?? '');
+            $item['surface'] = $row['surface'] ?? null;
             $item['at'] = Clock::local((string) $row['created_at']);
             $item['user_name'] ??= null;
         }

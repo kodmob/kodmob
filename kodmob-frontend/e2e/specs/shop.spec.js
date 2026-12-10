@@ -4,7 +4,7 @@
  * ile sipariş verir, sipariş sayfasında banka bilgilerini görür; panelde sipariş "Ödendi" yapılır, stok düşer.
  */
 import { test, expect } from '@playwright/test';
-import { apiClient, consoleErrors, password, USER, openFromMenu, requires, section } from '../helpers.js';
+import { apiClient, consoleErrors, password, USER, requires, section } from '../helpers.js';
 
 test.skip(!process.env.E2E_SHOP, 'yalnızca Mağaza kipiyle (npm run e2e -- --shop)');
 test.beforeEach(async ({ request }) => {
@@ -59,11 +59,13 @@ test('mağaza: ürün, sepet, havale ile sipariş, panelde ödendi', async ({ pa
     await expect(page.locator('[data-testid=order-page]')).toContainText('TR00 1111 2222 3333 4444 5555 66');
 
     // Panel: sipariş listede; açılır, "Ödendi" yapılır. Ürünün stoğu 5 → 3.
-    await page.goto('/panel/');
+    await page.goto('/yonetim/');
     await page.fill('#login-user', USER);
     await page.fill('#login-pass', password());
     await page.click('button[type=submit]');
-    await openFromMenu(page, 'inbox', '/panel/siparisler');
+    // Siparişler app'te (4d2; 4e: yönetimin menüsünde yok).
+    await expect(section(page, 'overview')).toBeAttached({ timeout: 20000 });
+    await page.goto('/app/siparisler');
     await page.locator('[data-testid=orders] tr', { hasText: number }).getByRole('button', { name: 'Aç' }).click();
     const drawer = page.locator('[data-testid=order]');
     await expect(drawer.locator('[data-testid=order-status]')).toHaveText('Ödeme bekliyor');
@@ -202,13 +204,13 @@ test('panel: satırdaki para sütunu TL olarak görünür, kaydetmek fiyatı de�
         i18n: { tr: { title: 'Fiyat Otel', slug: 'fiyat-otel', room_texts: [{ name: 'Standart', subtitle: '' }] } },
     });
     expect(created.status).toBe(201);
-    await page.goto('/panel/');
+    await page.goto('/yonetim/');
     await page.fill('#login-user', USER);
     await page.fill('#login-pass', password());
     await page.click('button[type=submit]');
     await expect(section(page, 'overview')).toBeAttached({ timeout: 20000 });
-    await openFromMenu(page, 'content', '/panel/oteller');
-    await page.goto(`/panel/oteller/${created.json.id}`);
+    // Kayıt düzenleyicisi app'te (4e, K85).
+    await page.goto(`/app/icerik/oteller/${created.json.id}`);
     const price = page.getByRole('textbox', { name: 'Oda kahvaltı' }).first();
     await expect(price).toHaveValue('1500,00');
     await price.fill('1750,50');

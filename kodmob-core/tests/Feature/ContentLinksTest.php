@@ -66,7 +66,7 @@ class ContentLinksTest extends TestCase
         $this->assertSame([$cover => true, $inline => true, $logo => true, $blog => true], MediaUsage::used([$cover, $inline, $spare, $logo, $blog]));
         $places = MediaUsage::where($cover);
         $this->assertSame(['İlan: Teklif', 'İlan: Tarla'], array_map(fn ($p) => $p['source'].': '.$p['title'], $places));
-        $this->assertStringStartsWith('/panel/', (string) $places[0]['url']);
+        $this->assertStringStartsWith('/yonetim/', (string) $places[0]['url']);
         $this->assertSame('SEO ayarı', MediaUsage::where($logo)[0]['source']);
         $this->assertSame('Blog yazısı', MediaUsage::where($blog)[0]['source']);
 

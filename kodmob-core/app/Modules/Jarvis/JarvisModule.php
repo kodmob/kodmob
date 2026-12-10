@@ -3,8 +3,10 @@
 namespace App\Modules\Jarvis;
 
 use App\Core\Hooks\Boots;
+use App\Core\Hooks\ErasesPersonalData;
 use App\Core\Hooks\ProvidesCapabilities;
 use App\Core\Hooks\ProvidesEvents;
+use App\Core\Hooks\ProvidesPersonalData;
 use App\Core\Hooks\ProvidesSearch;
 use App\Core\Hooks\ProvidesWidgets;
 use App\Core\Module;
@@ -15,6 +17,7 @@ use App\Modules\Jarvis\Skills\ContractTools;
 use App\Modules\Jarvis\Skills\PeriodReportSkill;
 use App\Modules\Jarvis\Skills\SiteOverviewSkill;
 use App\Modules\Jarvis\Skills\SkillRegistry;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Jarvis: yönetim panelinin yapay zekâ asistanı (etkin sağlayıcıyla: Core\Ai). İki katman:
@@ -26,7 +29,7 @@ use App\Modules\Jarvis\Skills\SkillRegistry;
  *
  * Domain arama ayrı pakettir (Kodmob\Domains): açıksa araçlarını buraya ekler.
  */
-final class JarvisModule extends Module implements Boots, ProvidesCapabilities, ProvidesEvents, ProvidesSearch, ProvidesWidgets
+final class JarvisModule extends Module implements Boots, ErasesPersonalData, ProvidesCapabilities, ProvidesEvents, ProvidesPersonalData, ProvidesSearch, ProvidesWidgets
 {
     public function capabilities(): array
     {
@@ -79,5 +82,26 @@ final class JarvisModule extends Module implements Boots, ProvidesCapabilities, 
             'jarvis.action_approved' => ['Jarvis önerisi onaylandı', 'primary', static fn ($p) => (string) ($p['summary'] ?? '')],
             'jarvis.action_rejected' => ['Jarvis önerisi reddedildi', 'neutral', static fn ($p) => (string) ($p['summary'] ?? '')],
         ];
+    }
+
+    /** Kişinin Jarvis konuşmaları (başlık, tarih, mesaj sayısı; KVKK, K58). */
+    public function personalData(int $userId): array
+    {
+        $rows = DB::table('jarvis_conversations')->where('user_id', $userId)->orderBy('id')->get(['id', 'title', 'created_at', 'updated_at']);
+
+        return ['jarvis_conversations' => $rows->map(static fn ($row) => [
+            'title' => (string) $row->title, 'created_at' => $row->created_at, 'updated_at' => $row->updated_at,
+            'messages' => DB::table('jarvis_messages')->where('conversation_id', $row->id)->count(),
+        ])->all()];
+    }
+
+    public function erasePersonalData(int $userId): void
+    {
+        $ids = DB::table('jarvis_conversations')->where('user_id', $userId)->pluck('id')->all();
+        foreach (array_chunk($ids, 500) as $chunk) {
+            DB::table('jarvis_messages')->whereIn('conversation_id', $chunk)->delete();
+        }
+        DB::table('jarvis_actions')->where('user_id', $userId)->delete();
+        DB::table('jarvis_conversations')->where('user_id', $userId)->delete();
     }
 }

@@ -128,7 +128,7 @@ class PackageRecordsTest extends TestCase
         $h = $this->admin();
         $types = $this->getJson('/v1/extensions')->assertOk()->json('types');
         $this->assertSame(['tool' => 'ilan', 'label' => 'İlanlar', 'singular' => 'İlan', 'newLabel' => 'Yeni ilan', 'icon' => 'tag', 'slug' => 'ilanlar', 'record' => 'ilan', 'can' => 'km_manage_ilanlar', 'orderable' => true, 'guide' => 'Sitedeki ilanlar.'], $types['ilanlar']);
-        $this->assertSame('/panel/ilanlar/3', PanelUrl::to('editor', ['type' => 'ilanlar', 'id' => 3]));
+        $this->assertSame('/yonetim/ilanlar/3', PanelUrl::to('editor', ['type' => 'ilanlar', 'id' => 3]));
         // Tür çatının listesinde (API'nin tür deseni açılışta kurulur; paket kurulunca sonraki istekte): kayıt, yetki.
         $this->assertSame('km_manage_ilanlar', Types::get('ilanlar')?->capability());
         $this->assertContains('ilanlar', explode('|', Types::pattern()));

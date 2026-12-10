@@ -64,11 +64,11 @@ class ContractsTest extends TestCase
         $this->assertSame('5/1', $public['throttle']);
         $this->assertSame('30 3 * * *', $modules['security']['schedule']['security:prune']);
         $this->assertArrayHasKey('km_manage_legal', $contract['capabilities']);
-        // İçerik türlerinin yetkileri projeye göre değişir: tek işaret.
-        $content = collect($modules['content']['routes'])->firstWhere('path', '/v1/admin/content/{type}');
-        $this->assertSame(['@content'], $content['caps']);
+        // İçerik türlerinin yetkileri projeye göre değişir: tek işaret; üye girişi kendi yetkisiyle (K69).
+        $content = collect($modules['content']['routes'])->firstWhere('path', '/v1/content/{type}');
+        $this->assertSame(['@content', 'km_submit_content'], $content['caps']);
         // Gizli ayarın varsayılanı yazılmaz.
-        $secret = collect($modules['notifications']['settings'])->firstWhere('format', 'secret');
+        $secret = collect($modules['announcements']['settings'])->firstWhere('format', 'secret');
         $this->assertArrayNotHasKey('default', $secret);
     }
 

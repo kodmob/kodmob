@@ -1,0 +1,15 @@
+{
+  "label": "Blog listesi",
+  "description": "Bu dildeki bütün yazılar kartlarla; birden çok kategori varsa kategori hapları, yazı yoksa boş liste yazısı. Blog sayfasının bölümü.",
+  "category": "content",
+  "icon": "pencil",
+  "module": "blog",
+  "needs": ["posts"],
+  "fields": [
+    { "name": "all", "type": "text", "label": "Bütün kategoriler hapı", "localized": true, "max": 40, "default": "@blocks.postList.all" },
+    { "name": "filterLabel", "type": "text", "label": "Kategori süzgecinin adı (ekran okuyucu)", "localized": true, "max": 40, "default": "@blocks.postList.filterLabel" },
+    { "name": "empty", "type": "text", "label": "Yazı yokken", "localized": true, "max": 160, "default": "@blocks.postList.empty" },
+    { "name": "rss", "type": "text", "label": "RSS bağlantısının yazısı (boşsa yok)", "localized": true, "max": 60, "default": "@blocks.postList.rss" },
+    { "name": "blogUrl", "type": "link", "label": "Blogun adresi (RSS bu adresin feed.xml'i)", "default": "route:blog" }
+  ]
+}

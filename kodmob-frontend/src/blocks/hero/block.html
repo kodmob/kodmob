@@ -1,9 +1,9 @@
-<section class="hero section km-align-{{align}}">
-  <div class="container-site max-w-3xl">
+<section class="hero {{^compact}}section{{/compact}}{{#compact}}pt-10 pb-12 sm:pt-14 sm:pb-16{{/compact}} km-align-{{align}}">
+  <div class="container-site{{^compact}} max-w-3xl{{/compact}}">
 {{#eyebrow}}
     <span class="eyebrow eyebrow-pill fade-up" data-km-field="eyebrow">{{eyebrow}}</span>
 {{/eyebrow}}
-    <h1 class="display fade-up fade-up-1 mt-5"><span data-km-field="title">{{title}}</span>{{#titleAccent}}&#32;<span class="accent" data-km-field="titleAccent">{{titleAccent}}</span>{{/titleAccent}}</h1>
+    <h1 class="display fade-up fade-up-1 mt-5{{#compact}} max-w-4xl{{/compact}}"><span data-km-field="title">{{title}}</span>{{#titleAccent}}&#32;<span class="accent" data-km-field="titleAccent">{{titleAccent}}</span>{{/titleAccent}}</h1>
 {{#lead}}
     <p class="lead fade-up fade-up-2 mt-5 max-w-xl" data-km-field="lead">{{lead}}</p>
 {{/lead}}

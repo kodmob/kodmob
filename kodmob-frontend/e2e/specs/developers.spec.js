@@ -1,5 +1,5 @@
 /**
- * Geliştiriciler (/panel/gelistiriciler): API adresleri OpenAPI belgesinden aranabilir tablo, JSON indirme.
+ * Geliştiriciler (/yonetim/gelistiriciler): API adresleri OpenAPI belgesinden aranabilir tablo, JSON indirme.
  * Medya: kullanılan görsel de silinir (onayla); adresi "resim yok" görseline düşer, ayar varsayılana döner.
  */
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ import { apiClient, confirmYes, consoleErrors, login, stamp } from '../helpers.j
 test('Geliştiriciler: adresler aranır, OpenAPI belgesi iner', async ({ page }) => {
     const errors = consoleErrors(page);
     await login(page);
-    await page.goto('/panel/gelistiriciler');
+    await page.goto('/yonetim/gelistiriciler');
     const grid = page.locator('[data-testid=developers-endpoints]');
     await expect(page.locator('[data-testid=developers-openapi]')).toContainText('adresin');
     await grid.locator('input[type=search]').fill('/admin/media/{id}/usage');
@@ -37,7 +37,7 @@ test('Medya: kullanılan görsel onayla silinir, yerinde "resim yok" görünür'
     expect((await api.put('/settings', { values: { 'seo.default_image': media.json.id } })).status).toBe(200);
 
     await login(page);
-    await page.goto('/panel/medya');
+    await page.goto('/yonetim/medya');
     await page.locator(`[data-media="${media.json.id}"]`).click();
     const detail = page.locator('[data-testid=media-detail]');
     await expect(detail).toContainText('SEO ayarı');

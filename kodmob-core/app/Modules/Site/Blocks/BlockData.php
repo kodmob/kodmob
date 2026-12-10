@@ -4,6 +4,7 @@ namespace App\Modules\Site\Blocks;
 
 use App\Core\Content\Fields;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\HtmlSanitizer;
 
 /**
@@ -32,7 +33,7 @@ final class BlockData
             throw ValidationException::field('blocks', 'Bloklar bir liste olmalı.');
         }
         if (count($blocks) > self::MAX_BLOCKS) {
-            throw ValidationException::field('blocks', 'Bir bölgede en fazla '.self::MAX_BLOCKS.' blok olabilir.');
+            throw ValidationException::field('blocks', MessageCatalog::format('Bir bölgede en fazla {count} blok olabilir.', ['count' => self::MAX_BLOCKS]));
         }
         $out = [];
         $ids = [];

@@ -8,11 +8,11 @@ import { apiClient, confirmYes, consoleErrors, login, statusOf } from '../helper
 test('sekmeler, dil ekle/sil, metin süzgeci adreste', async ({ page }) => {
     const errors = consoleErrors(page);
     await login(page);
-    await page.goto('/panel/diller');
+    await page.goto('/yonetim/coklu-dil');
     await expect(page.locator('[data-testid=i18n-coverage]')).toBeVisible();
 
     await page.click('[data-testid=language-tabs] [data-tab=list]');
-    await expect(page).toHaveURL(/\/panel\/diller\/liste$/);
+    await expect(page).toHaveURL(/\/yonetim\/coklu-dil\/liste$/);
     await expect(page.locator('[data-testid=language-list] li[data-code=en]')).toBeVisible();
 
     // Derlemede olmayan dil: pasif eklenir, "Derlemede yok"; silinir.
@@ -33,11 +33,10 @@ test('sekmeler, dil ekle/sil, metin süzgeci adreste', async ({ page }) => {
     // Dinamik rotanın İngilizce adresi (yolları profil seçer: /en/blog/:slug/, /en/news/:slug/ …).
     await expect(page.locator('[data-testid=i18n-urls]')).toContainText(/\/en\/[a-z0-9-]+\/:slug\//);
 
-    await page.click('[data-testid=language-tabs] [data-tab=texts]');
-    await expect(page).toHaveURL(/\/panel\/diller\/metinler$/);
-    await page.click('.pn-locale-tab[data-locale=en]');
-    await page.click('[data-testid=texts-filter] [data-filter=outdated]');
-    await expect(page).toHaveURL(/\/panel\/diller\/metinler\?dil=en&filtre=guncellenmeli$/);
+    // Metinler sekmesi yok (6.0: sayfa metinleri Sayfa düzenleyicide); 5.x'in adresi (301, sonra eski ad) düzenleyiciye açılır.
+    await expect(page.locator('[data-testid=language-tabs] [data-tab=texts]')).toHaveCount(0);
+    await page.goto('/panel/diller/metinler');
+    await expect(page).toHaveURL(/\/yonetim\/sayfa-duzenleyici$/);
     expect(errors()).toEqual([]);
 });
 
@@ -45,7 +44,7 @@ test('tek dilli kip: diğer diller 302 ile varsayılana, geri açılınca yayın
     const errors = consoleErrors(page);
     const api = await apiClient(request);
     await login(page);
-    await page.goto('/panel/diller');
+    await page.goto('/yonetim/coklu-dil');
     const toggle = page.locator('[data-testid=i18n-toggle]');
     await expect(toggle).toBeChecked();
     // Ayarlar yüklenirken anahtar kapalıdır; açılmadan tıklanırsa tıklama boşa gider.

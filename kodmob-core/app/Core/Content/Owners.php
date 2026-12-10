@@ -5,8 +5,8 @@ namespace App\Core\Content;
 use Closure;
 
 /**
- * Kayıt sahipleri (üyenin kaydı): çatı sahibin tablosunu bilmez; sahibi tanımlayan modül kaydeder (Modules\Members
- * boot()):
+ * Kayıt sahipleri (üyenin kaydı): çatı sahibin tablosunu bilmez; sahibi tanımlayan modül kaydeder (6.0'da kişi,
+ * `user`: Modules\Users boot(); 6.0 öncesinin `member`'ı kişiye bulunur, LEGACY):
  *
  * - `names`: kimliklerden adlar (panel listesi ve formunda "Üye: Ayşe Y.");
  * - `key` / `find`: yedekte sahibin kimlik yerine taşınan anahtarı (e-postanın özeti) ve geri yüklemede anahtardan bu
@@ -14,6 +14,9 @@ use Closure;
  */
 final class Owners
 {
+    /** Eski sahip türü → bugünkü (kaynağı kayıtlı değilse): 6.0'da üye kişi oldu (K8). */
+    private const LEGACY = ['member' => 'user'];
+
     /** @var array<string,array{names:Closure,key:?Closure,find:?Closure}> */
     private static array $resolvers = [];
 
@@ -83,8 +86,12 @@ final class Owners
     public static function find(array $owners): array
     {
         $keys = [];
-        foreach ($owners as $owner) {
+        foreach ($owners as $id => $owner) {
             if (is_array($owner) && is_string($owner['type'] ?? null) && is_string($owner['key'] ?? null)) {
+                // 6.0 öncesinin yedeğindeki üye (Site üyeliği paketi, 6.0'da emekli) artık kişi: anahtar biçimi aynı.
+                if (! isset(self::$resolvers[$owner['type']]) && isset(self::LEGACY[$owner['type']])) {
+                    $owners[$id]['type'] = $owner['type'] = self::LEGACY[$owner['type']];
+                }
                 $keys[$owner['type']][$owner['key']] = true;
             }
         }

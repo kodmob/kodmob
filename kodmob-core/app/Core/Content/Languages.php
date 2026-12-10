@@ -46,6 +46,20 @@ final class Languages
         return self::$cache;
     }
 
+    /**
+     * Arayüzün dil listesi (yönetimin `/me`'si, app'in `/auth/me`'si; içerik görünümleri iki yüzeyde aynı alanı okur):
+     * içerik dilleri adlarıyla, pasifler dahil. `live`: sitede şu an yayında (tek dilli modda yalnızca varsayılan dil).
+     *
+     * @return list<array<string,mixed>>
+     */
+    public static function forPanel(): array
+    {
+        $live = Locales::active();
+        $keys = array_flip(['code', 'name', 'native', 'short', 'active', 'default', 'dir', 'flag']);
+
+        return array_map(static fn (array $l) => array_intersect_key($l, $keys) + ['live' => in_array($l['code'], $live, true)], self::all());
+    }
+
     public static function find(string $code): ?array
     {
         foreach (self::all() as $language) {

@@ -30,6 +30,7 @@ gösterir (masaüstü, mobil) ve menüden ekleme yapar.
 | [Yayına al](yayina-alma.md) | Paylaşımlı hostinge (Hostinger) ilk kurulum ya da sürüm yükleme |
 | [Çatıyı güncelle](guncelleme.md) | Kodmob'un yeni sürümünü projeye almak (`kodmob:upgrade`) |
 | [4.x'ten 5.0'a geç](gecis-5.md) | 4.x'teki projeyi 5.0'a taşımak (kırıcı sürüm: paketler, modül sınıfları, canlıya yeni kurulum) |
+| [5.x'ten 6.0'a geç](gecis-6.md) | 5.x'teki projeyi 6.0'a taşımak (kırıcı sürüm: tek giriş, app, Site üyeliğinin paketleri) |
 
 ## Hangi dosya kimin?
 

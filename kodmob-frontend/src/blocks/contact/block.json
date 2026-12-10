@@ -1,0 +1,17 @@
+{
+  "label": "İletişim",
+  "description": "Solda başlık ve doğrudan iletişim kartı (e-posta, telefon, adres: Proje Ayarları › İletişim; boş olan görünmez), sağda iletişim formu (Talepler açıksa).",
+  "category": "section",
+  "icon": "mail",
+  "fields": [
+    { "name": "eyebrow", "type": "text", "label": "Üst etiket", "localized": true, "max": 60, "default": "@blocks.contact.eyebrow" },
+    { "name": "title", "type": "text", "label": "Başlık", "localized": true, "max": 120, "default": "@blocks.contact.title" },
+    { "name": "titleAccent", "type": "text", "label": "Başlığın vurgulu devamı", "localized": true, "max": 80, "default": "@blocks.contact.titleAccent" },
+    { "name": "lead", "type": "textarea", "label": "Açıklama", "localized": true, "max": 400, "default": "@blocks.contact.lead" },
+    { "name": "infoTitle", "type": "text", "label": "Kartın başlığı", "localized": true, "max": 60, "default": "@blocks.contact.infoTitle" },
+    { "name": "emailLabel", "type": "text", "label": "E-posta etiketi", "localized": true, "max": 40, "default": "@blocks.contact.email" },
+    { "name": "phoneLabel", "type": "text", "label": "Telefon etiketi", "localized": true, "max": 40, "default": "@blocks.contact.phone" },
+    { "name": "addressLabel", "type": "text", "label": "Adres etiketi", "localized": true, "max": 40, "default": "@blocks.contact.address" },
+    { "name": "form", "type": "bool", "label": "İletişim formu (Talepler açıksa)", "default": true }
+  ]
+}

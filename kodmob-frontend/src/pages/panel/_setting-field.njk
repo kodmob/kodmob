@@ -20,22 +20,22 @@
   </template>
   {# Gizli değer (API anahtarı): panele geri gelmez; doluysa "kayıtlı" yazar, yeni değer yazılınca değişir. #}
   <template x-if="s.format === 'secret'">
-    <input class="input font-mono" type="password" :id="'set-' + s.key" x-model="values[s.key]" :placeholder="s.set ? 'Kayıtlı (değiştirmek için yenisini yazın)' : ''" :aria-invalid="!!errors[s.key]" autocomplete="new-password" spellcheck="false">
+    <input class="input font-mono" type="password" :id="'set-' + s.key" x-model="values[s.key]" :placeholder="s.set ? $t('settings.secretSaved') : ''" :aria-invalid="!!errors[s.key]" autocomplete="new-password" spellcheck="false">
   </template>
   {# Renk (#rrggbb ya da boş = derlemedeki) #}
   <template x-if="s.format === 'color'">
     <div class="flex items-center gap-2">
-      <input type="color" class="h-11 w-14 shrink-0 cursor-pointer rounded-control border border-line bg-surface p-1" :value="values[s.key] || '#000000'" @input="values[s.key] = $event.target.value" :aria-label="s.label + ' seç'">
-      <input class="input font-mono" :id="'set-' + s.key" x-model="values[s.key]" placeholder="Boş: derlemedeki renk" maxlength="7" :aria-invalid="!!errors[s.key]" autocomplete="off">
-      <button type="button" class="btn btn-ghost btn-sm" x-show="values[s.key]" @click="values[s.key] = ''">Sıfırla</button>
+      <input type="color" class="h-11 w-14 shrink-0 cursor-pointer rounded-control border border-line bg-surface p-1" :value="values[s.key] || '#000000'" @input="values[s.key] = $event.target.value" :aria-label="$t('settings.pickColor', { label: s.label })">
+      <input class="input font-mono" :id="'set-' + s.key" x-model="values[s.key]" x-t:placeholder="settings.colorEmpty" maxlength="7" :aria-invalid="!!errors[s.key]" autocomplete="off">
+      <button type="button" class="btn btn-ghost btn-sm" x-show="values[s.key]" @click="values[s.key] = ''" x-t="settings.clear"></button>
     </div>
   </template>
   {# Görsel (medya kimliği; 0 = yok) #}
   <template x-if="s.format === 'image'">
     <div class="flex flex-wrap items-center gap-2">
-      <span class="text-sm text-ink-2" x-text="values[s.key] ? 'Görsel #' + values[s.key] : 'Seçilmedi'"></span>
-      <button type="button" class="btn btn-secondary btn-sm" @click="$store.media.pick({ current: values[s.key] ? [{ id: values[s.key] }] : null }).then((picked) => { if (picked?.[0]) values[s.key] = picked[0].id })">Seç</button>
-      <button type="button" class="btn btn-ghost btn-sm" x-show="values[s.key]" @click="values[s.key] = 0">Kaldır</button>
+      <span class="text-sm text-ink-2" x-text="values[s.key] ? $t('settings.imageId', { id: values[s.key] }) : $t('settings.notSelected')"></span>
+      <button type="button" class="btn btn-secondary btn-sm" @click="$store.media.pick({ current: values[s.key] ? [{ id: values[s.key] }] : null }).then((picked) => { if (picked?.[0]) values[s.key] = picked[0].id })" x-t="grid.select"></button>
+      <button type="button" class="btn btn-ghost btn-sm" x-show="values[s.key]" @click="values[s.key] = 0" x-t="ui.remove"></button>
     </div>
   </template>
   <template x-if="(s.type === 'int' || s.type === 'float') && s.format !== 'image'">

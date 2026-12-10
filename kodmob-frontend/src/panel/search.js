@@ -17,6 +17,7 @@ import { buildIndex } from './search-index.js';
 import { mark, rank, terms } from '../domain/search.js';
 import { storage } from '../services/storage.js';
 import { whenChanged } from './pulse.js';
+import { t } from '../shell/i18n.js';
 
 const RECENT_KEY = 'km_search_recent';
 const RECENT_MAX = 6;
@@ -129,12 +130,12 @@ export function kmSearch() {
 
         computeGroups() {
             if (!this.hasQuery) {
-                return this.recent.length ? [{ key: 'recent', label: 'Son açılanlar', items: this.recent.map((r) => ({ ...r, html: escapeText(r.title) })) }] : [];
+                return this.recent.length ? [{ key: 'recent', label: t('search.recent'), items: this.recent.map((r) => ({ ...r, html: escapeText(r.title) })) }] : [];
             }
             const { pages, settings } = this.index;
             const local = [
-                { key: 'pages', label: 'Sayfalar ve işlemler', items: rank(pages, this.q, LIMITS.pages) },
-                { key: 'settings', label: 'Ayarlar', items: rank(settings, this.q, LIMITS.settings) },
+                { key: 'pages', label: t('search.pages'), items: rank(pages, this.q, LIMITS.pages) },
+                { key: 'settings', label: t('search.settings'), items: rank(settings, this.q, LIMITS.settings) },
             ];
             const server = this.remote.map((g) => ({
                 key: g.key,

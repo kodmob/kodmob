@@ -8,71 +8,65 @@ import { http } from '../services/http.js';
 export const api = {
     overview: () => http.get('/admin/overview'),
     /** Genel bakış kartları ve kişinin düzeni (Core\Dashboard\Widgets). */
-    dashboard: () => http.get('/admin/dashboard'),
-    dashboardSave: (body) => http.put('/me/dashboard', body),
-    dashboardReset: () => http.delete('/me/dashboard'),
-    /** Çok dilli panel (Sistem Ayarları › Panel dili; Profilim). */
+    // Genel bakış kartları; `surface`: 'app' (içerik ve iş kartları) ya da yönetim (varsayılan; 4e, K87).
+    dashboard: (surface) => http.get(`/admin/dashboard${surface === 'app' ? '?surface=app' : ''}`),
+    dashboardSave: (body, surface) => http.put(`/me/dashboard${surface === 'app' ? '?surface=app' : ''}`, body),
+    dashboardReset: (surface) => http.delete(`/me/dashboard${surface === 'app' ? '?surface=app' : ''}`),
+    /** Çok dilli panel (Sistem Ayarları › Panel dili; kişinin seçimi kullanıcı menüsünde). */
     panelLanguages: () => http.get('/system/panel-languages'),
     panelLanguageExport: (code, name) => http.download('/system/panel-languages/export', { code, name }),
     panelLanguageImport: (body) => http.post('/system/panel-languages/import', body, { timeout: 60000 }),
     panelLanguageDelete: (code) => http.delete(`/system/panel-languages/${code}`),
     panelLanguageChoose: (code) => http.put('/me/panel-language', { code }),
-    /** Profilim › Geçiş anahtarları (kodmob-core Auth\Services\Passkeys). */
-    passkeys: () => http.get('/me/passkeys'),
-    passkeyOptions: () => http.post('/me/passkeys/options', {}),
-    passkeyAdd: (body) => http.post('/me/passkeys', body),
-    passkeyDelete: (id) => http.delete(`/me/passkeys/${id}`),
-    /** Site üyeleri (Gelenler › Üyeler). */
+    /** İçe aktarılan dilin anahtarlı çevirileri (shell/i18n.js useImportedLanguage). */
+    panelLanguageStrings: async (code) => (await http.get(`/panel-lang/${encodeURIComponent(code)}`)).strings,
 
-    schema: (type) => http.get(`/admin/schema/${type}`),
-    list: (type) => http.get(`/admin/content/${type}`),
-    blank: (type) => http.get(`/admin/content/${type}/new`),
-    get: (type, id) => http.get(`/admin/content/${type}/${id}`),
-    create: (type, body) => http.post(`/admin/content/${type}`, body),
+    schema: (type) => http.get(`/schema/${type}`),
+    list: (type) => http.get(`/content/${type}`),
+    blank: (type) => http.get(`/content/${type}/new`),
+    get: (type, id) => http.get(`/content/${type}/${id}`),
+    create: (type, body) => http.post(`/content/${type}`, body),
     /** `version`: kaydın açıldığı sürüm (`modified`); arada başkası kaydettiyse 412 `km_edit_conflict`. */
-    update: (type, id, body, version = null) => http.put(`/admin/content/${type}/${id}`, body, version ? { headers: { 'If-Match': `"${version}"` } } : {}),
-    remove: (type, id) => http.delete(`/admin/content/${type}/${id}`),
+    update: (type, id, body, version = null) => http.put(`/content/${type}/${id}`, body, version ? { headers: { 'If-Match': `"${version}"` } } : {}),
+    remove: (type, id) => http.delete(`/content/${type}/${id}`),
     /** Üye kaydının onayı: { decision: approve | reject, note }. */
-    review: (type, id, body) => http.post(`/admin/content/${type}/${id}/review`, body),
-    order: (type, ids) => http.post(`/admin/content/${type}/order`, { ids }),
-    options: (type) => http.get(`/admin/options/${type}`),
+    review: (type, id, body) => http.post(`/content/${type}/${id}/review`, body),
+    order: (type, ids) => http.post(`/content/${type}/order`, { ids }),
+    options: (type) => http.get(`/options/${type}`),
 
     // Çeviriler (done-coklu-dil-raporu.md Faz 4). Jarvis çevirisi uzun sürebilir.
-    translate: (type, body) => http.post(`/admin/translate/${type}`, body, { timeout: 180000 }),
-    createPostTranslation: (id, body) => http.post(`/admin/content/posts/${id}/translations`, body, { timeout: 180000 }),
-    linkPost: (id, postId) => http.post(`/admin/content/posts/${id}/link`, { post_id: postId }),
-    unlinkPost: (id) => http.post(`/admin/content/posts/${id}/unlink`),
+    translate: (type, body) => http.post(`/translate/${type}`, body, { timeout: 180000 }),
+    createPostTranslation: (id, body) => http.post(`/content/posts/${id}/translations`, body, { timeout: 180000 }),
+    linkPost: (id, postId) => http.post(`/content/posts/${id}/link`, { post_id: postId }),
+    unlinkPost: (id) => http.post(`/content/posts/${id}/unlink`),
 
     /** Medya kitaplığı: { items, total, pages }. Her öğe { id, src, thumb, alts: { tr, en, de }, … }. */
-    media: (query) => http.get('/admin/media', query),
+    media: (query) => http.get('/media', query),
 
     /** Görsel yükler (alt metin isteğe bağlı; seçmeden önce istenir). */
     upload(file, alts = {}) {
         const body = new FormData();
         body.append('file', file);
         Object.entries(alts).forEach(([code, text]) => text && body.append(`alts[${code}]`, text));
-        return http.post('/admin/media', body, { timeout: 90000 });
+        return http.post('/media', body, { timeout: 90000 });
     },
 
-    uploadUrl: (url, alts = {}) => http.post('/admin/media/url', { url, alts }, { timeout: 60000 }),
-    saveAlts: (id, alts) => http.put(`/admin/media/${id}`, { alts }),
+    uploadUrl: (url, alts = {}) => http.post('/media/url', { url, alts }, { timeout: 60000 }),
+    saveAlts: (id, alts) => http.put(`/media/${id}`, { alts }),
     /** Görselin kullanıldığı yerler: { places: [{ source, title, url, trashed }] }. */
-    mediaUsage: (id) => http.get(`/admin/media/${id}/usage`),
+    mediaUsage: (id) => http.get(`/media/${id}/usage`),
     /** Siler; kullanılıyorsa `force` olmadan 409 `km_media_in_use` (details.places), `force` ile oralarda "resim yok" görünür. */
-    mediaDelete: (id, force = false) => http.delete(`/admin/media/${id}${force ? '?force=1' : ''}`),
+    mediaDelete: (id, force = false) => http.delete(`/media/${id}${force ? '?force=1' : ''}`),
     /** Kullanılmayanları siler (bir günden eskiler, istek başına 200): { deleted, remaining }. */
-    mediaPurge: () => http.post('/admin/media/purge', {}, { timeout: 90000 }),
+    mediaPurge: () => http.post('/media/purge', {}, { timeout: 90000 }),
 
-    /** Sayfa metinleri: { texts: { anahtar: { on, tr, en, de } }, values: { dil: { anahtar: metin } } } */
-    texts: () => http.get('/admin/texts'),
-    saveTexts: (values) => http.put('/admin/texts', { values }),
-    /** Jarvis ile çeviri (kaydetmez): { from, to, texts: { anahtar: metin } } → { texts } */
-    translateTexts: (body) => http.post('/admin/texts/translate', body, { timeout: 180000 }),
     /**
      * Sayfa düzenleyici (kodmob-core Site\Http\LayoutsController): kitaplık, sayfalar, bölgeler; taslak her
      * değişiklikte kaydedilir, "Yayınla" bütün taslakları yayına alır.
      */
     layouts: () => http.get('/admin/layouts'),
+    /** Sayfalar › etkin / pasif: derlenmiş sayfa (`contact`) ya da blok sayfası (`page@12`). */
+    switchSitePage: (name, active) => http.put(`/admin/site-pages/${name}`, { active }),
     saveLayout: (zone, blocks) => http.put(`/admin/layouts/${zone}`, { blocks }),
     discardLayout: (zone) => http.delete(`/admin/layouts/${zone}/draft`),
     /** `pages`: taslaktaki blok sayfaları da yayına alınır (kimlikler). */
@@ -142,18 +136,7 @@ export const api = {
     languagesVisitor: () => http.get('/languages/visitor'),
     saveLanguagesVisitor: (popular) => http.put('/languages/visitor', { popular }),
 
-    // Bildirim zili (Modules/Notifications)
-    notifications: () => http.get('/notifications'),
-    notificationsRead: (body) => http.post('/notifications/read', body),
-    /** Bildirimler sayfası: { page, per_page, status, kind } → { items, total, pages, unread, kinds }. */
-    notificationsPage: (params) => http.get('/notifications', params),
-    notificationsUnread: (body) => http.post('/notifications/unread', body),
-    notificationsDelete: (body) => http.post('/notifications/delete', body),
-    /** Anlık bildirim: bu cihazın durumu, aç / kapat, deneme. */
-    push: (endpoint) => http.get('/push', endpoint ? { endpoint } : {}),
-    pushSubscribe: (body) => http.post('/push/subscribe', body),
-    pushUnsubscribe: (body) => http.post('/push/unsubscribe', body),
-    pushTest: () => http.post('/push/test', {}),
+    // Bildirimler ve anlık bildirim: shell/notifications.js (yüzeye göre; K56).
 
     // Jarvis (Modules/Jarvis)
     jarvis: () => http.get('/jarvis'),
@@ -167,13 +150,8 @@ export const api = {
     /** Operatör: Jarvis'in yazma önerisini onayla / reddet; yanıt sohbetin yeni hali. */
     jarvisDecide: (id, approve) => http.post(`/jarvis/actions/${id}/${approve ? 'approve' : 'reject'}`, {}, { timeout: 180000 }),
 
-    // Oturum, profil (Modules/Auth)
+    // Yönetimin açılış verisi (Modules/Auth; kişinin hesabı app/account/api.js)
     me: () => http.get('/me'),
-    saveMe: (body) => http.put('/me', body),
-    changePassword: (body) => http.put('/me/password', body),
-    mySessions: () => http.get('/me/sessions'),
-    endMySession: (id) => http.delete(`/me/sessions/${id}`),
-    endMyOtherSessions: () => http.post('/me/sessions/end-others'),
 
     // İşlem Geçmişi (Modules/History)
     history: (query) => http.get('/history', query),
@@ -202,11 +180,6 @@ export const api = {
     saveQuickActions: (keys) => http.put('/me/quick-actions', { keys }),
     resetQuickActions: () => http.delete('/me/quick-actions'),
 
-    // İki adımlı doğrulama (Profilim)
-    twoFactorSetup: (password) => http.post('/me/two-factor/setup', { password }),
-    twoFactorConfirm: (code) => http.post('/me/two-factor/confirm', { code }),
-    twoFactorDisable: (password) => http.post('/me/two-factor/disable', { password }),
-    twoFactorRecovery: (password) => http.post('/me/two-factor/recovery', { password }),
     // Siteler (çok site; yalnızca ana sitede). Kurulum ve güncelleme tablolar kurulurken sürebilir.
     // Araç Pazarı (Core\Modules): projede kurulu araçlar, aç / kapat.
     tools: () => http.get('/system/tools'),
@@ -294,6 +267,11 @@ export const api = {
 
     // Yasal belgeler (kodmob-core Site\Legal)
     legalDocs: () => http.get('/admin/legal'),
+    // Duyurular (6.0, K39)
+    announcements: () => http.get('/announcements/manage'),
+    createAnnouncement: (body) => http.post('/announcements', body),
+    updateAnnouncement: (id, body) => http.put(`/announcements/${id}`, body),
+    deleteAnnouncement: (id) => http.delete(`/announcements/${id}`),
     legalDoc: (name, locale) => http.get(`/admin/legal/${name}/${locale}`),
     saveLegal: (name, locale, body) => http.put(`/admin/legal/${name}/${locale}`, { body }),
     resetLegal: (name, locale) => http.delete(`/admin/legal/${name}/${locale}`),

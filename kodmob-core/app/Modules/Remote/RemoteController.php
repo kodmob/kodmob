@@ -15,11 +15,13 @@ use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Health\Health;
 use App\Core\Http\Field;
+use App\Core\Http\MessageCatalog;
 use App\Core\Http\Schema;
 use App\Core\Jobs\Background;
 use App\Core\Security\Roles;
 use App\Core\Support\Clock;
 use App\Core\Support\Options;
+use App\Core\Support\PanelUrl;
 use App\Modules\Auth\Models\User;
 use App\Modules\Auth\Services\Handoff;
 use App\Modules\Auth\Services\TokenService;
@@ -45,7 +47,7 @@ final class RemoteController
     {
         return Schema::object([
             'ticket' => Field::string('İmzalı Handshake bileti gerekli.')->min(20)->max(4096),
-            'redirect_path' => Field::string('Geçersiz yönlendirme yolu.')->optional()->cut(240)->default('/panel/'),
+            'redirect_path' => Field::string('Geçersiz yönlendirme yolu.')->optional()->cut(240),
         ]);
     }
 
@@ -111,7 +113,7 @@ final class RemoteController
                 'environment' => $this->policy->environmentProfile(),
                 'core_version' => (string) config('kodmob.version'),
                 'icon_url' => $baseUrl.'/api/v1/icon/192.png',
-                'panel_base_url' => $baseUrl.'/panel/',
+                'panel_base_url' => $baseUrl.PanelUrl::base().'/',
             ],
             'features' => [
                 'remote_enabled' => (bool) config('kodmob.remote.enabled', false),
@@ -123,10 +125,10 @@ final class RemoteController
                 'graduated_autonomy' => true,
             ],
             'shortcuts' => [
-                ['id' => 'dashboard', 'label' => 'Genel bakış', 'path' => '/panel/'],
-                ['id' => 'health', 'label' => 'Sistem Sağlığı', 'path' => '/panel/sistem-sagligi'],
-                ['id' => 'history', 'label' => 'İşlem Geçmişi', 'path' => '/panel/islem-gecmisi'],
-                ['id' => 'settings', 'label' => 'Ayarlar', 'path' => '/panel/ayarlar'],
+                ['id' => 'dashboard', 'label' => MessageCatalog::text('Genel bakış'), 'path' => PanelUrl::to('overview')],
+                ['id' => 'health', 'label' => MessageCatalog::text('Sistem Sağlığı'), 'path' => PanelUrl::to('health')],
+                ['id' => 'history', 'label' => MessageCatalog::text('İşlem Geçmişi'), 'path' => PanelUrl::to('history')],
+                ['id' => 'settings', 'label' => MessageCatalog::text('Ayarlar'), 'path' => PanelUrl::to('projectSettings')],
             ],
             'capabilities' => CapabilityRegistry::describe(),
             'oracles' => OracleRegistry::describe(),
@@ -154,8 +156,8 @@ final class RemoteController
             $highlights[] = [
                 'severity' => 'critical',
                 'code' => 'AI_SAFE_MODE_ACTIVE',
-                'message' => 'Ardışık oracle hataları nedeniyle AI Safe Mode (Tier 0) devrede.',
-                'deep_link' => '/panel/sistem-sagligi',
+                'message' => MessageCatalog::text('Ardışık oracle hataları nedeniyle AI Safe Mode (Tier 0) devrede.'),
+                'deep_link' => PanelUrl::to('health'),
             ];
         }
         if ($pendingMigrations > 0) {
@@ -163,7 +165,7 @@ final class RemoteController
                 'severity' => 'warning',
                 'code' => 'PENDING_MIGRATIONS',
                 'message' => sprintf('%d tablo güncellemesi bekliyor.', $pendingMigrations),
-                'deep_link' => '/panel/sistem-sagligi',
+                'deep_link' => PanelUrl::to('health'),
             ];
         }
         if (($bg['failed'] ?? 0) > 0) {
@@ -171,15 +173,15 @@ final class RemoteController
                 'severity' => 'warning',
                 'code' => 'FAILED_JOBS',
                 'message' => sprintf('%d başarısız arka plan işi var.', (int) $bg['failed']),
-                'deep_link' => '/panel/ayarlar',
+                'deep_link' => PanelUrl::to('settings', ['tab' => 'jobs']),
             ];
         }
         if (is_array($maintenance) && ! empty($maintenance['enabled'])) {
             $highlights[] = [
                 'severity' => 'info',
                 'code' => 'MAINTENANCE_MODE_ON',
-                'message' => 'Site şu anda bakım modunda.',
-                'deep_link' => '/panel/sistem-sagligi',
+                'message' => MessageCatalog::text('Site şu anda bakım modunda.'),
+                'deep_link' => PanelUrl::to('health'),
             ];
         }
 
@@ -238,9 +240,10 @@ final class RemoteController
 
         $session = $this->tokens->response($user, $request);
         $handoffToken = Handoff::forUser($user, 'kodmob-remote:'.(string) ($claims['sub'] ?? 'hub'), 60);
-        $redirectPath = (string) ($data['redirect_path'] ?? '/panel/');
-        if (! str_starts_with($redirectPath, '/')) {
-            $redirectPath = '/panel/';
+        // Uygulama 5.x'in /panel/ adresini gönderebilir: yeni köke çevrilir.
+        $redirectPath = (string) PanelUrl::normalize((string) ($data['redirect_path'] ?? '') ?: PanelUrl::to('overview'));
+        if (! str_starts_with($redirectPath, '/') || str_starts_with($redirectPath, '//')) {
+            $redirectPath = PanelUrl::to('overview');
         }
         $sep = str_contains($redirectPath, '?') ? '&' : '?';
         $panelUrl = rtrim((string) config('app.url'), '/').$redirectPath.$sep.'kodmob_remote=1&gecis='.$handoffToken;

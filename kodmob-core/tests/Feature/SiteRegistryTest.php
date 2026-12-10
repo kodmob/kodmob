@@ -178,12 +178,12 @@ class SiteRegistryTest extends TestCase
 
         SiteRegistry::create($this->payload());
         // Canlıdaki gibi (443): kayıttaki adres; yerelde (standart dışı bağlantı noktası) alan adı bu isteğin şemasıyla.
-        $this->getJson('https://kodmob.test/v1/me', $h)->assertJsonPath('projects', [['key' => 'demo', 'name' => 'Demo Site', 'panel' => 'https://demo.kodmob.test/panel/']]);
-        $this->getJson('http://127.0.0.1:8090/v1/me', $h)->assertJsonPath('projects.0.panel', 'http://demo.kodmob.test:8090/panel/');
+        $this->getJson('https://kodmob.test/v1/me', $h)->assertJsonPath('projects', [['key' => 'demo', 'name' => 'Demo Site', 'panel' => 'https://demo.kodmob.test/yonetim/']]);
+        $this->getJson('http://127.0.0.1:8090/v1/me', $h)->assertJsonPath('projects.0.panel', 'http://demo.kodmob.test:8090/yonetim/');
         // Yerel deneme adresi (anahtar.localhost) varsa yerelde o açılır; canlıda kayıttaki adres.
         $this->putJson('/v1/system/sites/demo', ['domains' => ['demo.kodmob.test', 'demo.localhost']], $h)->assertOk();
-        $this->getJson('http://127.0.0.1:8090/v1/me', $h)->assertJsonPath('projects.0.panel', 'http://demo.localhost:8090/panel/');
-        $this->getJson('https://kodmob.test/v1/me', $h)->assertJsonPath('projects.0.panel', 'https://demo.kodmob.test/panel/');
+        $this->getJson('http://127.0.0.1:8090/v1/me', $h)->assertJsonPath('projects.0.panel', 'http://demo.localhost:8090/yonetim/');
+        $this->getJson('https://kodmob.test/v1/me', $h)->assertJsonPath('projects.0.panel', 'https://demo.kodmob.test/yonetim/');
         $this->getJson('/v1/me', $this->as('editor'))->assertJsonPath('projects', []);
     }
 
@@ -193,7 +193,7 @@ class SiteRegistryTest extends TestCase
         $h = $this->admin(); // e-posta: yonetici@kodmob.test
         SiteRegistry::create($this->payload(['admin' => ['username' => 'demo-yonetici', 'email' => 'Yonetici@Kodmob.test', 'password' => 'gizli-sifre-123']]));
         $url = $this->postJson('https://kodmob.test/v1/system/sites/demo/handoff', [], $h)->assertOk()->assertJsonPath('expires_in', 60)->json('url');
-        $this->assertMatchesRegularExpression('#^https://demo\.kodmob\.test/panel/\?gecis=[0-9a-f]{48}$#', $url);
+        $this->assertMatchesRegularExpression('#^https://demo\.kodmob\.test/yonetim/\?gecis=[0-9a-f]{48}$#', $url);
         $token = explode('gecis=', $url)[1];
 
         Sites::run('demo', function () use ($token) {

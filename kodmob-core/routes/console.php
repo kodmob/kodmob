@@ -14,6 +14,7 @@ use App\Core\Extensions\ToolManifest;
 use App\Core\Extensions\ToolScaffold;
 use App\Core\Health\Health;
 use App\Core\Http\MessageCatalog;
+use App\Core\Http\UiLanguage;
 use App\Core\ModuleState;
 use App\Core\Security\Csp;
 use App\Core\Settings\SettingsService;
@@ -31,6 +32,7 @@ use App\Core\Setup\Upgrader;
 use App\Core\Sites\SiteExporter;
 use App\Core\Sites\SiteRegistry;
 use App\Core\Support\Clock;
+use App\Core\Support\PanelUrl;
 use App\Modules\Auth\Models\User;
 use App\Modules\Auth\Services\Handoff;
 use App\Modules\Auth\Services\PasswordPolicy;
@@ -133,7 +135,7 @@ Artisan::command('kodmob:login {username? : Yöneticinin kullanıcı adı (boşs
     $ttl = max(10, min(900, (int) $this->option('ttl')));
     // 127.0.0.1 yerine localhost: aynı bilgisayar, ama geçiş anahtarı (passkey) yalnızca alan adında çalışır.
     $base = (string) preg_replace('#^(https?://)127\.0\.0\.1(?=[:/]|$)#', '${1}localhost', rtrim((string) config('app.url'), '/'));
-    $url = $base.'/panel/?gecis='.Handoff::forUser($user, 'komut satırı', $ttl);
+    $url = $base.PanelUrl::base().'/?gecis='.Handoff::forUser($user, 'komut satırı', $ttl);
     if ($this->option('print')) {
         $this->line($url);
 
@@ -514,7 +516,8 @@ Artisan::command('kodmob:deploy {--check : Yalnızca denetle, hiçbir şey yazma
     $json = (bool) $this->option('json');
     $applied = null;
     if (! $this->option('check')) {
-        $blocking = array_values(array_filter(DeployCheck::requirements(), static fn ($c) => $c['level'] === 'error'));
+        // Komut satırının çıktısı Türkçe (denetimin metinleri isteğin dilinde: UiLanguage).
+        $blocking = array_values(array_filter(UiLanguage::using('tr', static fn () => DeployCheck::requirements()), static fn ($c) => $c['level'] === 'error'));
         if ($blocking === []) {
             try {
                 $applied = Deploy::apply();
@@ -525,7 +528,7 @@ Artisan::command('kodmob:deploy {--check : Yalnızca denetle, hiçbir şey yazma
             $applied = ['error' => 'Sunucu denetimi geçmedi; tablolar kurulmadı (aşağıda).'];
         }
     }
-    $checks = DeployCheck::run();
+    $checks = UiLanguage::using('tr', static fn () => DeployCheck::run());
     $level = isset($applied['error']) ? 'error' : DeployCheck::worst($checks);
     if ($json) {
         $this->line((string) json_encode(['level' => $level, 'applied' => $applied, 'checks' => $checks], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
@@ -610,12 +613,13 @@ Artisan::command('kodmob:install {--profile= : Projenin profili (başlangıçtan
         }
         $username = (string) $this->option('admin') ?: ($local['admin'] ?? '') ?: (string) $this->ask('İlk yöneticinin kullanıcı adı', 'yonetici');
         $email = (string) $this->option('email') ?: ($local['email'] ?? '') ?: (string) $this->ask('İlk yöneticinin e-postası', $username.'@example.com');
-        $password = (string) $this->option('password') ?: ($local['password'] ?? '');
+        // Kişisel yerel ayarın şifresi kısa olabilir (LocalDefaults::password); komut satırındaki kurala uyar.
+        [$password, $weak] = LocalDefaults::password((string) $this->option('password'), $local);
         $generated = $password === '';
         if ($generated) {
             $password = Str::password(16, symbols: false);
         }
-        $admin = $artisan(['kodmob:admin', $username, $email, '--password='.$password]);
+        $admin = $artisan(['kodmob:admin', $username, $email, '--password='.$password, ...($weak ? ['--weak'] : [])]);
         if (! $admin->successful()) {
             $this->error('Yönetici oluşturulamadı: '.trim($admin->errorOutput() ?: $admin->output()));
 
@@ -1089,7 +1093,21 @@ Artisan::command('kodmob:contracts {--check : Depodakiyle aynı değilse hata} {
  * dilli panelin çeviri dosyası (frontend-lang.json) bunu kullanır. Yeni mesaj eklenince yeniden üretilir; MessagesTest
  * depodakiyle karşılaştırır.
  */
-Artisan::command('kodmob:messages {--check : Depodakiyle aynı değilse hata}', function () {
+Artisan::command('kodmob:messages {--check : Depodakiyle aynı değilse hata} {--packages : Kurulu paketlerin messages.en.json\'unu günceller (eksikler boş)}', function () {
+    // Paket sözlüğü (6.0, K96): her paketin metinleri kendi messages.en.json'unda; var olan İngilizce kalır, kalkan metin
+    // düşer, yeni metin boş yazılır (doldurulana dek Türkçe görünür).
+    if ($this->option('packages')) {
+        foreach (Extensions::loaded() as $key => $tool) {
+            $path = $tool->dir.'/messages.en.json';
+            $old = is_file($path) ? (array) json_decode((string) file_get_contents($path), true) : [];
+            $new = array_map(static fn (string $code) => is_string($old[$code] ?? null) ? $old[$code] : '', array_combine(array_keys(MessageCatalog::package($tool)), array_keys(MessageCatalog::package($tool))));
+            file_put_contents($path, json_encode((object) $new, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n");
+            $empty = count(array_filter($new, static fn (string $v) => $v === ''));
+            $this->line(sprintf('  %-14s %d metin%s', $key, count($new), $empty ? ", {$empty} İngilizcesi eksik" : ''));
+        }
+
+        return 0;
+    }
     $file = resource_path('messages.json');
     $content = json_encode(MessageCatalog::framework(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n";
     $same = is_file($file) && str_replace("\r\n", "\n", (string) file_get_contents($file)) === $content;

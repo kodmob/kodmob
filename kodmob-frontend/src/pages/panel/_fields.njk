@@ -29,7 +29,7 @@
   <template x-if="f.type === 'slug'">
     <div class="pn-slug">
       <span class="pn-slug-prefix" x-show="slugPrefix({{ 'tab' if scope == 'l-' else 'item.locale' }})" x-text="slugPrefix({{ 'tab' if scope == 'l-' else 'item.locale' }})"></span>
-      <input class="input" :id="fieldId(f, '{{ scope }}')" x-model="{{ v }}" placeholder="otomatik" :aria-invalid="!!err({{ errPath }})" autocomplete="off" spellcheck="false">
+      <input class="input" :id="fieldId(f, '{{ scope }}')" x-model="{{ v }}" x-t:placeholder="fields.auto" :aria-invalid="!!err({{ errPath }})" autocomplete="off" spellcheck="false">
     </div>
   </template>
 
@@ -42,22 +42,22 @@
 
   <template x-if="f.type === 'html'">
     <div class="rte" x-data="kmRichText(() => {{ v }}, (value) => {{ v }} = value, () => item.locale || $store.media.altLocale)">
-      <div class="rte-toolbar" role="toolbar" aria-label="Biçimlendirme">
-        <button type="button" class="rte-btn" :class="is('heading', { level: 2 }) && 'is-active'" @click="run('toggleHeading', { level: 2 })" title="Başlık">H2</button>
-        <button type="button" class="rte-btn" :class="is('heading', { level: 3 }) && 'is-active'" @click="run('toggleHeading', { level: 3 })" title="Alt başlık">H3</button>
+      <div class="rte-toolbar" role="toolbar" x-t:aria-label="fields.rte.toolbar">
+        <button type="button" class="rte-btn" :class="is('heading', { level: 2 }) && 'is-active'" @click="run('toggleHeading', { level: 2 })" x-t:title="fields.rte.heading">H2</button>
+        <button type="button" class="rte-btn" :class="is('heading', { level: 3 }) && 'is-active'" @click="run('toggleHeading', { level: 3 })" x-t:title="fields.rte.subheading">H3</button>
         <span class="rte-sep" aria-hidden="true"></span>
-        <button type="button" class="rte-btn font-bold" :class="is('bold') && 'is-active'" @click="run('toggleBold')" title="Kalın (Ctrl+B)">B</button>
-        <button type="button" class="rte-btn italic" :class="is('italic') && 'is-active'" @click="run('toggleItalic')" title="İtalik (Ctrl+I)">I</button>
-        <button type="button" class="rte-btn" :class="is('link') && 'is-active'" @click="link()" title="Bağlantı"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg></button>
+        <button type="button" class="rte-btn font-bold" :class="is('bold') && 'is-active'" @click="run('toggleBold')" x-t:title="fields.rte.bold">B</button>
+        <button type="button" class="rte-btn italic" :class="is('italic') && 'is-active'" @click="run('toggleItalic')" x-t:title="fields.rte.italic">I</button>
+        <button type="button" class="rte-btn" :class="is('link') && 'is-active'" @click="link()" x-t:title="fields.rte.link"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg></button>
         <span class="rte-sep" aria-hidden="true"></span>
-        <button type="button" class="rte-btn" :class="is('bulletList') && 'is-active'" @click="run('toggleBulletList')" title="Madde listesi"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"/></svg></button>
-        <button type="button" class="rte-btn" :class="is('orderedList') && 'is-active'" @click="run('toggleOrderedList')" title="Numaralı liste">1.</button>
-        <button type="button" class="rte-btn" :class="is('blockquote') && 'is-active'" @click="run('toggleBlockquote')" title="Alıntı"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-quote"/></svg></button>
-        <button type="button" class="rte-btn" :class="is('codeBlock') && 'is-active'" @click="run('toggleCodeBlock')" title="Kod"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"/></svg></button>
-        <button type="button" class="rte-btn" @click="image()" title="Görsel ekle"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg></button>
+        <button type="button" class="rte-btn" :class="is('bulletList') && 'is-active'" @click="run('toggleBulletList')" x-t:title="fields.rte.bullets"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"/></svg></button>
+        <button type="button" class="rte-btn" :class="is('orderedList') && 'is-active'" @click="run('toggleOrderedList')" x-t:title="fields.rte.numbered">1.</button>
+        <button type="button" class="rte-btn" :class="is('blockquote') && 'is-active'" @click="run('toggleBlockquote')" x-t:title="fields.rte.quote"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-quote"/></svg></button>
+        <button type="button" class="rte-btn" :class="is('codeBlock') && 'is-active'" @click="run('toggleCodeBlock')" x-t:title="fields.rte.code"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"/></svg></button>
+        <button type="button" class="rte-btn" @click="image()" x-t:title="fields.addImage"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-image"/></svg></button>
         <span class="rte-sep" aria-hidden="true"></span>
-        <button type="button" class="rte-btn" @click="run('undo')" :disabled="!can('undo')" title="Geri al (Ctrl+Z)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button>
-        <button type="button" class="rte-btn" @click="run('redo')" :disabled="!can('redo')" title="Yinele (Ctrl+Y)"><svg class="icon icon-sm -scale-x-100" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button>
+        <button type="button" class="rte-btn" @click="run('undo')" :disabled="!can('undo')" x-t:title="fields.rte.undo"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button>
+        <button type="button" class="rte-btn" @click="run('redo')" :disabled="!can('redo')" x-t:title="fields.rte.redo"><svg class="icon icon-sm -scale-x-100" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button>
       </div>
       <div x-ref="area" class="rte-area"></div>
     </div>
@@ -104,22 +104,22 @@
     <div class="pn-image" x-data="{ over: false }" :class="over && 'is-over'" @dragover.prevent="over = true" @dragleave.self="over = false" @drop.prevent="over = false; pickImage({{ target }}, f.name, $event.dataTransfer.files)">
       <template x-if="{{ v }}">
         <div class="pn-image-preview">
-          <button type="button" class="pn-image-hit" @click="pickImage({{ target }}, f.name)" aria-label="Görseli değiştir ya da alt metnini düzenle"><img :src="{{ v }}.src" :alt="{{ v }}.alts?.[$store.media.altLocale] || ''"></button>
+          <button type="button" class="pn-image-hit" @click="pickImage({{ target }}, f.name)" x-t:aria-label="fields.image.change"><img :src="{{ v }}.src" :alt="{{ v }}.alts?.[$store.media.altLocale] || ''"></button>
           <p class="pn-alt-line" :class="missingAlt({{ v }}) && 'is-missing'">
             <svg class="icon icon-sm shrink-0" aria-hidden="true"><use :href="missingAlt({{ v }}) ? '#i-alert-circle' : '#i-check-circle'"/></svg>
-            <span class="min-w-0 flex-1 truncate" x-text="missingAlt({{ v }}) ? 'Alt metni eksik' : 'Alt: ' + {{ v }}.alts[$store.media.altLocale]"></span>
+            <span class="min-w-0 flex-1 truncate" x-text="missingAlt({{ v }}) ? $t('fields.image.noAlt') : $t('fields.image.alt', { alt: {{ v }}.alts[$store.media.altLocale] })"></span>
           </p>
           <div class="pn-image-actions">
-            <button type="button" class="btn btn-secondary btn-sm" @click="pickImage({{ target }}, f.name)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-pencil"/></svg> Değiştir / alt metin</button>
-            <button type="button" class="btn btn-ghost btn-sm" @click="{{ v }} = null"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg> Kaldır</button>
+            <button type="button" class="btn btn-secondary btn-sm" @click="pickImage({{ target }}, f.name)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-pencil"/></svg> <span x-t="fields.image.edit"></span></button>
+            <button type="button" class="btn btn-ghost btn-sm" @click="{{ v }} = null"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg> <span x-t="ui.remove"></span></button>
           </div>
         </div>
       </template>
       <template x-if="!{{ v }}">
         <button type="button" class="pn-drop" @click="pickImage({{ target }}, f.name)">
           <svg class="icon icon-lg" aria-hidden="true"><use href="#i-image"/></svg>
-          <span>Görsel seçin ya da buraya <span class="text-primary underline">sürükleyin</span></span>
-          <small>Kitaplık, yükleme ya da adres · JPG, PNG, WebP</small>
+          <span><span x-t="fields.image.pickA"></span> <span class="text-primary underline" x-t="fields.image.pickB"></span></span>
+          <small x-t="fields.image.sources"></small>
         </button>
       </template>
     </div>
@@ -129,19 +129,19 @@
     <div class="pn-gallery" x-data="{ over: false }" :class="over && 'is-over'" @dragover.prevent="over = true" @dragleave.self="over = false" @drop.prevent="over = false; addToGallery(f, $event.dataTransfer.files)">
       <template x-for="(img, i) in {{ v }}" :key="img.id + '-' + i">
         <figure class="pn-gallery-item" :class="missingAlt(img) && 'is-missing'">
-          <button type="button" class="pn-image-hit h-full" @click="editGalleryAlt(f, i)" :aria-label="(i + 1) + '. görselin alt metnini düzenle'"><img :src="img.thumb || img.src" :alt="img.alts?.[$store.media.altLocale] || ''" loading="lazy"></button>
+          <button type="button" class="pn-image-hit h-full" @click="editGalleryAlt(f, i)" :aria-label="$t('fields.gallery.editAlt', { n: i + 1 })"><img :src="img.thumb || img.src" :alt="img.alts?.[$store.media.altLocale] || ''" loading="lazy"></button>
           <span class="pn-gallery-no" x-text="i + 1"></span>
-          <span class="pn-gallery-warn" x-show="missingAlt(img)" title="Alt metni eksik"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert-circle"/></svg></span>
+          <span class="pn-gallery-warn" x-show="missingAlt(img)" x-t:title="fields.image.noAlt"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert-circle"/></svg></span>
           <div class="pn-gallery-tools">
-            <button type="button" @click="moveInGallery(f, i, -1)" :disabled="i === 0" aria-label="Öne al"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
-            <button type="button" @click="moveInGallery(f, i, 1)" :disabled="i === {{ v }}.length - 1" aria-label="Arkaya al"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
-            <button type="button" @click="removeFromGallery(f, i)" aria-label="Kaldır" class="is-danger"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button>
+            <button type="button" @click="moveInGallery(f, i, -1)" :disabled="i === 0" x-t:aria-label="fields.gallery.earlier"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+            <button type="button" @click="moveInGallery(f, i, 1)" :disabled="i === {{ v }}.length - 1" x-t:aria-label="fields.gallery.later"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+            <button type="button" @click="removeFromGallery(f, i)" x-t:aria-label="ui.remove" class="is-danger"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button>
           </div>
         </figure>
       </template>
       <button type="button" class="pn-gallery-add" @click="addToGallery(f)">
         <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
-        <span>Görsel ekle</span>
+        <span x-t="fields.addImage"></span>
       </button>
     </div>
   </template>
@@ -150,9 +150,9 @@
 
     <div class="pn-tags" x-data="{ draft: '' }" @click="$refs.tag.focus()">
       <template x-for="(tag, i) in {{ v }}" :key="i + tag">
-        <span class="pn-tag"><span x-text="tag"></span><button type="button" @click.stop="{{ v }}.splice(i, 1)" :aria-label="'Kaldır: ' + tag"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+        <span class="pn-tag"><span x-text="tag"></span><button type="button" @click.stop="{{ v }}.splice(i, 1)" :aria-label="$t('fields.removeTag', { tag })"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg></button></span>
       </template>
-      <input x-ref="tag" class="pn-tags-input" :id="fieldId(f, '{{ scope }}')" x-model="draft" @keydown.enter.prevent="draft = pushTag({{ v }}, draft, f.max)" @keydown.comma.prevent="draft = pushTag({{ v }}, draft, f.max)" @keydown.backspace="!draft && {{ v }}.length && {{ v }}.pop()" @blur="draft = pushTag({{ v }}, draft, f.max)" :placeholder="{{ v }}.length ? '' : 'Yazıp Enter\'a basın'">
+      <input x-ref="tag" class="pn-tags-input" :id="fieldId(f, '{{ scope }}')" x-model="draft" @keydown.enter.prevent="draft = pushTag({{ v }}, draft, f.max)" @keydown.comma.prevent="draft = pushTag({{ v }}, draft, f.max)" @keydown.backspace="!draft && {{ v }}.length && {{ v }}.pop()" @blur="draft = pushTag({{ v }}, draft, f.max)" :placeholder="{{ v }}.length ? '' : $t('fields.tagHint')">
     </div>
   </template>
 
@@ -181,13 +181,13 @@
           </template>
           </div>
           <div class="pn-row-tools">
-            <button type="button" class="btn-icon" @click="moveRow({{ v }}, i, -1)" :disabled="i === 0" aria-label="Yukarı"><svg class="icon icon-sm -rotate-90" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
-            <button type="button" class="btn-icon" @click="moveRow({{ v }}, i, 1)" :disabled="i === {{ v }}.length - 1" aria-label="Aşağı"><svg class="icon icon-sm rotate-90" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
-            <button type="button" class="btn-icon text-danger" @click="{{ v }}.splice(i, 1)" aria-label="Satırı sil"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button>
+            <button type="button" class="btn-icon" @click="moveRow({{ v }}, i, -1)" :disabled="i === 0" x-t:aria-label="fields.up"><svg class="icon icon-sm -rotate-90" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+            <button type="button" class="btn-icon" @click="moveRow({{ v }}, i, 1)" :disabled="i === {{ v }}.length - 1" x-t:aria-label="fields.down"><svg class="icon icon-sm rotate-90" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+            <button type="button" class="btn-icon text-danger" @click="{{ v }}.splice(i, 1)" x-t:aria-label="fields.deleteRow"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button>
           </div>
         </div>
       </template>
-      <button type="button" class="btn btn-ghost btn-sm self-start" @click="addRow({{ v }}, f)" :disabled="f.max && {{ v }}.length >= f.max"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> Satır ekle</button>
+      <button type="button" class="btn btn-ghost btn-sm self-start" @click="addRow({{ v }}, f)" :disabled="f.max && {{ v }}.length >= f.max"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> <span x-t="fields.addRow"></span></button>
     </div>
   </template>
 
@@ -198,16 +198,16 @@
   <template x-if="f.type === 'terms'">
     <div class="pn-chips" role="group" :aria-label="f.label">
       <template x-for="o in (options[f.postType] || [])" :key="o.value">
-        <button type="button" class="pn-chip" :aria-pressed="{{ v }}.includes(o.value)" @click="toggleIn({{ v }}, o.value)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg><span x-text="o.label + (o.status === 'draft' ? ' (taslak)' : '')"></span></button>
+        <button type="button" class="pn-chip" :aria-pressed="{{ v }}.includes(o.value)" @click="toggleIn({{ v }}, o.value)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg><span x-text="o.label + (o.status === 'draft' ? ' (' + $t('fields.draft') + ')' : '')"></span></button>
       </template>
-      <p class="text-muted text-sm" x-show="!(options[f.postType] || []).length">Henüz kayıt yok.</p>
+      <p class="text-muted text-sm" x-show="!(options[f.postType] || []).length" x-t="fields.noRecords"></p>
     </div>
   </template>
 
   <template x-if="f.type === 'post'">
     <select class="input" :id="fieldId(f, '{{ scope }}')" x-model.number="{{ v }}">
-      <option value="0">— Yok —</option>
-      <template x-for="o in (options[f.postType] || [])" :key="o.value"><option :value="o.value" x-text="o.label + (o.status === 'draft' ? ' (taslak)' : '')" :selected="o.value === {{ v }}"></option></template>
+      <option value="0" x-text="'— ' + $t('fields.none') + ' —'"></option>
+      <template x-for="o in (options[f.postType] || [])" :key="o.value"><option :value="o.value" x-text="o.label + (o.status === 'draft' ? ' (' + $t('fields.draft') + ')' : '')" :selected="o.value === {{ v }}"></option></template>
     </select>
   </template>
 

@@ -10,7 +10,7 @@ test('e-posta: deneme kayda düşer, SMTP alanları doğrulanır, şifre geri ge
     const errors = consoleErrors(page);
     const api = await apiClient(request);
     await login(page);
-    await page.goto('/panel/sistem-ayarlari/e-posta');
+    await page.goto('/yonetim/sistem-ayarlari/e-posta');
     await expect(page.locator('[data-testid=mail-mailer]')).toHaveValue('env');
 
     await page.click('[data-testid=mail-test]');
@@ -41,7 +41,7 @@ test('arka plan: cron yokken talep e-postaları yanıttan sonra gider', async ({
     const errors = consoleErrors(page);
     const api = await apiClient(request);
     await login(page);
-    await page.goto('/panel/sistem-ayarlari/arka-plan');
+    await page.goto('/yonetim/sistem-ayarlari/arka-plan');
     await expect(page.locator('[data-testid=jobs-cron]')).toContainText('Hiç çalışmadı');
 
     const before = (await api.get('/system/mail')).json.log.length;
@@ -53,7 +53,7 @@ test('arka plan: cron yokken talep e-postaları yanıttan sonra gider', async ({
     const kinds = (await api.get('/system/mail')).json.log.slice(0, 2).map((r) => `${r.kind}:${r.status}`).sort();
     expect(kinds).toEqual(['brief.notify:sent', 'brief.reply:sent']);
 
-    await page.goto('/panel/sistem-ayarlari/e-posta');
+    await page.goto('/yonetim/sistem-ayarlari/e-posta');
     await expect(page.locator('[data-testid=mail-log]')).toContainText('Talep bildirimi');
     await expect(page.locator('[data-testid=mail-log]')).toContainText('Talep yanıtı');
     expect(errors()).toEqual([]);

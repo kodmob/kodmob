@@ -1,3 +1,4 @@
+import { t } from '../shell/i18n.js';
 /**
  * Geçiş anahtarı (WebAuthn) yardımcıları: sunucunun JSON seçeneklerini (base64url) tarayıcının beklediği ArrayBuffer'lara,
  * tarayıcının sonucunu sunucuya giden JSON'a çevirir (kodmob-core Auth\Services\Passkeys, WebAuthn). Kütüphanesiz:
@@ -22,19 +23,22 @@ export function fromBase64Url(value) {
     return bytes.buffer;
 }
 
-/** Bu tarayıcıda ve bu adreste geçiş anahtarı kullanılabilir mi; değilse nedeni. */
+/**
+ * Bu tarayıcıda ve bu adreste geçiş anahtarı kullanılabilir mi; değilse nedeni (`reason` panelin dilinde, `code`
+ * unsupported | https | ip: sitenin giriş sayfası kendi sözlüğünden yazar).
+ */
 export function passkeySupport(win = typeof window !== 'undefined' ? window : undefined) {
-    if (!win?.PublicKeyCredential || !win.navigator?.credentials) return { ok: false, reason: 'Bu tarayıcı geçiş anahtarını desteklemiyor.' };
-    if (!win.isSecureContext) return { ok: false, reason: 'Geçiş anahtarı yalnızca güvenli bağlantıda (HTTPS) çalışır.' };
+    if (!win?.PublicKeyCredential || !win.navigator?.credentials) return { ok: false, code: 'unsupported', reason: t('login.pk.unsupported') };
+    if (!win.isSecureContext) return { ok: false, code: 'https', reason: t('login.pk.https') };
     const host = win.location?.hostname || '';
     if (/^\d{1,3}(\.\d{1,3}){3}$|^\[?[0-9a-f:]+\]?$/i.test(host)) {
         const port = win.location.port ? `:${win.location.port}` : '';
         // Bilgisayarın kendi adresinde (127.0.0.1, ::1) aynı sayfanın localhost'u tıklanabilir; ağdaki IP'de değil (telefonda
         // localhost başka cihaz).
         const local = /^127\.|^\[?::1\]?$/.test(host) ? `http://localhost${port}${win.location.pathname}${win.location.search || ''}` : undefined;
-        return { ok: false, reason: `Geçiş anahtarı IP adresinde çalışmaz: adresi localhost ile açın (ör. http://localhost:${win.location.port || '80'}${win.location.pathname}).`, ...(local ? { local } : {}) };
+        return { ok: false, code: 'ip', reason: t('login.pk.ip', { url: `http://localhost:${win.location.port || '80'}${win.location.pathname}` }), ...(local ? { local } : {}) };
     }
-    return { ok: true, reason: '' };
+    return { ok: true, code: '', reason: '' };
 }
 
 /** Kayıt seçenekleri (sunucu JSON'u) → navigator.credentials.create({ publicKey }). */
@@ -60,7 +64,7 @@ export function requestOptions(json) {
 export function registrationJSON(credential, name = '') {
     const r = credential.response;
     const publicKey = r.getPublicKey?.();
-    if (!publicKey) throw new Error('Tarayıcınız geçiş anahtarının genel anahtarını vermiyor; tarayıcınızı güncelleyin.');
+    if (!publicKey) throw new Error(t('login.pk.noKey'));
     return {
         id: toBase64Url(credential.rawId),
         clientDataJSON: toBase64Url(r.clientDataJSON),
@@ -84,10 +88,18 @@ export function assertionJSON(credential) {
     };
 }
 
+/** Hatanın kodu: '' (kişi vazgeçti, zaman aşımı: sessiz), exists, blocked ya da failed (ileti varsa `error.message`). */
+export function passkeyErrorCode(error) {
+    if (error?.name === 'NotAllowedError' || error?.name === 'AbortError') return '';
+    if (error?.name === 'InvalidStateError') return 'exists';
+    if (error?.name === 'SecurityError') return 'blocked';
+    return 'failed';
+}
+
 /** Kişinin vazgeçmesi ya da zaman aşımı: sessiz; diğer hatalar iletiyle. */
 export function passkeyError(error) {
     if (error?.name === 'NotAllowedError' || error?.name === 'AbortError') return '';
-    if (error?.name === 'InvalidStateError') return 'Bu cihazdaki geçiş anahtarı zaten kayıtlı.';
-    if (error?.name === 'SecurityError') return 'Bu adreste geçiş anahtarı kullanılamıyor (HTTPS ya da localhost gerekir).';
-    return error?.message || 'Geçiş anahtarı kullanılamadı.';
+    if (error?.name === 'InvalidStateError') return t('login.pk.exists');
+    if (error?.name === 'SecurityError') return t('login.pk.blocked');
+    return error?.message || t('login.pk.failed');
 }

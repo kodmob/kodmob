@@ -76,13 +76,13 @@ bildirim, CSP izni, panel sayfası (profilin `panel.js` `PAGES`'i)… Hangi iş 
 gerekçeyle eklenir. Uç, yetki, ayar ya da olay değişince `php artisan kodmob:contracts`. Gövde biçimi bildirimsel:
 `Core\Http\Schema` + `Field`, uç `Core\Contracts\RequestSchemas`'a. Hata: `DomainException` /
 `ValidationException::fields()` (Türkçe mesaj + kod; ön yüz `kodmob-frontend/src/domain/errors.js`); her mesajın kodu
-(`kodmob:messages`). Gizli değerler `Core\Support\Secret::seal()` ile saklanır, panele geri gönderilmez.
+(`kodmob:messages`) ve İngilizcesi (`resources/messages.en.json`; sunucu isteğin dilinde döndürür). Gizli değerler `Core\Support\Secret::seal()` ile saklanır, panele geri gönderilmez.
 
 **Veritabanı.** SQLite, MySQL/MariaDB ve PostgreSQL; testler üçünde de geçmeli (`npm run test:db`). Sürüme özgü SQL
 yalnızca `app/Core/Database` altında. Migration'lar taşınabilir; canlıdaki tabloya değişiklik yeni migration'la.
 
 **Sayfalar.** Site: profilin `routes.config.js` + şablonları, sunucu kabuğu `public/render.php`; panelden değişen metin
-`tx()`, değişmeyen `t()`; CSP satır içi stil ve betiğe kapalı. Profilin bloğu çatı bloğunun işini yapıyorsa ayrı blok
+bölgenin bloğunda (`zone()`; `tx()` 6.0'da yalnızca eski sayfalar), değişmeyen `t()`; CSP satır içi stil ve betiğe kapalı. Profilin bloğu çatı bloğunun işini yapıyorsa ayrı blok
 yazılmaz, çatı bloğuna görünüm seçeneği eklenir (08-bloklar › Bloğun yeri). Panel menüsü beş bölüm (`meta.js` `SECTIONS`); projenin
 panel sayfası profilin `panel.js`'inde. Ayrıntı: docs/gelistirici/10-kayitlar.md (Site sayfaları, Panel).
 

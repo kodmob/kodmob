@@ -10,14 +10,15 @@ import { api } from './api.js';
 import { href } from './routes.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
+import { t } from '../shell/i18n.js';
 
 const LEVELS = {
-    ok: ['İyi', 'badge-success'],
-    info: ['Bilgi', 'badge-neutral'],
-    warn: ['Dikkat', 'badge-warning'],
-    critical: ['Kritik', 'badge-danger'],
+    ok: [t('health.level.ok'), 'badge-success'],
+    info: [t('health.level.info'), 'badge-neutral'],
+    warn: [t('health.level.warn'), 'badge-warning'],
+    critical: [t('health.level.critical'), 'badge-danger'],
 };
-const OVERALL = { ok: 'Sistem iyi durumda', warn: 'Dikkat gerekiyor', critical: 'Kritik bulgu var' };
+const OVERALL = { ok: t('health.overall.ok'), warn: t('health.overall.warn'), critical: t('health.overall.critical') };
 const RANK = { critical: 0, warn: 1, info: 2 };
 
 export function kmHealth() {
@@ -40,7 +41,7 @@ export function kmHealth() {
             try {
                 this.report = await api.health();
             } catch (e) {
-                this.error = e?.message || 'Sağlık verisi alınamadı.';
+                this.error = e?.message || t('health.loadFailedDot');
             } finally {
                 this.loading = false;
             }
@@ -75,13 +76,13 @@ export function kmHealth() {
 
         async send() {
             if (!this.report?.report_to) {
-                toast.warning('Önce rapor alıcısını yazın: Ayarlar › Sistem sağlığı.');
+                toast.warning(t('health.recipientFirst'));
                 return;
             }
             this.sending = true;
             try {
                 await api.healthReport();
-                toast.success('Sağlık özeti rapor alıcısına gönderildi.');
+                toast.success(t('health.sent'));
             } catch (e) {
                 toast.error(e);
             } finally {
@@ -98,16 +99,16 @@ export function kmHealth() {
 
         async clearErrors() {
             const ok = await confirmAction({
-                title: 'Hata kodları temizlensin mi?',
-                message: 'Kayıtlı bütün hata kodları ve ayrıntıları silinir. Kullanıcının ileteceği eski kodlar bir daha bulunamaz.',
-                confirmText: 'Temizle',
+                title: t('health.clearTitle'),
+                message: t('health.clearText'),
+                confirmText: t('health.clear'),
                 tone: 'danger',
             });
             if (!ok) return;
             try {
                 await api.clearHealthErrors();
                 this.errors = [];
-                toast.success('Hata kodları temizlendi.');
+                toast.success(t('health.cleared'));
             } catch (e) {
                 toast.error(e);
             }

@@ -3,6 +3,7 @@
 namespace App\Core\Settings;
 
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Secret;
 use App\Core\Support\Text;
 
@@ -68,31 +69,31 @@ final class SettingDefinition
             case 'bool':
                 $value = filter_var($raw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
                 if ($value === null) {
-                    throw ValidationException::field($this->key, $this->label.': evet ya da hayır olmalı.');
+                    throw ValidationException::field($this->key, MessageCatalog::format('{label}: evet ya da hayır olmalı.', ['label' => MessageCatalog::text($this->label)]));
                 }
 
                 return $value;
             case 'int':
                 $value = filter_var(is_string($raw) ? trim($raw) : $raw, FILTER_VALIDATE_INT);
                 if ($value === false) {
-                    throw ValidationException::field($this->key, $this->label.': tam sayı olmalı.');
+                    throw ValidationException::field($this->key, MessageCatalog::format('{label}: tam sayı olmalı.', ['label' => MessageCatalog::text($this->label)]));
                 }
                 break;
             case 'float':
                 $normalized = is_string($raw) ? str_replace(',', '.', trim($raw)) : $raw;
                 $value = filter_var($normalized, FILTER_VALIDATE_FLOAT);
                 if ($value === false) {
-                    throw ValidationException::field($this->key, $this->label.': sayı olmalı.');
+                    throw ValidationException::field($this->key, MessageCatalog::format('{label}: sayı olmalı.', ['label' => MessageCatalog::text($this->label)]));
                 }
                 break;
             default:
                 $text = Text::field($raw);
                 if ($this->options && ! array_key_exists($text, $this->options)) {
-                    throw ValidationException::field($this->key, $this->label.': geçersiz seçim.');
+                    throw ValidationException::field($this->key, MessageCatalog::format('{label}: geçersiz seçim.', ['label' => MessageCatalog::text($this->label)]));
                 }
                 if ($this->format === 'color' && $text !== '') {
                     if (! preg_match('/^#?([0-9a-f]{6})$/i', $text, $m)) {
-                        throw ValidationException::field($this->key, $this->label.': #1F5EFF gibi altı haneli renk kodu olmalı.');
+                        throw ValidationException::field($this->key, MessageCatalog::format('{label}: #1F5EFF gibi altı haneli renk kodu olmalı.', ['label' => MessageCatalog::text($this->label)]));
                     }
                     $text = '#'.strtolower($m[1]);
                 }
@@ -100,11 +101,17 @@ final class SettingDefinition
                 return $text;
         }
 
+        // Mesaj isteğin dilinde: ad ve birim de (6.0, K41).
+        $params = ['label' => MessageCatalog::text($this->label), 'unit' => MessageCatalog::text($this->unit)];
         if ($this->min !== null && $value < $this->min) {
-            throw ValidationException::field($this->key, trim(sprintf('%s en az %s %s olmalı.', $this->label, $this->min, $this->unit)));
+            throw ValidationException::field($this->key, $this->unit !== ''
+                ? MessageCatalog::format('{label} en az {min} {unit} olmalı.', $params + ['min' => $this->min])
+                : MessageCatalog::format('{label} en az {min} olmalı.', $params + ['min' => $this->min]));
         }
         if ($this->max !== null && $value > $this->max) {
-            throw ValidationException::field($this->key, trim(sprintf('%s en fazla %s %s olmalı.', $this->label, $this->max, $this->unit)));
+            throw ValidationException::field($this->key, $this->unit !== ''
+                ? MessageCatalog::format('{label} en fazla {max} {unit} olmalı.', $params + ['max' => $this->max])
+                : MessageCatalog::format('{label} en fazla {max} olmalı.', $params + ['max' => $this->max]));
         }
 
         return $value;
@@ -129,19 +136,24 @@ final class SettingDefinition
         };
     }
 
+    /**
+     * Panelin tanımı: metinler isteğin dilinde (6.0, K41; MessageCatalog::text). `group` Türkçe kalır (ayarın yeri ve
+     * sekmenin adresi ondan, ör. `?grup=kimlik`); ekranda `group_label`.
+     */
     public function toArray(): array
     {
         return [
             'key' => $this->key,
             'type' => $this->type,
             'default' => $this->default,
-            'label' => $this->label,
+            'label' => MessageCatalog::text($this->label),
             'group' => $this->group,
-            'help' => $this->help,
+            'group_label' => MessageCatalog::text($this->group),
+            'help' => MessageCatalog::text($this->help),
             'min' => $this->min,
             'max' => $this->max,
-            'unit' => $this->unit,
-            'options' => (object) $this->options,
+            'unit' => MessageCatalog::text($this->unit),
+            'options' => (object) array_map(static fn ($label) => MessageCatalog::text((string) $label), $this->options),
             'format' => $this->format,
             'scope' => $this->scope(),
         ];

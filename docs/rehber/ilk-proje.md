@@ -52,7 +52,7 @@ Tarayıcı panelde oturum açık açılır. Kalıcı bir yerel şifre için bir 
 ## Oldu mu?
 
 - `http://127.0.0.1:8090/` site açılıyor.
-- `http://127.0.0.1:8090/panel/` panel açılıyor, sol üstteki noktalı düğme menüyü getiriyor.
+- `http://127.0.0.1:8090/yonetim/` (İngilizce varsayılan dilde `/manage/`) yönetim açılıyor, sol üstteki noktalı düğme menüyü getiriyor.
 - Panelde **Proje Ayarları › Kimlik**'te site adını değiştir: sayfayı yenileyince sitede görünür (derleme gerekmez).
 
 ## İlk değişiklik

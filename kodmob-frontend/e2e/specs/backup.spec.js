@@ -10,7 +10,7 @@ test('otomatik yedek: aç, şimdi yedekle, indir', async ({ page, request }) => 
     const errors = consoleErrors(page);
     const api = await apiClient(request);
     await login(page);
-    await page.goto('/panel/sistem-ayarlari/yedekleme');
+    await page.goto('/yonetim/sistem-ayarlari/yedekleme');
     const card = page.locator('[data-testid=auto-backup]');
     // Ayarlar yüklenince (düğmeler görünür) tıklanır; önce tıklanırsa yüklenen ayar tıklamayı ezer.
     await expect(card.locator('[data-testid=auto-backup-save]')).toBeVisible();

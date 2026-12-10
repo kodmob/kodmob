@@ -1,8 +1,7 @@
 /*
- * Uygulama kabuğu (pn-*): yönetim panelinin (/panel/) ve üye portalının (/app/) ortak üst barı, uygulama başlatıcısı,
- * sayfa sekmeleri ve mobil alt menüsü. Renkler belirteçlerden: panelde panelin, portalda sitenin (profilin) paleti.
- * Yön mantıksal (ms-/me-, ps-/pe-, start-/end-): portal sağdan sola dilde de doğru akar, panelde görünüm aynı.
- * İşaretleme: pages/panel/index.njk ve pages/portal/index.njk.
+ * Uygulama kabuğu (pn-*): yönetimin (/yonetim/) ve app'in (/app/) ortak üst barı, uygulama başlatıcısı, sayfa sekmeleri
+ * ve mobil alt menüsü (6.0, K51). Renkler yönetimin belirteçlerinden. Yön mantıksal (ms-/me-, ps-/pe-, start-/end-).
+ * İşaretleme: shell/layout.njk (yüzeyler pages/panel/index.njk ve pages/app/index.njk).
  */
 @theme {
   --spacing-topbar: 3.5rem;     /* 56px mobil üst bar */

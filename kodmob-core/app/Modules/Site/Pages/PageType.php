@@ -158,6 +158,23 @@ final class PageType extends ContentType
         return true;
     }
 
+    /**
+     * Sayfayı yayından kaldırır (taslak; ziyaretçiye 404, bağlantıları boş). Sayfalar › Pasife al (K28).
+     *
+     * @return bool durum değişti mi
+     */
+    public function unpublish(int $id): bool
+    {
+        $record = $this->get($id);
+        if ($record->status !== 'publish') {
+            return false;
+        }
+        ContentRepository::update($record->id, self::POST_TYPE, ['status' => 'draft']);
+        $this->changed($record->id);
+
+        return true;
+    }
+
     /** Yayındaki sayfanın bu dildeki adresi (blok bağlantısı `page:12`); yoksa boş. */
     public static function publishedSlug(int $id, string $locale): string
     {

@@ -1,3 +1,4 @@
+import { t } from '../shell/i18n.js';
 /**
  * Panel uzantı noktası: projenin panel.js'i (profil klasöründe) çatının panel dosyalarına dokunmadan
  * içerik türleri (`TYPES`) ve özel sayfalar (`PAGES`) ekler. Bu dosya profil takma adı gerektirmez:
@@ -11,9 +12,9 @@
  * sayfaları Sayfa düzenleyiciden açılır). `blocks`: içeriği Sayfa düzenleyicide (düzenleyicide bağlantı).
  */
 export const FRAMEWORK_TYPES = {
-    posts: { label: 'Blog', singular: 'Yazı', icon: 'pencil', orderable: false, newLabel: 'Yeni yazı', record: 'post', can: 'km_manage_posts', slug: 'blog' },
-    pages: { label: 'Blok sayfaları', singular: 'Blok sayfası', icon: 'layers', orderable: false, newLabel: 'Yeni sayfa', record: 'page', can: 'km_manage_pages', slug: 'blok-sayfalari', menu: false, blocks: true,
-        guide: 'Sayfa düzenleyicide bloklarla kurulan sayfalar (kampanya, etkinlik, hakkımızda…): başlık, adres ve paylaşım bilgisi burada; içeriği Sayfa düzenleyicide.' },
+    posts: { label: t('types.posts.label'), singular: t('types.posts.singular'), icon: 'pencil', orderable: false, newLabel: t('types.posts.newLabel'), record: 'post', can: 'km_manage_posts', slug: 'blog' },
+    pages: { label: t('types.pages.label'), singular: t('types.pages.singular'), icon: 'layers', orderable: false, newLabel: t('types.pages.newLabel'), record: 'page', can: 'km_manage_pages', slug: 'blok-sayfalari', menu: false, blocks: true,
+        guide: t('types.pages.guide') },
 };
 
 /** Projenin türleri önce (menü sırası), paketlerinki ardından, çatınınkiler sonda. */

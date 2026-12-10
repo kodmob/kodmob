@@ -3,6 +3,7 @@
 namespace App\Core\Sms;
 
 use App\Core\Exceptions\DomainException;
+use App\Core\Http\MessageCatalog;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -76,7 +77,7 @@ final class NetgsmGateway implements SmsGateway
             /** @var Response $response */
             $response = $method === 'get' ? $request->get(self::URL.$path, $data) : $request->post(self::URL.$path, $data);
         } catch (ConnectionException $e) {
-            throw new DomainException('km_sms_failed', 'NetGSM\'e bağlanılamadı: '.mb_substr($e->getMessage(), 0, 200), 502);
+            throw new DomainException('km_sms_failed', MessageCatalog::format('NetGSM\'e bağlanılamadı: {error}', ['error' => mb_substr($e->getMessage(), 0, 200)]), 502);
         }
         $json = $response->json();
         $code = is_array($json) ? (string) ($json['code'] ?? '') : '';
@@ -84,9 +85,9 @@ final class NetgsmGateway implements SmsGateway
             return $json;
         }
         if ($code === '') {
-            throw new DomainException('km_sms_failed', 'NetGSM beklenmeyen bir yanıt verdi (HTTP '.$response->status().').', 502);
+            throw new DomainException('km_sms_failed', MessageCatalog::format('NetGSM beklenmeyen bir yanıt verdi (HTTP {status}).', ['status' => $response->status()]), 502);
         }
 
-        throw new DomainException('km_sms_failed', 'NetGSM: '.(self::ERRORS[$code] ?? 'tanımsız hata.').' (kod '.$code.')', 422, ['provider_code' => $code]);
+        throw new DomainException('km_sms_failed', MessageCatalog::format('NetGSM: {error} (kod {code})', ['error' => MessageCatalog::text(self::ERRORS[$code] ?? 'tanımsız hata.'), 'code' => $code]), 422, ['provider_code' => $code]);
     }
 }

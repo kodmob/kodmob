@@ -11,6 +11,7 @@
  */
 import { http } from '../../services/http.js';
 import { fmt } from '../../domain/format.js';
+import { t } from '../../shell/i18n.js';
 
 const store = (name) => window.Alpine.store(name);
 
@@ -24,23 +25,23 @@ export async function deleteRecord({ type, id, label = '', onRestored = null }) 
         const plan = await http.get('/records/plan', { type, id });
         const name = plan.title || label || `#${id}`;
         if (plan.blockers?.length) {
-            toast.error(plan.blockers[0], { title: `${name} silinemez` });
+            toast.error(plan.blockers[0], { title: t('records.cannotDelete', { name }) });
             return null;
         }
         const notes = (plan.notes || []).slice(0, 3).join(' ');
         const ok = await store('confirm').ask({
-            title: `${name} silinsin mi?`,
+            title: t('records.confirmTitle', { name }),
             message: plan.permanent
-                ? `Bu kayıt kalıcı silinir; geri yüklenemez.${notes ? ` ${notes}` : ''}`
-                : `Kayıt listelerden ve siteden kalkar.${notes ? ` ${notes}` : ''} Kalıcı silinmez; "Silinenler"den geri yüklenebilir.`,
-            summary: (plan.groups || []).map((g) => ({ label: g.label, value: `${fmt.number(g.count)} kayıt` })),
-            confirmText: plan.permanent ? 'Kalıcı olarak sil' : 'Sil',
+                ? [t('records.permanent'), notes].filter(Boolean).join(' ')
+                : [t('records.hidden'), notes, t('records.restorable')].filter(Boolean).join(' '),
+            summary: (plan.groups || []).map((g) => ({ label: g.label, value: t('grid.records', { count: g.count, n: fmt.number(g.count) }) })),
+            confirmText: plan.permanent ? t('records.deletePermanently') : t('ui.delete'),
             tone: 'danger',
         });
         if (!ok) return null;
         const result = await http.post('/records/hide', { type, id, label: label || name });
-        toast.success(result.message || `${name} silindi.`, result.permanent ? {} : {
-            action: { label: 'Geri Al', run: async () => (await restoreRecord({ type, id, label: name })) && onRestored?.() },
+        toast.success(result.message || t('records.deleted', { name }), result.permanent ? {} : {
+            action: { label: t('records.undo'), run: async () => (await restoreRecord({ type, id, label: name })) && onRestored?.() },
         });
         return result;
     } catch (error) {
@@ -60,9 +61,9 @@ export async function deleteRecords(items) {
     const toast = store('toast');
     if (!items.length) return null;
     const ok = await store('confirm').ask({
-        title: `${fmt.number(items.length)} kayıt silinsin mi?`,
-        message: 'Kayıtlar listelerden ve siteden kalkar. Silinemeyen kayıt nedeniyle bildirilir ve yerinde kalır. İçerik kalıcı silinmez; "Silinenler"den geri yüklenir (talepler kalıcı silinir).',
-        confirmText: 'Hepsini Sil',
+        title: t('records.bulkTitle', { count: items.length, n: fmt.number(items.length) }),
+        message: t('records.bulkMessage'),
+        confirmText: t('records.deleteAll'),
         tone: 'danger',
     });
     if (!ok) return null;
@@ -73,13 +74,13 @@ export async function deleteRecords(items) {
             await http.post('/records/hide', { type: item.type, id: item.id, label: item.label || `#${item.id}` });
             done += 1;
         } catch (error) {
-            failed.push({ label: item.label || `#${item.id}`, message: error?.message || 'silinemedi' });
+            failed.push({ label: item.label || `#${item.id}`, message: error?.message || t('records.failedOne') });
         }
     }
-    if (done) toast.success(`${fmt.number(done)} kayıt silindi.`);
+    if (done) toast.success(t('records.bulkDone', { count: done, n: fmt.number(done) }));
     if (failed.length) {
         const first = failed.slice(0, 3).map((f) => `${f.label}: ${f.message}`).join(' · ');
-        toast.error(`${fmt.number(failed.length)} kayıt silinemedi. ${first}${failed.length > 3 ? ' …' : ''}`);
+        toast.error(`${t('records.bulkFailed', { count: failed.length, n: fmt.number(failed.length) })} ${first}${failed.length > 3 ? ' …' : ''}`);
     }
     return { done, failed };
 }
@@ -88,7 +89,7 @@ export async function deleteRecords(items) {
 export async function restoreRecord({ type, id, label = '' }) {
     try {
         await http.post('/records/restore', { type, id });
-        store('toast').success(`${label || `#${id}`} geri yüklendi.`);
+        store('toast').success(t('records.restored', { name: label || `#${id}` }));
         return true;
     } catch (error) {
         store('toast').error(error);

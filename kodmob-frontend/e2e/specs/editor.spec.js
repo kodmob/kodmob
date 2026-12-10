@@ -16,14 +16,15 @@ test('proje: dil ekle, yayınla, eskime, kaldır', async ({ page, request }) => 
     const errors = consoleErrors(page);
     const s = stamp();
     await login(page);
-    await page.goto('/panel/projeler/yeni');
+    // 4e (K85): kayıt düzenleyicisi app'te.
+    await page.goto('/app/olustur/projeler');
     await expect(page.locator('[data-testid=locale-tabs]')).toBeVisible();
     expect(await tabs(page), 'yeni kayıt yalnız varsayılan dille').toBe('tr');
     await page.fill('#f-l-title', `E2E Düzenleyici ${s}`);
     await page.fill('#f-l-slug', `e2e-duzen-${s}`);
     await page.evaluate(() => (window.Alpine.$data(document.querySelector('[x-data^="kmEditor"]')).item.status = 'publish'));
     await saveEditor(page);
-    await expect(page).toHaveURL(/\/panel\/projeler\/\d+$/);
+    await expect(page).toHaveURL(/\/app\/icerik\/projeler\/\d+$/);
     expect((await statusOf(request, `/projeler/e2e-duzen-${s}/`)).status).toBe(200);
 
     // EN: kopya ile ekle, taslak; yayına al.
@@ -75,7 +76,7 @@ test('görsel alt metinleri dil kaydından; varsayılan dil zorunlu', async ({ p
     expect(project.status).toBe(201);
 
     await login(page);
-    await page.goto(`/panel/projeler/${project.json.id}`);
+    await page.goto(`/app/icerik/projeler/${project.json.id}`);
     await expect(page.locator('.pn-alt-line').first()).toContainText(`E2E görsel ${s}`);
     await page.locator('.pn-image-preview .pn-image-hit').first().click();
     for (const code of ['tr', 'en', 'de']) await expect(page.locator(`#alt-${code}`)).toBeVisible();
@@ -90,7 +91,7 @@ test('blog: çeviri oluştur, düzenleyicisi açılır, gruptan ayır', async ({
     const errors = consoleErrors(page);
     const s = stamp();
     await login(page);
-    await page.goto('/panel/blog/yeni');
+    await page.goto('/app/olustur/blog');
     await expect(page.locator('[data-testid=post-translations]')).toContainText('Kaydettikten sonra');
     await page.fill('#f-s-title', `E2E yazı ${s}`);
     await saveEditor(page);

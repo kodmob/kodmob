@@ -14,7 +14,11 @@ export const API = {
 
 export const ROUTES = {
     HOME: '/',
-    /** Yönetim paneli; oturum yoksa giriş ekranını kendisi gösterir. */
+    /**
+     * Yedek giriş adresi: giriş sayfası sayfanın rota tablosundan gelir (km-i18n `authLogin`; auth/flow.js `loginUrl`).
+     * Tablosu olmayan sayfada yönetim: sunucu /panel/'i yönetimin köküne 301 ile, yönetim oturumsuzken giriş sayfasına
+     * yönlendirir.
+     */
     LOGIN: '/panel/',
 };
 

@@ -1,21 +1,25 @@
 /**
- * Sosyal (araç `social`; kodmob-core Modules\Social): Akış'ta paylaş, beğen, yorum yap; profilde "Gönderileri";
- * panelde İçerik › Gönderiler'den kaldır. `npm run e2e -- --tools` (başlangıç profili + üyelik ve sosyal açık) koşar.
+ * Sosyal paketi (6.0 aşama 3g4b'den kişiye): app'e giren kişi sitenin Akış'ında paylaşır, beğenir, yorum yapar
+ * (oturum sitede de geçerli); ziyaretçi okur, giriş bağlantısı görür; yönetimde İçerik › Gönderiler'den kaldırılır.
+ * Profildeki "Gönderileri" herkese açık profille (3g5). `npm run e2e -- --tools` koşar.
  */
 import { test, expect } from '@playwright/test';
-import { consoleErrors, login, memberIn, requires, rowAction } from '../helpers.js';
+import { apiClient, appSignIn, appUser, consoleErrors, login, requires, rowAction } from '../helpers.js';
 
-test('sosyal: paylaş, beğen, yorum, profilde gönderiler, panelde kaldır', async ({ browser, request }) => {
-    // İki üye, ziyaretçi ve panel: dört tarayıcı bağlamı.
+test('sosyal: paylaş, beğen, yorum, ziyaretçi okur, yönetimde kaldır', async ({ browser, request }) => {
+    // İki kişi, ziyaretçi ve yönetim: dört tarayıcı bağlamı.
     test.setTimeout(180000);
-    await requires(request, { modules: ['members', 'social'] });
+    await requires(request, { modules: ['social'] });
+    const api = await apiClient(request);
+    const ayse = await appUser(api, 'Ayse');
+    const mehmet = await appUser(api, 'Mehmet');
     const ayseCtx = await browser.newContext();
     const mehmetCtx = await browser.newContext();
-    const ayse = await memberIn(ayseCtx, 'Ayse');
-    await memberIn(mehmetCtx, 'Mehmet');
     const a = await ayseCtx.newPage();
     const m = await mehmetCtx.newPage();
     const errors = consoleErrors(a);
+    await appSignIn(a, ayse);
+    await appSignIn(m, mehmet);
     const text = `İlk hasat ${Date.now()}`;
 
     // Ayşe paylaşır.
@@ -38,20 +42,21 @@ test('sosyal: paylaş, beğen, yorum, profilde gönderiler, panelde kaldır', as
     await expect(post.locator('[data-testid=social-comment-list]')).toContainText('Hayırlı olsun');
     await expect(post.locator('[data-testid=social-comments]')).toContainText('1');
 
-    // Ziyaretçi okur; profilde "Gönderileri".
+    // Ziyaretçi okur; paylaşmak için giriş bağlantısı (girişten sonra Akış'a döner).
     const visitor = await browser.newPage();
     await visitor.goto('/akis/');
     await expect(visitor.locator('[data-post]').filter({ hasText: text })).toBeVisible();
-    const profile = await (await request.get(`/uye/${ayse.username}/`)).text();
-    expect(profile).toContain('Gönderileri');
-    expect(profile).toContain(text.slice(0, 20));
+    await expect(visitor.locator('[data-testid=social-compose]')).toBeHidden();
+    await visitor.getByTestId('social-login').click();
+    await expect(visitor).toHaveURL(/next=%2Fakis%2F/);
     await visitor.close();
 
     // Panel: kaldır; akıştan düşer.
     const panel = await browser.newPage();
     await login(panel);
-    await panel.goto('/panel/gonderiler');
+    await panel.goto('/yonetim/gonderiler');
     const row = panel.locator('[data-testid=social-grid] tr[data-grid-row]').filter({ hasText: text });
+    await expect(row).toContainText(`@${ayse.username}`);
     await rowAction(row, 'remove');
     await expect(row).toContainText('Kaldırıldı');
     await panel.close();

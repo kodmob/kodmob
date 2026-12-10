@@ -7,9 +7,10 @@ namespace App\Core\Setup;
  * e-postası ve şifresi. Dosya hiçbir projenin içinde değil, kullanıcının ev klasöründe; depoya girmez.
  *
  *   %USERPROFILE%\.kodmob\yerel.json   (macOS / Linux: ~/.kodmob/yerel.json; başka yer: KODMOB_YEREL ortam değişkeni)
- *   { "admin": "ayse", "email": "ayse@ornek.com", "password": "en-az-10-karakter" }
+ *   { "admin": "ayse", "email": "ayse@ornek.com", "password": "…" }
  *
- * Komut satırındaki `--admin`, `--email`, `--password` bunun üstündedir. Dosya yoksa ya da bozuksa boş dizi.
+ * Komut satırındaki `--admin`, `--email`, `--password` bunun üstündedir. Dosya yoksa ya da bozuksa boş dizi. Buradaki
+ * şifre kısa olabilir (en az 4 karakter, `kodmob:admin --weak`): yalnızca bu bilgisayarın yerel kurulumlarıdır.
  */
 final class LocalDefaults
 {
@@ -22,6 +23,24 @@ final class LocalDefaults
         $home = (string) (getenv('USERPROFILE') ?: getenv('HOME') ?: '');
 
         return $home === '' ? null : rtrim($home, '/\\').DIRECTORY_SEPARATOR.'.kodmob'.DIRECTORY_SEPARATOR.'yerel.json';
+    }
+
+    /**
+     * İlk yöneticinin şifresi: komut satırınınki, yoksa kişisel yerel ayarınki (boşsa ikisi de yok). Kısa şifreye izin
+     * yalnızca kişisel yerel ayardan gelene: geliştirici kendi dosyasına bilerek yazdı (ör. deneme kurulumları için
+     * `admin`); komut satırındaki ve canlının kurulumundaki şifre kurala uyar.
+     *
+     * @param  array{password?:string}  $local  read()'in sonucu
+     * @return array{0:string,1:bool} [şifre, kısa şifreye izin]
+     */
+    public static function password(string $option, array $local): array
+    {
+        if ($option !== '') {
+            return [$option, false];
+        }
+        $password = $local['password'] ?? '';
+
+        return [$password, $password !== ''];
     }
 
     /** @return array{admin?:string,email?:string,password?:string} */

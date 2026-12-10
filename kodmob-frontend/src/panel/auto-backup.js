@@ -16,6 +16,7 @@ import { fmt } from '../domain/format.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
 import { personalOption, recordsNote } from './backup.js';
+import { t } from '../shell/i18n.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const FIELDS = ['enabled', 'frequency', 'keep', 'media', 'remote', 'endpoint', 'region', 'bucket', 'prefix', 'key', 'path_style'];
@@ -53,9 +54,9 @@ export function kmAutoBackup() {
         get lastText() {
             const v = this.view;
             if (!v) return '';
-            if (!v.last_at) return 'Henüz otomatik yedek alınmadı.';
-            const remote = v.last_remote === 'uploaded' ? ' · uzak depoya gönderildi' : v.last_remote === 'failed' ? ' · uzak depoya gönderilemedi' : '';
-            return v.last_status === 'ok' ? `Son yedek ${relative(v.last_at)}${remote}.` : `Son deneme ${relative(v.last_at)} başarısız: ${v.last_error || 'bilinmeyen hata'}`;
+            if (!v.last_at) return t('backup.notYet');
+            const remote = v.last_remote === 'uploaded' ? ` · ${t('backup.remoteSent')}` : v.last_remote === 'failed' ? ` · ${t('backup.remoteFailed')}` : '';
+            return v.last_status === 'ok' ? t('backup.lastOk', { when: relative(v.last_at), remote }) : t('backup.lastFailed', { when: relative(v.last_at), error: v.last_error || t('backup.unknownError') });
         },
 
         async save() {
@@ -63,7 +64,7 @@ export function kmAutoBackup() {
             this.errors = {};
             try {
                 this.apply(await api.saveAutoBackup({ ...this.form, ...(this.secret ? { secret: this.secret } : {}), ...(this.passphrase ? { passphrase: this.passphrase } : {}) }));
-                toast.success('Otomatik yedek ayarları kaydedildi.');
+                toast.success(t('backup.autoSaved'));
             } catch (error) {
                 this.errors = error.details?.fields || {};
                 toast.error(error);
@@ -77,7 +78,7 @@ export function kmAutoBackup() {
             this.busy = 'test';
             try {
                 await api.testAutoBackupRemote();
-                toast.success('Uzak depoya bağlanıldı: deneme dosyası yazılıp silindi.');
+                toast.success(t('backup.remoteOk'));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -95,9 +96,9 @@ export function kmAutoBackup() {
                     await wait(3000);
                     this.apply(await api.autoBackup());
                 }
-                if (this.view?.last_at === before) toast.info('Yedek hâlâ alınıyor; birazdan listede görünür.');
-                else if (this.view.last_status === 'ok') toast.success('Yedek alındı.');
-                else toast.error(this.view.last_error || 'Yedek alınamadı.');
+                if (this.view?.last_at === before) toast.info(t('backup.stillRunning'));
+                else if (this.view.last_status === 'ok') toast.success(t('backup.taken'));
+                else toast.error(this.view.last_error || t('backup.failed'));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -124,12 +125,12 @@ export function kmAutoBackup() {
 
         async restore(item) {
             const option = personalOption(this.view?.personal || []);
-            const field = item.encrypted ? { label: 'Yedek şifresi', type: 'password', value: '' } : null;
+            const field = item.encrypted ? { label: t('backup.passphrase'), type: 'password', value: '' } : null;
             const ok = await confirmAction({
-                title: 'Bu yedeğe geri dönülsün mü?',
-                message: 'Sitedeki bütün içerik ve ayarlar yedektekilerle değişir; görseller de yedekten geri gelir. Öncesinde mevcut durum "Yedek listesi"ne kaydedilir.',
-                summary: [{ label: 'Yedek', value: item.name }, { label: 'Tarih', value: fmt.dateTime(item.created) }],
-                confirmText: 'Geri yükle',
+                title: t('backup.goBackTitle'),
+                message: t('backup.goBackText'),
+                summary: [{ label: t('backup.backup'), value: item.name }, { label: t('backup.date'), value: fmt.dateTime(item.created) }],
+                confirmText: t('backup.restore'),
                 tone: 'danger',
                 option,
                 field,
@@ -138,8 +139,8 @@ export function kmAutoBackup() {
             this.busy = `restore:${item.name}`;
             try {
                 const result = await api.restoreAutoBackup(item.name, { personal: !!option?.checked, ...(field ? { passphrase: field.value } : {}) });
-                const media = result.media ? ` Görseller: ${result.media.reused + result.media.downloaded}.` : '';
-                toast.success(`Geri yüklendi.${media}${recordsNote(result.records)}`);
+                const media = result.media ? ` ${t('backup.imagesCount', { count: result.media.reused + result.media.downloaded })}` : '';
+                toast.success(t('backup.restoredDone') + media + recordsNote(result.records));
                 window.dispatchEvent(new CustomEvent('km-backup-restored'));
             } catch (error) {
                 toast.error(error);

@@ -9,29 +9,24 @@
  * panel.js'inden (`PAGES`: `load`, `template`) kendiliğinden eklenir.
  */
 import { PROJECT_PAGES } from './project.js';
-
-const mod = (load, ...names) => () => load().then((m) => Object.fromEntries(names.map((name) => [name, m[name]])));
-const all = (...loaders) => () => Promise.all(loaders.map((load) => load())).then((parts) => Object.assign({}, ...parts));
+// Liste ve kayıt düzenleyicisi app'le ortak (K72).
+import { CONTENT_VIEWS, all, grid, mod } from './content-views.js';
 
 // Birden çok görünümün kullandığı parçalar (Vite bunları ortak dosyaya ayırır).
-const grid = mod(() => import('../ui/grid/grid.js'), 'kmGrid', 'dfGrid');
 const languageTabs = mod(() => import('./languages.js'), 'kmLanguageTabs');
 
 const VIEWS = {
     overview: mod(() => import('./overview.js'), 'kmOverview'),
     other: mod(() => import('./other.js'), 'kmOther'),
-    list: all(grid, mod(() => import('./list.js'), 'kmList')),
-    editor: all(mod(() => import('./editor.js'), 'kmEditor'), mod(() => import('./richtext.js'), 'kmRichText'), mod(() => import('./seo-box.js'), 'kmSeoBox')),
-    texts: all(languageTabs, mod(() => import('./texts.js'), 'kmTexts')),
+    ...CONTENT_VIEWS,
     languages: all(languageTabs, mod(() => import('./languages.js'), 'kmLanguages')),
     sitePages: all(grid, mod(() => import('./site-pages.js'), 'kmSitePages')),
     builder: all(mod(() => import('./builder.js'), 'kmBuilder'), mod(() => import('./richtext.js'), 'kmRichText')),
+    announcements: mod(() => import('./announcements.js'), 'kmAnnouncements'),
     legal: all(mod(() => import('./legal.js'), 'kmLegal'), mod(() => import('./richtext.js'), 'kmRichText')),
-    jarvis: mod(() => import('./jarvis.js'), 'kmJarvis'),
     projectSettings: mod(() => import('./settings.js'), 'kmSettings'),
     settings: all(mod(() => import('./settings.js'), 'kmSettings'), mod(() => import('./backup.js'), 'kmBackup'), mod(() => import('./system.js'), 'kmMail', 'kmSms', 'kmAi', 'kmJobs'), mod(() => import('./auto-backup.js'), 'kmAutoBackup'), mod(() => import('./transfer.js'), 'kmTransfer'), mod(() => import('./panel-languages.js'), 'kmPanelLanguages')),
     seo: all(grid, mod(() => import('./seo.js'), 'kmSeo')),
-    history: all(grid, mod(() => import('./history.js'), 'kmHistory')),
     users: all(grid, mod(() => import('./users.js'), 'kmUsers')),
     roles: mod(() => import('./roles.js'), 'kmRoles'),
     security: all(grid, mod(() => import('./security.js'), 'kmSecurity')),
@@ -39,10 +34,8 @@ const VIEWS = {
     health: mod(() => import('./health.js'), 'kmHealth'),
     tools: all(grid, mod(() => import('./tools.js'), 'kmTools')),
     developers: all(grid, mod(() => import('./developers.js'), 'kmDevelopers')),
-    profile: all(mod(() => import('./profile.js'), 'kmProfile'), mod(() => import('./two-factor.js'), 'kmTwoFactor'), mod(() => import('./passkeys.js'), 'kmPasskeys'), mod(() => import('./panel-languages.js'), 'kmPanelLanguagePicker')),
     guide: mod(() => import('./guide.js'), 'kmGuide', 'kmGuideTour'),
-    notifications: mod(() => import('./notifications-page.js'), 'kmNotificationsPage', 'kmPush'),
-    media: mod(() => import('./media-page.js'), 'kmMediaPage'),
+    notifications: mod(() => import('./notifications.js'), 'kmNotificationsPage', 'kmPush'),
 };
 
 // Projenin özel sayfaları (profilin panel.js PAGES `load`): modülün dışa açtığı işlevler bileşen olarak kaydedilir.

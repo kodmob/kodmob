@@ -48,3 +48,18 @@ test('yayımlanmamış değişiklik ve son değişiklik sayfanın bölgelerinden
     assert.equal(rows.post.changedAt, null);
     assert.equal(rows['page@7'].changedAt, '2026-12-02T08:00:00Z');
 });
+
+test('etkin / pasif ve silme: hangi sayfada hangisi (K28)', () => {
+    const pages = [...data.pages, { name: 'contact', label: 'İletişim', dynamic: null, paths: { tr: '/iletisim/' }, zones: [] }, { name: 'notFound', label: 'Bulunamadı', dynamic: null, paths: { tr: '/404.html' }, zones: [] }];
+    const rows = Object.fromEntries(sitePageRows({ ...data, pages, off: ['contact'] }).map((r) => [r.name, r]));
+    assert.equal(rows.contact.status, 'off', 'panelden kapatılan derlenmiş sayfa pasif');
+    assert.equal(rows.contact.switchable, true);
+    assert.equal(rows.contact.deletable, false, 'derlenmiş sayfa silinmez, kapatılır');
+    assert.equal(rows.home.status, 'publish');
+    assert.equal(rows.home.switchable, false, 'ana sayfa kapatılamaz');
+    assert.equal(rows.notFound.switchable, false, 'bulunamadı sayfası kapatılamaz');
+    assert.equal(rows.post.switchable, false, 'kayıt şablonu ne kapanır ne silinir');
+    assert.equal(rows.post.deletable, false);
+    assert.equal(rows['page@7'].switchable, true, 'blok sayfası yayından kaldırılır');
+    assert.equal(rows['page@7'].deletable, true);
+});

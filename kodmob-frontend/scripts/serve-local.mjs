@@ -57,5 +57,5 @@ if (WORKERS === 1) {
 function lanAddresses() {
     if (HOST === '127.0.0.1' || HOST === 'localhost') return;
     const ips = Object.values(os.networkInterfaces()).flat().filter((a) => a && a.family === 'IPv4' && !a.internal).map((a) => a.address);
-    for (const ip of HOST === '0.0.0.0' ? ips : [HOST]) console.log(`[serve] ağdan: http://${ip}:${PORT}/  (panel: /panel/)`);
+    for (const ip of HOST === '0.0.0.0' ? ips : [HOST]) console.log(`[serve] ağdan: http://${ip}:${PORT}/  (yönetim: /yonetim/ ya da /manage/)`);
 }

@@ -29,7 +29,7 @@ test('deneme profili: başlangıç profilinin rotaları + projeler 404\'ün ön�
         const { SITE } = await load(path.join(dir, 'site.config.js'));
         const { SITE: STARTER_SITE } = await load(path.join(STARTER, 'site.config.js'));
         assert.deepEqual(SITE.profile.modules, STARTER_SITE.profile.modules);
-        assert.deepEqual(SITE.profile.contentTypes, ['projects', 'services', 'references']);
+        assert.deepEqual(SITE.profile.contentTypes, ['projects', 'services', 'references', 'ads']);
         assert.equal(SITE.vocab.blogCategories, STARTER_SITE.vocab.blogCategories);
         assert.equal(SITE.vocab.projectCategories, 'projects.categories');
 
@@ -69,6 +69,6 @@ test('uçtan uca ortamı yalnızca senaryoların andığı paketleri kurar (requ
     fs.rmSync(dir, { recursive: true, force: true });
 
     const real = scenarioKeys([fileURLToPath(new URL('../e2e/specs', import.meta.url))]);
-    for (const key of ['briefs', 'collab', 'newsletter', 'members', 'tasks']) assert.ok(real.has(key), `${key}: senaryosu var`);
+    for (const key of ['briefs', 'collab', 'newsletter', 'orgs', 'tasks']) assert.ok(real.has(key), `${key}: senaryosu var`);
     for (const key of ['stripe', 'paytr']) assert.ok(!real.has(key), `${key}: senaryosu yok, ortama girmez (Mağaza'ya bağlı)`);
 });

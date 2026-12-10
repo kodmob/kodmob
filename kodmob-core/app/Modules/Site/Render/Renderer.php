@@ -27,6 +27,7 @@ use App\Modules\Site\Blocks\BlockLibrary;
 use App\Modules\Site\Blocks\Layouts;
 use App\Modules\Site\Blocks\ZoneSsr;
 use App\Modules\Site\Legal\LegalSsr;
+use App\Modules\Site\Pages\PageSwitch;
 use App\Modules\Site\Pages\PageType;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -84,8 +85,8 @@ final class Renderer
         $needs = array_values(array_unique([...(array) ($route['needs'] ?? []), ...ZoneSsr::needs($layouts, $preview)]));
         // Sayfalı liste (rotanın `list`'i): istenen sayfa, adresteki kategori ve süzme (Router::listed, render.php).
         $list = is_array($route['list'] ?? null) ? ['page' => 1, 'term' => '', ...($match['list'] ?? []), 'query' => (array) ($match['query'] ?? [])] + $route['list'] : null;
-        // Projede kapalı aracın sayfası (rotanın `module`'ü; Araç Pazarı): bulunamadı.
-        $data = self::moduleOff($route) ? ['notFound' => true] : PageData::build($route['name'], $match['locale'], $match['slug'], $needs, $list);
+        // Projede kapalı aracın sayfası (rotanın `module`'ü; Araç Pazarı) ya da panelden kapatılan sayfa: bulunamadı.
+        $data = self::routeOff($route) ? ['notFound' => true] : PageData::build($route['name'], $match['locale'], $match['slug'], $needs, $list);
         // Kategori adresi sanılan kayıt adresi (`/ilanlar/:slug/` kalıbıyla aynı yer): kategori yoksa kayıt sayfası.
         if (! empty($data['notFound']) && isset($match['or'])) {
             // Son kalıplar zinciri (Router::findLast): adresi değişmiş kayıt sıradakine düşmeden yeni adresine.
@@ -171,14 +172,15 @@ final class Renderer
         } elseif ($runtime && empty($data['notFound'])) {
             $html = ModulePages::named($html, (string) $route['name']);
         }
-        // Yuvalar (`<!--km:slot ad-->`): açık modüllerin başka sayfaya kattığı parçalar (Hesabım'ın bölümleri, profilin düğmeleri).
-        $html = ModulePages::fillSlots($html, $match['locale'], $this->router);
         // Derlenmiş sayfanın çalışma anındaki rotalara bağlantısı (`km://route/contactNotice`: paketin yasal belgesi).
         $html = ModulePages::routeLinks($html, $match['locale'], $this->router);
         // Tarayıcının rota bilgisine paket rotaları (adres, kayıt kalıbı, liste → kayıt rotası).
         $html = ModulePages::clientRoutes($html, $match['locale'], $this->router);
         // Bölgeler önce: blokların liste şablonları (Son yazılar) aşağıda ListSsr'dan geçer.
         $html = ZoneSsr::apply($html, $layouts, $match['locale'], $this->router, $preview, $scoped);
+        // Yuvalar (`<!--km:slot ad-->`): açık modüllerin başka sayfaya kattığı parçalar (Hesabım'ın bölümleri, profilin
+        // düğmeleri, İletişim bloğunun formu). Bölgelerden sonra: bloğun içindeki yuva da dolar.
+        $html = ModulePages::fillSlots($html, $match['locale'], $this->router);
         // Yasal belgeler (Site\Legal): metin, içindekiler, yan menü; açık modüllere ve Proje Ayarları › Yasal'a göre.
         $html = LegalSsr::apply($html, $route, $match['locale'], $this->router);
         // Kayıt sayfası: başlık ve metin sunucuda HTML'e (JS çalıştırmayan botlar için).
@@ -218,6 +220,8 @@ final class Renderer
         $html = isset($data['list']) ? ListPage::apply($html, $route, $data['list'], $site) : str_replace(ListPage::PAGER, '', $html);
         $html = $this->localizeAlternates($html);
         $html = PageTexts::apply($html, $match['locale'], (array) ($this->router->manifest()['texts'] ?? []));
+        // Panelden kapatılan sayfalara giden bağlantılar (menü, alt bilgi, düğmeler) gizli.
+        $html = PageSwitch::hideLinks($html, $match['locale'], $this->router);
 
         return [$status, $html];
     }
@@ -467,6 +471,12 @@ final class Renderer
         return ! empty($route['module']) && ! Modules::enabled((string) $route['module']);
     }
 
+    /** Rota ziyaretçiye kapalı mı: modülü kapalı ya da sayfa panelden pasife alınmış (Site\Pages\PageSwitch). */
+    public static function routeOff(array $route): bool
+    {
+        return self::moduleOff($route) || PageSwitch::isOff((string) ($route['name'] ?? ''));
+    }
+
     /**
      * Site haritası. Kendi sayfası olan türlerin yayındaki kayıtları toplamı SITEMAP_PART'ı aşmıyorsa tek dosya
      * (`$part` boş); aşıyorsa /sitemap.xml parçaların dizini olur: `pages` (sabit sayfalar ve blog) ve tür başına
@@ -651,7 +661,7 @@ final class Renderer
 
         $static = [];
         foreach ($m['routes'] as $route) {
-            if (! empty($route['path']) && ! empty($route['sitemap']) && empty($pageMeta[$route['name']][$route['locale']]['noindex']) && ! self::moduleOff($route)) {
+            if (! empty($route['path']) && ! empty($route['sitemap']) && empty($pageMeta[$route['name']][$route['locale']]['noindex']) && ! self::routeOff($route)) {
                 $static[$route['name']][$route['locale']] = $route['path'];
             }
         }

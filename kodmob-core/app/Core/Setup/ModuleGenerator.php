@@ -428,19 +428,19 @@ final class ModuleGenerator
                     \$this->assertTrue(Capability::exists('km_manage_{$name}'));
                     \$h = \$this->admin();
 
-                    \$this->getJson('/v1/admin/schema/{$name}', \$h)->assertOk();
-                    \$id = \$this->postJson('/v1/admin/content/{$name}', ['status' => 'publish', 'i18n' => ['tr' => ['title' => 'Deneme']]], \$h)->assertCreated()->json('id');
-                    \$this->getJson('/v1/admin/content/{$name}', \$h)->assertOk()->assertJsonPath('items.0.id', \$id);
-                    \$item = \$this->getJson("/v1/admin/content/{$name}/{\$id}", \$h)->assertOk()->json();
+                    \$this->getJson('/v1/schema/{$name}', \$h)->assertOk();
+                    \$id = \$this->postJson('/v1/content/{$name}', ['status' => 'publish', 'i18n' => ['tr' => ['title' => 'Deneme']]], \$h)->assertCreated()->json('id');
+                    \$this->getJson('/v1/content/{$name}', \$h)->assertOk()->assertJsonPath('items.0.id', \$id);
+                    \$item = \$this->getJson("/v1/content/{$name}/{\$id}", \$h)->assertOk()->json();
                     \$item['i18n']['tr']['title'] = 'Deneme 2';
-                    \$this->putJson("/v1/admin/content/{$name}/{\$id}", \$item, \$h)->assertOk();
-                    \$this->deleteJson("/v1/admin/content/{$name}/{\$id}", [], \$h)->assertNoContent();
+                    \$this->putJson("/v1/content/{$name}/{\$id}", \$item, \$h)->assertOk();
+                    \$this->deleteJson("/v1/content/{$name}/{\$id}", [], \$h)->assertNoContent();
                     \$this->getJson('/v1/records/hidden?type={$record}', \$h)->assertOk()->assertJsonPath('items.0.id', \$id);
                 }
 
                 public function test_author_without_capability_cannot_edit(): void
                 {
-                    \$this->getJson('/v1/admin/content/{$name}', \$this->as('sales'))->assertForbidden();
+                    \$this->getJson('/v1/content/{$name}', \$this->as('sales'))->assertForbidden();
                 }
             {$profileTest}}
 

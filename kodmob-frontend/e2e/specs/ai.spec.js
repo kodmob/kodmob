@@ -14,9 +14,9 @@ test('yapay zekâ: sağlayıcılar, anahtar, model, etkin sağlayıcı', async (
     await login(page);
 
     // Jarvis'teki "Yapay zekâ ayarları" Sistem Ayarları > Yapay zekâ'ya götürür.
-    await page.goto('/panel/jarvis');
+    await page.goto('/yonetim/jarvis');
     await page.click('[data-testid=jarvis-ai-settings]');
-    await expect(page).toHaveURL(/\/panel\/sistem-ayarlari\/yapay-zeka$/);
+    await expect(page).toHaveURL(/\/yonetim\/sistem-ayarlari\/yapay-zeka$/);
 
     const card = (key) => page.locator(`[data-testid=ai-card-${key}]`);
     await expect(page.locator('[data-testid=ai-provider-anthropic]')).toBeChecked();

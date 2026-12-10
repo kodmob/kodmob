@@ -1,0 +1,13 @@
+{# App'in başlatıcı menüsü (app/meta.js SECTIONS): her bölüm tek bağlantı; paketlerin sayfaları gelince gruplar
+   yönetimdeki gibi açılır (3g). #}
+<nav class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-3 pb-3" x-t:aria-label="nav.main">
+  <ul class="flex flex-col gap-0.5">
+    <template x-for="section in sections" :key="section.key">
+      <li>
+        <a :href="section.href" class="pn-nav-link" :class="isSectionActive(section) && 'is-active'" :aria-current="isSectionActive(section) ? 'page' : null" :data-section="section.key" @click="navOpen = false">
+          <svg class="icon" aria-hidden="true"><use :href="'#i-' + (section.pages[0]?.icon || 'layers')"/></svg><span class="flex-1" x-text="section.label"></span>
+        </a>
+      </li>
+    </template>
+  </ul>
+</nav>

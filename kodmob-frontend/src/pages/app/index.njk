@@ -1,0 +1,64 @@
+{#
+  App (6.0; K5, K51, K52): oturumu olan herkesin çalışma alanı, `/app/` (dil önekiyle `/en/app/`). Kabuk yönetimle
+  ortak (src/shell/layout.njk); burada app'in parçaları: menü (app/meta.js), ekranlar (_<ad>.njk). Her dil için ayrı
+  derlenir; arayüz dili adresin dili (kabuğun sözlüğünde yoksa İngilizce). Sunucu kökün altındaki her adrese bu sayfayı
+  verir (render.php, rota `spa`); adres app/routes.js'te çözülür.
+#}
+{% extends "shell/layout.njk" %}
+
+{% block lang %}{{ 'tr' if locale == 'tr' else 'en' }}{% endblock %}
+{% block title %}{{ title }}{% endblock %}
+{% block component %}kmApp{% endblock %}
+{# Sitenin adı (üst bar), ana sayfası ve yönetimin kökü (bu dilde; derlemeden). #}
+{% block bodyData %} data-site-name="{{ title }}" data-home="{{ clientPayload.routes.home or '/' }}" data-manage="{{ manageBase }}"{% endblock %}
+
+{% block launcher %}{% include "pages/app/_nav.njk" %}{% endblock %}
+
+{% block topbarActions %}
+      {# Paketlerin üst bar parçaları (yönetimdeki gibi; ör. Birlikte çalışma'nın avatarları; 4e, K86). #}
+      <template x-for="part in shellTopbar" :key="part.tool">
+        <div class="flex items-center" :data-km-shell="part.tool" x-html="part.html"></div>
+      </template>
+      <a :href="manageUrl" class="btn btn-secondary btn-sm hidden text-primary sm:inline-flex" x-show="canManage" x-cloak data-testid="app-to-manage">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-cog"/></svg> <span x-t="app.toManage"></span>
+      </a>
+{% endblock %}
+
+{% block userMenuLinks %}
+          <a :href="$href('accountProfile')" class="menu-item mt-1 min-h-11" role="menuitem" @click="open = false"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> <span x-t="app.nav.account"></span></a>
+          <template x-if="canManage">
+            <a :href="manageUrl" class="menu-item min-h-11" role="menuitem"><svg class="icon" aria-hidden="true"><use href="#i-cog"/></svg> <span x-t="app.toManage"></span></a>
+          </template>
+          <a :href="$href('guide')" class="menu-item min-h-11" role="menuitem" @click="open = false" data-testid="app-guide"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> <span x-t="shell.user.guide"></span></a>
+          <a :href="siteUrl" class="menu-item min-h-11" role="menuitem"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg> <span x-t="app.toSite"></span></a>
+{% endblock %}
+
+{% block views %}
+        <template x-if="r.view === 'overview'">{% include "pages/app/_overview.njk" %}</template>
+        <template x-if="r.view === 'accountProfile'">{% include "pages/app/_account-profile.njk" %}</template>
+        <template x-if="r.view === 'accountSignIn'">{% include "pages/app/_account-sign-in.njk" %}</template>
+        <template x-if="r.view === 'accountPrivacy'">{% include "pages/app/_account-privacy.njk" %}</template>
+        <template x-if="r.view === 'accountContact'">{% include "pages/app/_account-contact.njk" %}</template>
+        {# İçerik (4b, K72): yönetimle aynı liste ve kayıt düzenleyicisi (panel/content-views.js; adresler app/routes.js). #}
+        <template x-if="r.view === 'list' && !entryMode(r.type)">{% include "pages/panel/_list.njk" %}</template>
+        <template x-if="r.view === 'editor' && !entryMode(r.type)">{% include "pages/panel/_editor.njk" %}</template>
+        {# Kayıtlarım (4b2, K69): türün yetkisi olmayan kişi üye girişli türde kısa formla (app/entries.js). #}
+        <template x-if="['list', 'editor'].includes(r.view) && entryMode(r.type)">{% include "pages/app/_entries.njk" %}</template>
+        {# Medya (4c, K78): yönetimle aynı görünüm; kişinin görselleri. #}
+        <template x-if="r.view === 'media'">{% include "pages/panel/_media-library.njk" %}</template>
+        {# Kişisel bildirimler (K56): yönetimin sayfasıyla aynı ekran, app'in bileşenleri (app/notifications.js). #}
+        <template x-if="r.view === 'notifications'">{% include "pages/panel/_notifications.njk" %}</template>
+        <template x-if="r.view === 'announcements'">{% include "pages/app/_announcements.njk" %}</template>
+        {# İşlemlerim (4f1, K89): yönetimle aynı görünüm; app'te yapılanlar. #}
+        <template x-if="r.view === 'history'">{% include "pages/panel/_history.njk" %}</template>
+        <template x-if="r.view === 'guide'">{% include "pages/app/_guide.njk" %}</template>
+        <template x-if="r.view === 'jarvis'">{% include "pages/panel/_jarvis.njk" %}</template>
+        {# Paketlerin sayfaları (app/runtime-pages.js; K63): şablon paketten, x-km-runtime bileşenleri başlatır. #}
+        <template x-if="$runtimeView(r.view)"><div x-km-runtime="r.view"></div></template>
+        {# Bilinmeyen adres: yönetimle ortak ekran (öneri yok; kmApp.suggestions boş). #}
+        <template x-if="r.view === 'notFound'">{% include "pages/panel/_not-found.njk" %}</template>
+{% endblock %}
+
+{# Görsel seçme penceresi (kayıt düzenleyicisinin görsel alanları; $store.media, panel/media.js). #}
+{# Medya seçme penceresi ve duyurunun açılır penceresi (K39): her sayfada. #}
+{% block afterShell %}{% include "pages/panel/_media.njk" %}{% include "pages/app/_announcement-popup.njk" %}{% endblock %}

@@ -1,0 +1,99 @@
+{# Giriş kartı (kmAuthLogin; src/auth/pages.js). Proje profilinde aynı yolla değiştirir; alan adları sözleşmedir. #}
+<form class="auth-card" x-data="kmAuthLogin" @submit.prevent="codeMethod ? (codeSent ? enterCode() : sendCode()) : submit()" novalidate data-testid="auth-login">
+  <div>
+    <h1 class="h3">{{ t('auth.authLogin.title') }}</h1>
+    <p class="mt-1 text-sm text-ink-2">{{ t('auth.authLogin.intro') }}</p>
+  </div>
+  <p class="auth-info" x-show="info" x-text="info" role="status" x-cloak data-testid="login-info"></p>
+  {# Kodla giriş (SMS ile giriş paketi): numara → kod; numaranın hesabı yoksa ad ve onay (kayıt açıksa). #}
+  <template x-if="codeMethod">
+    <div class="flex flex-col gap-4" data-testid="login-code-form">
+      <div class="field">
+        <label class="field-label" for="login-phone">{{ t('auth.phone') }}</label>
+        <input id="login-phone" class="input" type="tel" x-model.fill="phone" autocomplete="tel" inputmode="tel" :readonly="codeSent" :aria-invalid="!!fields.phone" data-testid="login-phone">
+        <span class="field-help" x-show="!codeSent">{{ t('auth.phoneHelp') }}</span>
+        <span class="field-error" x-show="fields.phone" x-text="fields.phone"></span>
+      </div>
+      <div class="field" x-show="codeSent">
+        <label class="field-label" for="login-sms-code">{{ t('auth.smsCode') }}</label>
+        <input id="login-sms-code" class="input font-mono tracking-widest" x-model.fill="smsCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" :aria-invalid="!!fields.code" data-testid="login-sms-code">
+        <span class="field-error" x-show="fields.code" x-text="fields.code"></span>
+        <button type="button" class="auth-muted-link self-start" @click="codeSent = false; smsCode = ''; signup = false">{{ t('auth.otherNumber') }}</button>
+      </div>
+      <template x-if="signup">
+        <div class="flex flex-col gap-4">
+          <div class="field">
+            <label class="field-label" for="login-name">{{ t('auth.name') }}</label>
+            <input id="login-name" class="input" x-model.fill="name" autocomplete="name" :aria-invalid="!!fields.name" data-testid="login-name">
+            <span class="field-error" x-show="fields.name" x-text="fields.name"></span>
+          </div>
+          <label class="flex items-start gap-2 text-sm text-ink-2">
+            <input type="checkbox" class="mt-1 h-4 w-4 accent-primary" x-model="consent" data-testid="login-consent">
+            <span>{{ t('auth.consent') }}{% if hasRoute('privacy') and url('privacy') %} <a href="{{ url('privacy') }}" class="auth-link" target="_blank" rel="noopener">{{ t('legal.privacy.title') }}</a>{% endif %}</span>
+          </label>
+          <span class="field-error -mt-2" x-show="fields.consent" x-text="fields.consent"></span>
+        </div>
+      </template>
+    </div>
+  </template>
+  <div class="field" x-show="!needCode && !codeMethod">
+    <label class="field-label" for="login-user">{{ t('auth.user') }}</label>
+    <input id="login-user" class="input" x-model.fill="username" autocomplete="username webauthn" autocapitalize="none" spellcheck="false" autofocus :aria-invalid="!!error">
+  </div>
+  <div class="field" x-show="!needCode && !codeMethod">
+    <label class="field-label" for="login-pass">{{ t('auth.password') }}</label>
+    <div class="relative">
+      <input id="login-pass" class="input pe-12" :type="show ? 'text' : 'password'" x-model.fill="password" autocomplete="current-password" :aria-invalid="!!error">
+      <button type="button" class="auth-eye" @click="show = !show" :aria-label="show ? $el.dataset.hide : $el.dataset.show" data-hide="{{ t('auth.hidePassword') }}" data-show="{{ t('auth.showPassword') }}" aria-label="{{ t('auth.showPassword') }}"><svg class="icon icon-sm" aria-hidden="true"><use :href="show ? '#i-eye-off' : '#i-eye'" href="#i-eye"/></svg></button>
+    </div>
+    <a class="auth-link self-end" :href="forgotUrl()" href="{{ url('authForgot') }}" data-testid="login-forgot">{{ t('auth.forgot') }}</a>
+  </div>
+  {# İki adımlı doğrulama: şifre doğruysa açılır; kod sunucunun verdiği bilete gider. #}
+  <div class="field" x-show="needCode" x-cloak>
+    <label class="field-label" for="login-code">{{ t('auth.code') }}</label>
+    <input id="login-code" class="input font-mono tracking-widest" x-model.fill="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" :aria-invalid="!!error">
+    <span class="field-help">{{ t('auth.codeHelp') }}</span>
+    <button type="button" class="auth-muted-link self-start" @click="back()">{{ t('auth.otherAccount') }}</button>
+  </div>
+  <p class="auth-alert" x-show="error" x-text="error" role="alert" x-cloak></p>
+  <button type="submit" class="btn btn-primary btn-block btn-lg" :disabled="busy">
+    <svg class="icon icon-sm animate-spin" aria-hidden="true" x-show="busy" x-cloak><use href="#i-loader"/></svg>
+    <span x-show="!busy" x-text="codeMethod && !codeSent ? $el.dataset.send : $el.dataset.submit" data-send="{{ t('auth.sendCode') }}" data-submit="{{ t('auth.submit') }}">{{ t('auth.submit') }}</span><span x-show="busy" x-cloak>{{ t('auth.signingIn') }}</span>
+  </button>
+  <button type="button" class="auth-muted-link self-center" x-show="codeMethod" x-cloak @click="usePassword()" data-testid="login-use-password">{{ t('auth.usePassword') }}</button>
+  {# Geçiş anahtarı: şifresiz; cihazın PIN'i, parmak izi ya da yüzü (iki adımlı doğrulamanın yerini tutar). #}
+  {# Kodla giriş yöntemleri (SMS ile giriş paketi) #}
+  <template x-if="codeMethods.length && !needCode && !codeMethod">
+    <div class="flex flex-col gap-3">
+      <div class="auth-or" aria-hidden="true">{{ t('auth.or') }}</div>
+      <template x-for="m in codeMethods" :key="m.key">
+        <button type="button" class="btn btn-secondary btn-block" @click="useCode(m)" :data-testid="'login-' + m.key"><svg class="icon icon-sm" aria-hidden="true"><use :href="'#i-' + m.icon"/></svg> <span x-text="m.label"></span></button>
+      </template>
+    </div>
+  </template>
+  <template x-if="passkeyOn && !needCode && !codeMethod">
+    <div class="flex flex-col gap-3">
+      <div class="auth-or" aria-hidden="true">{{ t('auth.or') }}</div>
+      <button type="button" class="btn btn-secondary btn-block" @click="passkeyLogin()" :disabled="busy" data-testid="login-passkey">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"/></svg> <span>{{ t('auth.passkey') }}</span>
+      </button>
+      <p class="text-center text-xs text-muted" x-show="!passkey.ok && !passkey.local" x-text="passkey.reason"></p>
+      {# Bilgisayarın kendi IP'sinde: aynı sayfa localhost'ta (geçiş anahtarı orada çalışır). #}
+      <p class="text-center text-xs text-muted" x-show="passkey.local">
+        <span x-text="passkey.reason"></span><a class="auth-link ms-1" :href="passkey.local" data-testid="login-localhost">{{ t('auth.openLocalhost') }}</a>
+      </p>
+    </div>
+  </template>
+  {# Dış hesaplar (Google, Apple… paketlerden): sağlayıcıya gider, dönüş bu sayfaya. #}
+  <template x-if="redirects.length && !needCode && !codeMethod">
+    <div class="flex flex-col gap-3">
+      <div class="auth-or" aria-hidden="true" x-show="!passkeyOn && !codeMethods.length">{{ t('auth.or') }}</div>
+      <template x-for="m in redirects" :key="m.key">
+        <a class="btn btn-secondary btn-block" :href="externalUrl(m)" :data-testid="'login-' + m.key"><svg class="icon icon-sm" aria-hidden="true"><use :href="'#i-' + m.icon"/></svg> <span x-text="m.label"></span></a>
+      </template>
+    </div>
+  </template>
+  <p class="text-center text-sm text-ink-2" x-show="registration && !needCode && !codeMethod" x-cloak>
+    {{ t('auth.noAccount') }} <a class="auth-link" :href="registerUrl()" href="{{ url('authRegister') }}" data-testid="login-to-register">{{ t('auth.registerLink') }}</a>
+  </p>
+</form>

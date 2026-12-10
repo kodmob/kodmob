@@ -14,9 +14,12 @@ use App\Core\Sites\SiteContext;
  * (Modules\I18n\I18nConfig → storage/framework/i18n/config.json); dosya yoksa derlemedeki
  * bütün diller yayında sayılır. Hiçbir yerde dil kodu varsayılmaz (`tr|en|de`, iki harf…).
  *
- * Eşleşme sırası: site haritası, llms.txt, RSS → sabit adres → kayıt kalıbı → eksik `/`
+ * Eşleşme sırası: site haritası, llms.txt, RSS → sabit adres → tek sayfa (`spa`: app, kökün altındaki her adres; 6.0)
+ * → kayıt kalıbı → eksik `/`
  * → kalkan önek (`legacy.prefixes`, 301) → eski adres (`legacy.paths`, 301) → 404. Yayında olmayan dilin sayfası 302 ile varsayılan dile gider.
- * Üye portalı açıksa (manifest `portal`) Hesabım (`account`) portala 302 ile gider: üyenin tek çalışma alanı portal.
+ * Site üyeliğinin (5.x) Hesabım adresi (`/hesap/`, `/en/account/`, `/de/konto/`) app'in o dildeki köküne 301 (6.0, K65):
+ * sorgu korunur, eski sayfa anahtarını (`?sayfa=orgs&davet=…`) app çevirir (src/app/routes.js `LEGACY_PAGES`). Profilin
+ * aynı adreste kendi sayfası varsa o çizilir. 5.x derlemesinin `portal`'ı okunmaz (portal Site üyeliğiyle kalktı).
  *
  * Sonuç:
  *   ['kind' => 'page', 'route' => [...], 'locale' => 'tr', 'slug' => '…', 'shell' => '/…/index.html', 'status' => 200]
@@ -121,14 +124,6 @@ final class Router
     public function manifest(): array
     {
         return $this->manifest;
-    }
-
-    /** Üye portalı (site.config.js `portal` açıkken derleme yazar): { path: "/app/", loginPath: "/app/giris" }; kapalıysa null. */
-    public function portal(): ?array
-    {
-        $portal = $this->manifest['portal'] ?? null;
-
-        return is_array($portal) && ! empty($portal['path']) ? $portal : null;
     }
 
     public function manifestFile(): string
@@ -261,6 +256,9 @@ final class Router
         $path = preg_replace('#/index\.html$#', '/', $path) ?? $path;
 
         $found = $this->find($path);
+        if (($found === null || ($found['route']['name'] ?? '') === 'account') && ($moved = $this->oldAccount($path)) !== null) {
+            return $moved;
+        }
         if ($found === null && ! str_ends_with($path, '/') && ! str_contains(basename($path), '.') && $this->find($path.'/') !== null) {
             return $this->redirect($path.'/', 301);
         }
@@ -286,12 +284,6 @@ final class Router
             $name = ($found['kind'] === 'page' && ! empty($found['route']['pattern'])) ? (string) ($found['route']['fallback'] ?? 'home') : (string) ($found['route']['name'] ?? 'home');
 
             return $this->redirect($this->url($name, $default) ?? $this->homeOf($default), 302);
-        }
-
-        // Portal açıkken Hesabım portala (sorgu korunur: doğrulama, şifre yenileme, ?sayfa=, ?kip=).
-        $portal = $this->portal();
-        if ($portal !== null && $found['kind'] === 'page' && ($found['route']['name'] ?? '') === 'account') {
-            return $this->redirect((string) $portal['path'], 302);
         }
 
         // İç anahtarlar (dil, rota) yönlendirme sonucundan çıkarılır.
@@ -350,12 +342,29 @@ final class Router
 
     // ------------------------------------------------------------ iç
 
+    /** Site üyeliğinin Hesabım adresi (dil önekiyle ya da öneksiz): app'in o dildeki kökü; app rotası yoksa null. */
+    private function oldAccount(string $path): ?array
+    {
+        if (! preg_match('#^/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:hesap|account|konto)/?$#', $path)) {
+            return null;
+        }
+        $target = $this->url('app', $this->localeOf($path)) ?? $this->url('app', $this->defaultLocale());
+
+        return $target !== null ? $this->redirect($target, 301) : null;
+    }
+
     /** Sabit adres, RSS ya da kayıt kalıbı; yoksa null. */
     private function find(string $path): ?array
     {
         foreach ($this->manifest['routes'] as $route) {
             if (isset($route['path']) && $route['path'] === $path) {
                 return $this->page($route, '', (int) ($route['status'] ?? 200));
+            }
+        }
+        // Tek sayfa (`spa`; app, 6.0): kökün altındaki her adres o dilin kabuğu, adresi ön yüz çözer (src/app/routes.js).
+        foreach ($this->manifest['routes'] as $route) {
+            if (! empty($route['spa']) && isset($route['path']) && str_starts_with($path, (string) $route['path'])) {
+                return $this->page($route, '', 200);
             }
         }
         if (($listed = $this->listed($path)) !== null) {

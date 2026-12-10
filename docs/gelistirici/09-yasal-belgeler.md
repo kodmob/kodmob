@@ -115,7 +115,7 @@ birleştirilir (`['retention' => ['orders' => 24]]` → `{{retention.orders}}`).
   `LegalParts` (yerleri doldurur), `LegalRoutes` (paketin belgesinin rotası), `LegalData` (veri), `LegalPages` (çizim,
   özelleştirme, yedek), `LegalSsr` (sayfanın `<!--km:legal-…-->` işaretleri: gövde, içindekiler, yan menü, tarih,
   özet; paketin belgesinde başlık ve giriş).
-- Panel › Ayarlar › **Yasal** (`/panel/yasal-belgeler`, yetki `km_manage_legal`): belge ve dil başına "Şablon"
+- Panel › Ayarlar › **Yasal** (`/yonetim/yasal-belgeler`, İngilizce sitede `/manage/legal`; yetki `km_manage_legal`): belge ve dil başına "Şablon"
   ya da "Özelleştirildi"; Düzenle ile metin o dilde sabitlenir (`legal_documents`), "Şablona dön" siler. Özelleştirilmiş
   metne sonradan açılan modülün bölümü eklenmez.
 - Formların onay bağlantıları belgeye gider: iletişim ve brif formu `contactNotice`, Bülten bloğu `newsletterConsent`,

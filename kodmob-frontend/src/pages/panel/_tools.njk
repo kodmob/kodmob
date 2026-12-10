@@ -2,13 +2,13 @@
 <div class="pn-page" x-data="kmTools(r)" data-testid="tools">
   <div class="pn-bar">
     <div class="min-w-0 flex-1">
-      <p class="pn-bar-title">Araç Pazarı</p>
-      <p class="pn-bar-meta"><span>Sitenize özellik (araç) ve sayfalarınıza hazır bölüm (blok) ekleyin.</span></p>
+      <p class="pn-bar-title" x-t="pages.tools"></p>
+      <p class="pn-bar-meta"><span x-t="tools.intro"></span></p>
     </div>
   </div>
 
   <div class="overflow-x-auto">
-    <div class="pn-tabs w-max" role="tablist" aria-label="Araç Pazarı">
+    <div class="pn-tabs w-max" role="tablist" x-t:aria-label="pages.tools">
       <template x-for="t in tabs" :key="t.key">
         <button type="button" role="tab" class="pn-tab" :aria-selected="tab === t.key" @click="show(t.key)" :data-tab="t.key">
           <svg class="icon icon-sm" aria-hidden="true"><use :href="'#i-' + t.icon"/></svg> <span x-text="t.label"></span>
@@ -45,15 +45,15 @@
     <div class="flex flex-col gap-3">
       {# Topluluk kataloğu (github.com/kodmob/kodmob-explore; kodmob-core Core\Extensions\Marketplace). #}
       <div class="flex flex-wrap items-center justify-end gap-2 text-xs text-muted">
-        <span x-show="catalogSource?.source === 'remote' && catalogSource?.fetched_at" x-text="'Topluluk kataloğu · ' + (catalogSource?.fetched_at || '').slice(0, 16)"></span>
-        <span x-show="catalogSource?.source === 'bundled'">Çatıyla gelen topluluk kataloğu</span>
-        <a href="https://github.com/kodmob/kodmob-explore" target="_blank" rel="noopener" class="text-primary hover:underline">Katalog deposu</a>
+        <span x-show="catalogSource?.source === 'remote' && catalogSource?.fetched_at" x-text="$t('tools.catalogAt', { date: (catalogSource?.fetched_at || '').slice(0, 16) })"></span>
+        <span x-show="catalogSource?.source === 'bundled'" x-t="tools.catalogBundled"></span>
+        <a href="https://github.com/kodmob/kodmob-explore" target="_blank" rel="noopener" class="text-primary hover:underline" x-t="tools.catalogRepo"></a>
         <label class="btn btn-secondary btn-sm" x-show="uploadable" :class="busy !== null && 'pointer-events-none opacity-60'" data-testid="package-upload">
-          <svg class="icon icon-sm" :class="busy === 'upload' && 'animate-spin'" aria-hidden="true"><use :href="busy === 'upload' ? '#i-loader' : '#i-upload'"/></svg> Zip'ten yükle
+          <svg class="icon icon-sm" :class="busy === 'upload' && 'animate-spin'" aria-hidden="true"><use :href="busy === 'upload' ? '#i-loader' : '#i-upload'"/></svg> <span x-t="tools.uploadZip"></span>
           <input type="file" accept=".zip,application/zip" class="sr-only" @change="uploadPackage($event)" :disabled="busy !== null">
         </label>
         <button type="button" class="btn btn-ghost btn-sm" @click="refreshCatalog()" :disabled="refreshing || !catalogSource?.url" data-testid="catalog-refresh">
-          <svg class="icon icon-sm" :class="refreshing && 'animate-spin'" aria-hidden="true"><use href="#i-refresh"/></svg> Kataloğu yenile
+          <svg class="icon icon-sm" :class="refreshing && 'animate-spin'" aria-hidden="true"><use href="#i-refresh"/></svg> <span x-t="tools.refreshCatalog"></span>
         </button>
       </div>
       <div x-data="kmGrid(discoverGrid)" @grid-action="onAction($event.detail)" data-testid="tools-discover">
@@ -61,7 +61,7 @@
       </div>
       <p class="pn-hint">
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"/></svg>
-        <span>Geliştiriciler için: kendi aracınızı <span class="code">php artisan kodmob:tool new &lt;ad&gt;</span> ile başlatın; paket biçimi ve kataloğa ekleme kuralları <span class="code">docs/arac-paketi.md</span>'de.</span>
+        <span><span x-t="tools.devBefore"></span> <span class="code">php artisan kodmob:tool new &lt;ad&gt;</span> <span x-t="tools.devMiddle"></span> <span class="code">docs/arac-paketi.md</span><span x-t="tools.devAfter"></span></span>
       </p>
     </div>
   </template>

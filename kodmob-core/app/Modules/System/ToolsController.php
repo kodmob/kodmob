@@ -12,6 +12,7 @@ use App\Core\Extensions\PackageLicenses;
 use App\Core\Extensions\ToolInstaller;
 use App\Core\Extensions\ToolManifest;
 use App\Core\Http\Controller;
+use App\Core\Http\MessageCatalog;
 use App\Core\ModuleDescriptor;
 use App\Core\Modules;
 use App\Core\ModuleState;
@@ -62,7 +63,7 @@ final class ToolsController extends Controller
         $problems = Extensions::problems() + ModuleBlocks::problems(BlockLibrary::data(false)['blocks']);
 
         return [
-            'items' => Modules::catalog(),
+            'items' => self::translated(Modules::catalog()),
             'catalog_source' => $source,
             // Keşfet'teki yönerge: aracın ekleneceği yer.
             'profile' => Sites::isMain() ? ($name !== '' ? "kodmob-frontend/src/profiles/{$name}/site.config.js" : 'site.config.js') : 'ana projenin Projeler sayfası',
@@ -121,11 +122,11 @@ final class ToolsController extends Controller
         }
         $package = ToolInstaller::inspect($file->getRealPath());
         if (! $package['compatible']) {
-            throw ValidationException::field('file', "{$package['label']} bu çatı sürümüyle uyumsuz.");
+            throw ValidationException::field('file', MessageCatalog::format('{name} bu çatı sürümüyle uyumsuz.', ['name' => MessageCatalog::text((string) $package['label'])]));
         }
         $update = $request->boolean('update');
         if ($package['installed'] !== null && ! $update) {
-            throw new DomainException('km_package_installed', "{$package['label']} zaten kurulu (v{$package['installed']}).", 409, ['package' => $package]);
+            throw new DomainException('km_package_installed', MessageCatalog::format('{name} zaten kurulu (v{version}).', ['name' => MessageCatalog::text((string) $package['label']), 'version' => $package['installed']]), 409, ['package' => $package]);
         }
         $result = ToolInstaller::fromZip($file->getRealPath(), $package['installed'] !== null);
         PageCache::flush();
@@ -204,27 +205,27 @@ final class ToolsController extends Controller
             throw ValidationException::field('key', 'Böyle bir araç yok.');
         }
         if (! $item['installed']) {
-            throw ValidationException::field('key', "{$item['label']} bu projede kurulu değil; önce Keşfet'ten ekleyin.");
+            throw ValidationException::field('key', MessageCatalog::format('{name} bu projede kurulu değil; önce Keşfet\'ten ekleyin.', ['name' => MessageCatalog::text($item['label'])]));
         }
         if ($item['kind'] === 'base') {
-            throw ValidationException::field('key', "{$item['label']} temel bir yapı: projede hep açıktır (çatınınki profilden, paketinki kurulumla gelir).");
+            throw ValidationException::field('key', MessageCatalog::format('{name} temel bir yapı: projede hep açıktır (çatınınki profilden, paketinki kurulumla gelir).', ['name' => MessageCatalog::text($item['label'])]));
         }
         $enabled = (bool) ($this->input($request)['enabled'] ?? false);
         // Modülün modülü: takıldığı modül açık değilse açılamaz (önce o açılır).
         $catalog = collect(Modules::catalog())->keyBy('key');
         $missing = array_values(array_filter($item['requires'], static fn ($req) => ! ($catalog[$req]['enabled'] ?? false)));
         if ($enabled && $missing) {
-            $labels = implode(', ', array_map(static fn ($req) => $catalog[$req]['label'] ?? $req, $missing));
-            throw ValidationException::field('key', "{$item['label']} için önce {$labels} açılmalı.");
+            $labels = implode(', ', array_map(static fn ($req) => MessageCatalog::text((string) ($catalog[$req]['label'] ?? $req)), $missing));
+            throw ValidationException::field('key', MessageCatalog::format('{name} için önce {needs} açılmalı.', ['name' => MessageCatalog::text($item['label']), 'needs' => $labels]));
         }
         ModuleState::set($key, $enabled);
-        // Kapalı aracın site sayfası 404 olur (Renderer::moduleOff): önbellekteki kopyası silinir.
+        // Kapalı aracın site sayfası 404 olur (Renderer::routeOff): önbellekteki kopyası silinir.
         PageCache::flush();
         ModulePages::syncAll();
         Activity::subject('tool', 0, $item['label']);
         Activity::with(['tool' => $key, 'enabled' => $enabled]);
 
-        return collect(Modules::catalog())->firstWhere('key', $key);
+        return self::translated([collect(Modules::catalog())->firstWhere('key', $key)])[0];
     }
 
     /**
@@ -236,7 +237,7 @@ final class ToolsController extends Controller
         $catalog = collect(Modules::catalog())->keyBy('key');
         $item = $catalog[$key] ?? throw ValidationException::field('key', 'Böyle bir araç yok.');
         if ($item['source'] !== ModuleDescriptor::FRAMEWORK) {
-            throw ValidationException::field('key', "{$item['label']} bir topluluk paketi: Keşfet'ten kurulur, Kurulu'dan kaldırılır.");
+            throw ValidationException::field('key', MessageCatalog::format('{name} bir topluluk paketi: Keşfet\'ten kurulur, Kurulu\'dan kaldırılır.', ['name' => MessageCatalog::text($item['label'])]));
         }
         $add = filter_var($this->input($request)['installed'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $with = [];
@@ -267,12 +268,12 @@ final class ToolsController extends Controller
             $with = array_values(array_map(static fn ($k) => $catalog[$k]['label'], array_diff($chain, [$key])));
         } else {
             if (! $item['added']) {
-                throw ValidationException::field('key', "{$item['label']} projenin derlemesinde (profil); panelden çıkarılamaz, kapatılabilir.");
+                throw ValidationException::field('key', MessageCatalog::format('{name} projenin derlemesinde (profil); panelden çıkarılamaz, kapatılabilir.', ['name' => MessageCatalog::text($item['label'])]));
             }
             $blocking = array_values(array_filter($item['dependents'], static fn ($d) => $catalog[$d]['installed'] ?? false));
             if ($blocking) {
-                $labels = implode(', ', array_map(static fn ($d) => $catalog[$d]['label'], $blocking));
-                throw ValidationException::field('key', "{$item['label']} çıkarılamaz: önce {$labels} çıkarılmalı.");
+                $labels = implode(', ', array_map(static fn ($d) => MessageCatalog::text((string) $catalog[$d]['label']), $blocking));
+                throw ValidationException::field('key', MessageCatalog::format('{name} çıkarılamaz: önce {needs} çıkarılmalı.', ['name' => MessageCatalog::text($item['label']), 'needs' => $labels]));
             }
             ModuleState::add($key, false);
         }
@@ -282,6 +283,20 @@ final class ToolsController extends Controller
         Activity::subject('tool', 0, $item['label']);
         Activity::with(['tool' => $key, 'installed' => $add, 'with' => $with]);
 
-        return ['items' => Modules::catalog(), 'with' => $with];
+        return ['items' => self::translated(Modules::catalog()), 'with' => array_map(static fn ($label) => MessageCatalog::text((string) $label), $with)];
+    }
+
+    /**
+     * Araçların adı ve açıklaması isteğin dilinde (6.0, K41; katalog `kodmob-tool.json`'ları toplar). Hata mesajlarında
+     * ve işlem kaydında Türkçesi kalır: çeviri yalnızca yanıtta.
+     *
+     * @param  list<array<string,mixed>|null>  $items
+     * @return list<array<string,mixed>|null>
+     */
+    private static function translated(array $items): array
+    {
+        return array_map(static fn ($item) => is_array($item)
+            ? ['label' => MessageCatalog::text((string) $item['label']), 'description' => MessageCatalog::text((string) ($item['description'] ?? ''))] + $item
+            : $item, $items);
     }
 }

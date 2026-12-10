@@ -6,6 +6,7 @@ use App\Core\Activity\EventGroups;
 use App\Core\Content\Types;
 use App\Core\Events\EventCatalog;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Clock;
 use App\Modules\Auth\Models\User;
 use App\Modules\History\HistoryScope;
@@ -180,7 +181,7 @@ final class PeriodReportSkill implements Skill
             $created = self::between($base(), 'created_at', $from, $to)->count();
             $row = [
                 'type' => $type->name(),
-                'label' => $type->labels()[0],
+                'label' => MessageCatalog::text($type->labels()[0]),
                 'created' => $created,
                 'previous_created' => self::between($base(), 'created_at', $prevFrom, $prevTo)->count(),
                 'updated' => self::between($base(), 'updated_at', $from, $to)->where('created_at', '<', $from->format('Y-m-d 00:00:00'))->count(),
@@ -208,7 +209,7 @@ final class PeriodReportSkill implements Skill
     {
         $labels = [];
         foreach (Types::all() as $type) {
-            $labels[$type->postType()] = $type->labels()[1];
+            $labels[$type->postType()] = MessageCatalog::text($type->labels()[1]);
         }
         $rows = DB::table('content_stats')->join('contents', 'contents.id', '=', 'content_stats.content_id')
             ->whereNull('contents.deleted_at')

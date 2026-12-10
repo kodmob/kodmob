@@ -34,7 +34,7 @@ test('panel: panelin manifesti, Bildirimler sayfasında anlık bildirim kartı',
     const errors = consoleErrors(page);
     await login(page);
     await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href', '/api/v1/manifest.webmanifest?app=panel');
-    await page.goto('/panel/bildirimler');
+    await page.goto('/yonetim/bildirimler');
     const card = page.locator('[data-testid=push-card]');
     await expect(card).toHaveAttribute('data-state', /^(off|unsupported)$/);
     if ((await card.getAttribute('data-state')) === 'off') await expect(card.locator('[data-testid=push-enable]')).toBeVisible();

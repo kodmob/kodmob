@@ -1,0 +1,89 @@
+<p class="lead">The site's pages, sections and texts, its languages and how it looks in search engines. Changes you make here appear on the site as soon as you save (in the builder: as soon as you publish); there's no need to upload a new version.</p>
+
+<h2 id="duzenleyici">Page builder: sections and blocks</h2>
+<p><a data-route="builder">Page builder</a> shows the site's real page; you add, write and order its sections (blocks) as you see them.</p>
+<ol class="steps">
+  <li>Choose the page and language at the top. On the left, <strong>Sections</strong>: the page's zones and the blocks inside them. A zone marked "On every page" appears on all pages.</li>
+  <li>From the <strong>Add</strong> tab, drag a block to where you want it on the page, or click it. Blocks marked "New" (e.g. Animation: Scrolling tags, Letter-animated heading) join the library the first time you use them; they can also be added from <a data-route="tools" data-tab="blocks">Tool market › Page blocks</a>.</li>
+  <li>Click a section on the page: its settings open on the right. <strong>Double-click</strong> text to type straight into it; <kbd>Enter</kbd> finishes, <kbd>Esc</kbd> cancels.</li>
+  <li>The toolbar above a section: move, up / down, duplicate, hide, remove. Shortcuts: <kbd>Ctrl</kbd> <kbd>Z</kbd> undo, <kbd>Ctrl</kbd> <kbd>D</kbd> duplicate, <kbd>Alt</kbd> <kbd>↑</kbd>/<kbd>↓</kbd> move, <kbd>Ctrl</kbd> <kbd>C</kbd>/<kbd>V</kbd> copy to another page.</li>
+  <li>Changes are saved to the <strong>draft</strong> on their own; visitors see them after <strong>Publish</strong>. The Publish menu has discarding drafts and the zone's publishing history (going back to an earlier state).</li>
+</ol>
+<p><strong>Jarvis</strong> (if an AI key has been entered): writes the selected section's text the way you ask ("shorter", "for a travel agency") and translates it into the other languages; the Jarvis button in the top bar suggests sections for the whole page. Only the section's texts are sent; the result is a draft.</p>
+
+<h3 id="blok-sayfalari">Your own page: block pages</h3>
+<p>You can build a new page, such as a campaign, an event or an about page, from blocks alone; there's no need to upload a version.</p>
+<ol class="steps">
+  <li><strong>New page</strong> in the page picker: type the title and an address is suggested for you (<code>/summer-campaign/</code>). The address of another page on the site can't be used.</li>
+  <li>The page opens as a <strong>draft</strong>; its first section is a welcome with your title. Add blocks and write; visitors can't see it yet.</li>
+  <li><strong>Publish</strong> publishes the page together with its sections. Block pages also appear in the page list of link fields.</li>
+  <li>Title, address, search engine description, share image and languages are under the <strong>Page settings</strong> button in the top bar (also from the <a data-route="list" data-type="pages">Block pages</a> list, where you delete them).</li>
+</ol>
+
+<h2 id="metinler">Page texts</h2>
+<p>All of a page's texts (heading, eyebrow, description, button labels; Contact and Blog included) are changed in <a data-route="builder">Page builder</a> by clicking on the section and typing. There's no separate texts page (6.0).</p>
+<ul>
+  <li>Change the text in one language, then <strong>Translate with Jarvis</strong> into the others (in the section's toolbar).</li>
+  <li>Sections whose translation is missing or out of date are in <a data-route="languages" data-tab="health">Pages and languages › Health</a>.</li>
+</ul>
+
+<h2 id="etkin-pasif">Turning a page off</h2>
+<p>From the row menu in the <a data-route="sitePages">Pages</a> list:</p>
+<ul>
+  <li><strong>Deactivate</strong>: one of the site's own pages (Contact, Blog, legal texts) isn't deleted but turned off: visitors see "not found", it leaves the sitemap and links to it in the menu and on pages are hidden. <strong>Activate</strong> turns it back on.</li>
+  <li>When a block page is deactivated it's unpublished (draft); <strong>Delete</strong> removes it completely.</li>
+  <li>The home page, the not found page and record templates (such as a blog post) can't be turned off.</li>
+</ul>
+
+<h2 id="diller">Languages</h2>
+<p><a data-route="languages">Pages and languages</a> manages the site's languages.</p>
+<ul>
+  <li><strong>A new language is added inactive</strong>: you can start translating content into it, but the site doesn't open in that language yet. It goes live once the language is added to the site's version. The address prefix (e.g. <code>/de/</code>) and the default language come from the site's version.</li>
+  <li><strong>Addresses</strong>: each language's page addresses and old addresses. When a section name or prefix changes, old addresses redirect to the new one on their own (301); so do the old addresses of projects and posts whose address changed.</li>
+  <li><strong>Visitor</strong>: a language suggestion bar for visitors whose browser language is different, and frequently visited links to show on the 404 page (at most 6 per language).</li>
+  <li><strong>Health</strong>: missing translations, broken links and language problems; most have a <em>Fix</em> next to them.</li>
+</ul>
+<p class="note note-info">Content without a translation doesn't appear in that language's lists; if its address is opened, the 404 page shows an "available in these languages" box. The language switcher only shows live languages.</p>
+
+<h2 id="seo">SEO status and scores</h2>
+<p>The <a data-route="seo">SEO</a> overview: the average SEO score, the number of redirects and new 404s, a checklist (with <em>Fix</em> next to what's missing) and links to the sitemap, robots.txt and llms.txt.</p>
+<ul>
+  <li><a data-route="seo" data-tab="content">Content</a>: the SEO title, description and score of every live project and post, per language. To fix one, go from the row to the editor.</li>
+  <li><a data-route="seo" data-tab="pages">Pages</a>: the search result title and description of fixed pages such as the home page, Services and Contact. An empty field uses the site's default text.</li>
+</ul>
+
+<h2 id="yonlendirme">Redirects and 404s</h2>
+<ul>
+  <li><a data-route="seo" data-tab="redirects">Redirects</a>: send an old address to a new one. 301 means permanent, 302 / 307 temporary, 410 "gone". <em>Test</em> shows which rule an address matches. Large numbers of rules are imported from CSV.</li>
+  <li><a data-route="seo" data-tab="404">404 log</a>: addresses that weren't found on the site. If "Internal link" is marked, the visitor came from one of the site's own pages: fix that link. <em>Redirect to suggestion</em> makes a similar address the target. You can ignore bot crawls.</li>
+  <li>Broken or redirected internal links in the content are listed on the same tab; <em>Check again</em> refreshes them.</li>
+</ul>
+
+<h2 id="robots">robots.txt, llms.txt and settings</h2>
+<ul>
+  <li><a data-route="seo" data-tab="robots">Robots</a>: search engine rules (one rule per line) and a preview. If the site is in pre-launch mode, robots.txt blocks everything; the rules take effect when the site opens.</li>
+  <li>The <strong>AI crawlers</strong> setting allows or blocks bots such as GPTBot, ClaudeBot, PerplexityBot and Google-Extended. Blocking them also keeps the site out of the answers of ChatGPT and the like; search engines (Googlebot, Bingbot) aren't blocked by this setting.</li>
+  <li><strong>llms.txt</strong>: a summary of the site for AI tools; if the introduction sentence is empty, the site description is used.</li>
+  <li><a data-route="seo" data-tab="settings">Settings</a>: the default share image (1200×630), organisation and local business details, search console verification values, IndexNow (a published record is reported to Bing and Yandex on its own; for Google, use Search Console).</li>
+</ul>
+
+<h2 id="yapay-zeka">AI visibility</h2>
+<p><a data-route="seo" data-tab="ai">SEO › AI</a> shows how much ChatGPT, Claude, Perplexity and Google read your site.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Purpose</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>Training</td><td>Collected to train the model.</td></tr>
+    <tr><td>AI search</td><td>An index used to cite sources in answers.</td></tr>
+    <tr><td>User request</td><td>Someone asked a question and your page was read right then: the most valuable visit.</td></tr>
+    <tr><td>Search engine</td><td>Google, Bing, Apple; Gemini and AI overviews also come through Googlebot.</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li>A daily visits chart, the bots and their status under the robots rules, and the pages AI reads most.</li>
+  <li><strong>Audit</strong>: checks such as whether the site is open to search engines and AI, whether bots are allowed in robots.txt, and whether there's structured data and a site description.</li>
+  <li><strong>Content readiness</strong>: how ready each live record is for AI answers: a short summary (description), content length, subheadings, an update within the last year, alt text for images. What's missing is written on the row; complete it in the editor.</li>
+</ul>
+<p class="note note-warn">The numbers depend on how each crawler identifies itself; logging started with version 2.4. They fill up as bots visit.</p>
+
+<h2 id="kimlik">Logo text, colours and contact</h2>
+<p>If you have settings permission, the <strong>Identity</strong> group in <a data-route="projectSettings">Project settings</a>: site name, logo text and tagline, logo image, main colour and dark band colour. Pick them with the colour picker; light and dark shades are derived on their own, so choose a colour dark enough for white text to be readable. Contact, social media and legal details are on the same page.</p>

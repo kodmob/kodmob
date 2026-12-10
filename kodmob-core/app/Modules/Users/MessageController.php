@@ -6,12 +6,15 @@ use App\Core\Activity\Activity;
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Http\Controller;
+use App\Core\Http\MessageCatalog;
+use App\Core\Http\UiLanguage;
 use App\Core\Mail\MailLog;
 use App\Core\Mail\MailSettings;
 use App\Core\Mail\SendMail;
 use App\Core\Mail\SiteMail;
 use App\Core\Sms\Sms;
 use App\Core\Support\Text;
+use App\Modules\Account\ContactPreferences;
 use App\Modules\Auth\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -25,7 +28,8 @@ use Throwable;
  *   POST /users/sms   { ids: [..], message }            ayarlı sağlayıcıyla hemen (Ayarlar > SMS)
  *   POST /users/mail  { ids: [..], subject, message }   tek kişiye hemen; çok kişiye arka planda
  *
- * Telefonu ya da e-postası olmayan kullanıcı atlanır ve yanıtta `skipped` ile döner. E-posta
+ * Telefonu ya da e-postası olmayan, ya da o kanaldan iletiyi kapatmış (Hesabım › İletişim tercihleri; K60) kullanıcı
+ * atlanır ve yanıtta `skipped` ile döner. E-posta
  * yanıtlanınca gönderen yöneticiye gider (Reply-To). Mesaj metni saklanmaz; işlem geçmişine
  * alıcı sayısı (e-postada konu) yazılır.
  */
@@ -42,6 +46,11 @@ final class MessageController extends Controller
         foreach ($users as $user) {
             if (trim((string) $user->phone) === '') {
                 $skipped[] = $this->skip($user, 'Telefonu yok');
+
+                continue;
+            }
+            if (! ContactPreferences::allows($user, 'sms')) {
+                $skipped[] = $this->skip($user, 'İletişim izni yok');
 
                 continue;
             }
@@ -84,13 +93,19 @@ final class MessageController extends Controller
 
                 continue;
             }
+            if (! ContactPreferences::allows($user, 'email')) {
+                $skipped[] = $this->skip($user, 'İletişim izni yok');
+
+                continue;
+            }
             $targets[] = $user;
         }
         if (! $targets) {
             throw ValidationException::field('ids', 'Seçilen kullanıcıların geçerli e-posta adresi yok.');
         }
 
-        $mail = new SiteMail($subject, $lines, replyToAddress: Text::isEmail((string) $sender->email) ? (string) $sender->email : null, replyToName: (string) $sender->display_name, mailLocale: 'tr');
+        // Metin gönderenin: e-postanın dili onun panel dili.
+        $mail = new SiteMail($subject, $lines, replyToAddress: Text::isEmail((string) $sender->email) ? (string) $sender->email : null, replyToName: (string) $sender->display_name, mailLocale: UiLanguage::current());
         if (count($targets) === 1) {
             // Tek kişi: hemen gönderilir, sunucunun hatası panelde görünür.
             $to = (string) $targets[0]->email;
@@ -99,7 +114,7 @@ final class MessageController extends Controller
                 Mail::to($to)->send($mail);
             } catch (Throwable $e) {
                 MailLog::record($to, $subject, 'user.message', false, $e->getMessage());
-                throw new DomainException('km_mail_failed', 'Gönderilemedi: '.mb_substr($e->getMessage(), 0, 300), 422);
+                throw new DomainException('km_mail_failed', MessageCatalog::format('Gönderilemedi: {error}', ['error' => mb_substr($e->getMessage(), 0, 300)]), 422);
             }
             MailLog::record($to, $subject, 'user.message', true);
         } else {
@@ -121,7 +136,7 @@ final class MessageController extends Controller
             throw ValidationException::field('ids', 'Alıcı seçin.');
         }
         if (count($ids) > self::MAX_RECIPIENTS) {
-            throw ValidationException::field('ids', 'Tek seferde en fazla '.self::MAX_RECIPIENTS.' kişiye gönderilebilir.');
+            throw ValidationException::field('ids', MessageCatalog::format('Tek seferde en fazla {count} kişiye gönderilebilir.', ['count' => self::MAX_RECIPIENTS]));
         }
         $users = User::query()->whereIn('id', $ids)->orderBy('display_name')->get();
         if ($users->isEmpty()) {

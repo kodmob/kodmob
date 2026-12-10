@@ -27,8 +27,9 @@ export const password = () => process.env.E2E_PASSWORD;
 /** Benzersiz ek (aynı çalıştırmadaki kayıtlar çakışmasın). */
 export const stamp = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
+/** Yönetime giriş: oturumsuz yönetim sitenin giriş sayfasına (`/giris/?next=/yonetim/`) gider, girişten sonra geri döner (6.0). */
 export async function login(page) {
-    await page.goto('/panel/');
+    await page.goto('/yonetim/');
     await page.fill('#login-user', USER);
     await page.fill('#login-pass', password());
     await page.click('button[type=submit]');
@@ -166,25 +167,43 @@ export async function rowAction(row, action) {
 }
 
 /**
- * Site üyesi (tarayıcı bağlamında; çerez bağlamda kalır): kayıt, e-postası doğrulanmış (yalnızca .e2e veritabanında,
- * doğrudan), kullanıcı adı verilmiş. Döner: { email, username }.
+ * App'in kişisi (6.0): yönetimin kişi ekleme adresiyle Üye rolünde açılır, e-postası doğrulanmış (yalnızca .e2e
+ * veritabanında, doğrudan). Döner: { username, email, pass }; app'e giriş `appSignIn`.
  */
-export async function memberIn(context, name) {
-    const email = `${name.toLowerCase().replace(/[^a-z]/g, '')}-${stamp()}@example.com`;
-    const res = await context.request.post('/api/v1/members/register', {
-        data: { name, email, password: `Uye-sifre-${stamp()}9`, consent: true, website: '', started_at: Date.now() - 10000, locale: 'tr' },
-    });
-    expect(res.ok(), 'üye kaydı').toBeTruthy();
-    const code = `$p = new PDO('sqlite:' . getenv('E2E_DB')); $s = $p->prepare("update members set email_verified_at = datetime('now') where email = ?"); $s->execute([getenv('E2E_EMAIL')]);`;
-    execFileSync(PHP, ['-r', code], { env: { ...process.env, E2E_DB: DB, E2E_EMAIL: email } });
-    const username = `${name.toLowerCase().replace(/[^a-z]/g, '')}${stamp()}`.slice(0, 30);
-    expect((await context.request.put('/api/v1/members/me', { data: { username } })).ok(), 'kullanıcı adı').toBeTruthy();
-    return { email, username };
+export async function appUser(api, name, role = 'member') {
+    const s = stamp();
+    const username = `${name.toLowerCase().replace(/[^a-z]/g, '')}${s}`.slice(0, 30);
+    const email = `${username}@example.com`;
+    const pass = `App-${s}-Sifre9`;
+    const res = await api.post('/users', { username, email, display_name: name, role, password: pass });
+    expect(res.status, JSON.stringify(res.json)).toBe(201);
+    const code = `$p = new PDO('sqlite:' . getenv('E2E_DB')); $s = $p->prepare("update users set email_verified_at = datetime('now') where username = ?"); $s->execute([getenv('E2E_USER')]);`;
+    execFileSync(PHP, ['-r', code], { env: { ...process.env, E2E_DB: DB, E2E_USER: username } });
+    return { username, email, pass };
+}
+
+/** `appUser`'ın kişisi app'e girer (sitenin giriş sayfasından); app'in Genel bakışında biter. */
+export async function appSignIn(page, who) {
+    await page.goto('/app/');
+    await page.fill('#login-user', who.username);
+    await page.fill('#login-pass', who.pass);
+    await page.click('button[type=submit]');
+    await expect(page).toHaveURL(/\/app\/$/, { timeout: 20000 });
+}
+
+/**
+ * Kişiye bildirim (yalnızca .e2e veritabanında, doğrudan): `surface` app (kişisel) ya da manage (sistem; K56). Zili
+ * yenileyen nabza dokunmaz: sayfa açılırken ya da zil açılınca görünür.
+ */
+export function notify(username, { surface = 'app', title, type = 'e2e.note' }) {
+    const code = `$p = new PDO('sqlite:' . getenv('E2E_DB')); $u = $p->prepare('select id from users where username = ?'); $u->execute([getenv('E2E_USER')]); $s = $p->prepare("insert into notifications (user_id, surface, type, tone, title, is_read, created_at) values (?, ?, ?, 'primary', ?, 0, datetime('now'))"); $s->execute([$u->fetchColumn(), getenv('E2E_SURFACE'), getenv('E2E_TYPE'), getenv('E2E_TITLE')]);`;
+    execFileSync(PHP, ['-r', code], { env: { ...process.env, E2E_DB: DB, E2E_USER: username, E2E_SURFACE: surface, E2E_TYPE: type, E2E_TITLE: title } });
 }
 
 /** Düzenleyicide Ctrl+S; kayıt isteği bitene kadar bekler. */
 export async function saveEditor(page) {
-    const done = page.waitForResponse((r) => /\/admin\/content\/(projects|posts)/.test(r.url()) && ['POST', 'PUT'].includes(r.request().method()), { timeout: 20000 });
+    // İçerik uçları 6.0'da /v1/content/… (yönetimin /v1/admin/content/… takma adı 4e'ye dek; K68).
+    const done = page.waitForResponse((r) => /\/v1\/(admin\/)?content\/(projects|posts)/.test(r.url()) && ['POST', 'PUT'].includes(r.request().method()), { timeout: 20000 });
     await page.waitForTimeout(150);
     await page.keyboard.press('Control+s');
     await done;

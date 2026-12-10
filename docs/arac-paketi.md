@@ -28,6 +28,8 @@ stok-takibi/
   database/migrations/    (isteğe bağlı) tablolar
   panel/stok-takibi.js    (isteğe bağlı) panel sayfasının bileşeni: hazır ES modülü (derlemesiz)
   panel/stok-takibi.html  sayfanın şablonu: düz HTML + Alpine (tanımın "panel" listesi bunları gösterir)
+  app/stok-takibi.js      (isteğe bağlı, 6.0) app'teki sayfanın bileşeni (aynı SDK) ve dil başına şablonu
+  app/stok-takibi.tr.html (tanımın "app" listesi; app/stok-takibi.en.html İngilizcesi)
   site/stok-takibi.tr.html  (isteğe bağlı) sitedeki sayfanın dil başına parçası (tanımın "site.routes"u)
   site/stok-takibi.js     (isteğe bağlı) sayfanın betiği (site SDK'sı), site/stok-takibi.css stili
   blocks/<ad>/            (isteğe bağlı) Sayfa düzenleyicinin blokları: block.json, block.html, block.css, block.js, preview.webp
@@ -54,7 +56,9 @@ stok-takibi/
 | `kind` | (isteğe bağlı) `tool` (varsayılan; Araç Pazarı'nda açılıp kapanır). `base` (temel yapı): kurulu olduğu sürece açık, proje başına kapanmaz. |
 | `table_prefix` | (isteğe bağlı, 4.7.1) tabloların kısa öneki, ör. `"apt_"`; yoksa tablo adı anahtarla (ya da tekiliyle) başlar. |
 | `requires` | (isteğe bağlı) takıldığı modüller, ör. `["commerce"]`: o modül açık değilken paket çalışmaz. |
-| `panel` | (isteğe bağlı) derlemesiz panel sayfaları: `key`, `path`, `label`, `icon`, `section` (content, inbox, growth, settings), `can`, `guide`, `hint`, `menu`, `script` (`panel/*.js`), `template` (`panel/*.html`), `style` (`panel/*.css`). §3 Panel. |
+| `panel` | (isteğe bağlı) derlemesiz panel sayfaları: `key`, `path`, `label`, `icon`, `section` (content, inbox, growth, settings), `can`, `guide`, `hint`, `menu`, `script` (`panel/*.js`), `template` (`panel/*.html`), `style` (`panel/*.css`), `surface` (6.0: `"app"` iş sayfası app'te de açılır). §3 Panel. |
+| `app` | (isteğe bağlı, 6.0) app'e (kişinin çalışma alanı, `/app/`) sayfa: `key`, `path` (metin ya da `{"tr": …, "en": …}`), `label` (metin ya da dil → metin), `icon`, `section`, `can`, `menu`, `order`, `script` (`app/*.js`), `template` (`app/*.html`; `{lang}` dil başına), `style`. §3 App sayfaları. |
+| `guides` | (isteğe bağlı, 6.0) Kılavuz'a rehber: `key`, `surface` (`manage` varsayılan ya da `app`: hangi yüzeyin Kılavuz'u), `title`, `summary` (metin ya da `{"tr": …, "en": …}`), `audience`, `icon`, `tone`, `minutes`, `can` (yetki; `"km_a\|km_b"`), `file` (`guides/<ad>.{lang}.html`; Türkçesi zorunlu). Bağlantı adres yazmaz: `<a data-route="sayfa">`, yüzeyde olmayan sayfa düz metin olur. Örnek: Talepler paketi. |
 | `panel_shell` | (isteğe bağlı) panelin her sayfasındaki parça: `script` (`panel/*.js`; girişten sonra bir kez yüklenir, dışa açtığı işlevler Alpine bileşeni olur), `topbar` (`panel/*.html`; üst bardaki yuvaya girer), `style` (`panel/*.css`). Parça sayfa değişimini `km-page` olayından öğrenir (`detail.key`: adresin anahtarı). Örnek: resmî modül `collab`. |
 | `public` | (isteğe bağlı) herkese açık uçlar gerekçesiyle, ör. `{"POST v1/shop/payments/stripe": "imzalı bildirim"}`. Mimari testi bu listede olmayan yetkisiz ucu reddeder. |
 
@@ -97,15 +101,15 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   kendi stili `style` dosyasıyla gelir. CSP: satır içi stil ve betik yok. Dosyalar `panel/` (ve `public/`) dışından
   verilmez.
 
-  **Panel SDK'sı** (`/panel/sdk.js`, sürüm 1): modül çatının iç dosyalarını değil yalnızca bunu içe aktarır.
+  **Panel SDK'sı** (`/panel/sdk.js`, sürüm 1; 6.0'da yönetim `/yonetim/` ya da `/manage/`'e taşındı, SDK'nın adresi aynı kaldı): modül çatının iç dosyalarını değil yalnızca bunu içe aktarır.
 
   ```js
   import { http, toast, confirmAction, href, navigate, fmt, pt, localSource } from '/panel/sdk.js';
   ```
 
   `http` API istemcisi (`http.get('/tools/stok-takibi')`, adresler `/api/v1`'e göre), `toast` bildirim,
-  `confirmAction` onay penceresi, `href` / `navigate` panel adresi, `fmt` biçimlendirme, `pt` panel metni (çok dilli
-  panel), `localSource` tablo verisi; tablo bileşeni `kmGrid` şablonda hazır. `copyText` panoya kopyalar (HTTP
+  `confirmAction` onay penceresi, `href` / `navigate` panel adresi, `fmt` biçimlendirme, `pt` (6.0'dan beri metni olduğu
+  gibi döndürür; uyumluluk için), `localSource` tablo verisi; tablo bileşeni `kmGrid` şablonda hazır. `copyText` panoya kopyalar (HTTP
   adresinde de), `fieldErrors(hata)` sunucunun alan hatalarını (`{ alan: 'mesaj' }`) verir, `whenChanged` canlı şerit
   izlemesini yalnızca değişimde çalıştırır (`$watch(() => $store.pulse.version('konu'), whenChanged(yükle))`; konu
   sunucuda `PulseFile::touch('konu')`). Durum rozeti: `defineStatus('stok', { … })`, şablonda `status('stok', değer)`.
@@ -117,6 +121,31 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   parçaları) olur; `kodmob-frontend`'de `npm run module:build -- <modül klasörü>` bunları tanımdaki `script` ve
   `template` dosyalarına derler (`--check`: çıktı güncel mi). Derlenmiş dosyalar modülle birlikte gelir; kurulan
   yerde derleme olmaz. Modülün klasörü dışından (çatının dosyalarından) içe aktarma reddedilir.
+- **App sayfaları** (6.0, `app`): oturumu olan herkesin çalışma alanına (`/app/`, İngilizcesi `/en/app/`) sayfa. Panel
+  sayfasıyla aynı yol: derlemesiz ES modülü ve HTML + Alpine şablonu, SDK aynı (`/panel/sdk.js`; app'te `surface`
+  `'app'`). Dosyalar `GET /api/v1/extensions/<anahtar>/app/…` adresinden iner; app açılırken `GET /api/v1/extensions`'ın
+  `app` listesini okur, adresleri ve menüyü kurar.
+
+  ```json
+  "app": [{ "key": "stok-takibi", "path": { "tr": "stoklarim", "en": "stock" },
+            "label": { "tr": "Stoklarım", "en": "My stock" }, "icon": "package", "order": 30,
+            "can": "verified", "script": "app/stok-takibi.js", "template": "app/stok-takibi.{lang}.html" }]
+  ```
+
+  `path` app'in altındaki adres (en çok dört parça; `bildirimler` app'in; `hesabim/…` ve `account/…` yalnızca
+  `section: "account"` ile, Hesabım'ın sekmesi olur); tek metin verilirse her dilde aynı. `label` menüdeki ad (Türkçesi zorunlu). `can`: boş (oturumu olan herkes), `verified` (e-postası ya da
+  telefonu doğrulanmış) ya da bir yetki adı; kişiye göre koşul ("eczanesi var mı", "kurumun yöneticisi mi") modülün
+  `boot()`'unda `App\Modules\Account\AppPageGates::define('<anahtar>', fn (User $u) => …)` ile (koşul tutmazsa sayfa
+  menüde ve adreste yok). Sunucunun uçları kendi denetimini yine yapar. `section` app'in bir
+  bölümüne (`account`…) koyar, verilmezse sayfa kendi bölümüdür; `order` menüdeki sıra (küçük önce, 50), `menu: false`
+  menüde göstermez (adresle açılır). `template`'teki `{lang}` arayüzün diliyle değişir (dosyası yoksa Türkçesi).
+  Sunucu sayfanın adresini `App\Modules\Account\AppUrl::to('stok-takibi', $dil, ['sorgu' => …])` ile kurar
+  (e-postadaki bağlantı). Örnek: Kodmob'un Kurumlar paketi (`orgs`).
+- **İş sayfası app'te** (6.0): yönetim sayfasına `"surface": "app"` yazın; aynı betik ve şablon app'te de açılır
+  (`/app/<path>`, İngilizcesi `en`; `talepler/:id?` → `/app/talepler/12`), menüde `section`'ın bölümünde (`inbox`
+  Gelenler, `work` İş), koşulu `can`. SDK iki yüzeyde aynı (`surface` hangisinde olduğunu söyler); tablo, takvim ve
+  ekler işaretleri app'te de genişler. Uçlarınız `km_access_panel` istemesin (her uç kendi yetkisini): app'te yönetime
+  giremeyen kişi de çalışır. Örnek: Talepler paketi (`briefs`).
 - **Site sayfaları** (`site.routes`): modül kurulunca sitede açılır, derleme gerekmez. Sayfa temanın genel modül
   kabuğuna yerleşir (üst menü, alt bilgi, stil temanındır):
 
@@ -155,10 +184,12 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   `npm run module:build` durur.
 
   **Yuvalar (başka sayfaya parça):** bir sayfa `<!--km:slot ad-->` ile yer açar (modülün sayfası ya da temanın
-  kabuğu); modül tanımında `"site": { "slots": { "account.sections": "stok-hesap" } }` parçasını (`site/stok-hesap.<dil>.html`,
+  kabuğu); modül tanımında `"site": { "slots": { "site.header": "stok-baslik" } }` parçasını (`site/stok-baslik.<dil>.html`,
   isteğe bağlı `.js` / `.css`) oraya koyar. Modül kapalıyken gelmez; sayfanın sahibi modül adı bilmez. Çatının yuvaları:
-  `site.header` (temanın başlığı), Site üyeliği'nin `account.sections` (Hesabım › Genel bakış) ve `member.actions`
-  (üye profili). Hesabım'a kendi sayfasını vermek için yuva yerine üye paneli sayfası kullanın (aşağıda).
+  `site.header` (temanın başlığı), herkese açık profilin `profile.actions`'ı (6.0; kişinin adının altındaki düğmeler,
+  veri `$store.km.profile`: `username`, `name`). Profile bölüm (kişinin paylaştıkları) yuvayla değil kayıtla:
+  `App\Modules\Account\PublicProfile::section()`. Kişinin çalışma alanına sayfa vermek için app sayfası kullanın
+  (`app`, yukarıda).
 
   **Yasal metinler:** paket kişisel veri işliyorsa genel belgelere kendi paragrafını verir: KVKK'nın veri tablosuna
   satır `legal/kvkk/data.<dil>.html`, saklama süresi `legal/kvkk/retention.<dil>.html`, gizlilik politikasına bölüm
@@ -167,27 +198,12 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   `<dil>.html`: başlık dil başına tanımda, adres `/yasal/<paths>/`; formdaki bağlantı `km://route/<ad>`. Hepsi
   derlemesiz gelir, paket kapalıyken görünmez. Örnek: resmî `briefs` ve `newsletter`.
 
-  **Üye paneli sayfaları (Hesabım):** Site üyeliği açıkken Hesabım üyenin panelidir; menüsü ve sayfaları sunucudan
-  gelir, üye yalnızca açabildiği sayfaları görür (öbürünün parçası ona hiç gitmez). Modül tanımında:
+  **Hesabım sayfaları (5.x):** Site üyeliği 6.0'da çatıya katıldı ve kalktı: kişinin sayfaları app'te (App sayfaları,
+  yukarıda). Tanımın `account` alanı okunur ama kullanılmaz (7.0'da kalkar). Kurumun ucu kurumu ve rolü Kurumlar
+  paketinden alır (`Kodmob\Orgs\Orgs::context($request, $kişi, 'manager')`); kurum silinirken modülün kayıtları için
+  `Orgs::onDelete(fn (int $orgId) => …)`.
 
-  ```json
-  "account": [
-      { "key": "stok", "page": "stok-hesap", "label": { "tr": "Stoklarım", "en": "My stock" }, "icon": "package", "can": "member", "order": 50 },
-      { "key": "stok-yonetim", "page": "stok-yonetim", "label": "Stok yönetimi", "icon": "sliders", "can": "org.manager", "order": 210 }
-  ]
-  ```
-
-  Parça `site/<page>.<dil>.html` (kaynak `site/src/<page>.njk`, isteğe bağlı `.js` / `.css`; `module:build` derler).
-  `can`: `member` (oturumu olan her üye), `verified` (e-postası doğrulanmış), `org` (seçili kurumun üyesi), `org.manager`
-  (yöneticisi ya da sahibi), `org.owner` (sahibi). Kurum sayfaları menüde kurumun adıyla ayrı durur. Topluluk paketinin
-  anahtarı paketinkiyle başlar. Koşulun ötesi kodla: modülün `boot()`'unda
-  `Kodmob\Members\AccountPages::gate('stok', fn (array $member, ?array $org) => …)`. Sayfanın bileşeni ortak durumu
-  `$store.account`'tan okur: `member`, `org` (`{ id, name, role }`), `orgs`, `refresh()`, `reloadMenu()`, `open(anahtar)`.
-  Sayfanın verisini veren uç yetkiyi yine kendisi denetler; kurumun ucu kurumu ve rolü
-  `Kodmob\Members\Organizations::context($request, $member, 'manager')` ile alır (istekte `org`). Kurum silinirken
-  modülün kayıtları için `Organizations::onDelete(fn (int $orgId) => …)`. Adres `/hesap/?sayfa=<anahtar>`.
-
-  **Hesabım'da tablo, takvim, grafik:** parça panel sayfasıyla aynı işaretlemeyi kullanır; site SDK'sının `mount()`'u
+  **Sitenin parçasında tablo, takvim, grafik:** parça (sitenin sayfası ya da yuvası) panel sayfasıyla aynı işaretlemeyi kullanır; site SDK'sının `mount()`'u
   işaretleri açar, bileşenler (`kmGrid`, `kmCalendar`, `kmChart`) kayıtlıdır. Ayarlar ve olaylar paneldekiyle aynı
   (`grid-open`, `grid-action`, `grid-bulk`; takvimde `source({ from, to })`; grafikte `donut`, `meter`, `bar`, `line`).
   Kod ve stil yalnızca parçada işaret varsa iner (sitenin öteki sayfalarına girmez); görünüm sitenin belirteçlerinden,
@@ -217,28 +233,10 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   }));
   ```
 
-  **Telefonla giriş (e-postasız üye):** Site üyeliğinin ayarı "Telefonla üyelik" (`members.phone_signup`, varsayılan açık)
-  ve SMS ayarlıyken Hesabım önce telefon formunu açar: numara → SMS kodu → giriş (numara üye değilse aynı kodla ad ve
-  onay); e-posta ve şifre ikinci seçenek, SMS gönderilemezse form ona geçer. Paketin kendi giriş sayfası
-  (ör. önce bir kod, sonra telefon) aynı parçaları PHP'de kullanır; telefon doğrulanmadan üye açılmaz:
-
-  ```php
-  use Kodmob\Members\MemberPhone;
-  use Kodmob\Members\Members;
-
-  // 1. Kod: numara üye olsun olmasın aynı davranış (numara başına saatte 3, IP başına 30 kod).
-  $phone = MemberPhone::sendEnterCode($request->input('phone'), $locale);   // ülke kodlu numarayı döner
-  // 2. Kodu denetle (`consume: false` kodu harcamaz: eksik alan isterken), üyeyi bul ya da aç, oturum aç.
-  if (! MemberPhone::checkEnterCode($phone, $request->input('code'))) { /* 422 */ }
-  $member = Members::byPhone($phone) ?? Members::byPhone($phone, ['name' => $ad], create: true);
-  return Members::withSession(response()->json(['ok' => true]), $member['id'], $request);
-  ```
-
-  `Members::byPhone($telefon, $alanlar, create: true)`: doğrulanmış telefonun üyesi; yoksa açar (`name` gerekli,
-  `email`, `password`, `locale` isteğe bağlı) ve telefonu doğrulanmış sayar: doğrulamayı çağıran yapmış olmalı.
-  Kapalı üyeliği de döner (`status`), çağıran denetler. `Members::withSession()` oturum çerezini ve ipucu eşini ekler.
-  Kurum daveti e-postayla ya da telefonla (`Organizations::invite($kurum, 'e-posta ya da +90…', $rol)`); telefonla
-  davet kişi o numarayla girince Kurumlarım'da görünür.
+  **Telefonla giriş:** 6.0'da çatının girişinde (giriş yöntemi sözleşmesi; SMS ile giriş paketi `sms-login`): numara →
+  SMS kodu → giriş, numara kayıtlı değilse aynı kodla ad ve onay. Site üyeliğinin `MemberPhone` / `Members::byPhone()`'u
+  kalktı. Kurumlar paketi davetleri e-postayla ya da telefonla gönderir; telefonla davet kişi o numarayı doğrulayınca
+  Kurumlarım'da görünür.
 
   **Kaynaktan derleme:** `site/src/<page>.njk` (Nunjucks; `t('a.b')` modülün sözlüğünden, `url('home')`,
   `zone('x.y')`, `locale`), `site/src/<page>.js` (`import … from 'kodmob'` site SDK'sına) ve `.css`;
@@ -291,7 +289,7 @@ okunamazsa son kopya, o da yoksa çatıyla gelen `kodmob-core/resources/marketpl
 ```json
 {
     "key": "stok-takibi", "label": "Stok takibi", "description": "…", "author": "…", "license": "MIT",
-    "version": "0.1.0", "kodmob": ">=5.0 <6", "repository": "https://github.com/…",
+    "version": "0.1.0", "kodmob": ">=6.0 <7", "repository": "https://github.com/…",
     "download": "https://github.com/…/releases/download/v0.1.0/stok-takibi-0.1.0.zip",
     "sha256": "<zip'in sha256 özeti>", "verified": false
 }
@@ -372,4 +370,4 @@ doldurup bir avukata inceletin.
 
 - Paketten içerik türü (Ürünler gibi listeler) eklemek: içerik türü projede (`kodmob:module`) kalır.
 - Composer bağımlılıkları.
-- Modülün panel metinlerinin çok dilli olması (panel metni Türkçe; `pt()` çatının kataloğundakini çevirir).
+- Modülün panel metinlerinin çok dilli olması (panel metni Türkçe; paketin kendi sözlüğü 6.0'ın 5. aşamasında).

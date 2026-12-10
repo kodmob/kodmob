@@ -1,3 +1,4 @@
+import { t } from '../../shell/i18n.js';
 /**
  * dfGrid sürükle-bırak sıralama (`reorder`). grid.js'e karışır (compose).
  *
@@ -5,9 +6,9 @@
  *              can?, when?: (grid) => bool, hint? }
  *
  * Solda tutamak: sürükle-bırak ya da tutamakta ↑/↓; telefonda yukarı/aşağı düğmeleri. Yeni sıra
- * `save` ile kaydedilir; hata atarsa eski sıraya döner (hatayı sayfa gösterir). Varsayılan koşul:
- * arama/süzgeç yok, `sortKey`'e göre sıralı, bütün kayıtlar tek sayfada, gruplama kapalı. Değilse
- * tablonun üstünde ipucu ve "Sıraya göre göster" çıkar.
+ * `save` ile kaydedilir; hata atarsa eski sıraya döner (hatayı sayfa gösterir). Koşul: arama/süzgeç
+ * yok, `sortKey`'e göre sıralı, bütün kayıtlar tek sayfada, gruplama kapalı. Değilse tablonun üstünde
+ * ipucu ve "Sıraya göre göster" çıkar. `when` ek koşuldur (tutmazsa sıralama ve ipucu yok).
  */
 export function reorderFeature(config) {
     return {
@@ -20,7 +21,8 @@ export function reorderFeature(config) {
         get reorderable() {
             const r = this.reorder;
             if (!r || !this.allowed(r.can) || this.showHidden || this.selectMode || this.grouping || this.rows.length < 2) return false;
-            if (r.when) return !!r.when(this);
+            // `when` ek koşul (ör. yalnızca herkesin içeriğini gören sıralar); aşağıdaki denetimlerin yerine geçmez.
+            if (r.when && !r.when(this)) return false;
             const filtered = !!this.q.trim() || Object.values(this.values).some((v) => !(v === '' || v === null || v === undefined || (Array.isArray(v) && !v.length)));
             const sorted = !r.sortKey || (this.sort === r.sortKey && this.order === (r.order || 'asc'));
             return !filtered && sorted && this.rows.length >= this.total;
@@ -28,8 +30,11 @@ export function reorderFeature(config) {
 
         /** Sıralama tanımlı ama şu an kapalıysa neden (tablonun üstünde ipucu). */
         get reorderHint() {
-            if (!this.reorder || this.reorderable || this.rows.length < 2 || !this.allowed(this.reorder.can) || this.showHidden || this.selectMode) return '';
-            return this.reorder.hint || 'Sıralamayı değiştirmek için aramayı ve süzgeçleri temizleyin, listeyi sıraya göre sıralayın.';
+            const r = this.reorder;
+            if (!r || this.reorderable || this.rows.length < 2 || !this.allowed(r.can) || this.showHidden || this.selectMode) return '';
+            // Ek koşul tutmuyorsa aramayı temizlemek de açmaz: ipucu yok.
+            if (r.when && !r.when(this)) return '';
+            return r.hint || t('grid.reorderHint');
         },
 
         /** İpucundaki bağlantı: süzgeçler temizlenir, sıraya göre sıralanır, bütün kayıtlar tek sayfaya. */

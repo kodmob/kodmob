@@ -9,7 +9,7 @@ const GRID = '[data-testid=content-grid]';
 const rowKeys = (page) => page.locator(`${GRID} tr[data-grid-row]:visible`).evaluateAll((rows) => rows.map((r) => r.dataset.key));
 
 async function openProjects(page) {
-    await page.goto('/panel/projeler');
+    await page.goto('/yonetim/projeler');
     await expect(page.locator(`${GRID} tr[data-grid-row]`).first()).toBeVisible();
     // Canlı imleç alınana kadar (şerit sayımı yüklemeden sonra başlar).
     await page.waitForFunction((sel) => window.Alpine.$data(document.querySelector(sel)).liveLoading === false, GRID);
@@ -29,7 +29,7 @@ test('projeler: sürükle-bırak ve klavyeyle sıralama kaydedilir', async ({ pa
     // HTML5 sürükle-bırak: fareyle adım adım (headless'ta tek hamle bazen sürüklemeyi başlatmaz).
     await expect(page.locator('[data-testid=grid-reorder-hint]')).toBeHidden();
     const dragged = async () => {
-        const saved = page.waitForResponse((r) => r.url().endsWith('/admin/content/projects/order'), { timeout: 5000 }).catch(() => null);
+        const saved = page.waitForResponse((r) => r.url().endsWith('/content/projects/order'), { timeout: 5000 }).catch(() => null);
         const from = await page.locator(`[data-handle="${keys0[0]}"]`).boundingBox();
         const to = await page.locator(`tr[data-key="${keys0[2]}"]`).boundingBox();
         await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -50,7 +50,7 @@ test('projeler: sürükle-bırak ve klavyeyle sıralama kaydedilir', async ({ pa
     // Tutamakta ↑ iki kez: eski sıra.
     await page.focus(`[data-handle="${keys0[0]}"]`);
     for (let i = 0; i < 2; i++) {
-        const done = page.waitForResponse((r) => r.url().endsWith('/admin/content/projects/order'));
+        const done = page.waitForResponse((r) => r.url().endsWith('/content/projects/order'));
         await page.keyboard.press('ArrowUp');
         await done;
     }
@@ -102,7 +102,7 @@ test('blog: aynı yazının çevirileri grup olarak; "Grupla" kapatılınca düz
     expect((await api.post(`/admin/content/posts/${post.json.id}/translations`, { locale: 'en', mode: 'copy' })).status).toBe(201);
 
     await login(page);
-    await page.goto('/panel/blog');
+    await page.goto('/yonetim/blog');
     const group = page.locator(`${GRID} tr[data-grid-group]:visible`, { hasText: `E2E Grup ${s}` });
     await expect(group).toBeVisible();
     await expect(group).toContainText('TR · EN');

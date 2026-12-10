@@ -4,18 +4,9 @@
  * pages/panel/index.njk'de; ölçüler tokens.css'ten. Zengin metin editörü `rte-`.
  */
 @layer components {
-  /* Kabuk (üst bar, başlatıcı, sekmeler, mobil alt menü): ../shell.css (panel ve portal ortak). */
+  /* Kabuk (üst bar, başlatıcı, sekmeler, mobil alt menü): ../shell.css (yönetim ve app ortak). */
 
-  /* ============================================================ giriş */
-  .pn-login {
-    @apply grid min-h-dvh place-items-center px-4 py-10;
-    background:
-      radial-gradient(40rem 26rem at 85% 0%, color-mix(in oklab, var(--color-primary-strong) 16%, transparent), transparent 70%),
-      radial-gradient(30rem 20rem at 0% 100%, color-mix(in oklab, var(--color-primary-strong) 8%, transparent), transparent 70%);
-  }
-  .pn-login-card { @apply flex w-full max-w-sm flex-col gap-5 rounded-card border border-line bg-surface p-7 shadow-pop sm:p-8; }
-  .pn-login .pn-brand-sub { @apply text-white; }
-  .pn-eye { @apply absolute top-1/2 right-2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-control text-muted hover:text-ink; }
+  /* ============================================================ uyarı (giriş 6.0'da sitenin sayfası: styles/auth.css) */
   .pn-alert { @apply rounded-control border border-danger/20 bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger-ink; }
 
   /* ============================================================ genel bakış */

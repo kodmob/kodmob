@@ -18,7 +18,7 @@ test('sayfa düzenleyici: blok ekle, yaz, yayınla, geri al', async ({ page, req
     await api.put('/admin/blocks/marquee', { added: false });
 
     await login(page);
-    await page.goto('/panel/sayfa-duzenleyici?sayfa=home');
+    await page.goto('/yonetim/sayfa-duzenleyici?sayfa=home');
     const frame = page.frameLocator('[data-testid=builder-frame]');
     await expect(frame.locator('[data-km-zone="home.bottom"]')).toBeAttached({ timeout: 20000 });
     await expect(page.locator('[data-testid=builder-page]')).toContainText('Ana Sayfa');
@@ -81,7 +81,7 @@ test('blok sayfası: düzenleyiciden yeni sayfa, yayınla, kökteki adresinde a�
     const title = `Kampanya ${s}`;
     const url = `/kampanya-${s}/`;
     await login(page);
-    await page.goto('/panel/sayfa-duzenleyici?sayfa=home');
+    await page.goto('/yonetim/sayfa-duzenleyici?sayfa=home');
     const frame = page.frameLocator('[data-testid=builder-frame]');
     await expect(frame.locator('[data-km-zone="home.bottom"]')).toBeAttached({ timeout: 20000 });
 
@@ -115,16 +115,16 @@ test('blok sayfası: düzenleyiciden yeni sayfa, yayınla, kökteki adresinde a�
 test('sayfa düzenleyici: Sayfalar listesine dönüp satırdan yeniden girince önizleme açılır', async ({ page }) => {
     // Kapanan düzenleyicinin `destroyed`'ı panelin kök bileşenine yazılıyordu: ikinci açılış "Sayfa açılıyor…"da kalırdı.
     await login(page);
-    await page.goto('/panel/sayfa-duzenleyici?sayfa=home');
+    await page.goto('/yonetim/sayfa-duzenleyici?sayfa=home');
     const frame = page.frameLocator('[data-testid=builder-frame]');
     await expect(frame.locator('[data-km-zone="home.main"]')).toBeAttached({ timeout: 20000 });
     // "Panele dön" düzenleyicinin açıldığı listeye (Sayfalar) döner; liste menüde, düzenleyici değil.
     await page.getByRole('button', { name: 'Panele dön' }).click();
-    await expect(page).toHaveURL(/\/panel\/sayfalar$/);
-    await openFromMenu(page, 'content', '/panel/sayfalar');
+    await expect(page).toHaveURL(/\/yonetim\/sayfalar$/);
+    await openFromMenu(page, 'content', '/yonetim/sayfalar');
     const grid = page.locator('[data-testid=site-pages-grid]');
     await grid.getByText('Ana Sayfa', { exact: true }).first().click();
-    await expect(page).toHaveURL(/\/panel\/sayfa-duzenleyici\?sayfa=home$/);
+    await expect(page).toHaveURL(/\/yonetim\/sayfa-duzenleyici\?sayfa=home$/);
     await expect(frame.locator('[data-km-zone="home.main"]')).toBeAttached({ timeout: 20000 });
     await expect(page.locator('.bd-loading')).toBeHidden();
 });
@@ -133,7 +133,7 @@ test('Araç Pazarı › Sayfa blokları: Animasyon blokları kitaplığa eklenir
     const api = await apiClient(request);
     await api.put('/admin/blocks/letters', { added: false });
     await login(page);
-    await page.goto('/panel/araclar/bloklar');
+    await page.goto('/yonetim/araclar/bloklar');
     await page.locator('[data-testid=tools-blocks] [data-grid-tab="animation"]').click();
     const card = await gridRow(page, '[data-testid=tools-blocks]', 'letters');
     await expect(card).toContainText('Harf animasyonlu başlık');

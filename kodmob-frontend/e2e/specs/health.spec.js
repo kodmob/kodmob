@@ -14,8 +14,8 @@ test('sistem sağlığı: kartlar, bulgular, bildir', async ({ page, request }) 
     expect((await api.put('/admin/backups/auto', { enabled: false })).status).toBe(200);
 
     await login(page);
-    await openFromMenu(page, 'settings', '/panel/sistem-sagligi');
-    await expect(page).toHaveURL(/\/panel\/sistem-sagligi$/);
+    await openFromMenu(page, 'settings', '/yonetim/sistem-sagligi');
+    await expect(page).toHaveURL(/\/yonetim\/sistem-sagligi$/);
     for (const key of ['server', 'security', 'speed', 'database', 'storage', 'background', 'backup']) {
         await expect(page.locator(`[data-health=${key}]`)).toBeVisible();
     }
@@ -25,7 +25,7 @@ test('sistem sağlığı: kartlar, bulgular, bildir', async ({ page, request }) 
     // Otomatik yedek kapalı: bulgu, yanında Yedekleme sayfasına bağlantı.
     const finding = page.locator('[data-testid=health-findings] li', { hasText: 'Otomatik yedek kapalı' });
     await expect(finding).toBeVisible();
-    await expect(finding.getByRole('link', { name: 'Yedekleme' })).toHaveAttribute('href', '/panel/sistem-ayarlari/yedekleme');
+    await expect(finding.getByRole('link', { name: 'Yedekleme' })).toHaveAttribute('href', '/yonetim/sistem-ayarlari/yedekleme');
     await expect(page.locator('[data-testid=health-errors]')).toContainText('Kayıtlı hata yok');
 
     // Alıcı yokken Bildir uyarır, istek gitmez; alıcıyla gönderir.

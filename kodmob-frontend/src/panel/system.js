@@ -16,8 +16,9 @@ import { fmt } from '../domain/format.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
 import { analyze } from '../domain/sms.js';
+import { t } from '../shell/i18n.js';
 
-const KINDS = { 'brief.notify': 'Talep bildirimi', 'brief.reply': 'Talep yanıtı', 'user.message': 'Kullanıcıya mesaj', 'member.enter': 'Üye giriş kodu', 'member.phone': 'Telefon doğrulama', 'member.sms-reset': 'Şifre yenileme (SMS)', test: 'Deneme' };
+const KINDS = { 'brief.notify': t('mail.kind.briefNotify'), 'brief.reply': t('mail.kind.briefReply'), 'user.message': t('mail.kind.userMessage'), 'member.enter': t('mail.kind.memberEnter'), 'member.phone': t('mail.kind.memberPhone'), 'member.sms-reset': t('mail.kind.smsReset'), test: t('mail.test') };
 const PORTS = { ssl: 465, tls: 587 };
 
 export function kmMail() {
@@ -77,7 +78,7 @@ export function kmMail() {
             this.errors = {};
             try {
                 this.apply(await api.saveMailSettings({ ...this.form, ...(this.password ? { password: this.password } : {}) }));
-                toast.success('E-posta ayarları kaydedildi.');
+                toast.success(t('mail.saved'));
             } catch (error) {
                 this.errors = error.details?.fields || {};
                 toast.error(error);
@@ -89,7 +90,7 @@ export function kmMail() {
         async clearPassword() {
             try {
                 this.apply(await api.saveMailSettings({ clear_password: true }));
-                toast.success('SMTP şifresi silindi.');
+                toast.success(t('mail.passwordDeleted'));
             } catch (error) {
                 toast.error(error);
             }
@@ -102,7 +103,7 @@ export function kmMail() {
             try {
                 const result = await api.testMail(this.testTo);
                 this.log = result.log;
-                toast.success(`Deneme e-postası gönderildi: ${result.to}`);
+                toast.success(t('mail.testSent', { to: result.to }));
             } catch (error) {
                 this.errors = error.details?.fields || {};
                 toast.error(error);
@@ -223,7 +224,7 @@ export function kmSms() {
                 const body = { provider: this.form.provider, fallback: this.form.fallback, values };
                 if (clear) body.clear = clear;
                 this.apply(await api.saveSmsSettings(body));
-                if (!quiet) toast.success('SMS ayarları kaydedildi.');
+                if (!quiet) toast.success(t('sms.saved'));
                 return true;
             } catch (error) {
                 this.errors = error.details?.fields || {};
@@ -236,7 +237,7 @@ export function kmSms() {
 
         async clearSecret(slot, field) {
             const key = this.form[slot];
-            if (await this.save({ quiet: true, clear: { [key]: [field.key] } })) toast.success(`${field.label} silindi.`);
+            if (await this.save({ quiet: true, clear: { [key]: [field.key] } })) toast.success(t('settings.deleted', { name: field.label }));
         },
 
         /** Kaydedilmemiş değişiklik varsa önce kaydeder; sonra yuvadaki sağlayıcıya bağlanıp göndericileri getirir. */
@@ -250,9 +251,9 @@ export function kmSms() {
                 const field = this.senderField(slot);
                 const current = field ? this.form.values[this.form[slot]]?.[field] : '';
                 const label = this.providerLabel(this.form[slot]);
-                const what = field === 'from' ? 'Hesaptaki telefonlar' : 'Onaylı başlıklar';
-                if (!field || list.includes(current)) toast.success(`${label}: bağlantı çalışıyor.${list.length ? ` ${what}: ${list.join(', ')}` : ''}`);
-                else toast.info(`${label}: bağlantı çalışıyor ama "${current}" listede yok. Aşağıdan seçin.`);
+                const what = field === 'from' ? t('sms.phonesList') : t('sms.headersList');
+                if (!field || list.includes(current)) toast.success(t('sms.works', { name: label }) + (list.length ? ` ${what}: ${list.join(', ')}` : ''));
+                else toast.info(t('sms.worksNotListed', { name: label, value: current }));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -275,7 +276,7 @@ export function kmSms() {
             try {
                 const result = await api.testSms(this.testTo, this.testMessage, this.testVia);
                 this.log = result.log;
-                toast.success(`Deneme SMS'i gönderildi: ${this.providerLabel(result.provider)} (${result.parts} boy).`);
+                toast.success(t('sms.testSent', { name: this.providerLabel(result.provider), parts: result.parts }));
             } catch (error) {
                 this.errors = error.details?.fields || {};
                 toast.error(error);
@@ -368,7 +369,7 @@ export function kmAi() {
             this.errors = {};
             try {
                 this.apply(await api.saveAiSettings(this.body()));
-                if (!quiet) toast.success('Yapay zekâ ayarları kaydedildi.');
+                if (!quiet) toast.success(t('ai.saved'));
                 return true;
             } catch (error) {
                 this.errors = error.details?.fields || {};
@@ -385,15 +386,15 @@ export function kmAi() {
 
         async clearKey(provider) {
             const ok = await confirmAction({
-                title: `${provider.label} anahtarı silinsin mi?`,
-                message: provider.key === this.form.provider ? 'Bu etkin sağlayıcı: Jarvis sohbeti ve içerik çevirisi anahtar girilene ya da başka sağlayıcı seçilene kadar çalışmaz.' : 'Etkin sağlayıcı değişmez.',
-                confirmText: 'Sil',
+                title: t('ai.deleteKeyTitle', { name: provider.label }),
+                message: provider.key === this.form.provider ? t('ai.deleteKeyActive') : t('ai.deleteKeyOther'),
+                confirmText: t('ui.delete'),
                 tone: 'danger',
             });
             if (!ok) return;
             try {
                 this.apply(await api.saveAiSettings({ providers: { [provider.key]: { clear_key: true } } }));
-                toast.success('Anahtar silindi.');
+                toast.success(t('ai.keyDeleted'));
             } catch (error) {
                 toast.error(error);
             }
@@ -422,7 +423,7 @@ export function kmAi() {
             try {
                 const res = await api.aiModels(provider.key);
                 this.fetched = { ...this.fetched, [provider.key]: res.models };
-                toast.success(`${provider.label}: ${res.models.length} model bulundu; model alanında listelenir.`);
+                toast.success(t('ai.modelsFound', { name: provider.label, count: res.models.length }));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -464,15 +465,15 @@ export function kmJobs() {
 
         get cronText() {
             const last = this.data?.cron?.last;
-            if (!last) return 'Hiç çalışmadı: cron kurulmamış.';
-            return this.data.cron.alive ? `Çalışıyor · son ${relative(last)}` : `Durmuş · son ${relative(last)}`;
+            if (!last) return t('jobs.neverRan');
+            return this.data.cron.alive ? t('jobs.running', { when: relative(last) }) : t('jobs.stopped', { when: relative(last) });
         },
 
         async retry(job) {
             this.busy = job.uuid;
             try {
                 this.data = await api.retryJob(job.uuid);
-                toast.success('İş yeniden kuyruğa alındı.');
+                toast.success(t('jobs.requeued'));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -482,10 +483,10 @@ export function kmJobs() {
 
         async forget(job) {
             const ok = await confirmAction({
-                title: 'Başarısız iş silinsin mi?',
-                message: 'İş bir daha denenmez. E-postaysa alıcıya gitmemiş olarak kalır.',
-                summary: [{ label: 'İş', value: job.name }, { label: 'Hata', value: job.error || '—' }],
-                confirmText: 'Sil',
+                title: t('jobs.deleteTitle'),
+                message: t('jobs.deleteText'),
+                summary: [{ label: t('jobs.job'), value: job.name }, { label: t('jobs.error'), value: job.error || '—' }],
+                confirmText: t('ui.delete'),
                 tone: 'danger',
             });
             if (!ok) return;

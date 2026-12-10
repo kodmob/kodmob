@@ -2,6 +2,7 @@
 
 namespace App\Modules\Users;
 
+use App\Core\Http\MessageCatalog;
 use App\Core\Search\SearchHit;
 use App\Core\Search\SearchProvider;
 use App\Core\Search\SearchQuery;
@@ -42,9 +43,9 @@ final class UserSearch implements SearchProvider
         return $rows->map(static fn ($r) => new SearchHit(
             (int) $r->id,
             (string) $r->display_name,
-            $r->username.' · '.(Roles::get((string) $r->role)['label'] ?? $r->role),
+            $r->username.' · '.Roles::shownLabel((string) $r->role),
             PanelUrl::to('users', ['id' => (int) $r->id]),
-            $r->status === User::PASSIVE ? 'Pasif' : '',
+            $r->status === User::PASSIVE ? MessageCatalog::text('Pasif') : '',
         ))->all();
     }
 }

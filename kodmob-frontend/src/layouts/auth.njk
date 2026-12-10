@@ -1,0 +1,54 @@
+{#
+  Giriş sayfalarının yalın kabuğu (6.0, K50): sitenin menüsü ve alt bölümü yok (uygulamada da açılır; kişi siteye
+  dağılmasın). Logo (sunucu panelde yüklenen logoyla değiştirir), dil seçici, kart, alt bağlantılar.
+
+  Template Method: akış src/auth/pages.js'te sabit; görünüm bloklarla değişir. Proje profilinde
+    - tek kartı: src/profiles/<ad>/auth/cards/<rota>.njk (ör. authLogin.njk),
+    - kabuğu: src/profiles/<ad>/layouts/auth.njk (bloklar: brand, aside, card, foot)
+  ile değiştirir. Kartlar aynı Alpine bileşenini kullanır (kmAuth*: alanların x-model adları sözleşmedir).
+#}
+<!doctype html>
+<html lang="{{ locale }}" dir="{{ localeInfo.dir or 'ltr' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ title }}{{ t('meta.titleSuffix') }}</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="same-origin">
+{% for alt in alternates %}
+  <link rel="alternate" hreflang="{{ alt.locale }}" href="{{ alt.abs }}">
+{% endfor %}
+  {% include "shell/head.html" %}
+  <script type="application/json" id="km-i18n">{{ clientPayload | json }}</script>
+  {% block head %}{% endblock %}
+</head>
+<body class="auth-body" data-route="{{ page.name }}" data-manage="{{ manageBase }}" data-home="{{ url('home') }}" data-keep-query x-data>
+{% include "shell/icons.html" %}
+<div class="auth-page">
+  <div class="auth-top">{% include "ui/lang/lang-menu.njk" %}</div>
+  {% block brand %}
+  <div class="auth-brand">
+    <a href="{{ url('home') }}" class="site-logo"><span class="site-logo-text">{{ t('nav.brand') }}</span><span class="site-logo-sub">{{ t('nav.brandSub') }}</span></a>
+  </div>
+  {% endblock %}
+  <main id="main" class="auth-main">
+    {% block aside %}{% endblock %}
+    {% block card %}{% endblock %}
+  </main>
+  {% block foot %}
+  <nav class="auth-foot" aria-label="{{ t('auth.footLabel') }}">
+    <a href="{{ url('home') }}">← {{ t('auth.backToSite') }}</a>
+{% if hasRoute('privacy') and url('privacy') %}
+    <a href="{{ url('privacy') }}">{{ t('legal.privacy.title') }}</a>
+{% endif %}
+{% if hasRoute('terms') and url('terms') %}
+    <a href="{{ url('terms') }}">{{ t('legal.terms.title') }}</a>
+{% endif %}
+  </nav>
+  {% endblock %}
+</div>
+{% include "shell/overlays.html" %}
+<script type="application/json" id="km-data">null</script>
+<script type="module" src="{{ page.script }}"></script>
+</body>
+</html>

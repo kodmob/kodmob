@@ -4,6 +4,7 @@ namespace App\Modules\System;
 
 use App\Core\Content\ContentType;
 use App\Core\Content\Types;
+use App\Core\Http\MessageCatalog;
 use App\Core\Security\Capability;
 use Illuminate\Support\Facades\DB;
 
@@ -43,7 +44,7 @@ final class DashboardWidgets
         $can = static fn (array $ctx) => $ctx['can'];
 
         return [
-            ['key' => 'content-status', 'label' => 'İçerik durumu', 'icon' => 'pie-chart', 'type' => 'chart', 'size' => 'sm', 'order' => 40,
+            ['key' => 'content-status', 'surface' => 'app', 'label' => 'İçerik durumu', 'icon' => 'pie-chart', 'type' => 'chart', 'size' => 'sm', 'order' => 40,
                 'description' => 'Bu projedeki içeriklerin yayın durumları.',
                 'data' => static function (array $ctx) use ($can) {
                     $sum = ['publish' => 0, 'draft' => 0, 'pending' => 0, 'other' => 0];
@@ -55,16 +56,16 @@ final class DashboardWidgets
                     $total = array_sum($sum);
 
                     return ['chart' => [
-                        'type' => 'donut', 'label' => 'İçerik durumu', 'center' => ['value' => $total, 'label' => 'İçerik'],
+                        'type' => 'donut', 'label' => MessageCatalog::text('İçerik durumu'), 'center' => ['value' => $total, 'label' => MessageCatalog::text('İçerik')],
                         'items' => [
-                            ['label' => 'Yayında', 'value' => $sum['publish'], 'tone' => 'success'],
-                            ['label' => 'Taslak', 'value' => $sum['draft'], 'tone' => 'primary'],
-                            ['label' => 'İncelemede', 'value' => $sum['pending'], 'tone' => 'warning'],
-                            ['label' => 'Arşivde', 'value' => $sum['other'], 'tone' => 'muted'],
+                            ['label' => MessageCatalog::text('Yayında'), 'value' => $sum['publish'], 'tone' => 'success'],
+                            ['label' => MessageCatalog::text('Taslak'), 'value' => $sum['draft'], 'tone' => 'primary'],
+                            ['label' => MessageCatalog::text('İncelemede'), 'value' => $sum['pending'], 'tone' => 'warning'],
+                            ['label' => MessageCatalog::text('Arşivde'), 'value' => $sum['other'], 'tone' => 'muted'],
                         ],
-                    ], 'empty' => $total ? '' : 'Henüz içerik yok.'];
+                    ], 'empty' => $total ? '' : MessageCatalog::text('Henüz içerik yok.')];
                 }],
-            ['key' => 'quick-draft', 'label' => 'Hızlı taslak', 'icon' => 'zap', 'type' => 'draft', 'size' => 'md', 'order' => 80,
+            ['key' => 'quick-draft', 'surface' => 'app', 'label' => 'Hızlı taslak', 'icon' => 'zap', 'type' => 'draft', 'size' => 'md', 'order' => 80,
                 'description' => 'Başlığı yazın, türü seçin: düzenleyici taslak olarak açılır.',
                 'data' => static fn (array $ctx) => ['types' => array_keys(self::counts($can($ctx)))]],
             ['key' => 'modules', 'label' => 'Proje modülleri', 'icon' => 'grid', 'type' => 'modules', 'size' => 'md', 'order' => 85, 'can' => Capability::ACCESS_PANEL,

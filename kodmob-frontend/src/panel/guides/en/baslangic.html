@@ -1,0 +1,77 @@
+<p class="lead">The things you do most often in the panel: adding records, publishing them, translating them and finding what you're looking for. The pages and buttons you see depend on your role; if something is missing, ask an Administrator for permission.</p>
+
+<h2 id="menu">Menu, search and All actions</h2>
+<ul>
+  <li>The <strong>menu</strong> opens with the dotted button at the far left of the top bar (a floating card; it closes when you pick a page or click outside it; the panel's version is at the top). It has five sections: <strong>Overview</strong> (next steps and today's summary), <strong>Content</strong> (pages, the blog, your project's records), <strong>Inbox</strong> (requests; orders and bookings if they're on), <strong>Visibility</strong> (SEO, languages, newsletter) and <strong>Settings</strong> (project, legal, system, users, health, tools). Click a section to open its first page; the section's other pages sit at the top as <strong>tabs</strong>. Only the sections and tabs you have permission for are shown. Things used less often (roles, security, activity log…) are in All actions. On a phone, the most used pages are in the floating bar at the bottom, and the menu is behind its Menu button. Opening the site and signing out are in the user menu at the top right.</li>
+  <li><a data-route="overview">Overview</a> › <strong>Next steps</strong>: what to do, in order, to get the site ready to go live (identity and logo, contact and legal details, the home page, first content, a test email, automatic backup; a payment method if Shop is on). The button opens that screen; a step you've done is ticked off on its own. "Hide" closes the card.</li>
+  <li><strong>Search</strong> (top bar): type the name of a page, setting or record. Projects, posts, requests, users and settings are found; picking a setting opens its page and highlights the field. Shortcut: <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd>.</li>
+  <li><a data-route="other">All actions</a> (the grid icon in the top bar): everything in the panel in grouped cards, including what isn't in the menu. <strong>Quick actions</strong> at the top are your own: add one with the star on a row or drag the row into the area; reorder them with Edit. Your choice is the same on every device.</li>
+  <li><strong>Notifications</strong> (the bell): new requests and finished background jobs. Click a notification to open the related record.</li>
+</ul>
+
+<h2 id="kayit">Adding and editing records</h2>
+<ol class="steps">
+  <li>Open the content type from the menu (Projects, Services, References, Blog) and click <strong>New …</strong>. "New project" and "New post" on the Overview open the same form.</li>
+  <li>Fill in the title and fields and add images. While there are unsaved changes, <strong>● Not saved</strong> appears next to the title.</li>
+  <li><strong>Save</strong> or <kbd>Ctrl</kbd> <kbd>S</kbd>. If you try to leave the page without saving, the panel asks; changes are never lost without warning.</li>
+  <li>To see a published record on the site, use <strong>View on site</strong>.</li>
+</ol>
+
+<h2 id="liste">Lists: search, ordering, deleted items</h2>
+<ul>
+  <li>Above the list are search, status tabs (Live, Draft…) and filters (language, translation status, category). Language badges show which languages the record exists in.</li>
+  <li><strong>Projects, Services and References</strong> are ordered by dragging the handle at the left of the row; the order is the order on the site. The blog is ordered by publishing date.</li>
+  <li><strong>Delete</strong> doesn't remove the record straight away; it moves it to <strong>Deleted</strong>, where you can restore it if you have permission. <strong>Undo</strong> in the notice that appears right after deleting also brings the record back.</li>
+  <li>The list can be downloaded as CSV.</li>
+</ul>
+
+<h2 id="yayin">Draft, publishing and scheduling</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Status</th><th>On the site</th><th>When</th></tr></thead>
+  <tbody>
+    <tr><td>Draft</td><td>Hidden</td><td>A record being prepared; you keep editing it in the panel.</td></tr>
+    <tr><td>Live</td><td>Visible</td><td>As soon as you save; the cache refreshes on its own.</td></tr>
+    <tr><td>Scheduled</td><td>When the date comes</td><td>When a later publishing date is chosen for a blog post.</td></tr>
+  </tbody>
+</table></div>
+<p class="note note-info">If you can't publish (e.g. the Author role), what you save stays a draft; an Editor or Administrator reviews it and publishes it.</p>
+
+<h2 id="ceviri">Translations</h2>
+<p>Each record is kept language by language. The editor's <strong>Languages</strong> section shows which languages the record exists in and the publishing status of each.</p>
+<ul>
+  <li><strong>Add language</strong> starts in one of three ways: <em>Copy from this post</em> (you translate the texts), <em>Translate with Jarvis</em> (the AI translates, you review) or <em>Start empty</em>. The new language is added as a draft.</li>
+  <li><strong>Needs updating</strong>: the record in the source language changed after this translation. Use "Update with Jarvis" or fix it by hand, then "Mark as current".</li>
+  <li>To hand it to a translator, export it as <strong>JSON</strong>; importing the translated file fills the empty fields in the target language.</li>
+  <li>If two existing posts are translations of each other, connect them with <em>Link an existing post</em>: the site's language switcher then moves between the two.</li>
+</ul>
+<p class="note note-warn">While a record is live, only its versions in the site's open languages appear on the site. The site's languages are managed on the Pages and languages page.</p>
+
+<h2 id="gorsel">Images and alt text</h2>
+<ul>
+  <li>Clicking an image field opens the library: pick an existing image, drag and drop a new file or add one from an address. The library has a search.</li>
+  <li><strong>Alt text</strong> is for people who can't see the image and for search engines: describe what's in the image briefly and concretely (e.g. "Home screen of the Harman mobile app"). Images with no alt text are marked in the library.</li>
+  <li>The same image can be used in several records; the file is uploaded once.</li>
+  <li><a data-route="media">Media</a> shows all images. Click an image to see its alt text and <strong>where it's used</strong> (records, blog, Page builder, SEO, settings). An image in use can't be deleted; remove it from where it's used first.</li>
+  <li><strong>Unused</strong> lists images that appear nowhere; <em>Delete all</em> deletes those older than a day, files included. An image used by a record in the bin counts as used.</li>
+</ul>
+
+<h2 id="seo-kutusu">SEO box</h2>
+<p>The <strong>SEO</strong> box in the editor previews and scores how the record looks in search results.</p>
+<ul>
+  <li>If the <strong>SEO title</strong> is empty, the record's title is used; in the browser tab the site name is added at the end. The <strong>description</strong> is the two lines in the search result.</li>
+  <li><strong>Focus keyword</strong>: the phrase you want this page to be found for. The analysis looks for it in the title, description, address and text; the score updates as you type.</li>
+  <li>Advanced: hiding from search engines (noindex), the canonical address, the share image (the cover image if empty). SEO changes are saved with the record.</li>
+</ul>
+
+<h2 id="gecmis">Activity log</h2>
+<p>The <a data-route="history">Activity log</a> shows who changed what and when: record, section, field, previous and new value. Everyone sees their own actions; those with permission see everyone's under <strong>All actions</strong> and filter by person and type. <em>Activity on this record</em> in an action's details shows that record's whole history.</p>
+
+<h2 id="hesap">Your account and security</h2>
+<p>On the <a data-route="profile">My profile</a> page:</p>
+<ul>
+  <li><strong>My details</strong> (name, email, phone) and changing your <strong>Password</strong>.</li>
+  <li><strong>Two-step verification</strong>: when you sign in, after your password you're also asked for the code from the authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password…). Keep the <strong>backup codes</strong> you're given when you turn it on; if you lose your phone, you sign in with them.</li>
+  <li><strong>My sessions</strong>: the devices you're signed in on. If you see a session you don't recognise, use <em>Sign out the others</em> and change your password.</li>
+  <li><strong>My permissions</strong>: your role and what you can do. An Administrator changes your role.</li>
+</ul>
+<p>The theme (system, light, dark) and signing out are in the account menu at the top right.</p>

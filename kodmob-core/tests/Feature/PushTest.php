@@ -60,7 +60,7 @@ class PushTest extends TestCase
             'fcm.googleapis.com/*' => Http::response('', 201),
             'updates.push.services.mozilla.com/*' => Http::response('', 410),
         ]);
-        (new NotificationService)->create($me, 'brief.received', 'Yeni talep: Ayşe', 'Web sitesi', '/panel/talepler/5');
+        (new NotificationService)->create($me, 'brief.received', 'Yeni talep: Ayşe', 'Web sitesi', '/yonetim/talepler/5');
 
         Http::assertSentCount(2);
         Http::assertSent(function (Request $request) use ($first) {

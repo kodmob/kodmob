@@ -4,15 +4,16 @@
  * - Her isteğe geçerli token eklenir; süresi dolmuşsa önce yenilenir.
  * - Ziyaretçi uçları token'sız çalışır; panel oturumu yokken sitedeki 401 (ör. Hesabım'da oturumu düşen üye)
  *   çağırana hata olarak döner. Yönetici oturumu varken 401 alınırsa
- *   bir kez yenileyip tekrar dener; yine olmazsa oturum kapanır. Paneldeyse aynı adres
- *   yeniden açılır (giriş ekranı orada çıkar, girişten sonra aynı sayfa); değilse giriş
- *   sayfasına `?next=` ile gidilir.
+ *   bir kez yenileyip tekrar dener; yine olmazsa oturum kapanır ve sitenin giriş sayfasına
+ *   `?next=` ile gidilir (6.0: yönetimden de; girişten sonra aynı sayfa).
  * - Yanıt gövdesi olduğu gibi döner (zarf yok). Hata `ApiError`'dur:
  *   `{ status, code, message, details }`.
  */
 import { API, ROUTES } from './config.js';
 import { auth } from './auth.js';
+import { languageHeader, surfaceHeader } from './language.js';
 import { messageFor, httpFailed } from '../domain/errors.js';
+import { loginUrl } from '../auth/flow.js';
 
 export class ApiError extends Error {
     constructor({ status = 0, code = 'km_internal_error', message = '', details = {}, data = null } = {}) {
@@ -35,18 +36,15 @@ export class ApiError extends Error {
 
 const DEFAULT_TIMEOUT = 15000;
 
-/** Panel sayfasında mıyız (giriş ekranı orada). */
+/** Yönetim sayfasında mıyız (giriş ekranı orada): /yonetim/ ya da /manage/ (6.0), 5.x'in /panel/'i. */
 function inPanel() {
-    return typeof window !== 'undefined' && /^\/panel(\/|$)/.test(window.location.pathname);
+    return typeof window !== 'undefined' && /^\/(yonetim|manage|panel)(\/|$)/.test(window.location.pathname);
 }
 
+/** Sitenin giriş sayfasına, bu adrese dönmek üzere (sayfanın rota tablosunda yoksa yedek adres). */
 export function redirectToLogin() {
     const here = window.location.pathname + window.location.search;
-    if (here.startsWith(ROUTES.LOGIN)) {
-        window.location.reload();
-        return;
-    }
-    window.location.assign(`${ROUTES.LOGIN}?next=${encodeURIComponent(here)}`);
+    window.location.assign(loginUrl(here) || `${ROUTES.LOGIN}?next=${encodeURIComponent(here)}`);
 }
 
 function toQuery(params = {}) {
@@ -63,26 +61,14 @@ function toQuery(params = {}) {
     return qs ? `?${qs}` : '';
 }
 
-/**
- * Sunucu mesajının çevirisi (panelin dili; panel/i18n.js kurar): `(kod, metin) => metin`. Alan hataları da geçer
- * (`details.fields`, kodları `details.codes`).
- */
-let translateMessage = null;
-export function useMessageTranslator(fn) {
-    translateMessage = fn;
-}
-
 async function parseError(response) {
     const body = await response.json().catch(() => ({}));
-    const tr = (code, text) => (translateMessage ? translateMessage(code, text) : text);
+    // Mesajlar arayüzün dilinde gelir (istek dili gönderir, sunucu çevirir; 6.0, K41).
     const details = body.details || body.data?.details || {};
-    if (translateMessage && details.fields && typeof details.fields === 'object') {
-        details.fields = Object.fromEntries(Object.entries(details.fields).map(([field, text]) => [field, tr(details.codes?.[field] || '', String(text))]));
-    }
     return new ApiError({
         status: response.status,
         code: body.code || `http_${response.status}`,
-        message: body.message ? tr(body.code || '', String(body.message)) : messageFor(body.code, httpFailed(response.status)),
+        message: body.message ? String(body.message) : messageFor(body.code, httpFailed(response.status)),
         details,
         data: body.data || null,
     });
@@ -92,7 +78,7 @@ async function request(method, path, { query, body, headers: extra = {}, timeout
     const token = await auth.validToken().catch(() => null);
 
     // `headers`: çağıranın ek başlıkları (ör. çakışma koruması `If-Match`; kodmob-core Core\Http\EditGuard).
-    const headers = { Accept: 'application/json', ...extra };
+    const headers = { Accept: 'application/json', ...languageHeader(), ...surfaceHeader(), ...extra };
     if (token) headers.Authorization = `Bearer ${token}`;
     let payload;
     if (body instanceof FormData) {
@@ -161,7 +147,7 @@ export const http = {
             fetch(`${API.base}${API.app}${path}`, {
                 method: 'POST',
                 keepalive: true,
-                headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...languageHeader(), ...surfaceHeader(), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
                 body: JSON.stringify(body),
             }).catch(() => {});
         } catch {

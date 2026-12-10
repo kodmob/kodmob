@@ -39,11 +39,28 @@ class AccessTest extends TestCase
         $this->getJson('/v1/roles', $this->as('editor'))->assertForbidden();
     }
 
+    public function test_app_only_staff_role_works_in_the_app_and_is_logged(): void
+    {
+        // 6.0, 4e, K88: yönetime giriş yetkisi olmayan personel rolü app'te içerik girer, Genel bakış kartlarını görür;
+        // yönetime giremez, işlemleri geçmişe yazılır (üyeninkiler yazılmaz).
+        $admin = $this->admin();
+        $slug = $this->postJson('/v1/roles', ['label' => 'Blog yazarı', 'caps' => [Capability::MANAGE_POSTS, Capability::VIEW_OVERVIEW]], $admin)
+            ->assertCreated()->assertJsonPath('caps', [Capability::VIEW_OVERVIEW, Capability::MANAGE_POSTS])->json('slug');
+        $writer = $this->as($slug, 'blogcu');
+
+        $this->getJson('/v1/me', $writer)->assertForbidden();
+        $this->getJson('/v1/auth/me', $writer)->assertOk()->assertJsonPath('can_manage', false);
+        $this->postJson('/v1/content/posts', ['status' => 'draft', 'title' => 'App yazısı', 'locale' => 'tr'], $writer)->assertCreated();
+        $this->assertDatabaseHas('events', ['user_id' => $this->userId('blogcu')]);
+        $this->assertContains('content', array_column($this->getJson('/v1/admin/dashboard?surface=app', $writer)->assertOk()->json('widgets'), 'key'));
+        $this->getJson('/v1/admin/content/posts', $writer)->assertForbidden();
+    }
+
     public function test_admin_manages_roles_and_changes_apply_immediately(): void
     {
         $admin = $this->admin();
         $roles = $this->getJson('/v1/roles', $admin)->assertOk();
-        $this->assertSame(['developer', 'admin', 'editor', 'author', 'sales'], array_column($roles->json('roles'), 'slug'));
+        $this->assertSame(['developer', 'admin', 'editor', 'author', 'sales', 'member'], array_column($roles->json('roles'), 'slug'));
         $this->assertNotEmpty($roles->json('capabilities.0.items'));
 
         $created = $this->postJson('/v1/roles', ['label' => 'İçerik Stajyeri', 'description' => 'Yalnızca blog', 'copy_from' => 'author'], $admin)
@@ -53,7 +70,12 @@ class AccessTest extends TestCase
 
         $intern = $this->as($slug, 'stajyer');
         $this->getJson('/v1/admin/content/projects', $intern)->assertForbidden();
+        // Yönetime giriş zorlanmaz (6.0, 4e, K88): yetkisi kalkan rol app'te çalışır; eski `admin/` adresi yönetim ister.
         $this->putJson("/v1/roles/$slug/caps", ['caps' => [Capability::MANAGE_POSTS, 'km_manage_projects', Capability::MANAGE_ROLES]], $admin)
+            ->assertOk()->assertJsonPath('caps', ['km_manage_projects', Capability::MANAGE_POSTS]);
+        $this->getJson('/v1/admin/content/projects', $intern)->assertForbidden();
+        $this->getJson('/v1/content/projects', $intern)->assertOk();
+        $this->putJson("/v1/roles/$slug/caps", ['caps' => [Capability::ACCESS_PANEL, Capability::MANAGE_POSTS, 'km_manage_projects']], $admin)
             ->assertOk()->assertJsonPath('caps', [Capability::ACCESS_PANEL, 'km_manage_projects', Capability::MANAGE_POSTS]);
         $this->getJson('/v1/admin/content/projects', $intern)->assertOk();
 
@@ -92,7 +114,7 @@ class AccessTest extends TestCase
         sort($groups);
         $this->assertSame(['SEO', 'Çoklu dil'], $groups);
 
-        $this->putJson('/v1/roles/editor/caps', ['caps' => [Capability::MANAGE_SETTINGS]], $this->admin())->assertOk();
+        $this->putJson('/v1/roles/editor/caps', ['caps' => [Capability::ACCESS_PANEL, Capability::MANAGE_SETTINGS]], $this->admin())->assertOk();
         $groups = array_unique(array_column($this->getJson('/v1/settings', $editor)->assertOk()->json('items'), 'group'));
         $this->assertNotContains('Güvenlik', $groups);
         $this->assertNotContains('Jarvis', $groups);

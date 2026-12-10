@@ -1,0 +1,66 @@
+{# Kayıt kartı (kmAuthRegister). Kayıt kapalıysa açıklama; onaylı kayıtta gönderimden sonra "onay bekliyor". #}
+<div class="auth-card" x-data="kmAuthRegister" data-testid="auth-register" :data-state="state">
+  <div>
+    <h1 class="h3">{{ t('auth.authRegister.title') }}</h1>
+    <p class="mt-1 text-sm text-ink-2" x-show="state === 'form'">{{ t('auth.authRegister.intro') }}</p>
+  </div>
+  <div class="skeleton h-40" x-show="state === 'loading'"></div>
+
+  <template x-if="state === 'closed'">
+    <p class="text-sm text-ink-2" data-testid="register-closed">{{ t('auth.registerClosed') }}</p>
+  </template>
+
+  <template x-if="state === 'done'">
+    <p class="auth-info" role="status" x-text="message" data-testid="register-done"></p>
+  </template>
+
+  <template x-if="state === 'form'">
+    <form class="flex flex-col gap-4" @submit.prevent="submit()" novalidate>
+      <div class="field">
+        <label class="field-label" for="register-name">{{ t('auth.name') }}</label>
+        <input id="register-name" class="input" x-model.fill="name" autocomplete="name" maxlength="120" :aria-invalid="!!fields.name">
+        <span class="field-error" x-show="fields.name" x-text="fields.name"></span>
+      </div>
+      <div class="field">
+        <label class="field-label" for="register-email">{{ t('auth.email') }}</label>
+        <input id="register-email" class="input" type="email" x-model.fill="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="190" :aria-invalid="!!fields.email">
+        <span class="field-error" x-show="fields.email" x-text="fields.email"></span>
+      </div>
+      <div class="field">
+        <label class="field-label" for="register-pass">{{ t('auth.password') }}</label>
+        <div class="relative">
+          <input id="register-pass" class="input pe-12" :type="show ? 'text' : 'password'" x-model.fill="password" autocomplete="new-password" :aria-invalid="!!fields.password">
+          <button type="button" class="auth-eye" @click="show = !show" :aria-label="show ? $el.dataset.hide : $el.dataset.show" data-hide="{{ t('auth.hidePassword') }}" data-show="{{ t('auth.showPassword') }}" aria-label="{{ t('auth.showPassword') }}"><svg class="icon icon-sm" aria-hidden="true"><use :href="show ? '#i-eye-off' : '#i-eye'" href="#i-eye"/></svg></button>
+        </div>
+        <span class="field-help" x-text="$el.dataset.text.replace('{count}', passwordMin)" data-text="{{ t('auth.passwordHelp') }}"></span>
+        <span class="field-error" x-show="fields.password" x-text="fields.password"></span>
+      </div>
+      {# Tuzak alan: insanlar görmez, basit botlar doldurur (kodmob-core Account\Registration). #}
+      <label class="sr-only" aria-hidden="true">Website <input tabindex="-1" autocomplete="off" x-model.fill="website"></label>
+      <label class="flex items-start gap-2 text-sm text-ink-2">
+        <input type="checkbox" class="mt-1 h-4 w-4 accent-primary" x-model="consent" data-testid="register-consent">
+        <span>{{ t('auth.consent') }}{% if hasRoute('privacy') and url('privacy') %} <a href="{{ url('privacy') }}" class="auth-link" target="_blank" rel="noopener">{{ t('legal.privacy.title') }}</a>{% endif %}</span>
+      </label>
+      <span class="field-error -mt-2" x-show="fields.consent" x-text="fields.consent"></span>
+      <p class="auth-alert" x-show="error" x-text="error" role="alert"></p>
+      <button type="submit" class="btn btn-primary btn-block btn-lg" :disabled="busy" data-testid="register-submit">
+        <svg class="icon icon-sm animate-spin" aria-hidden="true" x-show="busy" x-cloak><use href="#i-loader"/></svg>
+        <span x-show="!busy">{{ t('auth.registerSubmit') }}</span><span x-show="busy" x-cloak>{{ t('auth.registering') }}</span>
+      </button>
+    </form>
+  </template>
+  {# Dış hesapla kayıt (Google, Apple… paketlerden): hesap yoksa açılır; devam etmek onay metnini kabul sayılır. #}
+  <template x-if="state === 'form' && redirects.length">
+    <div class="flex flex-col gap-3">
+      <div class="auth-or" aria-hidden="true">{{ t('auth.or') }}</div>
+      <template x-for="m in redirects" :key="m.key">
+        <a class="btn btn-secondary btn-block" :href="externalUrl(m)" :data-testid="'register-' + m.key"><svg class="icon icon-sm" aria-hidden="true"><use :href="'#i-' + m.icon"/></svg> <span x-text="m.label"></span></a>
+      </template>
+      <p class="text-center text-xs text-muted">{{ t('auth.extConsent') }}</p>
+    </div>
+  </template>
+
+  <p class="text-center text-sm text-ink-2">
+    {{ t('auth.haveAccount') }} <a class="auth-link" :href="loginUrl()" href="{{ url('authLogin') }}">{{ t('auth.loginLink') }}</a>
+  </p>
+</div>

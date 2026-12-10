@@ -1,5 +1,295 @@
 {
     "modules": {
+        "account": {
+            "label": "Üyelik",
+            "kind": "core",
+            "scope": "each",
+            "routes": [
+                {
+                    "method": "POST",
+                    "path": "/v1/auth/external",
+                    "auth": false,
+                    "throttle": "20/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/auth/me",
+                    "auth": true
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/auth/methods",
+                    "auth": false,
+                    "throttle": "120/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/auth/passkey",
+                    "auth": false,
+                    "throttle": "20/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/auth/passkey/options",
+                    "auth": false,
+                    "throttle": "30/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/auth/register",
+                    "auth": false,
+                    "throttle": "5/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/auth/token",
+                    "auth": false
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/auth/two-factor",
+                    "auth": false,
+                    "throttle": "10/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/auth/verify",
+                    "auth": false,
+                    "throttle": "20/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/auth/verify",
+                    "auth": true,
+                    "throttle": "10/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/auth/verify/resend",
+                    "auth": true,
+                    "throttle": "5/1"
+                },
+                {
+                    "method": "DELETE",
+                    "path": "/v1/me",
+                    "auth": true,
+                    "throttle": "5/1"
+                },
+                {
+                    "method": "PUT",
+                    "path": "/v1/me",
+                    "auth": true,
+                    "throttle": "30/1"
+                },
+                {
+                    "method": "DELETE",
+                    "path": "/v1/me/avatar",
+                    "auth": true
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/me/avatar",
+                    "auth": true,
+                    "throttle": "10/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/me/contact",
+                    "auth": true
+                },
+                {
+                    "method": "PUT",
+                    "path": "/v1/me/contact",
+                    "auth": true,
+                    "throttle": "30/1"
+                },
+                {
+                    "method": "DELETE",
+                    "path": "/v1/me/email",
+                    "auth": true
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/me/email/confirm",
+                    "auth": true,
+                    "throttle": "10/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/me/email/resend",
+                    "auth": true,
+                    "throttle": "5/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/me/export",
+                    "auth": true,
+                    "throttle": "5/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/me/identities",
+                    "auth": true
+                },
+                {
+                    "method": "DELETE",
+                    "path": "/v1/me/identities/{method}",
+                    "auth": true
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/me/identities/{method}",
+                    "auth": true,
+                    "throttle": "10/1"
+                },
+                {
+                    "method": "PUT",
+                    "path": "/v1/me/phone",
+                    "auth": true,
+                    "throttle": "10/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/me/phone/confirm",
+                    "auth": true,
+                    "throttle": "10/1"
+                },
+                {
+                    "method": "DELETE",
+                    "path": "/v1/me/phone/pending",
+                    "auth": true
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/me/phone/resend",
+                    "auth": true,
+                    "throttle": "5/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/me/privacy",
+                    "auth": true
+                },
+                {
+                    "method": "PUT",
+                    "path": "/v1/me/privacy",
+                    "auth": true,
+                    "throttle": "30/1"
+                }
+            ],
+            "settings": [
+                {
+                    "key": "account.registration",
+                    "type": "string",
+                    "default": "closed",
+                    "label": "Kayıt",
+                    "group": "Üyelik",
+                    "options": [
+                        "closed",
+                        "open",
+                        "approval"
+                    ]
+                },
+                {
+                    "key": "account.profile_content",
+                    "type": "bool",
+                    "default": true,
+                    "label": "Profilde kişinin kayıtları",
+                    "group": "Üyelik"
+                },
+                {
+                    "key": "account.content_review",
+                    "type": "bool",
+                    "default": true,
+                    "label": "Üye kayıtları onaydan geçsin",
+                    "group": "Üyelik"
+                },
+                {
+                    "key": "account.media_limit",
+                    "type": "int",
+                    "default": 100,
+                    "label": "Üye başına görsel",
+                    "group": "Üyelik",
+                    "min": 0,
+                    "max": 5000
+                }
+            ]
+        },
+        "announcements": {
+            "label": "Duyurular",
+            "kind": "core",
+            "scope": "each",
+            "routes": [
+                {
+                    "method": "GET",
+                    "path": "/v1/announcements",
+                    "auth": true
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/announcements",
+                    "name": "announcements.created",
+                    "summary": "Duyuru eklendi",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_announcements"
+                    ],
+                    "throttle": "30/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/announcements/manage",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_announcements"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/announcements/read",
+                    "auth": true,
+                    "throttle": "60/1"
+                },
+                {
+                    "method": "DELETE",
+                    "path": "/v1/announcements/{id}",
+                    "name": "announcements.deleted",
+                    "summary": "Duyuru silindi",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_announcements"
+                    ]
+                },
+                {
+                    "method": "PUT",
+                    "path": "/v1/announcements/{id}",
+                    "name": "announcements.updated",
+                    "summary": "Duyuru güncellendi",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_announcements"
+                    ]
+                }
+            ],
+            "settings": [
+                {
+                    "key": "push.fcm_credentials",
+                    "type": "string",
+                    "label": "Firebase servis hesabı (JSON)",
+                    "group": "Duyurular",
+                    "scope": "system",
+                    "format": "secret"
+                }
+            ],
+            "events": {
+                "announcements.created": "Duyuru eklendi",
+                "announcements.deleted": "Duyuru silindi",
+                "announcements.updated": "Duyuru güncellendi"
+            },
+            "schedule": {
+                "announcements:announce": "*/5 * * * *"
+            }
+        },
         "auth": {
             "label": "Oturum",
             "kind": "core",
@@ -19,26 +309,9 @@
                 },
                 {
                     "method": "POST",
-                    "path": "/v1/auth/passkey",
-                    "auth": false,
-                    "throttle": "20/1"
-                },
-                {
-                    "method": "POST",
-                    "path": "/v1/auth/passkey/options",
-                    "auth": false,
-                    "throttle": "30/1"
-                },
-                {
-                    "method": "POST",
                     "path": "/v1/auth/reset",
                     "auth": false,
                     "throttle": "10/1"
-                },
-                {
-                    "method": "POST",
-                    "path": "/v1/auth/token",
-                    "auth": false
                 },
                 {
                     "method": "POST",
@@ -54,13 +327,6 @@
                 {
                     "method": "GET",
                     "path": "/v1/me",
-                    "auth": true
-                },
-                {
-                    "method": "PUT",
-                    "path": "/v1/me",
-                    "name": "profile.updated",
-                    "summary": "Profilini güncelledi",
                     "auth": true
                 },
                 {
@@ -110,7 +376,8 @@
                     "path": "/v1/me/password",
                     "name": "profile.password_changed",
                     "summary": "Şifresini değiştirdi",
-                    "auth": true
+                    "auth": true,
+                    "throttle": "10/1"
                 },
                 {
                     "method": "DELETE",
@@ -183,7 +450,8 @@
                     "path": "/v1/admin/content/posts/{id}/link",
                     "auth": true,
                     "caps": [
-                        "@content"
+                        "@content",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -191,7 +459,8 @@
                     "path": "/v1/admin/content/posts/{id}/translations",
                     "auth": true,
                     "caps": [
-                        "@content"
+                        "@content",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -199,7 +468,35 @@
                     "path": "/v1/admin/content/posts/{id}/unlink",
                     "auth": true,
                     "caps": [
-                        "@content"
+                        "@content",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/content/posts/{id}/link",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/content/posts/{id}/translations",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/content/posts/{id}/unlink",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
                     ]
                 }
             ]
@@ -305,7 +602,8 @@
                     "path": "/v1/admin/content/{type}",
                     "auth": true,
                     "caps": [
-                        "@content"
+                        "@content",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -313,7 +611,8 @@
                     "path": "/v1/admin/content/{type}",
                     "auth": true,
                     "caps": [
-                        "@content"
+                        "@content",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -321,7 +620,8 @@
                     "path": "/v1/admin/content/{type}/new",
                     "auth": true,
                     "caps": [
-                        "@content"
+                        "@content",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -331,7 +631,8 @@
                     "summary": "Sıralama değişti",
                     "auth": true,
                     "caps": [
-                        "@content"
+                        "@content",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -339,7 +640,8 @@
                     "path": "/v1/admin/content/{type}/{id}",
                     "auth": true,
                     "caps": [
-                        "@content"
+                        "@content",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -347,7 +649,8 @@
                     "path": "/v1/admin/content/{type}/{id}",
                     "auth": true,
                     "caps": [
-                        "@content"
+                        "@content",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -355,7 +658,8 @@
                     "path": "/v1/admin/content/{type}/{id}",
                     "auth": true,
                     "caps": [
-                        "@content"
+                        "@content",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -365,7 +669,8 @@
                     "summary": "Üye kaydı incelendi",
                     "auth": true,
                     "caps": [
-                        "@content"
+                        "@content",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -381,7 +686,8 @@
                     "path": "/v1/admin/options/{type}",
                     "auth": true,
                     "caps": [
-                        "@content"
+                        "@content",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -397,33 +703,8 @@
                     "path": "/v1/admin/schema/{type}",
                     "auth": true,
                     "caps": [
-                        "@content"
-                    ]
-                },
-                {
-                    "method": "GET",
-                    "path": "/v1/admin/texts",
-                    "auth": true,
-                    "caps": [
-                        "km_manage_texts"
-                    ]
-                },
-                {
-                    "method": "PUT",
-                    "path": "/v1/admin/texts",
-                    "name": "texts.updated",
-                    "summary": "Sayfa metinleri değişti",
-                    "auth": true,
-                    "caps": [
-                        "km_manage_texts"
-                    ]
-                },
-                {
-                    "method": "POST",
-                    "path": "/v1/admin/texts/translate",
-                    "auth": true,
-                    "caps": [
-                        "km_manage_texts"
+                        "@content",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -469,25 +750,126 @@
                     "path": "/v1/admin/translate/{type}",
                     "auth": true,
                     "caps": [
-                        "@content"
+                        "@content",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/content/{type}",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/content/{type}",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/content/{type}/new",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/content/{type}/order",
+                    "name": "content.reordered",
+                    "summary": "Sıralama değişti",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "DELETE",
+                    "path": "/v1/content/{type}/{id}",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/content/{type}/{id}",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "PUT",
+                    "path": "/v1/content/{type}/{id}",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/content/{type}/{id}/review",
+                    "name": "content.reviewed",
+                    "summary": "Üye kaydı incelendi",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
                     ]
                 },
                 {
                     "method": "DELETE",
                     "path": "/v1/me/dashboard",
-                    "auth": true
+                    "auth": true,
+                    "caps": [
+                        "km_view_overview"
+                    ]
                 },
                 {
                     "method": "PUT",
                     "path": "/v1/me/dashboard",
                     "auth": true,
+                    "caps": [
+                        "km_view_overview"
+                    ],
                     "throttle": "60/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/options/{type}",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
+                    ]
                 },
                 {
                     "method": "GET",
                     "path": "/v1/page-data",
                     "auth": false,
                     "throttle": "120/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/schema/{type}",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
+                    ]
                 },
                 {
                     "method": "GET",
@@ -506,10 +888,20 @@
                     "path": "/v1/suggest",
                     "auth": false,
                     "throttle": "30/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/translate/{type}",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
+                    ]
                 }
             ],
             "schedule": {
-                "backup:auto": "0 * * * *"
+                "backup:auto": "0 * * * *",
+                "content:member-orphans": "0 0 * * *"
             }
         },
         "files": {
@@ -538,6 +930,32 @@
                 {
                     "method": "POST",
                     "path": "/v1/admin/attachments/{type}/{id}",
+                    "name": "attachments.uploaded",
+                    "summary": "Dosya eklendi",
+                    "auth": true,
+                    "throttle": "60/1"
+                },
+                {
+                    "method": "DELETE",
+                    "path": "/v1/attachments/file/{aid}",
+                    "name": "attachments.deleted",
+                    "summary": "Dosya silindi",
+                    "auth": true
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/attachments/file/{aid}",
+                    "auth": true,
+                    "throttle": "240/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/attachments/{type}/{id}",
+                    "auth": true
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/attachments/{type}/{id}",
                     "name": "attachments.uploaded",
                     "summary": "Dosya eklendi",
                     "auth": true,
@@ -851,7 +1269,8 @@
                     "auth": true,
                     "caps": [
                         "@content",
-                        "km_manage_media"
+                        "km_manage_media",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -861,7 +1280,8 @@
                     "summary": "Görsel yüklendi",
                     "auth": true,
                     "caps": [
-                        "km_manage_media"
+                        "km_manage_media",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -891,7 +1311,8 @@
                     "summary": "Görsel silindi",
                     "auth": true,
                     "caps": [
-                        "km_manage_media"
+                        "km_manage_media",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -901,7 +1322,8 @@
                     "summary": "Görsel alt metni değişti",
                     "auth": true,
                     "caps": [
-                        "km_manage_media"
+                        "km_manage_media",
+                        "km_submit_content"
                     ]
                 },
                 {
@@ -909,7 +1331,80 @@
                     "path": "/v1/admin/media/{id}/usage",
                     "auth": true,
                     "caps": [
+                        "km_manage_media",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/media",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_manage_media",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/media",
+                    "name": "media.uploaded",
+                    "summary": "Görsel yüklendi",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_media",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/media/purge",
+                    "name": "media.purged",
+                    "summary": "Kullanılmayan görseller silindi",
+                    "auth": true,
+                    "caps": [
                         "km_manage_media"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/media/url",
+                    "name": "media.imported",
+                    "summary": "Görsel adresten eklendi",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_media"
+                    ]
+                },
+                {
+                    "method": "DELETE",
+                    "path": "/v1/media/{id}",
+                    "name": "media.deleted",
+                    "summary": "Görsel silindi",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_media",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "PUT",
+                    "path": "/v1/media/{id}",
+                    "name": "media.alts_updated",
+                    "summary": "Görsel alt metni değişti",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_media",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/media/{id}/usage",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_media",
+                        "km_submit_content"
                     ]
                 }
             ],
@@ -969,16 +1464,6 @@
                     "method": "POST",
                     "path": "/v1/push/unsubscribe",
                     "auth": true
-                }
-            ],
-            "settings": [
-                {
-                    "key": "push.fcm_credentials",
-                    "type": "string",
-                    "label": "Firebase servis hesabı (JSON)",
-                    "group": "Anlık bildirim",
-                    "scope": "system",
-                    "format": "secret"
                 }
             ],
             "schedule": {
@@ -1439,6 +1924,7 @@
                     "options": [
                         "off",
                         "admins",
+                        "manage",
                         "all"
                     ]
                 }
@@ -2142,6 +2628,16 @@
                     "auth": true,
                     "caps": [
                         "km_manage_legal"
+                    ]
+                },
+                {
+                    "method": "PUT",
+                    "path": "/v1/admin/site-pages/{name}",
+                    "name": "site_pages.toggled",
+                    "summary": "Sayfa açıldı ya da kapatıldı",
+                    "auth": true,
+                    "caps": [
+                        "@content"
                     ]
                 },
                 {
@@ -3096,8 +3592,13 @@
     },
     "capabilities": {
         "km_access_panel": {
-            "label": "Panele giriş",
+            "label": "Yönetime giriş (kapalıysa kişi yalnızca app'te çalışır)",
             "group": "Genel",
+            "module": "core"
+        },
+        "km_all_content": {
+            "label": "Herkesin içeriği (yoksa yalnızca kendi eklediği kayıtlar)",
+            "group": "İçerik",
             "module": "core"
         },
         "km_delete_content": {
@@ -3112,6 +3613,11 @@
         },
         "km_manage_ai": {
             "label": "Yapay zekâ sağlayıcıları ve API anahtarları (Claude, OpenAI, Gemini)",
+            "group": "Site",
+            "module": "core"
+        },
+        "km_manage_announcements": {
+            "label": "Duyurular: app'te herkese çıkan duyuruları yazma, düzenleme ve silme",
             "group": "Site",
             "module": "core"
         },
@@ -3170,11 +3676,6 @@
             "group": "Yönetim",
             "module": "core"
         },
-        "km_manage_texts": {
-            "label": "Sayfa metinlerini düzenleme",
-            "group": "Site",
-            "module": "core"
-        },
         "km_manage_users": {
             "label": "Kullanıcı ekleme, düzenleme, pasife alma, oturum kapatma",
             "group": "Yönetim",
@@ -3193,6 +3694,11 @@
         "km_restore_records": {
             "label": "Silinen kayıtları görme ve geri yükleme",
             "group": "Yönetim",
+            "module": "core"
+        },
+        "km_submit_content": {
+            "label": "Kendi kayıtlarını girme (üyenin girebildiği türler; onay ve sınırla)",
+            "group": "İçerik",
             "module": "core"
         },
         "km_use_jarvis": {

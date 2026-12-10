@@ -43,7 +43,7 @@ test('varsayılan dil öneksiz; kabuk adresten bağımsız', () => {
     assert.equal(LOCALES[DEFAULT_LOCALE].prefix, '');
     assert.equal(shellPath(route('project'), 'tr', '__entry'), '_pages/tr/projeler/__entry/index.html');
     assert.equal(shellPath(route('home'), 'en', '__entry'), '_pages/en/index.html');
-    assert.equal(shellPath(route('panel'), 'tr', '__entry'), 'panel/index.html');
+    assert.equal(shellPath(route('panel'), 'tr', '__entry'), 'yonetim/index.html', 'yönetimin klasörü sitenin varsayılan dilinden (K35)');
 });
 
 test('aynı kalıbı paylaşan çok parçalı rota (deep) blok sayfasının kabuğunun üstüne yazmaz', () => {

@@ -12,6 +12,7 @@ use App\Core\AiNative\OracleRegistry;
 use App\Core\AiNative\Oracles\DatabaseHealthOracle;
 use App\Core\Exceptions\DomainException;
 use App\Core\Health\Health;
+use App\Core\Http\MessageCatalog;
 use App\Core\Jobs\Background;
 use App\Core\Support\Clock;
 use App\Core\Support\Text;
@@ -310,7 +311,7 @@ final class McpServer
             'kodmob://pulse' => $this->pulseSnapshot(),
             'kodmob://autonomy' => $this->policy->status(),
             'kodmob://events/recent' => ['items' => $this->ledger->recent(['limit' => 30])],
-            default => throw new DomainException('km_mcp_resource_not_found', "Kaynak bulunamadı: {$uri}", 404),
+            default => throw new DomainException('km_mcp_resource_not_found', MessageCatalog::format('Kaynak bulunamadı: {uri}', ['uri' => $uri]), 404),
         };
 
         return [

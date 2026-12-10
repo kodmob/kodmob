@@ -12,15 +12,17 @@
  * Liste her yüklemede sunucudan yeniden alınır (küçük listeler); silme `km_delete_content`,
  * Silinenler `km_restore_records` ister (sunucu da denetler).
  */
-import { href, navigate } from './routes.js';
+import { href, navigate } from '../shell/nav.js';
 import { api } from './api.js';
-import { TYPES, localeLabels, activeLocaleCodes } from './meta.js';
+import { TYPES } from './content-types.js';
+import { localeLabels, activeLocaleCodes } from './content-meta.js';
 import { toast } from '../ui/toast.js';
 import { localSource } from '../ui/grid/local-source.js';
 import { statusOptions } from '../domain/status.js';
+import { t } from '../shell/i18n.js';
 
 /** Çeviri durumu (süzgeç): güncellenmeli > eksik > tam. */
-const TRANSLATION = { stale: 'Güncellenmeli', missing: 'Eksik dil var', complete: 'Tüm dillerde' };
+const TRANSLATION = { stale: t('editor.stale'), missing: t('list.translation.missing'), complete: t('list.translation.complete') };
 
 /** Yalnızca üyenin girdiği türlerin durumları (types.js `members`). */
 const MEMBER_STATUSES = ['pending', 'rejected', 'expired'];
@@ -36,9 +38,9 @@ export function kmList(type) {
     /** Dil başına durum: yayında / taslak / güncellenmeli / yok. */
     const languageState = (row, code) => {
         const state = (row?.languages || []).find((l) => l.code === code);
-        if (!state) return { tone: 'muted', title: 'Eklenmemiş', key: 'missing' };
-        if (state.stale) return { tone: 'warning', title: 'Güncellenmeli: kaynak dil değişti', key: 'stale' };
-        return state.status === 'draft' ? { tone: 'neutral', title: 'Taslak', key: 'draft' } : { tone: 'success', title: 'Yayında', key: 'publish' };
+        if (!state) return { tone: 'muted', title: t('list.notAdded'), key: 'missing' };
+        if (state.stale) return { tone: 'warning', title: t('editor.staleSource'), key: 'stale' };
+        return state.status === 'draft' ? { tone: 'neutral', title: t('editor.draft'), key: 'draft' } : { tone: 'success', title: t('editor.live'), key: 'publish' };
     };
 
     /** Satırın çeviri durumu: sitede açık dillerden biri eksik/taslak mı, kaynak değişti mi. */
@@ -61,10 +63,10 @@ export function kmList(type) {
     /** Blog: grubun o dildeki yazısı. */
     const postLanguage = (row, code) => {
         const state = (row?.languages || []).find((l) => l.code === code);
-        if (!state) return { tone: 'muted', title: 'Çevirisi yok' };
-        if (state.id === row.id && row.stale) return { tone: 'warning', title: 'Bu yazı · güncellenmeli' };
-        const title = state.id === row.id ? 'Bu yazı' : 'Çevirisi var';
-        return state.status === 'publish' ? { tone: 'success', title: `${title} · yayında` } : { tone: 'neutral', title: `${title} · taslak` };
+        if (!state) return { tone: 'muted', title: t('editor.noTranslation') };
+        if (state.id === row.id && row.stale) return { tone: 'warning', title: t('list.thisPostStale') };
+        const title = state.id === row.id ? t('list.thisPost') : t('list.hasTranslation');
+        return state.status === 'publish' ? { tone: 'success', title: `${title} · ${t('list.live')}` } : { tone: 'neutral', title: `${title} · ${t('fields.draft')}` };
     };
 
     return {
@@ -87,53 +89,53 @@ export function kmList(type) {
         gridConfig() {
             const self = this;
             const columns = [
-                { key: 'image', label: isPosts ? 'Kapak' : 'Görsel', format: 'image', icon: meta.icon, export: false },
-                { key: 'title', label: 'Başlık', strong: true, sortable: true, card: 'title' },
+                { key: 'image', label: isPosts ? t('list.cover') : t('list.image'), format: 'image', icon: meta.icon, export: false },
+                { key: 'title', label: t('ui.title'), strong: true, sortable: true, card: 'title' },
             ];
             if (isPosts) {
                 columns.push(
-                    { key: 'category', label: 'Kategori', filterBy: 'category', sortable: true, card: 'subtitle', hideBelow: 'lg' },
-                    { key: 'locale', label: 'Dil', cell: (r) => localeLabels()[r.locale] || r.locale, filterBy: 'locale', card: 'spec' },
+                    { key: 'category', label: t('tools.category'), filterBy: 'category', sortable: true, card: 'subtitle', hideBelow: 'lg' },
+                    { key: 'locale', label: t('languages.language'), cell: (r) => localeLabels()[r.locale] || r.locale, filterBy: 'locale', card: 'spec' },
                 );
             } else {
-                columns.push({ key: 'subtitle', label: 'Açıklama', muted: true, card: 'subtitle', hideBelow: 'lg' });
+                columns.push({ key: 'subtitle', label: t('roles.description'), muted: true, card: 'subtitle', hideBelow: 'lg' });
             }
             columns.push(
-                { key: 'languages', label: isPosts ? 'Çeviriler' : 'Diller', chips: languageChips, card: 'spec', hideBelow: 'md' },
-                { key: 'status', label: 'Durum', badge: 'content', card: 'badge' },
+                { key: 'languages', label: isPosts ? t('list.translations') : t('editor.languages'), chips: languageChips, card: 'spec', hideBelow: 'md' },
+                { key: 'status', label: t('grid.status'), badge: 'content', card: 'badge' },
             );
             if (isPosts) {
                 columns.push(
-                    { key: 'author', label: 'Yazar', muted: true, hideBelow: 'xl', card: 'meta' },
-                    { key: 'published_at', label: 'Yayın tarihi', format: 'date', sortable: true, card: 'spec' },
+                    { key: 'author', label: t('list.author'), muted: true, hideBelow: 'xl', card: 'meta' },
+                    { key: 'published_at', label: t('list.publishedAt'), format: 'date', sortable: true, card: 'spec' },
                 );
             } else {
-                if (TYPES[type]?.featured) columns.push({ key: 'featured', label: 'Öne çıkan', chips: (r) => (r?.featured ? [{ label: '★ Öne çıkan', tone: 'warning' }] : []), hideBelow: 'xl' });
+                if (TYPES[type]?.featured) columns.push({ key: 'featured', label: t('list.featured'), chips: (r) => (r?.featured ? [{ label: t('list.featuredBadge'), tone: 'warning' }] : []), hideBelow: 'xl' });
                 if (meta.members) {
                     columns.push(
-                        { key: 'owner', label: 'Üye', muted: true, cell: (r) => r.owner || '—', sortable: true, card: 'meta', hideBelow: 'lg' },
-                        { key: 'expires_at', label: 'Bitiş', format: 'date', sortable: true, hideBelow: 'xl', card: false },
+                        { key: 'owner', label: t('editor.member'), muted: true, cell: (r) => r.owner || '—', sortable: true, card: 'meta', hideBelow: 'lg' },
+                        { key: 'expires_at', label: t('list.expires'), format: 'date', sortable: true, hideBelow: 'xl', card: false },
                     );
                 }
-                columns.push({ key: 'order', label: 'Sıra', format: 'number', sortable: true, hideBelow: 'md', card: false, cell: (r) => String((Number(r.order) || 0) + 1) });
+                columns.push({ key: 'order', label: t('grid.order'), format: 'number', sortable: true, hideBelow: 'md', card: false, cell: (r) => String((Number(r.order) || 0) + 1) });
             }
-            columns.push({ key: 'modified', label: 'Değişti', format: 'relative', sortable: true, hideBelow: 'lg', card: 'meta', hidden: isPosts });
+            columns.push({ key: 'modified', label: t('list.modified'), format: 'relative', sortable: true, hideBelow: 'lg', card: 'meta', hidden: isPosts });
 
             const filters = [
-                { key: 'q', type: 'search', placeholder: isPosts ? 'Başlık, kategori ya da yazar' : `${meta.label} içinde ara` },
+                { key: 'q', type: 'search', placeholder: isPosts ? t('list.searchPosts') : t('list.searchIn', { name: meta.label }) },
                 // Zamanlanmış yayın yalnızca blogda var.
                 {
-                    key: 'status', type: 'tabs', label: 'Durum', statusKind: 'content',
+                    key: 'status', type: 'tabs', label: t('grid.status'), statusKind: 'content',
                     options: statusOptions('content').filter((o) => (isPosts ? !MEMBER_STATUSES.includes(o.value) : o.value !== 'future' && (meta.members || !MEMBER_STATUSES.includes(o.value)))),
                 },
             ];
             if (isPosts) {
-                filters.push({ key: 'locale', type: 'select', label: 'Dil', options: Object.entries(localeLabels()).map(([value, label]) => ({ value, label })) });
+                filters.push({ key: 'locale', type: 'select', label: t('languages.language'), options: Object.entries(localeLabels()).map(([value, label]) => ({ value, label })) });
             }
             if (codes.length > 1) {
-                filters.push({ key: 'translation', type: 'select', label: 'Çeviri', options: Object.entries(TRANSLATION).map(([value, label]) => ({ value, label })) });
+                filters.push({ key: 'translation', type: 'select', label: t('list.translationFilter'), options: Object.entries(TRANSLATION).map(([value, label]) => ({ value, label })) });
             }
-            if (isPosts) filters.push({ key: 'category', type: 'select', label: 'Kategori' });
+            if (isPosts) filters.push({ key: 'category', type: 'select', label: t('tools.category') });
 
             return {
                 id: `content-${type}`,
@@ -148,10 +150,10 @@ export function kmList(type) {
                 pageSize: isPosts ? 20 : 100,
                 sort: isPosts ? { key: 'published_at', order: 'desc' } : { key: 'order', order: 'asc' },
                 exportName: type,
-                empty: { title: 'Henüz kayıt yok', text: isPosts ? 'Yeni yazı ile başlayın; yayınlamak için Editör ya da Yönetici yetkisi gerekir.' : `${meta.newLabel} ile başlayın.`, icon: meta.icon },
+                empty: { title: t('grid.empty'), text: isPosts ? t('list.emptyPosts') : t('list.emptyText', { name: meta.newLabel }), icon: meta.icon },
                 columns,
                 filters,
-                rowActions: [{ key: 'edit', label: 'Düzenle', primary: true, open: true }],
+                rowActions: [{ key: 'edit', label: t('ui.edit'), primary: true, open: true }],
                 live: { types: [meta.record] },
                 groupBy: isPosts
                     ? { key: 'group', label: (row) => row.group_title || row.title, summary: (members) => groupLanguages(members), minSize: 2 }
@@ -159,10 +161,12 @@ export function kmList(type) {
                 reorder: isPosts ? null : {
                     sortKey: 'order',
                     can: meta.can,
+                    // Sıralama herkesin kayıtlarına dokunur: kendi kapsamındaki kişide (kapsam politikası) yok.
+                    when: (grid) => grid.allowed('km_all_content'),
                     save: async (keys) => {
                         try {
                             await api.order(type, keys);
-                            toast.success('Sıralama kaydedildi; sitede aynı sırayla görünür.');
+                            toast.success(t('list.orderSaved'));
                         } catch (error) {
                             toast.error(error);
                             throw error;

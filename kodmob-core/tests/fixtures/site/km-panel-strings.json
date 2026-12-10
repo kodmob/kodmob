@@ -1,1 +1,1 @@
-{"strings":["Kaydet","Vazgeç","Bildirimler"]}
+{"format":2,"strings":{"pages.notifications":{"tr":"Bildirimler","en":"Notifications"},"shell.notifications.title":{"tr":"Bildirimler","en":"Notifications"},"shell.notifications.unread":{"tr":{"one":"{count} okunmamış","other":"{count} okunmamış"},"en":{"one":"{count} unread","other":"{count} unread"}},"ui.cancel":{"tr":"Vazgeç","en":"Cancel"},"ui.save":{"tr":"Kaydet","en":"Save"}}}

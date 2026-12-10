@@ -1,29 +1,19 @@
-// Çok dilli panelin metin toplayıcısı (vite/panel-strings.js): arayüz metinleri alınır, sınıf adı / adres / anahtar alınmaz.
+// Çok dilli panelin kataloğu (vite/panel-strings.js): anahtarlı sözlüğün her yaprağı, Türkçesi ve İngilizcesiyle.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { collectPanelStrings, fromScript, fromTemplate, looksLikeText } from '../vite/panel-strings.js';
+import { collectPanelStrings, FORMAT } from '../vite/panel-strings.js';
 
-test('arayüz metni ile kod ayrılır', () => {
-    for (const text of ['Kaydet', 'Bütün kartlar gizli.', 'Sil', 'aç', 'Yeni yazı', 'Anlık bildirimler']) assert.ok(looksLikeText(text), text);
-    for (const text of ['btn btn-primary', 'km_push_none', '/panel/bildirimler', 'flex-1 min-w-0', 'item.title', 'a', '{{ t }}', 'data-testid', 'https://ornek.com']) assert.ok(!looksLikeText(text), text);
-});
+const LANG_DIR = new URL('../src/shell/lang', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
-test('şablondan yazı, öznitelik ve ifadedeki metinler', () => {
-    const set = fromTemplate(`{# yorum #}<button class="btn btn-primary" title="Kaydet ve kapat" @click="save()">Kaydet</button>
-        <input placeholder="Ara…"><span x-text="editing ? 'Bitti' : 'Kartları düzenle'"></span><p>{{ year }} Toplam</p>`);
-    assert.deepEqual([...set].sort(), ['Ara…', 'Bitti', 'Kaydet', 'Kaydet ve kapat', 'Kartları düzenle', 'Toplam'].sort());
-});
-
-test('betikten tırnaklı metinler; içe aktarma ve yorum değil', () => {
-    const set = fromScript(`import { api } from './api.js';\n// Yorumdaki Metin\ntoast.success('Kartlar varsayılan düzene döndü.');\nconst k = 'km_steps_hidden';`);
-    assert.deepEqual([...set], ['Kartlar varsayılan düzene döndü.']);
-});
-
-test('panelin kataloğu: rehberler hariç, sıralı ve tekil', () => {
-    const list = collectPanelStrings(['src/pages/panel', 'src/panel'].map((d) => new URL(`../${d}`, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')));
-    assert.ok(list.length > 500);
-    assert.ok(list.includes('Kartları düzenle'));
-    assert.ok(list.includes('Bu cihazda aç'));
-    assert.equal(new Set(list).size, list.length);
-    assert.ok(!list.some((s) => s.includes('PageSpeed')), 'rehber metni katalogda değil');
+test('panelin kataloğu: anahtar → { tr, en }, sıralı', () => {
+    const strings = collectPanelStrings(LANG_DIR);
+    const keys = Object.keys(strings);
+    assert.equal(FORMAT, 2);
+    assert.ok(keys.length > 1000);
+    assert.deepEqual(keys, [...keys].sort());
+    assert.deepEqual(strings['ui.save'], { tr: 'Kaydet', en: 'Save' });
+    assert.deepEqual(strings['panelLang.code'], { tr: 'Dil kodu', en: 'Language code' });
+    // Çoğul biçim nesne olarak (Intl.PluralRules adları).
+    const plural = Object.values(strings).find((entry) => typeof entry.tr === 'object');
+    assert.ok(plural && typeof plural.tr.other === 'string' && typeof plural.en.other === 'string');
 });

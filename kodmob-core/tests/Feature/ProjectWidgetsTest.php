@@ -12,7 +12,7 @@ class ProjectWidgetsTest extends TestCase
 {
     public function test_project_reorders_and_resizes_default_widgets(): void
     {
-        config(['project.widgets' => ['modules' => ['order' => -1, 'size' => 'lg'], 'olmayan' => ['order' => 0], 'content' => ['size' => 'dev']]]);
+        config(['project.widgets' => ['modules' => ['order' => -1, 'size' => 'lg'], 'olmayan' => ['order' => 0], 'activity' => ['size' => 'dev']]]);
         $admin = $this->admin();
 
         $res = $this->getJson('/v1/admin/dashboard', $admin)->assertOk();
@@ -21,11 +21,11 @@ class ProjectWidgetsTest extends TestCase
         $byKey = array_column($res->json('widgets'), null, 'key');
         $this->assertSame('lg', $byKey['modules']['size']);
         // Geçersiz boy yok sayılır.
-        $this->assertContains($byKey['content']['size'], ['sm', 'md', 'lg']);
+        $this->assertContains($byKey['activity']['size'], ['sm', 'md', 'lg']);
 
         // Kişinin kaydettiği düzen projenin sırasından etkilenmez.
-        $this->putJson('/v1/me/dashboard', ['items' => [['key' => 'content', 'size' => 'md'], ['key' => 'modules', 'size' => 'md']]], $admin)->assertOk();
-        $this->assertSame('content', $this->getJson('/v1/admin/dashboard', $admin)->json('layout.0.key'));
+        $this->putJson('/v1/me/dashboard', ['items' => [['key' => 'activity', 'size' => 'md'], ['key' => 'modules', 'size' => 'md']]], $admin)->assertOk();
+        $this->assertSame('activity', $this->getJson('/v1/admin/dashboard', $admin)->json('layout.0.key'));
     }
 
     public function test_without_project_widgets_catalog_order_stays(): void

@@ -7,6 +7,7 @@ use App\Core\Hooks\ProvidesHealth;
 use App\Core\Hooks\ProvidesLegal;
 use App\Core\Hooks\ProvidesSettings;
 use App\Core\Hooks\Schedules;
+use App\Core\Http\MessageCatalog;
 use App\Core\Module;
 use App\Core\Settings\SettingDefinition;
 use App\Core\Settings\SettingsService;
@@ -63,14 +64,18 @@ final class SecurityModule extends Module implements ProvidesHealth, ProvidesLeg
             }
         }
 
-        return [Health::section('security', 'Güvenlik', 'shield-check', [
-            ['Güvenlik puanı', SecurityAudit::score().' / 100'],
-            ['Denetim', ($by['ok'] ?? 0).' tamam · '.($by['warning'] ?? 0).' uyarı · '.($by['danger'] ?? 0).' kritik'],
-            ['Açık oturum', $stats['sessions'].' cihaz · '.$stats['users'].' aktif kullanıcı'],
-            ['Hatalı giriş (24 sa)', (string) $stats['failed_logins']],
-            ['Engellenen istek (24 sa)', (string) $stats['blocked_requests']],
-            ['IP engeli · kilitli giriş', $stats['ip_blocks'].' · '.$stats['lockouts']],
-        ], $flags, ['link' => ['route' => 'security', 'tab' => null, 'label' => 'Güvenlik'], 'order' => 20])];
+        return [Health::section('security', MessageCatalog::text('Güvenlik'), 'shield-check', [
+            [MessageCatalog::text('Güvenlik puanı'), SecurityAudit::score().' / 100'],
+            [MessageCatalog::text('Denetim'), implode(' · ', [
+                MessageCatalog::format('{count} tamam', ['count' => $by['ok'] ?? 0]),
+                MessageCatalog::format('{count} uyarı', ['count' => $by['warning'] ?? 0]),
+                MessageCatalog::format('{count} kritik', ['count' => $by['danger'] ?? 0]),
+            ])],
+            [MessageCatalog::text('Açık oturum'), MessageCatalog::format('{count} cihaz', ['count' => $stats['sessions']]).' · '.MessageCatalog::format('{count} aktif kullanıcı', ['count' => $stats['users']])],
+            [MessageCatalog::text('Hatalı giriş (24 sa)'), (string) $stats['failed_logins']],
+            [MessageCatalog::text('Engellenen istek (24 sa)'), (string) $stats['blocked_requests']],
+            [MessageCatalog::text('IP engeli · kilitli giriş'), $stats['ip_blocks'].' · '.$stats['lockouts']],
+        ], $flags, ['link' => ['route' => 'security', 'tab' => null, 'label' => MessageCatalog::text('Güvenlik')], 'order' => 20])];
     }
 
     public function settings(): array
@@ -103,9 +108,9 @@ final class SecurityModule extends Module implements ProvidesHealth, ProvidesLeg
             new SettingDefinition(self::BREACHED_PASSWORDS, 'bool', true, 'Sızmış şifreleri reddet', $g,
                 'Yeni şifre bilinen veri sızıntılarında görülmüşse kabul edilmez (Have I Been Pwned; yalnızca özetin ilk 5 hanesi gönderilir, şifre sunucudan çıkmaz). Servis yanıt vermezse denetim atlanır.'),
             new SettingDefinition(self::NEW_DEVICE_ALERT, 'bool', true, 'Yeni cihaz uyarısı', $g,
-                'Kişi daha önce görülmemiş bir cihazdan girince kendisine e-posta gider (zaman, cihaz, IP\'nin ağ kısmı); tanımadığı girişi Profilim\'den kapatır.'),
+                'Kişi daha önce görülmemiş bir cihazdan girince kendisine e-posta gider (zaman, cihaz, IP\'nin ağ kısmı); tanımadığı girişi Hesabım › Giriş yöntemleri\'nden kapatır.'),
             new SettingDefinition(self::REQUIRE_2FA, 'string', 'off', 'Zorunlu iki adımlı doğrulama', $g,
-                'Kapsamdaki kişi doğrulamayı açana kadar panelde yalnızca Profilim\'i kullanabilir.', null, null, '', ['off' => 'Kapalı', 'admins' => 'Yöneticiler için', 'all' => 'Herkes için']),
+                'Kapsamdaki kişi doğrulamayı açana kadar yalnızca Hesabım › Giriş yöntemleri\'ni kullanabilir; girişte önce doğrulamayı açması istenir.', null, null, '', ['off' => 'Kapalı', 'admins' => 'Yöneticiler için', 'manage' => 'Yönetime girenler için', 'all' => 'Herkes için (üyeler dahil)']),
         ];
     }
 

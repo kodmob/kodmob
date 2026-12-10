@@ -8,6 +8,9 @@ export const KIND = {
     block: { label: 'Blok sayfası', tone: 'success' },
 };
 
+/** Kapatılamayan derlenmiş sayfalar (sunucuda Site\Pages\PageSwitch::LOCKED): ana sayfa ve bulunamadı sayfası. */
+export const LOCKED = ['home', 'notFound'];
+
 /** En son değişiklik (yayın ya da taslak) ve yayımlanmamış değişiklik var mı: sayfanın bölgelerinden. */
 function zoneState(page, zones) {
     let changedAt = '';
@@ -24,11 +27,15 @@ function zoneState(page, zones) {
 /**
  * Düzenleyicinin verisinden tablo satırları (birim testi: tests/site-pages.test.mjs).
  *
- * @param {{ pages?: object[], zones?: object, defaultLocale?: string }} data
+ * Etkin / pasif (K28): derlenmiş sayfa panelden kapatılır (`off`, durum `off`), silinmez; blok sayfası yayından
+ * kaldırılır (taslak) ya da silinir; kayıt şablonu ikisini de almaz.
+ *
+ * @param {{ pages?: object[], zones?: object, defaultLocale?: string, off?: string[] }} data
  */
 export function sitePageRows(data) {
     const locale = data.defaultLocale || 'tr';
     const zones = data.zones || {};
+    const off = new Set(data.off || []);
     return (data.pages || [])
         .filter((p) => !p.records)
         .map((p) => {
@@ -36,7 +43,7 @@ export function sitePageRows(data) {
             const paths = p.paths || {};
             const sample = (p.samples || {})[locale] || Object.values(p.samples || {})[0] || '';
             const path = paths[locale] || Object.values(paths)[0] || '';
-            const status = p.record ? (p.record.status === 'publish' ? 'publish' : 'draft') : 'publish';
+            const status = p.record ? (p.record.status === 'publish' ? 'publish' : 'draft') : off.has(p.name) ? 'off' : 'publish';
             return {
                 name: p.name,
                 label: p.label || p.name,
@@ -51,6 +58,8 @@ export function sitePageRows(data) {
                     ok: p.record ? p.record.locales?.[code] === 'publish' : !!paths[code],
                 })),
                 recordId: p.record?.id || null,
+                switchable: kind === 'block' || (kind === 'site' && !LOCKED.includes(p.name)),
+                deletable: kind === 'block',
                 ...zoneState(p, zones),
             };
         });

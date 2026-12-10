@@ -1,3 +1,4 @@
+import { t } from '../../shell/i18n.js';
 /**
  * Sayfa düzenleyicinin verisi (tarayıcıdan bağımsız; tests/panel-builder.test.mjs). Blok örneği:
  *
@@ -159,8 +160,8 @@ export function summary(block, def, locale, defaultLocale) {
  */
 export function zoneLabel(key, zone, page) {
     const [route, part] = key.split('.');
-    if (route === 'site') return part === 'top' ? 'Bütün sayfalar · üstte' : part === 'bottom' ? 'Bütün sayfalar · altta' : zone?.label || key;
-    if (page && route === page.name && (part === 'top' || part === 'bottom')) return part === 'top' ? 'Sayfanın üstü' : 'Sayfanın altı';
+    if (route === 'site') return part === 'top' ? t('builder.zone.siteTop') : part === 'bottom' ? t('builder.zone.siteBottom') : zone?.label || key;
+    if (page && route === page.name && (part === 'top' || part === 'bottom')) return part === 'top' ? t('builder.zone.pageTop') : t('builder.zone.pageBottom');
     return zone?.label || key;
 }
 

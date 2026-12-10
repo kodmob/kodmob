@@ -1,7 +1,9 @@
 /**
  * Giriş kurtarma ve geçiş anahtarı (docs/done-giris-kurtarma-raporu.md):
- *   - Şifremi unuttum ekranı: yanıt kişiden bağımsız, yeni şifre formu, girişe dönüş.
- *   - Geçiş anahtarı: Chrome'un sanal doğrulayıcısıyla (WebAuthn CDP) Profilim'den ekle, çık, şifresiz gir, sil.
+ *   - Şifremi unuttum (sitenin sayfası, 6.0): yanıt kişiden bağımsız, yeni şifre formu, girişe dönüş.
+ *   - Yönetim oturumsuzken sitenin giriş sayfasına gider; e-postadaki eski bağlantı (`?sifirla=`) yenileme sayfasına.
+ *   - Geçiş anahtarı: Chrome'un sanal doğrulayıcısıyla (WebAuthn CDP) app'in Hesabım › Giriş yöntemleri'nden ekle,
+ *     çık, şifresiz gir, sil.
  *     WebAuthn IP adresinde çalışmaz: bu senaryo http://localhost:<port> ile açılır.
  */
 import { test, expect } from '@playwright/test';
@@ -10,10 +12,12 @@ import { USER, consoleErrors, password } from '../helpers.js';
 
 test('şifremi unuttum: kayıtlı olmayan kullanıcıda da aynı yanıt, yeni şifre formu, girişe dönüş', async ({ page }) => {
     const errors = consoleErrors(page);
-    await page.goto('/panel/');
+    await page.goto('/yonetim/sayfalar');
     await expect(page.locator('#login-user')).toBeVisible();
+    await expect(page).toHaveURL(/\/giris\/\?next=%2Fyonetim%2Fsayfalar$/);
     await page.screenshot({ path: '../.e2e/shots/giris.png' });
     await page.getByTestId('login-forgot').click();
+    await expect(page).toHaveURL(/\/sifremi-unuttum\//);
     await expect(page.getByTestId('forgot-form')).toBeVisible();
     await page.fill('#forgot-login', 'boyle-biri-yok');
     await page.getByTestId('forgot-submit').click();
@@ -26,13 +30,20 @@ test('şifremi unuttum: kayıtlı olmayan kullanıcıda da aynı yanıt, yeni ş
     await page.fill('#reset-pass', 'yeni-guclu-sifre-42');
     await page.fill('#reset-pass2', 'yeni-guclu-sifre-42');
     await page.getByTestId('reset-submit').click();
-    await expect(page.getByTestId('reset-form').locator('.pn-alert')).toContainText('Kod hatalı');
-    await page.getByRole('button', { name: '← Girişe dön' }).last().click();
+    await expect(page.getByTestId('reset-form').locator('.auth-alert')).toContainText('Kod hatalı');
+    await page.getByRole('link', { name: /Girişe dön/ }).click();
     await expect(page.locator('#login-user')).toBeVisible();
+    // Girişe dönüşte istenen sayfa korunur.
+    await expect(page).toHaveURL(/\/giris\/\?next=%2Fyonetim%2Fsayfalar$/);
+
+    // E-postadaki eski bağlantı (6.0 öncesi): yönetim yenileme sayfasına, anahtarla gönderir.
+    await page.goto('/yonetim/?sifirla=eski-anahtar');
+    await expect(page.getByTestId('reset-form')).toBeVisible();
+    await expect(page).toHaveURL(/\/sifre-yenile\/$/);
     expect(errors()).toEqual([]);
 });
 
-test('geçiş anahtarı: Profilim\'den ekle, çıkışta şifresiz gir, sil', async ({ page }) => {
+test('geçiş anahtarı: Giriş yöntemleri\'nden ekle, çıkışta şifresiz gir, sil', async ({ page }) => {
     const errors = consoleErrors(page);
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('WebAuthn.enable');
@@ -40,13 +51,13 @@ test('geçiş anahtarı: Profilim\'den ekle, çıkışta şifresiz gir, sil', as
         options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
     });
     const base = `http://localhost:${PORT}`;
-    await page.goto(`${base}/panel/`);
+    await page.goto(`${base}/yonetim/`);
     await page.fill('#login-user', USER);
     await page.fill('#login-pass', password());
     await page.click('button[type=submit]');
     await expect(page.getByTestId('launcher-toggle')).toBeVisible({ timeout: 20000 });
 
-    await page.goto(`${base}/panel/profilim`);
+    await page.goto(`${base}/app/hesabim/giris-yontemleri`);
     const box = page.getByTestId('passkeys');
     await expect(box).toBeVisible();
     await expect(page.getByTestId('passkeys-unsupported')).toBeHidden();
@@ -67,7 +78,7 @@ test('geçiş anahtarı: Profilim\'den ekle, çıkışta şifresiz gir, sil', as
     }).toPass({ timeout: 30000 });
 
     // sil
-    await page.goto(`${base}/panel/profilim`);
+    await page.goto(`${base}/app/hesabim/giris-yontemleri`);
     await page.getByTestId('passkeys-list').getByRole('button', { name: /Sil/ }).click();
     await page.getByRole('button', { name: 'Sil', exact: true }).last().click();
     await expect(page.getByTestId('passkeys-count')).toHaveText('Yok');
@@ -75,7 +86,7 @@ test('geçiş anahtarı: Profilim\'den ekle, çıkışta şifresiz gir, sil', as
 });
 
 test('geçiş anahtarı IP adresinde: neden yazılır', async ({ page }) => {
-    await page.goto('/panel/');
+    await page.goto('/yonetim/');
     await expect(page.getByTestId('login-passkey')).toBeVisible();
-    await expect(page.locator('.pn-login-card').first()).toContainText('IP adresinde çalışmaz');
+    await expect(page.locator('.auth-card').first()).toContainText('IP adresinde çalışmaz');
 });

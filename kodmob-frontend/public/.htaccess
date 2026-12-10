@@ -31,16 +31,18 @@ DirectoryIndex index.html index.php
     # Hash'li varlıklar uzun süre önbelleklenebilir.
     RewriteRule ^assets/ - [E=KM_LONG_CACHE:1]
     # Temanın ve projenin hash'siz sabit dosyaları (public/ altındaki görsel ve yazı tipleri, ör. /tema/): 30 gün.
-    RewriteCond %{REQUEST_URI} !^/(assets|media|api|panel)/
+    RewriteCond %{REQUEST_URI} !^/(assets|media|api|panel|yonetim|manage)/
     RewriteRule \.(png|jpe?g|webp|avif|gif|svg|woff2|ico)$ - [E=KM_MEDIA_CACHE:1,NC]
 
-    # Panel ve bileşen vitrini arama motorlarına her zaman kapalı (aşağıda X-Robots-Tag).
-    RewriteRule ^(panel|_ui)(/|$) - [E=KM_NOINDEX:1]
+    # Yönetim ve bileşen vitrini arama motorlarına her zaman kapalı (aşağıda X-Robots-Tag).
+    RewriteRule ^(panel|yonetim|manage|_ui)(/|$) - [E=KM_NOINDEX:1]
 
-    # Panel tek sayfadır: /panel/ altında dosyası olmayan, uzantısız her adres panel/index.html'i açar
-    # (/panel/projeler/12, /panel/ayarlar/yedekleme…); yönlendirme ön yüzdedir (src/panel/routes.js).
+    # Yönetim tek sayfadır: klasörü sitenin varsayılan dilinden (/yonetim/ ya da /manage/; derlenen hangisiyse). Altında
+    # dosyası olmayan, uzantısız her adres index.html'i açar (/yonetim/projeler/12, /manage/seo/redirects…); yönlendirme
+    # ön yüzdedir (src/panel/routes.js). 5.x'in /panel/ adresleri render.php'de 301 ile yenisine (panel/sdk.js dosyadır).
     RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteRule ^panel/[^.]+$ /panel/index.html [L]
+    RewriteCond %{DOCUMENT_ROOT}/$1/index.html -f
+    RewriteRule ^(yonetim|manage)/[^.]+$ /$1/index.html [L]
 
     # Yalnızca render.php içindir: rota tablosu, blok kitaplığı ve sayfa kabukları (_pages/<dil>/…); alt
     # sitelerinki _sites/<anahtar>/ altında (çok site).
@@ -57,10 +59,11 @@ DirectoryIndex index.html index.php
     RewriteRule ^(sitemap(-[a-z0-9-]+)?\.xml|robots\.txt|llms\.txt|llms-full\.txt)$ /api/render.php [L]
     # Eski sürümlerden kalan kabuk klasörleri (tr/, en/, de/…) ve index.html'leri doğrudan
     # sunulmaz: dosyası olmayan her adres, klasör olsa da render.php'ye gider (eski adresler
-    # orada 301 ile yenisine yönlenir). assets, media, panel ve _ui gerçek klasörlerdir.
-    RewriteCond %{REQUEST_URI} !^/(panel|_ui)/
+    # orada 301 ile yenisine yönlenir). assets, media, yönetim (yonetim / manage) ve _ui gerçek klasörlerdir; panel/'de
+    # yalnızca SDK dosyası kalır, eski adreslerini render.php yönlendirir.
+    RewriteCond %{REQUEST_URI} !^/(yonetim|manage|_ui)/
     RewriteRule (^|/)index\.html$ /api/render.php [L]
-    RewriteCond %{REQUEST_URI} !^/(assets|media|panel|_ui)(/|$)
+    RewriteCond %{REQUEST_URI} !^/(assets|media|yonetim|manage|_ui)(/|$)
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ /api/render.php [L]
 </IfModule>

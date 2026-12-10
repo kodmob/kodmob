@@ -69,7 +69,7 @@ const host = process.env.KM_HOST || '127.0.0.1';
 
 if (!(await portFree(port, host))) {
     if (await servesThisProject(port)) {
-        log(`Zaten açık: http://127.0.0.1:${port}/  (panel /panel/)`);
+        log(`Zaten açık: http://127.0.0.1:${port}/  (yönetim /yonetim/ ya da /manage/)`);
         process.exit(0);
     }
     fail(`Port ${port} başka bir süreçte (başka bir proje olabilir). O süreci kapatın ya da başka port: KM_PORT=<port> npm start. `

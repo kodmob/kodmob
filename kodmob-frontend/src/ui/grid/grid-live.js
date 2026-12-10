@@ -15,15 +15,22 @@
  * Çekirdek (grid.js) yüklemede `liveBeforeLoad` → `liveCursor` → `liveFreshKeys` sırasıyla çağırır.
  */
 import { http } from '../../services/http.js';
+import { t } from '../../shell/i18n.js';
 
 /** Vurgulanan satırın sarıdan beyaza dönüş süresi (CSS ile aynı) + pay. */
 const FRESH_MS = 3600;
 const LIVE_DEBOUNCE = 900;
 
+/**
+ * Canlı şerit yönetimin uçlarıyla (değişiklik akışı ve nabız; yönetime giriş ister): yönetime giremeyen kişide (app'te
+ * üye ve personel; 6.0, K88) kapalı, liste kendiliğinden tazelenmez.
+ */
+const liveAllowed = () => globalThis.window?.Alpine?.store?.('session')?.can?.('km_access_panel') !== false;
+
 function parseLive(config) {
     const types = Array.isArray(config.live?.types) ? config.live.types : [];
     const topics = Array.isArray(config.live?.topics) && config.live.topics.length ? config.live.topics : types;
-    if (!topics.length) return null;
+    if (!topics.length || !liveAllowed()) return null;
     return { types, topics, counted: types.length > 0, auto: !types.length && !!config.live.auto, rowType: config.live.rowType || types[0] || null };
 }
 
@@ -194,13 +201,13 @@ export function liveFeature(config) {
         },
 
         get liveText() {
-            if (!this.live?.counted) return 'Liste değişti';
-            if (this.liveStale && !this.liveCount) return 'Liste uzun süredir güncellenmedi';
+            if (!this.live?.counted) return t('grid.live.changed');
+            if (this.liveStale && !this.liveCount) return t('grid.live.stale');
             const parts = [];
-            if (this.liveNewKeys.length) parts.push(`${this.liveNewKeys.length} yeni kayıt`);
-            if (this.liveUpdKeys.length) parts.push(`${this.liveUpdKeys.length} güncelleme`);
-            if (this.liveDelKeys.length) parts.push(`${this.liveDelKeys.length} kayıt silindi`);
-            if (this.liveReordered) parts.push('sıralama değişti');
+            if (this.liveNewKeys.length) parts.push(t('grid.live.new', { count: this.liveNewKeys.length }));
+            if (this.liveUpdKeys.length) parts.push(t('grid.live.updated', { count: this.liveUpdKeys.length }));
+            if (this.liveDelKeys.length) parts.push(t('grid.live.deleted', { count: this.liveDelKeys.length }));
+            if (this.liveReordered) parts.push(t('grid.live.reordered'));
             return parts.join(' · ');
         },
 

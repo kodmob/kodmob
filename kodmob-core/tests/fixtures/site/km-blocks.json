@@ -53,8 +53,8 @@
     "page.main": { "label": "Sayfa içeriği", "routes": ["page"], "blocks": [] }
   },
   "pages": [
-    { "name": "home", "label": "Ana Sayfa", "dynamic": null, "paths": { "tr": "/", "en": "/en/" }, "zones": ["home.main", "site.bottom"] },
-    { "name": "post", "label": "Blog", "dynamic": "post", "paths": { "tr": "/blog/:slug/", "en": "/en/blog/:slug/" }, "zones": ["post.bottom"] },
+    { "name": "home", "label": "Ana Sayfa", "names": { "tr": "Ana Sayfa", "en": "Home" }, "dynamic": null, "paths": { "tr": "/", "en": "/en/" }, "zones": ["home.main", "site.bottom"] },
+    { "name": "post", "label": "Blog · kayıt sayfası", "names": { "tr": "Blog", "en": "Blog" }, "entry": true, "dynamic": "post", "paths": { "tr": "/blog/:slug/", "en": "/en/blog/:slug/" }, "zones": ["post.bottom"] },
     { "name": "notFound", "label": "Sayfa bulunamadı", "dynamic": null, "paths": { "tr": "/404.html" }, "zones": ["site.bottom"] },
     { "name": "page", "label": "Blok sayfası", "dynamic": "page", "records": true, "paths": { "tr": "/:slug/", "en": "/en/:slug/" }, "zones": ["page.main", "site.bottom"] }
   ]

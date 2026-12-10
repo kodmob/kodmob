@@ -1,0 +1,44 @@
+{# App › Hesabım › İletişim tercihleri (3f4b; K60). Mantık: app/account/contact.js. #}
+<div class="pn-page" x-data="kmAccountContact" data-testid="app-contact">
+  <template x-if="loading">
+    <div class="card card-body space-y-2"><span class="skeleton h-5 w-64"></span><span class="skeleton h-5 w-48"></span></div>
+  </template>
+
+  <template x-if="!loading">
+    <form class="grid items-start gap-5 xl:grid-cols-2" @submit.prevent="save()">
+      <section class="card pn-group-card" data-setting="contact.channels">
+        <h3 class="pn-group-title" x-t="app.contact.channelsTitle"></h3>
+        <p class="text-sm text-ink-2" x-t="app.contact.channelsText"></p>
+        <label class="pn-switch">
+          <input type="checkbox" class="peer sr-only" x-model="form.email" data-testid="contact-email">
+          <span class="pn-switch-track" aria-hidden="true"></span>
+          <span><span class="field-label block" x-t="app.contact.email"></span><span class="field-help" x-t="app.contact.emailHelp"></span></span>
+        </label>
+        <label class="pn-switch">
+          <input type="checkbox" class="peer sr-only" x-model="form.sms" data-testid="contact-sms">
+          <span class="pn-switch-track" aria-hidden="true"></span>
+          <span><span class="field-label block" x-t="app.contact.sms"></span><span class="field-help" x-t="app.contact.smsHelp"></span></span>
+        </label>
+        <p class="text-xs text-muted" x-t="app.contact.always"></p>
+        <p class="text-sm"><a class="link" :href="notificationsHref" x-t="app.contact.push"></a></p>
+      </section>
+
+      <section class="card pn-group-card" data-setting="contact.language">
+        <h3 class="pn-group-title" x-t="app.contact.languageTitle"></h3>
+        <label class="field">
+          <span class="field-label" x-t="app.contact.language"></span>
+          <select class="input" x-model="form.locale" data-testid="contact-locale">
+            <option value="" x-t="app.contact.languageAuto"></option>
+            <template x-for="l in languages" :key="l.code"><option :value="l.code" x-text="l.name" :selected="l.code === form.locale"></option></template>
+          </select>
+          <span class="field-help" x-t="app.contact.languageHelp"></span>
+        </label>
+      </section>
+
+      <div class="flex gap-2 xl:col-span-2">
+        <button type="submit" class="btn btn-primary" :disabled="!dirty || saving" data-testid="contact-save" x-t="ui.save"></button>
+        <button type="button" class="btn btn-ghost" x-show="dirty" @click="form = JSON.parse(original)" x-t="ui.cancel"></button>
+      </div>
+    </form>
+  </template>
+</div>

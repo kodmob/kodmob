@@ -5,6 +5,7 @@ namespace App\Modules\Content\Transfer;
 use App\Core\Content\PageCache;
 use App\Core\Content\Types;
 use App\Core\Exceptions\DomainException;
+use App\Core\Http\MessageCatalog;
 use App\Modules\Content\Backup;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -64,7 +65,7 @@ final class Transfer
         $ctx = new Context(false);
 
         return array_values(array_map(static fn (Unit $u) => [
-            'key' => $u->key(), 'label' => $u->label(), 'group' => $u->group(), 'personal' => $u->personal(), 'count' => count($u->rows($ctx)),
+            'key' => $u->key(), 'label' => MessageCatalog::text($u->label()), 'group' => $u->group(), 'personal' => $u->personal(), 'count' => count($u->rows($ctx)),
         ], self::units()));
     }
 
@@ -116,7 +117,7 @@ final class Transfer
                 continue;
             }
             $current = $unit->rows($ctx);
-            $plan = ['key' => $key, 'label' => $unit->label(), 'group' => $unit->group(), 'add' => 0, 'update' => 0, 'same' => 0, 'newer' => 0, 'samples' => ['add' => [], 'update' => []]];
+            $plan = ['key' => $key, 'label' => MessageCatalog::text($unit->label()), 'group' => $unit->group(), 'add' => 0, 'update' => 0, 'same' => 0, 'newer' => 0, 'samples' => ['add' => [], 'update' => []]];
             foreach ((array) ($data['rows'] ?? []) as $rowKey => $row) {
                 $kind = $this->compare($unit, (string) $rowKey, (array) $row, $current);
                 $plan[$kind]++;

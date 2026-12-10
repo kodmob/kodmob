@@ -84,21 +84,9 @@ final class TableDump
                 DB::table($table)->insert($batch);
                 $written += count($batch);
             }
-            self::resetSequence($table);
+            Sql::resetSequence($table);
         }
 
         return $written;
-    }
-
-    /** PostgreSQL: kimlikle yazılan satırlardan sonra sayaç en büyük kimliğin üstüne (MySQL ve SQLite kendisi alır). */
-    private static function resetSequence(string $table): void
-    {
-        if (DB::getDriverName() !== 'pgsql' || ! Schema::hasColumn($table, 'id')) {
-            return;
-        }
-        $sequence = DB::selectOne('select pg_get_serial_sequence(?, ?) as s', [$table, 'id'])->s ?? null;
-        if ($sequence) {
-            DB::statement("select setval(?, coalesce((select max(id) from \"{$table}\"), 0) + 1, false)", [$sequence]);
-        }
     }
 }

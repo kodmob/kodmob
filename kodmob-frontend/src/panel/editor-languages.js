@@ -13,11 +13,12 @@
  * Blog: her dil ayrı yazı, bir çeviri grubunda (`item.translations`). Dil başına Düzenle,
  * Oluştur (boş / kopya / Jarvis), Var olanı bağla; bu yazıyı gruptan ayır; "Güncel say".
  */
-import { href, navigate } from './routes.js';
+import { href, navigate } from '../shell/nav.js';
 import { api } from './api.js';
-import { languages, localeLabels, localeCodes, defaultLocale } from './meta.js';
+import { languages, localeLabels, localeCodes, defaultLocale } from './content-meta.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
+import { t } from '../shell/i18n.js';
 
 /** Kayıt metin alanları (adres/slug hariç): JSON dışa aktarma, Jarvis çevirisi, eskime. kodmob-core Translations::TEXT_TYPES ile aynı. */
 export const TEXT_TYPES = ['text', 'textarea', 'html', 'list', 'rows'];
@@ -98,9 +99,9 @@ export function editorLanguages() {
 
         /** Sekme noktası: yayında / taslak / güncellenmeli / hatalı. */
         localeDot(code) {
-            if (this.localeHasError(code)) return { cls: 'is-error', title: 'Hatalı alan var' };
-            if (this.localeStale(code)) return { cls: 'is-stale', title: 'Güncellenmeli: kaynak dil değişti' };
-            return this.localePublished(code) ? { cls: 'is-on', title: 'Bu dilde yayında' } : { cls: '', title: 'Bu dil taslak' };
+            if (this.localeHasError(code)) return { cls: 'is-error', title: t('editor.fieldError') };
+            if (this.localeStale(code)) return { cls: 'is-stale', title: t('editor.staleSource') };
+            return this.localePublished(code) ? { cls: 'is-on', title: t('editor.liveInLanguage') } : { cls: '', title: t('editor.languageDraft') };
         },
 
         /** Kaynak dil metinleri (Jarvis'e giden): dolu yazı alanları. */
@@ -133,7 +134,7 @@ export function editorLanguages() {
 
         async jarvisTranslate(from, to) {
             const fields = this.sourceTexts(from);
-            if (!Object.keys(fields).length) throw new Error(`${label(from)} dilinde çevrilecek metin yok.`);
+            if (!Object.keys(fields).length) throw new Error(t('editor.nothingToTranslate', { name: label(from) }));
             return (await api.translate(this.type, { from, to, fields })).fields;
         },
 
@@ -160,7 +161,7 @@ export function editorLanguages() {
                 this.item.locales = { ...this.item.locales, [code]: { status: 'draft', stale: false } };
                 this.tab = code;
                 this.adder.open = false;
-                toast.success(`${label(code)} eklendi (taslak). ${mode === 'ai' ? 'Jarvis çevirisini gözden geçirip ' : ''}Kaydet'e basınca yazılır.`);
+                toast.success(t(mode === 'ai' ? 'editor.lang.addedAi' : 'editor.lang.added', { name: label(code) }));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -170,13 +171,13 @@ export function editorLanguages() {
 
         async removeLocale(code) {
             if (this.addedLocales().length < 2) {
-                toast.info('En az bir dil kalmalı.');
+                toast.info(t('editor.lang.lastLanguage'));
                 return;
             }
             const ok = await confirmAction({
-                title: `${label(code)} kaldırılsın mı?`,
-                message: `Kayıt ${label(code)} sitesinde görünmez. Yazdığınız metinler saklanır; dili yeniden eklerseniz geri gelir. Kaydet'e basınca uygulanır.`,
-                confirmText: 'Kaldır',
+                title: t('editor.lang.removeTitle', { name: label(code) }),
+                message: t('editor.lang.removeText', { name: label(code) }),
+                confirmText: t('ui.remove'),
                 tone: 'danger',
             });
             if (!ok) return;
@@ -196,9 +197,9 @@ export function editorLanguages() {
         async translateInto(from) {
             const to = this.tab;
             const ok = await confirmAction({
-                title: `${label(from)} dilinden Jarvis ile çevrilsin mi?`,
-                message: `${label(to)} sekmesindeki metinler çeviriyle değiştirilir (adres korunur). Kaydet'e basana kadar hiçbir şey yazılmaz.`,
-                confirmText: 'Çevir',
+                title: t('editor.lang.translateTitle', { name: label(from) }),
+                message: t('editor.lang.translateText', { name: label(to) }),
+                confirmText: t('editor.lang.translate'),
             });
             if (!ok) return;
             this.translating = to;
@@ -206,7 +207,7 @@ export function editorLanguages() {
                 const slug = this.item.i18n[to]?.slug ?? '';
                 this.fillLocale(to, from, await this.jarvisTranslate(from, to));
                 if ('slug' in this.item.i18n[to]) this.item.i18n[to].slug = slug;
-                toast.success(`${label(to)} çevirisi hazır; gözden geçirip kaydedin.`);
+                toast.success(t('editor.lang.translated', { name: label(to) }));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -247,7 +248,7 @@ export function editorLanguages() {
             this.translating = code;
             try {
                 const { id } = await api.createPostTranslation(this.item.id, { locale: code, mode });
-                toast.success(`${label(code)} çevirisi taslak olarak oluşturuldu.`);
+                toast.success(t('editor.lang.created', { name: label(code) }));
                 navigate(href('editor', { type: 'posts', id }));
             } catch (error) {
                 toast.error(error);
@@ -278,7 +279,7 @@ export function editorLanguages() {
                 const saved = await api.linkPost(this.item.id, Number(this.linker.postId));
                 this.item.translations = saved.translations;
                 this.linker.open = false;
-                toast.success(`${label(this.linker.code)} yazısı bu yazının çevirisi olarak bağlandı.`);
+                toast.success(t('editor.lang.linked', { name: label(this.linker.code) }));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -288,15 +289,15 @@ export function editorLanguages() {
 
         async unlinkPost() {
             const ok = await confirmAction({
-                title: 'Bu yazı gruptan ayrılsın mı?',
-                message: 'Yazı diğer dillerdeki karşılıklarından ayrılır: sitede dil değiştirici ona bağlanmaz. Yazılar silinmez.',
-                confirmText: 'Ayır',
+                title: t('editor.lang.unlinkTitle'),
+                message: t('editor.lang.unlinkText'),
+                confirmText: t('editor.lang.unlinkOk'),
                 tone: 'danger',
             });
             if (!ok) return;
             try {
                 this.item.translations = (await api.unlinkPost(this.item.id)).translations;
-                toast.success('Yazı çeviri grubundan ayrıldı.');
+                toast.success(t('editor.lang.unlinked'));
             } catch (error) {
                 toast.error(error);
             }

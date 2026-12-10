@@ -1,7 +1,8 @@
 /**
  * Sağdan sola dil (Arapça; CHANGELOG "Arapça ve sağdan sola düzen"): sitenin şablon ve stillerinde yön mantıksal yazılır
  * (ms-/me-, ps-/pe-, start-/end-, text-start, border-s, margin-inline-start…), soldan sağa dilde görünüm aynıdır.
- * Panel ve panel bileşenleri (grid, takvim, grafik) Türkçe / soldan sağa kalır, taranmaz. Bilerek fiziksel olanlar
+ * Panel, app (pages/app) ve ortak kabukları (shell/layout.njk; arayüz dili Türkçe ya da İngilizce, K52) ve panel bileşenleri
+ * (grid, takvim, grafik) soldan sağa kalır, taranmaz. Bilerek fiziksel olanlar
  * (ortalama `left-1/2`, `rtl:` önekli karşılığı yanında `origin-top-right`) izin listesinde; CSS'teki `left:` / `right:`
  * konumları (imleç, süsleme) taranmaz, kenar boşluğu, iç boşluk, kenarlık ve hizalama taranır.
  */
@@ -22,8 +23,8 @@ const ROOTS = [
         ? fs.readdirSync(path.join(CORE, 'extensions')).flatMap((m) => ['site/src', 'blocks'].map((d) => path.join(CORE, 'extensions', m, d)))
         : []),
 ].filter((d) => fs.existsSync(d));
-const SKIPPED = new Set(['panel', '_ui-panel', 'portal', 'grid', 'calendar', 'chart', 'attachments']);
-const skipped = (file) => file.split(/[\\/]/).some((part) => SKIPPED.has(part)) || /portal\.css$/.test(file);
+const SKIPPED = new Set(['panel', '_ui-panel', 'app', 'grid', 'calendar', 'chart', 'attachments']);
+const skipped = (file) => file.split(/[\\/]/).some((part) => SKIPPED.has(part)) || /shell[\\/]layout\.njk$/.test(file);
 
 const CLASS = /(?:^|[\s"'`:])(-?(?:(?:ml|mr|pl|pr|left|right|rounded-[lr]|rounded-[tb][lr]|border-[lr])(?:-[\w./[\]%]+)?|text-left|text-right|float-left|float-right|origin-(?:top|bottom)-(?:left|right)))(?=[\s"'`;]|$)/g;
 const PROP = /(?:^|[\s;{])((?:margin|padding|border)-(?:left|right)(?:-[\w-]+)?|text-align:\s*(?:left|right))\s*[:;]/g;

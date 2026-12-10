@@ -27,6 +27,9 @@
 @source "../../pages/panel";
 @source "../../pages/_ui-panel";
 @source "../../panel";
+/* App (6.0; yönetimle aynı kabuk ve stil paketi). */
+@source "../../pages/app";
+@source "../../app";
 @source "../../ui";
 @source "../../domain";
 /* Kurulu paketlerin panel şablonları (kodmob-core/extensions/<anahtar>/panel): derlenen projede sınıfları üretilir.
@@ -34,4 +37,8 @@
 @source "../../../../kodmob-core/extensions/*/panel/**";
 /* Projelerin panel sayfaları (profilin panel.js `PAGES` şablonları, src/profiles/<ad>/panel). */
 @source "../../profiles/*/panel/**";
+/* Ortak kabuk (yönetim ve app; 6.0, K51): iskelet, baş, simgeler ve katmanlar (bildirim, onay penceresi). */
+@source "../../shell/layout.njk";
+@source "../../shell/head.html";
 @source "../../shell/icons.html";
+@source "../../shell/overlays.html";

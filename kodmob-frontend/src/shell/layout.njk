@@ -1,0 +1,212 @@
+{#
+  Ortak kabuk (6.0, K5 / K51): yönetim (pages/panel/index.njk) ve app (pages/app/index.njk) bu iskeleti doldurur;
+  davranışı src/shell/surface.js (gezinme, menü yardımcıları, oturum). Kabukta yapılan düzeltme ikisine birden gider.
+  Üst barda logonun solunda uygulama başlatıcı (yüzen menü; sabit yan menü yok), tarih/saat, bildirim zili, kullanıcı
+  menüsü; mobilde yüzen oval alt menü. Arama motorlarına kapalıdır (robots + .htaccess X-Robots-Tag).
+
+  Bloklar (yüzeyin kendi parçaları):
+    lang           <html lang>: açılıştaki dil (sözlük inince shell/i18n.js düzeltir)
+    title          sekmenin başlığı
+    component      <body x-data>: yüzeyin kök bileşeni (kmPanel, kmApp)
+    bodyData       <body>'ye yüzeyin verileri (` data-ad="…"`; boşlukla başlar)
+    launcher       başlatıcının içi (menü)
+    topbarSearch   üst bardaki arama
+    topbarActions  bildirimlerin solundaki düğmeler
+    bell           bildirim zili (varsayılan: zil ve açılır listesi)
+    userMenuLinks  kullanıcı menüsünün bağlantıları (tema, yoğunluk ve çıkış ortak)
+    notices        her sayfadaki üst uyarılar
+    views          ekranlar (`r`: açık rota)
+    afterShell     kabuğun dışında kalan katmanlar (ör. görsel seçici)
+  Yüzey `manifestApp`'ı (shell/head.html) şablonun başında `set` ile verir.
+#}
+<!doctype html>
+<html lang="{% block lang %}tr{% endblock %}" data-density="{{ panelDensity or 'comfortable' }}" data-site-locale="{{ defaultLocale }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{% endblock %}</title>
+  <meta name="robots" content="noindex, nofollow">
+  {% include "shell/head.html" %}
+  <script type="application/json" id="km-i18n">{{ clientPayload | json }}</script>
+</head>
+<body class="pn-body" x-data="{% block component %}{% endblock %}"{% block bodyData %}{% endblock %} @keydown.escape.window="navOpen = false">
+{% include "shell/icons.html" %}
+<a href="#main" class="sr-only z-[60] rounded-control bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3" x-t="shell.skipToContent"></a>
+
+<template x-if="authed">
+<div class="min-h-dvh">
+
+  {# ============================================================ menü: uygulama başlatıcı #}
+  {# Sabit yan menü yok: üst barda logonun solundaki noktalı düğme açar (her genişlikte aynı). Dışına tıklama, Esc ya da
+     sayfa seçmek kapatır (surface.js apply). Perde üst barın altında: üst bar açıkken de kullanılır. #}
+  <div class="pn-launcher-backdrop" x-show="navOpen" x-cloak x-transition.opacity.duration.150ms @click="navOpen = false"></div>
+  <aside class="pn-launcher" x-show="navOpen" x-cloak
+    x-transition:enter="transition duration-200 ease-[cubic-bezier(0.2,0.9,0.3,1.15)]" x-transition:enter-start="opacity-0 scale-90 -translate-y-2" x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+    x-transition:leave="transition duration-150 ease-in" x-transition:leave-start="opacity-100 scale-100 translate-y-0" x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
+    role="dialog" x-t:aria-label="shell.launcher" id="km-launcher" data-testid="launcher" data-tour-drawer>
+    {% block launcher %}{% endblock %}
+  </aside>
+
+  {# ============================================================ üst bar #}
+  {# z-30: üst barın açılır pencereleri (arama, bildirimler, hesap) sayfanın yapışkan çubuğunun (.pn-bar, z-20) üstünde. #}
+  <header class="sticky top-0 z-30 border-b border-line bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur print:hidden">
+    <div class="pn-topbar flex h-topbar items-center gap-1 px-2 sm:gap-2 sm:px-4 lg:h-16 lg:gap-3 lg:px-5">
+      <button type="button" class="pn-launcher-btn" @click="navOpen = !navOpen" :aria-expanded="navOpen" aria-controls="km-launcher" x-t:aria-label="shell.menu" x-t:title="shell.menu" data-testid="launcher-toggle" data-tour="launcher">
+        <svg class="icon" aria-hidden="true"><use href="#i-apps"/></svg>
+      </button>
+      {# Logo: telefonda yalnızca Genel bakışta (öbür sayfalarda yerinde sayfanın adı); genişte her sayfada. #}
+      <a :href="homeUrl" class="min-w-0 shrink-0 items-center gap-2 rounded-full py-1 pr-2" :class="pageTitle ? 'hidden sm:flex' : 'flex'" :title="project.name" data-testid="brand">
+        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary-strong text-sm font-bold text-white" x-text="(project.name || 'k').charAt(0).toLocaleUpperCase('tr')">k</span>
+        <span class="hidden max-w-40 truncate text-[0.9375rem] font-semibold tracking-tight text-ink sm:inline" x-text="project.name"></span>
+      </a>
+      {# Sayfanın adı logonun sağında (bağlantısız; Genel bakışta ve tam ekran sayfada yok); başlık ekran okuyucu için ayrıca. #}
+      <span class="pn-page-title" x-show="pageTitle" x-cloak x-text="pageTitle" aria-hidden="true" data-testid="page-title"></span>
+      <h1 class="sr-only" x-text="title"></h1>
+
+      <span class="flex-1 lg:hidden" aria-hidden="true"></span>
+      {% block topbarSearch %}{% endblock %}
+
+      {# Tarih ve saat tek satır (dar alanda alt alta düşmez); yer yoksa gizli. #}
+      <div class="hidden shrink-0 items-center gap-3 text-sm whitespace-nowrap text-ink-2 xl:flex">
+        <span class="flex items-center gap-1.5"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"/></svg><span x-text="fmt.longDate(now)"></span></span>
+        <span class="num flex items-center gap-1.5"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"/></svg><span x-text="fmt.time(now)"></span></span>
+      </div>
+
+      {% block topbarActions %}{% endblock %}
+
+      {# Bildirimler #}
+      {% block bell %}
+      <div class="relative" x-data="kmNotifications" @click.outside="open = false" @keydown.escape.window="open = false" data-tour="notifications">
+        <button type="button" class="btn-icon relative" @click="toggle()" :aria-expanded="open" :aria-label="count ? $t('shell.notifications.unread', { count }) : $t('shell.notifications.title')">
+          <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+          <span class="num absolute top-1.5 right-1.5 min-w-4.5 rounded-full bg-danger px-1 text-center text-[0.625rem] leading-4.5 font-semibold text-white" x-show="count > 0" x-cloak x-text="count > 99 ? '99+' : count"></span>
+        </button>
+        <div class="fixed inset-x-2 top-[calc(var(--spacing-topbar)+env(safe-area-inset-top)+0.25rem)] z-50 rounded-card border border-line bg-surface shadow-pop sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96"
+          x-show="open" x-cloak x-transition.opacity.duration.100ms role="dialog" x-t:aria-label="shell.notifications.title">
+          <div class="flex items-center justify-between border-b border-line px-4 py-3">
+            <p class="font-semibold text-ink" x-t="shell.notifications.title"></p>
+            <button type="button" class="text-sm font-medium text-primary hover:underline disabled:text-muted disabled:no-underline" @click="markAll()" :disabled="!count" x-t="shell.notifications.markAll"></button>
+          </div>
+          <div class="max-h-[60vh] overflow-y-auto">
+            <template x-if="loading && !loadedOnce">
+              <div class="space-y-3 p-4"><div class="skeleton h-10"></div><div class="skeleton h-10"></div></div>
+            </template>
+            <template x-if="loadedOnce && !items.length">
+              <p class="p-6 text-center text-sm text-ink-2" x-t="shell.notifications.empty"></p>
+            </template>
+            <template x-for="n in items" :key="n.id">
+              <button type="button" class="flex w-full gap-3 border-b border-line px-4 py-3 text-left last:border-b-0 hover:bg-surface-subtle" :class="!n.is_read && 'bg-primary-soft/60'" @click="openItem(n)">
+                <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" :class="n.is_read ? 'bg-transparent' : 'bg-primary'"></span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm font-medium text-ink" x-text="n.title"></span>
+                  <span class="mt-0.5 block text-sm text-ink-2" x-show="n.message" x-text="n.message"></span>
+                  <span class="mt-1 block text-xs text-muted" x-text="fmt.relative(n.created_at)"></span>
+                </span>
+                <svg class="icon icon-sm mt-1 shrink-0 text-muted" x-show="n.url" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+              </button>
+            </template>
+          </div>
+          <a :href="$href('notifications')" class="block border-t border-line px-4 py-2.5 text-center text-sm font-medium text-primary hover:bg-surface-subtle" @click="open = false" data-testid="notifications-all" x-t="shell.notifications.seeAll"></a>
+        </div>
+      </div>
+      {% endblock %}
+
+      {# Kullanıcı #}
+      <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false" data-tour="user">
+        <button type="button" class="flex min-h-11 items-center gap-2 rounded-control px-1.5 hover:bg-surface-subtle" @click="open = !open" :aria-expanded="open" x-t:aria-label="shell.user.menu">
+          <template x-if="$store.panel.user?.avatar"><img :src="$store.panel.user.avatar" alt="" class="h-9 w-9 rounded-full object-cover" data-testid="user-avatar"></template>
+          <template x-if="!$store.panel.user?.avatar"><span class="grid h-9 w-9 place-items-center rounded-full bg-primary-strong text-sm font-semibold text-white" x-text="initials"></span></template>
+          <span class="hidden min-w-0 flex-col text-left leading-tight lg:flex">
+            <span class="max-w-40 truncate text-sm font-semibold text-ink" x-text="$store.panel.user?.name || ''"></span>
+            <span class="max-w-40 truncate text-xs text-muted" x-text="$store.session.role.label || ''"></span>
+          </span>
+          <svg class="icon icon-sm hidden text-muted lg:block" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </button>
+        <div class="absolute top-full right-0 z-50 mt-2 w-64 rounded-card border border-line bg-surface p-1.5 shadow-pop" x-show="open" x-cloak x-transition.opacity.duration.100ms role="menu">
+          <div class="border-b border-line px-3 pt-1.5 pb-2.5">
+            <p class="truncate font-semibold text-ink" x-text="$store.panel.user?.name || ''"></p>
+            <p class="truncate text-xs text-muted" x-text="$store.panel.user?.email || ''"></p>
+            <p class="mt-1"><span class="badge badge-primary" x-text="$store.session.role.label" x-show="$store.session.role.label"></span></p>
+          </div>
+          {% block userMenuLinks %}{% endblock %}
+          <button type="button" class="menu-item min-h-11" role="menuitem" x-data="kmTheme" @click="cycle()">
+            <svg class="icon" aria-hidden="true"><use :href="icon" href="#i-monitor"/></svg>
+            <span x-text="$t({ system: 'shell.theme.system', light: 'shell.theme.light', dark: 'shell.theme.dark' }[mode] || 'shell.theme.label')"></span>
+          </button>
+          {# Yoğunluk: sık (masaüstü programı ölçüsü) ↔ rahat; projenin varsayılanı site.config.js panel.density. #}
+          <button type="button" class="menu-item min-h-11" role="menuitem" x-data="kmDensity" @click="toggle()" data-testid="density-toggle">
+            <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
+            <span x-text="$t(density === 'compact' ? 'shell.density.compact' : 'shell.density.comfortable')"></span>
+          </button>
+          <button type="button" class="menu-item min-h-11 text-danger hover:bg-danger-soft" role="menuitem" @click="logout()">
+            <svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> <span x-t="shell.user.logout"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+    {# Bölümün sayfaları (yan menüde yalnızca bölümler var): sekmeler; adres sayfanın kendi adresi. #}
+    <nav class="pn-section-tabs" x-show="sectionTabs.length" x-cloak :aria-label="currentSection?.label" data-testid="section-tabs">
+      <template x-for="tab in sectionTabs" :key="tab.key">
+        <a :href="tab.href" class="pn-section-tab" :aria-current="tab.key === currentPage?.key ? 'page' : null" :data-tab-page="tab.key">
+          <span x-text="tab.tab"></span>
+          <span class="pn-nav-badge" x-show="badgeFor(tab)" x-text="badgeFor(tab)" x-cloak></span>
+        </a>
+      </template>
+    </nav>
+  </header>
+
+  {# ============================================================ içerik #}
+  <main class="pn-content pb-[calc(var(--spacing-bottomnav)+env(safe-area-inset-bottom)+1rem)] outline-none lg:pb-8" id="main" tabindex="-1">
+    {% block notices %}{% endblock %}
+    {# Yetkiler yüklenene kadar iskelet; yetkisi olmayan sayfa adresle açılırsa uyarı. #}
+    <template x-if="!$store.session.me">
+      <div class="pn-page"><span class="skeleton h-24"></span><span class="skeleton h-64"></span></div>
+    </template>
+    <template x-if="$store.session.me && !allowed">
+      <div class="card pn-empty" data-testid="forbidden">
+        <span class="icon-tile icon-tile-round"><svg class="icon icon-lg" aria-hidden="true"><use href="#i-lock"/></svg></span>
+        <p class="font-semibold text-ink" x-t="shell.forbidden.title"></p>
+        <p class="max-w-md text-sm text-ink-2" x-text="$t('shell.forbidden.text', { role: $store.session.role.label })"></p>
+        <a :href="homeUrl" class="btn btn-primary btn-sm" x-t="shell.forbidden.home"></a>
+      </div>
+    </template>
+    <template x-if="$store.session.me && allowed && !viewReady">
+      <div class="space-y-3" aria-busy="true"><div class="skeleton h-10 w-64"></div><div class="skeleton h-64"></div></div>
+    </template>
+    <template x-for="r in ($store.session.me && allowed && viewReady ? [route] : [])" :key="r.key">
+      <div>
+        {% block views %}{% endblock %}
+      </div>
+    </template>
+  </main>
+
+  {# ============================================================ mobil alt menü #}
+  <nav class="pn-dock" x-t:aria-label="shell.bottomNav">
+    <ul class="grid h-14 grid-cols-5 px-1">
+      <template x-for="item in bottomNav" :key="item.label">
+        <li class="flex">
+          <template x-if="item.href">
+            <a :href="item.href" class="pn-dock-item" :class="isActive(item) && 'is-active'" :aria-current="isActive(item) ? 'page' : null">
+              <svg class="icon" aria-hidden="true"><use :href="'#i-' + item.icon"/></svg>
+              <span x-text="item.label"></span>
+              <span class="absolute top-1.5 left-1/2 ml-2 h-2 w-2 rounded-full bg-danger" x-show="badgeFor(item)" x-cloak></span>
+            </a>
+          </template>
+          <template x-if="!item.href">
+            <button type="button" class="pn-dock-item" :class="navOpen && 'is-active'" @click="runBottom(item)" :aria-expanded="navOpen" aria-controls="km-launcher">
+              <svg class="icon" aria-hidden="true"><use :href="'#i-' + item.icon"/></svg>
+              <span x-text="item.label"></span>
+            </button>
+          </template>
+        </li>
+      </template>
+    </ul>
+  </nav>
+</div>
+</template>
+
+{% block afterShell %}{% endblock %}
+{% include "shell/overlays.html" %}
+<script type="module" src="{{ page.script }}"></script>
+</body>
+</html>

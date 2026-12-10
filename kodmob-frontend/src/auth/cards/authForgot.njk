@@ -1,0 +1,42 @@
+{# Şifremi unuttum (kmAuthForgot): ad ya da e-posta → bağlantı e-postayla; SMS kodu ya da doğrulayıcı koduyla burada yeni şifre. #}
+<div class="auth-card" x-data="kmAuthForgot" data-testid="auth-forgot">
+  <form class="flex flex-col gap-5" x-show="mode === 'ask'" @submit.prevent="ask()" novalidate data-testid="forgot-form">
+    <div>
+      <h1 class="h3">{{ t('auth.authForgot.title') }}</h1>
+      <p class="mt-1 text-sm text-ink-2">{{ t('auth.authForgot.intro') }}</p>
+    </div>
+    <div class="field">
+      <label class="field-label" for="forgot-login">{{ t('auth.user') }}</label>
+      <input id="forgot-login" class="input" x-model.fill="login" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus :aria-invalid="!!error">
+    </div>
+    <p class="auth-alert" x-show="error" x-text="error" role="alert" x-cloak></p>
+    <button type="submit" class="btn btn-primary btn-block btn-lg" :disabled="busy" data-testid="forgot-submit">
+      <svg class="icon icon-sm animate-spin" aria-hidden="true" x-show="busy" x-cloak><use href="#i-loader"/></svg>
+      <span x-show="!busy">{{ t('auth.continue') }}</span><span x-show="busy" x-cloak>{{ t('auth.sending') }}</span>
+    </button>
+  </form>
+
+  <form class="flex flex-col gap-5" x-show="mode === 'sent'" x-cloak @submit.prevent="resetWithCode()" novalidate data-testid="reset-form">
+    <div>
+      <h1 class="h3">{{ t('auth.authReset.title') }}</h1>
+    </div>
+    <p class="auth-info" x-text="info" role="status" data-testid="forgot-sent"></p>
+    <p class="text-sm text-ink-2">{{ t('auth.sentHint') }}</p>
+    <div class="flex flex-col gap-1.5 text-sm" role="radiogroup" aria-label="{{ t('auth.method') }}">
+      <label class="flex items-center gap-2" x-show="channels.sms"><input type="radio" value="sms" x-model="method" data-testid="reset-sms"> <span>{{ t('auth.viaSms') }}</span></label>
+      <label class="flex items-center gap-2"><input type="radio" value="authenticator" x-model="method" data-testid="reset-authenticator"> <span>{{ t('auth.viaApp') }}</span></label>
+    </div>
+    <div class="field">
+      <label class="field-label" for="reset-code"><span x-show="method === 'sms'">{{ t('auth.smsCode') }}</span><span x-show="method !== 'sms'">{{ t('auth.appCode') }}</span></label>
+      <input id="reset-code" class="input font-mono tracking-widest" x-model.fill="code" inputmode="text" autocomplete="one-time-code" maxlength="20" :aria-invalid="!!error">
+    </div>
+    {% include "auth/cards/_new-password.njk" %}
+    <p class="auth-alert" x-show="error" x-text="error" role="alert" x-cloak></p>
+    <button type="submit" class="btn btn-primary btn-block btn-lg" :disabled="busy" data-testid="reset-submit">
+      <svg class="icon icon-sm animate-spin" aria-hidden="true" x-show="busy" x-cloak><use href="#i-loader"/></svg>
+      <span x-show="!busy">{{ t('auth.resetSubmit') }}</span><span x-show="busy" x-cloak>{{ t('auth.resetting') }}</span>
+    </button>
+  </form>
+
+  <a class="auth-muted-link mx-auto" :href="loginUrl()" href="{{ url('authLogin') }}">← {{ t('auth.backToLogin') }}</a>
+</div>

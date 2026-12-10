@@ -5,6 +5,7 @@ namespace App\Modules\Media;
 use App\Core\Content\Locales;
 use App\Core\Database\Sql;
 use App\Core\Exceptions\DomainException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Jobs\Background;
 use App\Core\Settings\SettingsService;
 use App\Core\Support\Clock;
@@ -123,9 +124,12 @@ final class MediaLibrary
      * @param  bool  $unused  yalnızca hiçbir yerde kullanılmayanlar (MediaUsage)
      * @return array{items:list<int>,total:int,pages:int} görsel kimlikleri (kayıtları belleğe alınır: find())
      */
-    public function page(string $search, int $page, int $perPage, bool $unused = false): array
+    public function page(string $search, int $page, int $perPage, bool $unused = false, ?int $owner = null): array
     {
         $query = DB::table('media')->orderByDesc('created_at')->orderByDesc('id');
+        if ($owner !== null) {
+            $query->where('user_id', $owner);
+        }
         if ($unused) {
             MediaUsage::unused($query);
         }
@@ -203,7 +207,7 @@ final class MediaLibrary
         $relative = $when->format('Y/m');
         $dir = Paths::mediaRoot().'/'.$relative;
         if (! is_dir($dir) && ! @mkdir($dir, 0755, true) && ! is_dir($dir)) {
-            throw new DomainException('km_upload_failed', 'Görsel klasörü oluşturulamadı: '.$relative, 500);
+            throw new DomainException('km_upload_failed', MessageCatalog::format('Görsel klasörü oluşturulamadı: {dir}', ['dir' => $relative]), 500);
         }
         $base = $this->uniqueBase($dir, pathinfo(Text::fileName($name), PATHINFO_FILENAME), ImageProcessor::extension($mime));
 
@@ -269,7 +273,7 @@ final class MediaLibrary
         } catch (DomainException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            throw new DomainException('km_upload_failed', 'Görsel indirilemedi: '.mb_substr($e->getMessage(), 0, 160), 422, ['field' => 'url']);
+            throw new DomainException('km_upload_failed', MessageCatalog::format('Görsel indirilemedi: {error}', ['error' => mb_substr($e->getMessage(), 0, 160)]), 422, ['field' => 'url']);
         } finally {
             @unlink($tmp);
         }
@@ -366,7 +370,7 @@ final class MediaLibrary
         $port = (int) (parse_url($url, PHP_URL_PORT) ?: ($scheme === 'https' ? 443 : 80));
         $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : ($resolve ?? self::resolve(...))($host);
         if (! $ips) {
-            throw new DomainException('km_upload_failed', 'Adres çözümlenemedi: '.$host, 422, ['field' => 'url']);
+            throw new DomainException('km_upload_failed', MessageCatalog::format('Adres çözümlenemedi: {host}', ['host' => $host]), 422, ['field' => 'url']);
         }
         foreach ($ips as $ip) {
             if (! self::publicIp($ip)) {

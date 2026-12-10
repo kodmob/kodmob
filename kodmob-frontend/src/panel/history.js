@@ -10,17 +10,25 @@
  * gün başlıklarıyla gruplama, CSV. Satırdaki "Detay" yan panelde ayrıntıyı ve aynı kaydın
  * diğer işlemlerini gösterir. `/panel/islem-gecmisi/12` doğrudan o işlemi açar. Yeni işlem olunca
  * (nabız `events`) liste kendiliğinden yenilenir.
+ *
+ * İki yüzeyde (6.0, K19, K89): İşlemlerim yüzeyde yapılanlardır (yönetiminki yönetimde, app'inki app'te; sunucu
+ * `surface` ile süzer). App'te yalnızca İşlemlerim: Tüm İşlemler sekmesi, kişi sütunu ve "Kayda git" yok.
  */
 import { api } from './api.js';
 import { fmt } from '../domain/format.js';
 import { toast } from '../ui/toast.js';
-import { pageForUrl } from './meta.js';
-import { href, navigate, replaceUrl } from './routes.js';
 import { whenChanged } from './pulse.js';
+import { t } from '../shell/i18n.js';
+import { href, navigate, replaceUrl } from '../shell/nav.js';
+import { currentSurface } from '../services/language.js';
+
+// Yönetimin sayfa tablosu yalnızca yönetimde (app'in paketine girmez; yönetimde zaten yüklü).
+let pageForUrl = null;
+const loadPages = () => import('./meta.js').then((m) => { pageForUrl = m.pageForUrl; }).catch(() => {});
 
 /** Kaydın sayfası açılabilir mi (yetki): açılamıyorsa "Kayda git" gösterilmez. */
 const canOpen = (url) => {
-    const page = pageForUrl(url);
+    const page = pageForUrl?.(url);
     return !!page && window.Alpine.store('session').can(page.can);
 };
 
@@ -32,19 +40,23 @@ function dayLabel(iso) {
     const today = new Date();
     const pad = (n) => String(n).padStart(2, '0');
     const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    if (day === key(today)) return 'Bugün';
+    if (day === key(today)) return t('ui.today');
     const yesterday = new Date(today);
     yesterday.setDate(today.getDate() - 1);
-    if (day === key(yesterday)) return 'Dün';
+    if (day === key(yesterday)) return t('ui.yesterday');
     return fmt.longDate(`${day}T12:00:00`);
 }
 
 export function kmHistory(route = {}) {
+    const surface = currentSurface() === 'app' ? 'app' : 'manage';
+    const inApp = surface === 'app';
+    if (!inApp) loadPages();
     return {
         // init / destroy'da atananlar burada tanımlı olmalı: Alpine bileşende olmayan özelliği en dıştaki bileşene
         // (panel) yazar; ör. kapanan görünümün `destroyed`'ı sonraki görünüme geçerdi.
         _onRoute: null,
-        scope: route.tab === 'all' ? 'all' : 'mine',
+        surface,
+        scope: !inApp && route.tab === 'all' ? 'all' : 'mine',
         options: { all: { available: false }, groups: [], users: [] },
         stats: null,
         grid: null,
@@ -62,7 +74,7 @@ export function kmHistory(route = {}) {
             if (route.id) this.show({ id: route.id });
             // Aynı sayfada adres değişti (menüden İşlemlerim, bağlantıdan bir işlem).
             this._onRoute = (e) => {
-                this.setScope(e.detail?.tab === 'all' ? 'all' : 'mine', { url: false });
+                this.setScope(!inApp && e.detail?.tab === 'all' ? 'all' : 'mine', { url: false });
                 if (e.detail?.id) this.show({ id: e.detail.id });
             };
             window.addEventListener('km-route', this._onRoute);
@@ -83,17 +95,22 @@ export function kmHistory(route = {}) {
 
         async loadStats() {
             try {
-                this.stats = await api.historyStats({ scope: this.scope });
+                this.stats = await api.historyStats(this.query());
             } catch {
                 this.stats = null;
             }
         },
 
+        /** Kapsam ve yüzey: İşlemlerim yüzeyde yapılanlar (K89); Tüm İşlemler hepsi. */
+        query(extra = {}) {
+            return { ...extra, scope: this.scope, ...(this.scope === 'mine' ? { surface } : {}) };
+        },
+
         get change() {
-            const t = this.stats?.total;
-            if (!t || !t.previous) return null;
-            const diff = Math.round(((t.count - t.previous) / t.previous) * 100);
-            return { diff, text: `${diff > 0 ? '+' : ''}${diff}% önceki 7 güne göre`, up: diff >= 0 };
+            const total = this.stats?.total;
+            if (!total || !total.previous) return null;
+            const diff = Math.round(((total.count - total.previous) / total.previous) * 100);
+            return { diff, text: t('history.change', { diff: `${diff > 0 ? '+' : ''}${diff}` }), up: diff >= 0 };
         },
 
         /** En çok işlem olan üç bölüm. */
@@ -108,7 +125,7 @@ export function kmHistory(route = {}) {
             return {
                 id: 'history',
                 syncUrl: true,
-                source: (q) => api.history({ ...q, scope: self.scope }),
+                source: (q) => api.history(self.query(q)),
                 pageSize: 50,
                 pageSizes: [20, 50, 100],
                 sort: { key: 'created_at', order: 'desc' },
@@ -118,25 +135,28 @@ export function kmHistory(route = {}) {
                 exportName: 'islem-gecmisi',
                 columnsVersion: 1,
                 groupBy: { label: (row) => dayLabel(row.at) },
-                empty: { title: 'Henüz işlem yok', text: 'Panelde yapılan her kayıt, değişiklik ve silme burada görünür.', icon: 'history' },
+                empty: { title: t('history.empty'), text: t('history.emptyText'), icon: 'history' },
                 columns: [
-                    { key: 'at', label: 'Saat', format: 'time', sortable: true, sortKey: 'created_at', card: 'meta', exportValue: (r) => fmt.dateTime(r.at) },
-                    { key: 'title', label: 'İşlem', strong: true, card: 'title' },
-                    { key: 'subject', label: 'Kayıt', cell: (r) => r.subject?.label || '—', card: 'subtitle', exportValue: (r) => r.subject?.label || '' },
-                    { key: 'text', label: 'Ayrıntı', muted: true, hideBelow: 'lg', card: 'meta', class: 'max-w-md truncate' },
-                    { key: 'user_name', label: 'Kullanıcı', filterBy: 'user_id', card: 'spec' },
-                    { key: 'group_label', label: 'Bölüm', hideBelow: 'xl', muted: true },
+                    { key: 'at', label: t('history.hour'), format: 'time', sortable: true, sortKey: 'created_at', card: 'meta', exportValue: (r) => fmt.dateTime(r.at) },
+                    { key: 'title', label: t('history.action'), strong: true, card: 'title' },
+                    { key: 'subject', label: t('history.record'), cell: (r) => r.subject?.label || '—', card: 'subtitle', exportValue: (r) => r.subject?.label || '' },
+                    { key: 'text', label: t('history.details'), muted: true, hideBelow: 'lg', card: 'meta', class: 'max-w-md truncate' },
+                    ...(inApp ? [] : [{ key: 'user_name', label: t('history.user'), filterBy: 'user_id', card: 'spec' }]),
+                    { key: 'group_label', label: t('history.section'), hideBelow: 'xl', muted: true },
+                    // Nerede yapıldı (K89): Tüm İşlemler'de iki yüzeyinki birlikte.
+                    ...(inApp ? [] : [{ key: 'surface', label: t('history.where'), hidden: true, hideBelow: 'xl', muted: true, cell: (r) => (r.surface === 'app' ? t('history.inApp') : t('history.inManage')) }]),
                     { key: 'ip', label: 'IP', mono: true, hidden: true, hideBelow: 'xl' },
                 ],
                 filters: [
-                    { key: 'q', type: 'search', placeholder: 'İşlem, kayıt adı ya da ayrıntı' },
-                    { key: 'group', type: 'tabs', label: 'Bölüm', options: [], loadOptions: async () => (await api.historyOptions()).groups },
-                    { key: 'user_id', type: 'select', label: 'Kullanıcı', options: [], loadOptions: async () => (await api.historyOptions()).users },
-                    { key: 'created_at', type: 'date-range', label: 'Tarih' },
+                    { key: 'q', type: 'search', placeholder: t('history.search') },
+                    { key: 'group', type: 'tabs', label: t('history.section'), options: [], loadOptions: async () => (await api.historyOptions()).groups },
+                    ...(inApp ? [] : [{ key: 'user_id', type: 'select', label: t('history.user'), options: [], loadOptions: async () => (await api.historyOptions()).users }]),
+                    { key: 'created_at', type: 'date-range', label: t('history.date') },
                 ],
                 rowActions: [
-                    { key: 'detail', label: 'Detay', primary: true, open: true },
-                    { key: 'subject', label: 'Kayda git', icon: 'external', when: (r) => !!r.subject?.url && canOpen(r.subject.url) },
+                    { key: 'detail', label: t('history.open'), primary: true, open: true },
+                    // Kaydın adresi yönetimin (SubjectLinks): app'te gösterilmez.
+                    { key: 'subject', label: t('history.goToRecord'), icon: 'external', when: (r) => !inApp && !!r.subject?.url && canOpen(r.subject.url) },
                 ],
             };
         },
@@ -172,8 +192,8 @@ export function kmHistory(route = {}) {
         canOpen,
 
         display(value) {
-            if (value === true) return 'açık';
-            if (value === false) return 'kapalı';
+            if (value === true) return t('history.on');
+            if (value === false) return t('history.off');
             return value === '' || value === null || value === undefined ? '—' : String(value);
         },
     };

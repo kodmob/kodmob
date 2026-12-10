@@ -16,7 +16,7 @@ test('alt site: panelden kurulur, kendi alan adında ayrı panel ve veriyle aç�
     const admin = { username: `alt-${id}`, password: `alt-sifre-${id}-x` };
 
     await login(page);
-    await page.goto('/panel/siteler');
+    await page.goto('/yonetim/siteler');
     await page.click('[data-testid=site-new]');
     await page.fill('[data-testid=site-name]', `E2E Alt Site ${id}`);
     await expect(page.locator('[data-testid=site-key]')).toHaveValue(`e2e-alt-site-${id}`);
@@ -41,7 +41,7 @@ test('alt site: panelden kurulur, kendi alan adında ayrı panel ve veriyle aç�
     await openMenu(page);
     await switcher.locator('button').first().click();
     // Yerelde (standart dışı bağlantı noktası) alan adı bu isteğin şeması ve portuyla; canlıda kayıttaki adres.
-    await expect(switcher.getByRole('menuitem', { name: `E2E Alt Site ${id}` })).toHaveAttribute('href', `http://${domain}:${PORT}/panel/`);
+    await expect(switcher.getByRole('menuitem', { name: `E2E Alt Site ${id}` })).toHaveAttribute('href', `http://${domain}:${PORT}/yonetim/`);
     await expect(switcher.locator('[data-testid=project-new]')).toBeVisible();
     await page.keyboard.press('Escape');
 
@@ -51,7 +51,7 @@ test('alt site: panelden kurulur, kendi alan adında ayrı panel ve veriyle aç�
     const other = await context.newPage();
     // Ana sitenin hesabıyla deneme reddedilir (403); o istek hatası beklenen.
     const childErrors = consoleErrors(other, /status of (401|403|404)/);
-    await other.goto('/panel/');
+    await other.goto('/yonetim/');
     await other.fill('#login-user', 'e2e');
     await other.fill('#login-pass', process.env.E2E_PASSWORD);
     await other.click('button[type=submit]');
@@ -59,16 +59,16 @@ test('alt site: panelden kurulur, kendi alan adında ayrı panel ve veriyle aç�
     await other.fill('#login-user', admin.username);
     await other.fill('#login-pass', admin.password);
     await other.click('button[type=submit]');
-    await expect(other.locator('aside nav a[href="/panel/"]').first()).toBeAttached({ timeout: 20000 });
-    await expect(other.locator('aside nav a[href="/panel/siteler"]')).toHaveCount(0);
+    await expect(other.locator('aside nav a[href="/yonetim/"]').first()).toBeAttached({ timeout: 20000 });
+    await expect(other.locator('aside nav a[href="/yonetim/siteler"]')).toHaveCount(0);
     // Alt projede seçici yalnızca kendi adını gösterir (diğer projeler ve yeni proje yok).
     await openMenu(other);
     await other.locator('aside [data-testid=project-switcher] button').first().click();
     await expect(other.locator('aside [data-testid=project-switcher] [data-testid=project-new]')).toHaveCount(0);
     await other.keyboard.press('Escape');
-    await expect(other.locator('aside nav a[href="/panel/jarvis"]')).toHaveCount(0);
+    await expect(other.locator('aside nav a[href="/yonetim/jarvis"]')).toHaveCount(0);
     // E-posta, SMS ve yapay zekâ ana projeden: alt projenin Sistem Ayarları'nda sekmeleri yok, notu var.
-    await other.goto('/panel/sistem-ayarlari');
+    await other.goto('/yonetim/sistem-ayarlari');
     await expect(other.locator('[data-testid=settings-shared]')).toBeVisible();
     await expect(other.locator('.pn-tab[data-tab=mail]')).toBeHidden();
     await expect(other.locator('.pn-tab[data-tab=backup]')).toBeVisible();
@@ -87,11 +87,11 @@ test('alt site: panelden kurulur, kendi alan adında ayrı panel ve veriyle aç�
     await openMenu(page);
     await desk.locator('button').first().click();
     await desk.locator(`[data-project="e2e-alt-site-${id}"]`).click();
-    await page.waitForURL((url) => url.host === `${domain}:${PORT}` && url.pathname.startsWith('/panel/'));
-    await expect(page.locator('aside nav a[href="/panel/"]').first()).toBeAttached({ timeout: 20000 });
+    await page.waitForURL((url) => url.host === `${domain}:${PORT}` && url.pathname.startsWith('/yonetim/'));
+    await expect(page.locator('aside nav a[href="/yonetim/"]').first()).toBeAttached({ timeout: 20000 });
     expect(page.url()).not.toContain('gecis=');
     await expect(page.locator('#login-user')).toHaveCount(0);
-    await page.goto('/panel/siteler');
+    await page.goto('/yonetim/siteler');
 
     // Kayıttan çıkar: alan adı ana siteyi açar.
     await card.getByRole('button', { name: 'Kayıttan çıkar' }).click();

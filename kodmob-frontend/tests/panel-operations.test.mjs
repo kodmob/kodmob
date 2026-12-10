@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { CARDS, DEFAULT_QUICK, ITEMS, QUICK_MAX, RESOLVED, cardsFor, itemFor } from '../src/panel/operations.js';
 import { PACKAGE_PAGES, PAGES, TYPES } from '../src/panel/meta.js';
 import { match } from '../src/panel/routes.js';
+import { match as appMatch, useApp } from '../src/app/routes.js';
 
 console.error = () => {};
 
@@ -17,10 +18,11 @@ test('anahtarlar benzersiz ve sunucunun kabul ettiği biçimde (kodmob-core Pref
     assert.equal(new Set(CARDS.map((c) => c.key)).size, CARDS.length);
 });
 
-test('her bağlantı panelde bir sayfaya çıkar (sekme dahil)', () => {
+test('her bağlantı panelde (Hesabım app\'te; K55) bir sayfaya çıkar (sekme dahil)', () => {
+    useApp({ base: '/app/', locale: 'tr' });
     for (const item of ITEMS.values()) {
         const [pathname, search = ''] = item.href.split('?');
-        const route = match(pathname, search);
+        const route = pathname.startsWith('/app/') ? appMatch(pathname, search) : match(pathname, search);
         assert.notEqual(route.view, 'notFound', `${item.key}: ${item.href}`);
         assert.ok(item.label && item.icon, `${item.key}: ad ve ikon`);
     }
@@ -40,7 +42,7 @@ test('varsayılan Hızlı İşlemler katalogda; yetkiye göre süzme', () => {
     // Paketin sayfası (kurulu değilse) katalogda yoktur; kısayolu görünmez.
     for (const key of DEFAULT_QUICK) assert.ok(ITEMS.has(key) || PACKAGE_PAGES.includes(key), key);
 
-    // Hiç yetkisi olmayan: yalnızca herkese açık bağlantılar (kendi işlem geçmişi, Profilim, Bildirimler, Kullanım Kılavuzu) kalır.
+    // Hiç yetkisi olmayan: yalnızca herkese açık bağlantılar (kendi işlem geçmişi, Hesabım, Bildirimler, Kullanım Kılavuzu) kalır.
     assert.deepEqual(cardsFor(() => false).map((c) => [c.key, c.links.map((l) => l.key)]), [['admin', ['history']], ['account', ['profile', 'notifications', 'guide']]]);
     // "a|b" yetkilerinden biri yeter.
     const settings = cardsFor((cap) => cap === 'km_manage_backups').find((c) => c.key === 'settings');

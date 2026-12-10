@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Core\Exceptions\ValidationException;
 use App\Core\Setup\Installer;
+use App\Core\Setup\LocalDefaults;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -67,6 +68,23 @@ class InstallerTest extends TestCase
             ->expectsOutputToContain('APP_KEY üretildi')->expectsOutputToContain('etkin profil: benim')->expectsOutputToContain('kodmob.lock.json yazıldı')
             ->assertExitCode(0);
         $this->artisan('kodmob:install', ['--root' => $root, '--profile' => 'Kötü Ad', '--no-database' => true])->assertExitCode(1);
+    }
+
+    /** Kişisel yerel ayar (~/.kodmob/yerel.json): kısa şifre yalnızca oradan gelirse kabul edilir. */
+    public function test_local_defaults_allow_a_short_password_only_from_the_personal_file(): void
+    {
+        $file = $this->storage.'/yerel-'.uniqid().'.json';
+        file_put_contents($file, json_encode(['admin' => 'admin', 'email' => 'admin@example.com', 'password' => 'admin']));
+        putenv('KODMOB_YEREL='.$file);
+        try {
+            $local = LocalDefaults::read();
+        } finally {
+            putenv('KODMOB_YEREL');
+        }
+        $this->assertSame(['admin' => 'admin', 'email' => 'admin@example.com', 'password' => 'admin'], $local);
+        $this->assertSame(['admin', true], LocalDefaults::password('', $local));
+        $this->assertSame(['Uzun-sifre-2026', false], LocalDefaults::password('Uzun-sifre-2026', $local), 'komut satırı üstündedir, kurala uyar');
+        $this->assertSame(['', false], LocalDefaults::password('', []), 'ikisi de yoksa rastgele üretilir');
     }
 
     public function test_lock_marks_the_installed_framework_once(): void

@@ -31,7 +31,7 @@ npm start                                  # bağımlılıkları kurar, deploy:l
 | Tarif | Açılan modüller | Ayrıca |
 |---|---|---|
 | `corporate` | blog, briefs, tasks | başlangıç profiliyle aynı |
-| `ecommerce` | commerce, members, newsletter, blog, briefs | |
+| `ecommerce` | commerce, newsletter, blog, briefs | |
 | `office` | tasks, briefs | sık panel |
 | `reservation` | commerce, booking, hotels, blog, briefs | |
 | `mini` | briefs | isteğe bağlı her şey kapalı; gerekeni sonra Araç Pazarı'ndan açın |
@@ -61,8 +61,9 @@ ilk yönetici (sorar; `--admin`, `--email`, `--password`), başlangıç profilin
 `kodmob-frontend/src/profiles/benim-sitem/` ve onu etkin yapma (`kodmob-frontend/profile.js`). Var olan `.env`'e dokunmaz (`--local` ile yerel
 değerleri yazar). Yönetici bilgisi verilmezse geliştiricinin kişisel yerel ayarından gelir: `~/.kodmob/yerel.json`
 (Windows `%USERPROFILE%\.kodmob\yerel.json`; başka yer `KODMOB_YEREL`) `{ "admin": "…", "email": "…", "password": "…" }`;
-bir kez yazılır, her projede aynı yerel yönetici kurulur, hiçbir projenin içinde değildir, depoya girmez. O da yoksa
-şifre rastgele üretilir ve gösterilmez.
+bir kez yazılır, her projede aynı yerel yönetici kurulur, hiçbir projenin içinde değildir, depoya girmez. Buradaki
+şifre kısa olabilir (en az 4 karakter; yalnızca bu bilgisayarın yerel kurulumları); komut satırındaki `--password` en az
+10 karakter ister. O da yoksa şifre rastgele üretilir ve gösterilmez.
 
 **Şifresiz giriş:** `php artisan kodmob:login` paneli tarayıcıda oturum açık açar (tek kullanımlık, 2 dakika geçerli
 bağlantı; canlıda kapalı). `--print` bağlantıyı yazar, `--ttl=<sn>` süreyi değiştirir. Ayarı komut satırından yazmak:
@@ -70,13 +71,13 @@ bağlantı; canlıda kapalı). `--print` bağlantıyı yazar, `--ttl=<sn>` süre
 
 **Aynı ağdaki cihazlardan (telefon, tablet):** `KM_HOST=0.0.0.0 npm run serve:local` (Windows PowerShell'de önce
 `$env:KM_HOST = '0.0.0.0'`). Başlangıçta `ağdan: http://192.168.x.x:8090/` adresleri yazılır. Windows ilk açılışta
-Node için güvenlik duvarı izni sorar. Ağdaki herkes siteyi ve panelin giriş ekranını görür, bağlantı HTTP'dir (şifre
+Node için güvenlik duvarı izni sorar. Ağdaki herkes siteyi ve giriş sayfasını görür, bağlantı HTTP'dir (şifre
 ağda şifresiz gider): yalnızca güvenilen ağda kullanın. IP adresinde geçiş anahtarı ve anlık bildirim çalışmaz (güvenli
 bağlam ister).
 
 Sonra:
 
-- Site: http://127.0.0.1:8090/ · Panel: http://127.0.0.1:8090/panel/
+- Site: http://127.0.0.1:8090/ · Yönetim: http://127.0.0.1:8090/yonetim/ (İngilizce varsayılan dilli sitede /manage/)
 - İlk düzenlenecek dosya: `kodmob-frontend/src/profiles/benim-sitem/site.config.js` (adres, açık modüller, kurum bilgisi);
   metinler `i18n/tr.json`, sayfalar `pages/` ([04 Sayfalar](04-sayfalar.md)).
 - Panelde Proje Ayarları > Kimlik: site adı, logo, renkler (derleme gerekmez).
@@ -185,7 +186,7 @@ npm run mobile:open -- android    # Android Studio (ios: Xcode)
     SHA-256'sını da listeye ekleyip siteyi yeniden derleyin (yoksa Play'den kurulan uygulamada bağlantılar tarayıcıda açılır).
   - iOS: `ios.teamId` dolu olmalı (Apple Developer › Membership). Dosya uzantısızdır; `.htaccess` JSON olarak verir.
   - Derleme, sitenin adresi `navigation.allowedDomains`'de yoksa uyarır. Kendi dosyanız varsa profilin
-    `mobile/well-known/` klasörüne koyun (üretileni ezer). Uygulama `/panel/`, `/api/` adreslerini kendine çekmez.
+    `mobile/well-known/` klasörüne koyun (üretileni ezer). Uygulama yönetimin (`/yonetim/`, `/manage/`, eski `/panel/`) ve `/api/` adreslerini kendine çekmez.
   - Doğrulama: `https://<alan>/.well-known/assetlinks.json` açılmalı; Android'de
     `adb shell pm get-app-links <appId>` → `verified`.
 - **Bildirime dokunma:** Kodmob'un FCM gönderimi `click_action` = `kodmob.BILDIRIM_AC` yollar

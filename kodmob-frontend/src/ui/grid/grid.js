@@ -91,8 +91,10 @@ import { groupFeature } from './grid-groups.js';
 import { reorderFeature } from './grid-reorder.js';
 import { inlineActions as pickInline } from './grid-actions.js';
 import { columnFilters, isRange } from './grid-filters.js';
+import { t } from '../../shell/i18n.js';
 
-const HIDE_ACTION = { key: 'km-hide', label: 'Sil', icon: 'trash', tone: 'danger' };
+// Etiket okunduğu anda çevrilir: sitede tablo sözlükten önce yüklenir (ui/site-widgets.js).
+const HIDE_ACTION = { key: 'km-hide', get label() { return t('ui.delete'); }, icon: 'trash', tone: 'danger' };
 const RECORD_MANAGER = 'km_restore_records';
 
 const SEARCH_DEBOUNCE = 300;
@@ -217,7 +219,7 @@ export function kmGrid(config = {}) {
          */
         async load({ silent = false, flashChanges = false } = {}) {
             if (typeof config.source !== 'function') {
-                this.error = { message: 'Tablo için veri kaynağı tanımlanmadı.' };
+                this.error = { message: t('grid.noSource') };
                 return;
             }
             const current = ++this.seq;
@@ -374,7 +376,7 @@ export function kmGrid(config = {}) {
         },
 
         filterTitle(col, row) {
-            return `Yalnızca ${this.text(col, row)} kayıtları`;
+            return t('grid.onlyValue', { value: this.text(col, row) });
         },
 
         clearFilter(key) {
@@ -411,7 +413,7 @@ export function kmGrid(config = {}) {
             const aliases = new Set(f.options.filter((o) => o.alias).map((o) => o.value));
             const all = Object.entries(counts).reduce((a, [k, n]) => (aliases.has(k) ? a : a + n), 0);
             const list = f.options.map((o) => ({ ...o, count: counts[o.value] ?? 0 }));
-            return f.noAll ? list : [{ value: '', label: 'Tümü', count: all }].concat(list);
+            return f.noAll ? list : [{ value: '', label: t('ui.all'), count: all }].concat(list);
         },
 
         isTab(value) {
@@ -460,7 +462,7 @@ export function kmGrid(config = {}) {
             if (!this.chips.length || !this.loadedOnce) return null;
             const sums = this.totalsDef.filter((d) => this.totals[d.key] !== undefined && this.totals[d.key] !== null);
             return {
-                count: `${fmt.number(this.total)} kayıt bulundu`,
+                count: t('grid.found', { count: this.total, n: fmt.number(this.total) }),
                 totals: sums.map((d) => ({ key: d.key, label: d.label, value: this.totalText(d) })),
             };
         },
@@ -532,10 +534,10 @@ export function kmGrid(config = {}) {
         },
 
         get rangeText() {
-            if (!this.total) return '0 kayıt';
+            if (!this.total) return t('grid.records', { count: 0, n: '0' });
             const from = (this.page - 1) * this.perPage + 1;
             const to = Math.min(this.total, this.page * this.perPage);
-            return `${fmt.number(from)}–${fmt.number(to)} / ${fmt.number(this.total)} kayıt`;
+            return t('grid.range', { from: fmt.number(from), to: fmt.number(to), count: this.total, n: fmt.number(this.total) });
         },
 
         // ------------------------------------------------------------ sütunlar
@@ -558,7 +560,7 @@ export function kmGrid(config = {}) {
 
         text(col, row) {
             if (col.cell) return col.cell(row);
-            if (col.toggle) return this.toggleText(col, row) || (this.toggleOn(col, row) ? 'Açık' : 'Kapalı');
+            if (col.toggle) return this.toggleText(col, row) || (this.toggleOn(col, row) ? t('ui.on') : t('ui.off'));
             if (col.chips) return this.chipsOf(col, row).map((c) => c.label).join(' ') || '—';
             return formatValue(col.format, row[col.key]);
         },
@@ -770,7 +772,7 @@ export function kmGrid(config = {}) {
         },
 
         hiddenMeta(h) {
-            return fmt.dateTime(h.hidden_at) + (h.hidden_by_name ? ` · ${h.hidden_by_name}` : '') + (h.linked ? ` · ${h.linked} bağlı kayıtla` : '');
+            return fmt.dateTime(h.hidden_at) + (h.hidden_by_name ? ` · ${h.hidden_by_name}` : '') + (h.linked ? ` · ${t('grid.linked', { count: h.linked })}` : '');
         },
 
         /** Satırdaki düğmeler (kural grid-actions.js'te); kalanı "⋮" menüsünde. */
@@ -894,7 +896,7 @@ export function kmGrid(config = {}) {
 
         /** "Toplu İşlem" menüsü: sayfanın işlemleri, sonra (silebiliyorsa) genel Sil. */
         get bulkMenu() {
-            return this.canHide ? [...this.allowedBulkActions, { ...HIDE_ACTION, label: 'Seçilenleri Sil' }] : this.allowedBulkActions;
+            return this.canHide ? [...this.allowedBulkActions, { ...HIDE_ACTION, label: t('grid.deleteSelected') }] : this.allowedBulkActions;
         },
 
         /** Yapılacak toplu iş varsa "Seç" düğmesi görünür. */
@@ -919,7 +921,7 @@ export function kmGrid(config = {}) {
             const rows = this.selectedRows.filter((row) => this.canHideRow(row));
             const skipped = this.selectedRows.length - rows.length;
             if (!rows.length) {
-                this.$store.toast.info('Seçilen kayıtlar silinebilir durumda değil.');
+                this.$store.toast.info(t('grid.cannotDelete'));
                 return;
             }
             this.bulkBusy = true;
@@ -930,7 +932,7 @@ export function kmGrid(config = {}) {
                     label: this.rowLabel(row),
                 })));
                 if (!result) return;
-                if (skipped) this.$store.toast.info(`${skipped} kayıt silinebilir durumda olmadığı için atlandı.`);
+                if (skipped) this.$store.toast.info(t('grid.skipped', { count: skipped, n: fmt.number(skipped) }));
                 this.selected = [];
                 if (result.done) this.afterRecordChange();
             } finally {
@@ -953,11 +955,11 @@ export function kmGrid(config = {}) {
         },
 
         get emptyTitle() {
-            return this.emptyByFilter ? 'Filtrelere uyan kayıt yok' : this.emptyState.title || 'Henüz kayıt yok';
+            return this.emptyByFilter ? t('grid.emptyFiltered') : this.emptyState.title || t('grid.empty');
         },
 
         get emptyText() {
-            return this.emptyByFilter ? 'Filtreleri değiştirin ya da temizleyin.' : this.emptyState.text || '';
+            return this.emptyByFilter ? t('grid.emptyFilteredText') : this.emptyState.text || '';
         },
 
         // ------------------------------------------------------------ CSV
@@ -968,9 +970,9 @@ export function kmGrid(config = {}) {
         async exportCsv() {
             if (this.exporting) return;
             const ok = await this.$store.confirm.ask({
-                title: 'Tablo indirilsin mi?',
-                message: `Tablodaki ${fmt.number(Math.min(Number(this.total) || 0, 10000))} kayıt, Excel'de açabileceğiniz bir dosya olarak bilgisayarınıza indirilecek. Filtre uyguladıysanız yalnızca filtreye uyan kayıtlar yer alır.`,
-                confirmText: 'İndir',
+                title: t('grid.exportTitle'),
+                message: t('grid.exportMessage', { count: Math.min(Number(this.total) || 0, 10000), n: fmt.number(Math.min(Number(this.total) || 0, 10000)) }),
+                confirmText: t('ui.download'),
             });
             if (!ok) return;
             this.exporting = true;
@@ -993,7 +995,7 @@ export function kmGrid(config = {}) {
                     value: (row) => (c.exportValue ? c.exportValue(row) : c.badge ? this.badge(c, row).label : c.cell ? c.cell(row) : row[c.key]),
                 })), rows);
                 downloadCsv(`${config.exportName || this.id}-${new Date().toISOString().slice(0, 10)}.csv`, csv);
-                this.$store.toast.success(`${fmt.number(rows.length)} kayıt CSV olarak indirildi.`);
+                this.$store.toast.success(t('grid.exported', { count: rows.length, n: fmt.number(rows.length) }));
             } catch (error) {
                 this.$store.toast.error(error);
             } finally {

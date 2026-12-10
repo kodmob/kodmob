@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
  *
  * Oturum = cihaz: `refresh_tokens` satırı. Satırın `session_id`'si yenilemede
  * değişmez; erişim jetonu bu kimliği `sid` iddiasında taşır. Her istekte oturum
- * satırının varlığına bakılır, böylece Güvenlik ya da Profilim'den kapatılan
+ * satırının varlığına bakılır, böylece Güvenlik ya da Hesabım'dan kapatılan
  * oturum (ve pasife alınan kullanıcı) hemen düşer; jetonun süresi beklenmez.
  */
 final class TokenService
@@ -95,7 +95,7 @@ final class TokenService
             throw new DomainException('km_session_expired', 'Oturumunuz sona erdi. Lütfen yeniden giriş yapın.', 401);
         }
         $user = User::query()->find($row->user_id);
-        if (! $user || ! $user->canAccessPanel()) {
+        if (! $user || ! $user->isActive()) {
             DB::table('refresh_tokens')->where('id', $row->id)->delete();
             throw new DomainException('km_account_disabled', 'Hesabınız kullanıma kapalı.', 401);
         }
@@ -158,7 +158,7 @@ final class TokenService
         if (! $user) {
             throw new DomainException('km_unauthenticated', 'Hesap bulunamadı.', 401);
         }
-        if (! $user->canAccessPanel()) {
+        if (! $user->isActive()) {
             throw new DomainException('km_account_disabled', 'Hesabınız kullanıma kapalı.', 401);
         }
 

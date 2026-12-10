@@ -7,7 +7,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test, expect } from '@playwright/test';
 import { PROFILE_DIR } from '../../profile.js';
-import { confirmYes, consoleErrors, gridRow, installedPackages, login, openFromMenu, stamp, statusOf } from '../helpers.js';
+import { confirmYes, consoleErrors, gridRow, installedPackages, login, stamp, statusOf } from '../helpers.js';
 
 test('Yasal belgeler: adresler, modüle göre belgeler, panelden özelleştirme', async ({ page, request }) => {
     test.setTimeout(120000);
@@ -58,7 +58,7 @@ test('Yasal belgeler: adresler, modüle göre belgeler, panelden özelleştirme'
 
     // Panel: Türkçe gizlilik politikasını özelleştir, sitede gör, şablona dön.
     await login(page);
-    await page.goto('/panel/yasal-belgeler');
+    await page.goto('/yonetim/yasal-belgeler');
     await expect(page.locator('[data-testid=legal-missing]')).toBeVisible();
     const privacy = page.locator('[data-testid=legal-doc][data-legal=privacy]');
     await privacy.locator('[data-locale=tr] [data-testid=legal-edit]').click();
@@ -73,7 +73,7 @@ test('Yasal belgeler: adresler, modüle göre belgeler, panelden özelleştirme'
     await expect(privacy.locator('[data-locale=en] [data-testid=legal-state]')).toHaveText('Şablon');
     await page.goto('/yasal/gizlilik-politikasi/');
     await expect(page.locator('[data-testid=legal-body]')).toContainText(`Özel paragraf ${tag}`);
-    await page.goto('/panel/yasal-belgeler');
+    await page.goto('/yonetim/yasal-belgeler');
     await privacy.locator('[data-locale=tr] [data-testid=legal-edit]').click();
     await form.locator('[data-testid=legal-reset]').click();
     await confirmYes(page);
@@ -84,18 +84,20 @@ test('Yasal belgeler: adresler, modüle göre belgeler, panelden özelleştirme'
     // Mağaza paketi açılınca: satış belgeleri (paketin legal/'ı) ve alışveriş bölümü; kapatılınca gider. Paket kurulu
     // değilse (açık depo) bu bölüm atlanır.
     if (installedPackages().includes('commerce')) {
-        await page.goto('/panel/araclar');
+        await page.goto('/yonetim/araclar');
         await (await gridRow(page, '[data-testid=tools-installed]', 'commerce', 'Mağaza')).locator('label.grid-switch').click();
         // Paketin panel sayfaları gelince panel yeniden yüklenir; bildirim ondan sonra.
         await expect(page.getByText('Mağaza açıldı.').first()).toBeVisible();
-        await openFromMenu(page, 'inbox', '/panel/siparisler');
+        // Siparişler app'te (4d2, K85).
+        await page.goto('/app/siparisler');
+        await expect(page.locator('a[href="/app/siparisler"]').first()).toBeAttached();
         await page.goto('/yasal/');
         for (const name of ['shopTerms', 'preInformation', 'delivery', 'returns', 'orderNotice']) await expect(index.locator(`[data-legal=${name}]`)).toBeVisible();
         await page.goto('/yasal/gizlilik-politikasi/');
         await expect(page.locator('[data-testid=legal-body]')).toContainText('Alışveriş yaptığınızda');
         expect((await request.get('/yasal/mesafeli-satis-sozlesmesi/')).status()).toBe(200);
 
-        await page.goto('/panel/araclar');
+        await page.goto('/yonetim/araclar');
         await (await gridRow(page, '[data-testid=tools-installed]', 'commerce', 'Mağaza')).locator('label.grid-switch').click();
         await confirmYes(page);
         await expect(page.getByText('Mağaza kapatıldı.').first()).toBeVisible();

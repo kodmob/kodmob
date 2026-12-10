@@ -1,0 +1,19 @@
+{# E-postadaki bağlantıyla yeni şifre (kmAuthReset; ?token= adresten hemen silinir). #}
+<form class="auth-card" x-data="kmAuthReset" @submit.prevent="submit()" novalidate data-testid="reset-form">
+  <div>
+    <h1 class="h3">{{ t('auth.authReset.title') }}</h1>
+    <p class="mt-1 text-sm text-ink-2" x-show="token">{{ t('auth.authReset.intro') }}</p>
+  </div>
+  <template x-if="token">
+    <div class="flex flex-col gap-5">
+      {% include "auth/cards/_new-password.njk" %}
+    </div>
+  </template>
+  <p class="auth-alert" x-show="error" x-text="error" role="alert" x-cloak></p>
+  <button type="submit" class="btn btn-primary btn-block btn-lg" x-show="token" :disabled="busy" data-testid="reset-submit">
+    <svg class="icon icon-sm animate-spin" aria-hidden="true" x-show="busy" x-cloak><use href="#i-loader"/></svg>
+    <span x-show="!busy">{{ t('auth.resetSubmit') }}</span><span x-show="busy" x-cloak>{{ t('auth.resetting') }}</span>
+  </button>
+  <a class="auth-link mx-auto" x-show="!token" x-cloak :href="forgotUrl()" href="{{ url('authForgot') }}">{{ t('auth.newLink') }}</a>
+  <a class="auth-muted-link mx-auto" href="{{ url('authLogin') }}">← {{ t('auth.backToLogin') }}</a>
+</form>

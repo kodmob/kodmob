@@ -2,7 +2,12 @@
 
 use App\Core\Content\Types;
 use App\Core\Extensions\Extensions;
+use App\Core\Security\Capability;
 use App\Core\Setup\SetupController;
+use App\Modules\Account\Http\AccountController;
+use App\Modules\Account\Http\LoginController;
+use App\Modules\Account\Http\MeController;
+use App\Modules\Announcements\AnnouncementsController;
 use App\Modules\Auth\Http\AuthController;
 use App\Modules\Auth\Http\PasskeysController;
 use App\Modules\Auth\Http\PreferencesController;
@@ -64,7 +69,58 @@ use Illuminate\Support\Facades\Route;
 // İçerik uçları: türlerden birinin yetkisi yeterli (tür ayrıca controller'da denetlenir; Types).
 $content = 'cap:'.Types::capabilities();
 
-Route::prefix('v1')->group(function () use ($content) {
+/*
+ * İçerik, şema, görsel ve ek uçları (6.0, K37 / K68). Kaynağın adresinde (`v1/content/…`, `v1/media`…) oturumla: app ve
+ * yönetim aynı uçları çağırır, yönetim yetkisi aranmaz; kapsam ContentScope'tan. 6.x boyunca eski `v1/admin/…`
+ * adreslerinde de (yönetim yetkisiyle; paketlerin yönetim sayfaları, mobil uygulama, projelerin kodu), 7.0'da kalkar.
+ * Rota adları iki yerde aynıdır: işlem geçmişinin olay türü.
+ */
+$contentRoutes = static function () use ($content): void {
+    // İçerik türleri kayıttan (Types; config/kodmob.php content_types + blog). "Kendi kayıtlarını girme" (K69) üye girişli
+    // türde şemayı, listeyi, kaydı, eklemeyi, düzenlemeyi ve silmeyi açar; öbür uçlar türün yetkisini ister (denetleyicide).
+    $types = Types::pattern();
+    $submit = Capability::SUBMIT_CONTENT;
+    Route::middleware($content.'|'.$submit)->group(function () use ($types) {
+        Route::get('schema/{type}', [AdminContentController::class, 'schema'])->where('type', $types);
+        Route::get('content/{type}', [AdminContentController::class, 'index'])->where('type', $types);
+        Route::get('content/{type}/new', [AdminContentController::class, 'blank'])->where('type', $types);
+        Route::post('content/{type}/order', [AdminContentController::class, 'order'])->where('type', $types)->name('content.reordered');
+        Route::get('content/{type}/{id}', [AdminContentController::class, 'show'])->where('type', $types)->whereNumber('id');
+        Route::post('content/{type}', [AdminContentController::class, 'create'])->where('type', $types);
+        Route::put('content/{type}/{id}', [AdminContentController::class, 'update'])->where('type', $types)->whereNumber('id');
+        Route::delete('content/{type}/{id}', [AdminContentController::class, 'delete'])->where('type', $types)->whereNumber('id');
+        Route::post('content/{type}/{id}/review', [AdminContentController::class, 'review'])->where('type', $types)->whereNumber('id')->name('content.reviewed');
+        Route::get('options/{type}', [AdminContentController::class, 'options'])->where('type', $types);
+        // Çeviriler (done-coklu-dil-raporu.md Faz 4)
+        Route::post('translate/{type}', [AdminContentController::class, 'translate'])->where('type', $types)->defaults('activity', false);
+        Route::post('content/posts/{id}/translations', [AdminContentController::class, 'createPostTranslation'])->whereNumber('id')->middleware('module:blog');
+        Route::post('content/posts/{id}/link', [AdminContentController::class, 'linkPost'])->whereNumber('id')->middleware('module:blog');
+        Route::post('content/posts/{id}/unlink', [AdminContentController::class, 'unlinkPost'])->whereNumber('id')->middleware('module:blog');
+    });
+
+    // Dosya ekleri (Core\Storage\Attachments): yetki kaydın kuralından (modül `Attachments::subject` ile kaydeder).
+    Route::get('attachments/file/{aid}', [FilesController::class, 'download'])->whereNumber('aid')->middleware('throttle:240,1');
+    Route::delete('attachments/file/{aid}', [FilesController::class, 'destroy'])->whereNumber('aid')->name('attachments.deleted');
+    Route::get('attachments/{type}/{id}', [FilesController::class, 'index'])->where('type', '[a-z][a-z0-9_-]{0,39}')->whereNumber('id');
+    Route::post('attachments/{type}/{id}', [FilesController::class, 'store'])->where('type', '[a-z][a-z0-9_-]{0,39}')->whereNumber('id')->middleware('throttle:60,1')->name('attachments.uploaded');
+
+    // Görseller: içerik formları görsel seçer (liste), yükleme ayrı yetki; kendi kayıtlarını giren kendi görsellerini
+    // görür, kotayla yükler (K69), alt metnini yazar ve kullanılmayanı siler (app'in Medya'sı, 4c K79). Kullanılan
+    // görseli zorla silmek, adresten indirmek ve toplu temizlik görsel yönetimi yetkisiyle.
+    Route::get('media', [MediaController::class, 'index'])->middleware('cap:km_manage_media|'.Types::capabilities().'|'.$submit);
+    Route::post('media', [MediaController::class, 'upload'])->middleware('cap:km_manage_media|'.$submit)->name('media.uploaded');
+    Route::middleware('cap:km_manage_media|'.$submit)->group(function () {
+        Route::put('media/{id}', [MediaController::class, 'update'])->whereNumber('id')->name('media.alts_updated');
+        Route::get('media/{id}/usage', [MediaController::class, 'usage'])->whereNumber('id');
+        Route::delete('media/{id}', [MediaController::class, 'destroy'])->whereNumber('id')->name('media.deleted');
+    });
+    Route::middleware('cap:km_manage_media')->group(function () {
+        Route::post('media/url', [MediaController::class, 'fromUrl'])->name('media.imported');
+        Route::post('media/purge', [MediaController::class, 'purge'])->name('media.purged');
+    });
+};
+
+Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
     Route::get('/', fn () => ['name' => 'kodmob', 'version' => 'v1']);
 
     // ---------------------------------------------------------------- kurulum
@@ -74,7 +130,18 @@ Route::prefix('v1')->group(function () use ($content) {
 
     // ---------------------------------------------------------------- oturum
     Route::prefix('auth')->group(function () {
-        Route::post('token', [AuthController::class, 'token']);
+        // Giriş (Üyelik, 6.0): herkes aynı uçlardan girer; sonra zincir (Account\LoginChain) ve rolüne göre `next`.
+        Route::get('methods', [LoginController::class, 'methods'])->middleware('throttle:120,1');
+        Route::post('token', [LoginController::class, 'token']);
+        Route::post('two-factor', [LoginController::class, 'twoFactor'])->middleware('throttle:10,1');
+        // Kayıt ve e-posta doğrulama (Üyelik, K9, K49): oturumlu uçlar yalnızca jeton ister (Üye'nin rol yetkisi yok).
+        Route::post('register', [AccountController::class, 'register'])->middleware('throttle:5,1');
+        Route::get('verify', [AccountController::class, 'verifyLink'])->middleware('throttle:20,1');
+        Route::middleware('auth.jwt')->group(function () {
+            Route::get('me', [AccountController::class, 'me']);
+            Route::post('verify', [AccountController::class, 'verify'])->middleware('throttle:10,1');
+            Route::post('verify/resend', [AccountController::class, 'resend'])->middleware('throttle:5,1');
+        });
         Route::post('token/refresh', [AuthController::class, 'refresh'])->middleware('throttle:60,1');
         Route::post('token/revoke', [AuthController::class, 'revoke'])->middleware('auth.jwt');
         // Projeler arası geçiş: ana projenin verdiği tek kullanımlık anahtar (Auth\Services\Handoff).
@@ -82,8 +149,10 @@ Route::prefix('v1')->group(function () use ($content) {
         // Şifremi unuttum ve geçiş anahtarıyla giriş (docs/done-giris-kurtarma-raporu.md): IP başına sıkı sınır.
         Route::post('forgot', [AuthController::class, 'forgot'])->middleware('throttle:5,1');
         Route::post('reset', [AuthController::class, 'reset'])->middleware('throttle:10,1');
-        Route::post('passkey/options', [AuthController::class, 'passkeyOptions'])->middleware('throttle:30,1');
-        Route::post('passkey', [AuthController::class, 'passkey'])->middleware('throttle:20,1');
+        Route::post('passkey/options', [LoginController::class, 'passkeyOptions'])->middleware('throttle:30,1');
+        Route::post('passkey', [LoginController::class, 'passkey'])->middleware('throttle:20,1');
+        // Dış hesapla girişin sonu (Google, Apple… paketlerin dönüşü giriş sayfasına anahtarla gelir; K61).
+        Route::post('external', [LoginController::class, 'external'])->middleware('throttle:20,1');
     });
 
     // Kodmob Remote Protocol (KRP v1): opt-in Ed25519 tek kullanımlık bilet değişimi (KODMOB_REMOTE_ENABLED=true).
@@ -98,17 +167,88 @@ Route::prefix('v1')->group(function () use ($content) {
     Route::get('page-data', [PagesController::class, 'pageData'])->middleware('throttle:120,1');
     // Modüllerin panel sayfaları ve dosyaları: panel, blokların stili / betiği / önizlemesi, site sayfalarınınki (ExtensionAssetsController).
     Route::get('extensions', [ExtensionAssetsController::class, 'index'])->middleware('throttle:120,1');
-    Route::get('extensions/{key}/{path}', [ExtensionAssetsController::class, 'file'])->where('key', '[a-z][a-z0-9-]*')->where('path', '(panel|public|blocks|site)/.+')->middleware('throttle:600,1');
+    Route::get('extensions/{key}/{path}', [ExtensionAssetsController::class, 'file'])->where('key', '[a-z][a-z0-9-]*')->where('path', '(panel|public|app|guides|blocks|site)/.+')->middleware('throttle:600,1');
     Route::get('search-index', [PagesController::class, 'searchIndex'])->middleware('throttle:60,1');
     Route::get('site-search', [PagesController::class, 'search'])->middleware('throttle:60,1');
     Route::get('suggest', [PagesController::class, 'suggest'])->middleware('throttle:30,1');
 
-    // ---------------------------------------------------------------- panel
-    Route::middleware(['auth.jwt', 'two_factor', 'activity', 'cap:km_access_panel'])->group(function () use ($content) {
-        // Herkes: profil, oturumlarım, bildirimler, kendi işlemleri
-        Route::get('me', [ProfileController::class, 'me']);
-        Route::put('me', [ProfileController::class, 'update'])->name('profile.updated');
-        Route::put('me/password', [ProfileController::class, 'password'])->name('profile.password_changed');
+    // ---------------------------------------------------------------- hesabım (herkes; 6.0, K18, K55)
+    // Kişinin kendi hesabı (app'te Hesabım): jeton yeterli, Üye de kullanır. İşlem Geçmişi yalnızca yönetime girebilenin
+    // işlemlerini yazar (LogActivity). Yönetimin açılış verisi (`GET /me`) ve yönetime özgü tercihler panel grubunda.
+    Route::middleware(['auth.jwt', 'two_factor', 'activity'])->group(function () use ($contentRoutes) {
+        // Genel Sil (6.0 aşama 4d, K83: app'teki tablolar da siler): yetki türe göre denetleyicide (içerik:
+        // km_delete_content + türün yetkisi; modülün kayıt türü: kendi yetkisi).
+        Route::get('records/plan', [RecordsController::class, 'plan']);
+        Route::post('records/hide', [RecordsController::class, 'hide'])->name('records.hidden');
+        // Genel bakış kartları ve kişinin düzeni (4e, K87–K88): app'in Genel bakış'ı da okur; yönetime giriş aranmaz,
+        // Genel bakış yetkisi yeter (her kart kendi yetkisini ister). Adres yönetimin (`admin/dashboard`) adıyla kalır.
+        // Jarvis sohbeti (module:jarvis) ve domain arama (module:domains) ayrı modüller; adresleri /jarvis altında. İki
+        // yüzeyde (4f3, K21, K92): yönetime giriş aranmaz; app'te araçlar daralır (SkillRegistry::allowed).
+        Route::prefix('jarvis')->middleware('module:jarvis')->group(function () {
+            Route::middleware('cap:km_use_jarvis')->group(function () {
+                Route::get('/', [JarvisController::class, 'overview']);
+                Route::post('skills/{name}', [JarvisController::class, 'skill'])->where('name', '[a-z_]+');
+            });
+        });
+        Route::prefix('jarvis')->middleware('module:jarvis')->group(function () {
+            Route::middleware('cap:km_use_jarvis')->group(function () {
+                Route::get('conversations', [AssistantController::class, 'index']);
+                Route::post('conversations', [AssistantController::class, 'create'])->name('jarvis.conversation_created');
+                Route::get('conversations/{id}', [AssistantController::class, 'show'])->whereNumber('id');
+                Route::patch('conversations/{id}', [AssistantController::class, 'rename'])->whereNumber('id')->name('jarvis.conversation_renamed');
+                Route::delete('conversations/{id}', [AssistantController::class, 'delete'])->whereNumber('id')->name('jarvis.conversation_deleted');
+                Route::post('conversations/{id}/messages', [AssistantController::class, 'send'])->whereNumber('id')->name('jarvis.message_sent');
+                Route::post('conversations/{id}/continue', [AssistantController::class, 'continue'])->whereNumber('id')->defaults('activity', false);
+                // Operatör: Jarvis'in yazma önerisi (araç kullanıcının adına çalışır; kendi yetkisi de denetlenir).
+                Route::post('actions/{id}/approve', [AssistantController::class, 'approve'])->whereNumber('id')->middleware('throttle:30,1')->name('jarvis.action_approved');
+                Route::post('actions/{id}/reject', [AssistantController::class, 'reject'])->whereNumber('id')->middleware('throttle:30,1')->name('jarvis.action_rejected');
+            });
+        });
+        // Duyurular (6.0, K39): app'te kişinin yayındaki duyuruları ve okundu kaydı (yalnızca kendisininki).
+        Route::get('announcements', [AnnouncementsController::class, 'index']);
+        Route::post('announcements/read', [AnnouncementsController::class, 'read'])->middleware('throttle:60,1')->defaults('activity', false);
+        // İşlem Geçmişi (4f1, K89): app'in İşlemlerim'i de okur; kişi kendisininkini, yetkisinin bölümlerini görür.
+        Route::get('history', [HistoryController::class, 'index']);
+        Route::get('history/stats', [HistoryController::class, 'stats']);
+        Route::get('history/options', [HistoryController::class, 'options']);
+        Route::get('history/{id}', [HistoryController::class, 'show'])->whereNumber('id');
+        Route::middleware('cap:km_view_overview')->group(function () {
+            Route::get('admin/dashboard', [DashboardController::class, 'show']);
+            Route::put('me/dashboard', [DashboardController::class, 'save'])->middleware('throttle:60,1')->defaults('activity', false);
+            Route::delete('me/dashboard', [DashboardController::class, 'reset'])->defaults('activity', false);
+        });
+        // Kişinin bildirimleri (iki zil, K56: yönetim `surface=manage`, app `surface=app`) ve anlık bildirim cihazları.
+        Route::get('notifications', [NotificationController::class, 'index']);
+        Route::post('notifications/read', [NotificationController::class, 'read'])->defaults('activity', false);
+        Route::post('notifications/unread', [NotificationController::class, 'unread'])->defaults('activity', false);
+        Route::post('notifications/delete', [NotificationController::class, 'delete'])->defaults('activity', false);
+        Route::get('push', [PushController::class, 'show']);
+        Route::post('push/subscribe', [PushController::class, 'subscribe'])->middleware('throttle:20,1')->defaults('activity', false);
+        Route::post('push/unsubscribe', [PushController::class, 'unsubscribe'])->defaults('activity', false);
+        Route::post('push/test', [PushController::class, 'test'])->middleware('throttle:6,1')->defaults('activity', false);
+        Route::put('me', [MeController::class, 'update'])->middleware('throttle:30,1');
+        Route::post('me/email/confirm', [MeController::class, 'confirmEmail'])->middleware('throttle:10,1');
+        Route::post('me/email/resend', [MeController::class, 'resendEmail'])->middleware('throttle:5,1')->defaults('activity', false);
+        Route::delete('me/email', [MeController::class, 'cancelEmail'])->defaults('activity', false);
+        Route::post('me/avatar', [MeController::class, 'avatar'])->middleware('throttle:10,1')->defaults('activity', false);
+        Route::delete('me/avatar', [MeController::class, 'removeAvatar'])->defaults('activity', false);
+        Route::put('me/phone', [MeController::class, 'phone'])->middleware('throttle:10,1');
+        Route::post('me/phone/confirm', [MeController::class, 'confirmPhone'])->middleware('throttle:10,1');
+        Route::post('me/phone/resend', [MeController::class, 'resendPhone'])->middleware('throttle:5,1')->defaults('activity', false);
+        Route::delete('me/phone/pending', [MeController::class, 'cancelPhone'])->defaults('activity', false);
+        // Gizlilik (K59): profil açıklığı ve değerleri; verimi indir. İletişim tercihleri (K60).
+        Route::get('me/privacy', [MeController::class, 'privacy']);
+        Route::put('me/privacy', [MeController::class, 'savePrivacy'])->middleware('throttle:30,1')->defaults('activity', false);
+        Route::get('me/export', [MeController::class, 'export'])->middleware('throttle:5,1');
+        Route::get('me/contact', [MeController::class, 'contact']);
+        Route::put('me/contact', [MeController::class, 'saveContact'])->middleware('throttle:30,1')->defaults('activity', false);
+        // Bağlı hesaplar (K61): bağlama sağlayıcıya yönlendirmeyle, dönüş Giriş yöntemleri'ne.
+        Route::get('me/identities', [MeController::class, 'identities']);
+        Route::post('me/identities/{method}', [MeController::class, 'linkIdentity'])->where('method', '[a-z][a-z0-9-]{1,29}')->middleware('throttle:10,1')->defaults('activity', false);
+        Route::delete('me/identities/{method}', [MeController::class, 'unlinkIdentity'])->where('method', '[a-z][a-z0-9-]{1,29}')->defaults('activity', false);
+        // Hesabı silme (KVKK, K58): yalnızca yönetime giremeyen kişi; şifre ve onay sözcüğü.
+        Route::delete('me', [MeController::class, 'destroy'])->middleware('throttle:5,1')->defaults('activity', false);
+        Route::put('me/password', [ProfileController::class, 'password'])->middleware('throttle:10,1')->name('profile.password_changed');
         Route::get('me/passkeys', [PasskeysController::class, 'index']);
         Route::post('me/passkeys/options', [PasskeysController::class, 'options'])->middleware('throttle:30,1')->defaults('activity', false);
         Route::post('me/passkeys', [PasskeysController::class, 'store'])->middleware('throttle:20,1')->name('profile.passkey_added');
@@ -116,21 +256,6 @@ Route::prefix('v1')->group(function () use ($content) {
         Route::get('me/sessions', [ProfileController::class, 'sessions']);
         Route::delete('me/sessions/{id}', [ProfileController::class, 'endSession'])->whereNumber('id')->name('sessions.ended');
         Route::post('me/sessions/end-others', [ProfileController::class, 'endOthers'])->name('sessions.ended_others');
-        // Kişiye özel tercihler (Diğer İşlemler > Hızlı İşlemler); işlem geçmişine yazılmaz.
-        Route::get('me/quick-actions', [PreferencesController::class, 'quickActions']);
-        Route::put('me/quick-actions', [PreferencesController::class, 'saveQuickActions'])->middleware('throttle:60,1')->defaults('activity', false);
-        Route::delete('me/quick-actions', [PreferencesController::class, 'resetQuickActions'])->defaults('activity', false);
-        // Form belleği (kişiye özel son değerler ve öneri geçmişi; Auth\Services\FormMemory)
-        Route::get('me/form-memory/{form}', [PreferencesController::class, 'formMemory'])->where('form', '[a-z0-9][a-z0-9._-]{0,59}');
-        Route::put('me/form-memory/{form}', [PreferencesController::class, 'rememberForm'])->where('form', '[a-z0-9][a-z0-9._-]{0,59}')->middleware('throttle:120,1')->defaults('activity', false);
-        Route::delete('me/form-memory/{form}', [PreferencesController::class, 'forgetForm'])->where('form', '[a-z0-9][a-z0-9._-]{0,59}')->defaults('activity', false);
-        Route::put('me/dashboard', [DashboardController::class, 'save'])->middleware('throttle:60,1')->defaults('activity', false);
-        Route::delete('me/dashboard', [DashboardController::class, 'reset'])->defaults('activity', false);
-        // Panel menüsünün rozetleri (modüllerin badges()'i; yeni talep, süren iş…).
-        Route::get('me/badges', [BadgesController::class, 'index'])->middleware('throttle:120,1');
-        // Çok dilli panel: kişinin dili ve çalışma anı sözlüğü (Modules\System\PanelLanguage).
-        Route::put('me/panel-language', [PanelLanguageController::class, 'choose'])->defaults('activity', false);
-        Route::get('panel-lang/{code}', [PanelLanguageController::class, 'dictionary'])->where('code', '[a-z]{2}(-[a-z]{2})?');
         // İki adımlı doğrulama (şifre onaylı; denemeler sınırlı)
         Route::middleware('throttle:10,1')->group(function () {
             Route::post('me/two-factor/setup', [ProfileController::class, 'twoFactorSetup']);
@@ -139,27 +264,35 @@ Route::prefix('v1')->group(function () use ($content) {
             Route::post('me/two-factor/recovery', [ProfileController::class, 'twoFactorRecovery']);
         });
 
+        // İçerik, görsel ve ekler kaynağın adresinde (6.0, K37): app'te de, yönetim yetkisi olmadan (K68).
+        $contentRoutes();
+    });
+
+    // ---------------------------------------------------------------- panel
+    Route::middleware(['auth.jwt', 'two_factor', 'activity', 'cap:km_access_panel'])->group(function () use ($content, $contentRoutes) {
+        // Yönetimin açılış verisi (kişi, rol, yetkiler, rolün yan menüsü, modüller); bildirimler, kendi işlemleri
+        Route::get('me', [ProfileController::class, 'me']);
+        // Kişiye özel tercihler (Diğer İşlemler > Hızlı İşlemler); işlem geçmişine yazılmaz.
+        Route::get('me/quick-actions', [PreferencesController::class, 'quickActions']);
+        Route::put('me/quick-actions', [PreferencesController::class, 'saveQuickActions'])->middleware('throttle:60,1')->defaults('activity', false);
+        Route::delete('me/quick-actions', [PreferencesController::class, 'resetQuickActions'])->defaults('activity', false);
+        // Form belleği (kişiye özel son değerler ve öneri geçmişi; Auth\Services\FormMemory)
+        Route::get('me/form-memory/{form}', [PreferencesController::class, 'formMemory'])->where('form', '[a-z0-9][a-z0-9._-]{0,59}');
+        Route::put('me/form-memory/{form}', [PreferencesController::class, 'rememberForm'])->where('form', '[a-z0-9][a-z0-9._-]{0,59}')->middleware('throttle:120,1')->defaults('activity', false);
+        Route::delete('me/form-memory/{form}', [PreferencesController::class, 'forgetForm'])->where('form', '[a-z0-9][a-z0-9._-]{0,59}')->defaults('activity', false);
+        // Panel menüsünün rozetleri (modüllerin badges()'i; yeni talep, süren iş…).
+        Route::get('me/badges', [BadgesController::class, 'index'])->middleware('throttle:120,1');
+        // Çok dilli panel: kişinin dili ve çalışma anı sözlüğü (Modules\System\PanelLanguage).
+        Route::put('me/panel-language', [PanelLanguageController::class, 'choose'])->defaults('activity', false);
+        Route::get('panel-lang/{code}', [PanelLanguageController::class, 'dictionary'])->where('code', '[a-z]{2}(-[a-z]{2})?');
+
         Route::get('live', [SystemController::class, 'live']);
         // Değişiklik akışı (tabloların canlı güncelleme şeridi; Modules\Live\Changes)
         Route::get('changes/cursor', [ChangesController::class, 'cursor']);
         Route::get('changes', [ChangesController::class, 'index']);
-        Route::get('notifications', [NotificationController::class, 'index']);
-        Route::post('notifications/read', [NotificationController::class, 'read'])->defaults('activity', false);
-        Route::post('notifications/unread', [NotificationController::class, 'unread'])->defaults('activity', false);
-        Route::post('notifications/delete', [NotificationController::class, 'delete'])->defaults('activity', false);
-        // Anlık bildirim (Web Push): kişinin kendi cihazları.
-        Route::get('push', [PushController::class, 'show']);
-        Route::post('push/subscribe', [PushController::class, 'subscribe'])->middleware('throttle:20,1')->defaults('activity', false);
-        Route::post('push/unsubscribe', [PushController::class, 'unsubscribe'])->defaults('activity', false);
-        Route::post('push/test', [PushController::class, 'test'])->middleware('throttle:6,1')->defaults('activity', false);
 
         // Panel araması (üst çubuk): kayıtlar; sayfalar ve ayarlar panelde aranır.
         Route::get('search', [SearchController::class, 'index'])->middleware('throttle:120,1');
-
-        Route::get('history', [HistoryController::class, 'index']);
-        Route::get('history/stats', [HistoryController::class, 'stats']);
-        Route::get('history/options', [HistoryController::class, 'options']);
-        Route::get('history/{id}', [HistoryController::class, 'show'])->whereNumber('id');
 
         // Ayarlar (grup yetkisi: SettingsAccess)
         Route::middleware('cap:km_manage_settings|km_manage_security|km_manage_ai|km_manage_seo|km_manage_languages')->group(function () {
@@ -302,9 +435,7 @@ Route::prefix('v1')->group(function () use ($content) {
         // Talepler
 
         // Genel Sil ve Silinenler
-        // Silme yetkisi türe göre denetleyicide (içerik: km_delete_content + türün yetkisi; modülün kayıt türü: kendi yetkisi).
-        Route::get('records/plan', [RecordsController::class, 'plan']);
-        Route::post('records/hide', [RecordsController::class, 'hide'])->name('records.hidden');
+        // Silme (plan ve gizleme) oturum grubunda (app'te de; 4d K83). Geri alma ve Silinenler yönetimde.
         Route::post('records/restore', [RecordsController::class, 'restore'])->middleware('cap:km_restore_records')->name('records.restored');
         Route::get('records/hidden', [RecordsController::class, 'hidden'])->middleware('cap:km_restore_records');
 
@@ -319,6 +450,13 @@ Route::prefix('v1')->group(function () use ($content) {
             Route::post('users/{id}/activate', [UsersController::class, 'activate'])->whereNumber('id')->name('users.activated');
             Route::post('users/{id}/sessions/end', [UsersController::class, 'endSessions'])->whereNumber('id')->name('users.sessions_ended');
             Route::post('users/{id}/two-factor/reset', [UsersController::class, 'resetTwoFactor'])->whereNumber('id')->name('users.two_factor_reset');
+        });
+        // Duyurular (6.0, K39): yönetimin Duyurular sayfası.
+        Route::middleware('cap:km_manage_announcements')->group(function () {
+            Route::get('announcements/manage', [AnnouncementsController::class, 'manage']);
+            Route::post('announcements', [AnnouncementsController::class, 'store'])->middleware('throttle:30,1')->name('announcements.created');
+            Route::put('announcements/{id}', [AnnouncementsController::class, 'update'])->whereNumber('id')->name('announcements.updated');
+            Route::delete('announcements/{id}', [AnnouncementsController::class, 'destroy'])->whereNumber('id')->name('announcements.deleted');
         });
         Route::middleware(['cap:km_message_users', 'throttle:20,1'])->group(function () {
             Route::post('users/sms', [MessageController::class, 'sms'])->middleware('module:sms')->name('users.sms_sent');
@@ -351,51 +489,12 @@ Route::prefix('v1')->group(function () use ($content) {
             Route::post('lockouts/unlock', [SecurityController::class, 'unlock'])->name('security.login_unlocked');
         });
 
-        Route::prefix('admin')->group(function () use ($content) {
-            // İçerik türleri kayıttan (Types; config/kodmob.php content_types + blog).
-            $types = Types::pattern();
+        Route::prefix('admin')->group(function () use ($contentRoutes) {
             Route::get('overview', [AdminContentController::class, 'overview'])->middleware('cap:km_view_overview');
-            Route::get('dashboard', [DashboardController::class, 'show'])->middleware('cap:km_view_overview');
             Route::get('settings', [SystemController::class, 'settings'])->middleware('cap:km_manage_settings|km_manage_security|km_manage_ai');
 
-            Route::middleware($content)->group(function () use ($types) {
-                Route::get('schema/{type}', [AdminContentController::class, 'schema'])->where('type', $types);
-                Route::get('content/{type}', [AdminContentController::class, 'index'])->where('type', $types);
-                Route::get('content/{type}/new', [AdminContentController::class, 'blank'])->where('type', $types);
-                Route::post('content/{type}/order', [AdminContentController::class, 'order'])->where('type', $types)->name('content.reordered');
-                Route::get('content/{type}/{id}', [AdminContentController::class, 'show'])->where('type', $types)->whereNumber('id');
-                Route::post('content/{type}', [AdminContentController::class, 'create'])->where('type', $types);
-                Route::put('content/{type}/{id}', [AdminContentController::class, 'update'])->where('type', $types)->whereNumber('id');
-                Route::delete('content/{type}/{id}', [AdminContentController::class, 'delete'])->where('type', $types)->whereNumber('id');
-                Route::post('content/{type}/{id}/review', [AdminContentController::class, 'review'])->where('type', $types)->whereNumber('id')->name('content.reviewed');
-                Route::get('options/{type}', [AdminContentController::class, 'options'])->where('type', $types);
-                // Çeviriler (done-coklu-dil-raporu.md Faz 4)
-                Route::post('translate/{type}', [AdminContentController::class, 'translate'])->where('type', $types)->defaults('activity', false);
-                Route::post('content/posts/{id}/translations', [AdminContentController::class, 'createPostTranslation'])->whereNumber('id')->middleware('module:blog');
-                Route::post('content/posts/{id}/link', [AdminContentController::class, 'linkPost'])->whereNumber('id')->middleware('module:blog');
-                Route::post('content/posts/{id}/unlink', [AdminContentController::class, 'unlinkPost'])->whereNumber('id')->middleware('module:blog');
-            });
-
-            // Dosya ekleri (Core\Storage\Attachments): yetki kaydın kuralından (modül `Attachments::subject` ile kaydeder).
-            Route::get('attachments/file/{aid}', [FilesController::class, 'download'])->whereNumber('aid')->middleware('throttle:240,1');
-            Route::delete('attachments/file/{aid}', [FilesController::class, 'destroy'])->whereNumber('aid')->name('attachments.deleted');
-            Route::get('attachments/{type}/{id}', [FilesController::class, 'index'])->where('type', '[a-z][a-z0-9_-]{0,39}')->whereNumber('id');
-            Route::post('attachments/{type}/{id}', [FilesController::class, 'store'])->where('type', '[a-z][a-z0-9_-]{0,39}')->whereNumber('id')->middleware('throttle:60,1')->name('attachments.uploaded');
-
-            // Görseller: içerik formları görsel seçer (liste), yükleme ayrı yetki
-            Route::get('media', [MediaController::class, 'index'])->middleware('cap:km_manage_media|'.Types::capabilities());
-            Route::middleware('cap:km_manage_media')->group(function () {
-                Route::post('media', [MediaController::class, 'upload'])->name('media.uploaded');
-                Route::post('media/url', [MediaController::class, 'fromUrl'])->name('media.imported');
-                Route::put('media/{id}', [MediaController::class, 'update'])->whereNumber('id')->name('media.alts_updated');
-                Route::get('media/{id}/usage', [MediaController::class, 'usage'])->whereNumber('id');
-                Route::delete('media/{id}', [MediaController::class, 'destroy'])->whereNumber('id')->name('media.deleted');
-                Route::post('media/purge', [MediaController::class, 'purge'])->name('media.purged');
-            });
-
-            Route::get('texts', [PagesController::class, 'texts'])->middleware('cap:km_manage_texts');
-            Route::put('texts', [PagesController::class, 'saveTexts'])->middleware('cap:km_manage_texts')->name('texts.updated');
-            Route::post('texts/translate', [PagesController::class, 'translateTexts'])->middleware('cap:km_manage_texts')->defaults('activity', false);
+            // İçerik, şema, görsel ve ekler: 6.x boyunca eski adreste takma ad (K68; yukarıdaki $contentRoutes).
+            $contentRoutes();
 
             // Sayfa düzenleyici (Site\Blocks): bölgelerdeki bloklar; taslak her değişiklikte kaydedilir (geçmişe yazılmaz).
             // Blok sayfasının bölgesi kaydın kimliğini taşır (`page.main@12`).
@@ -416,6 +515,8 @@ Route::prefix('v1')->group(function () use ($content) {
                 Route::get('layouts/{zone}/revisions', [LayoutsController::class, 'revisions'])->where('zone', $zone);
                 Route::post('layouts/{zone}/revisions/{id}', [LayoutsController::class, 'restore'])->where('zone', $zone)->whereNumber('id')->name('layouts.restored');
             });
+            // Sayfalar › etkin / pasif: profilin derlenmiş sayfası (Site\Pages\PageSwitch); blok sayfası kaydından.
+            Route::put('site-pages/{name}', [LayoutsController::class, 'switchPage'])->where('name', '[a-zA-Z][a-zA-Z0-9]*(@[0-9]+)?')->middleware('cap:km_manage_pages')->name('site_pages.toggled');
             // Keşfet › Bloklar (Araç Pazarı): blok kitaplığına ekleme.
             Route::get('blocks', [LayoutsController::class, 'catalog'])->middleware('cap:km_edit_layout|km_manage_settings');
             Route::put('blocks/{type}', [LayoutsController::class, 'toggle'])->where('type', '[a-z][a-z0-9-]*')->middleware('cap:km_edit_layout|km_manage_settings')->name('blocks.library');
@@ -448,27 +549,6 @@ Route::prefix('v1')->group(function () use ($content) {
             });
         });
 
-        // Jarvis sohbeti (module:jarvis) ve domain arama (module:domains) ayrı modüller; adresleri /jarvis altında.
-        Route::prefix('jarvis')->middleware('module:jarvis')->group(function () {
-            Route::middleware('cap:km_use_jarvis')->group(function () {
-                Route::get('/', [JarvisController::class, 'overview']);
-                Route::post('skills/{name}', [JarvisController::class, 'skill'])->where('name', '[a-z_]+');
-            });
-        });
-        Route::prefix('jarvis')->middleware('module:jarvis')->group(function () {
-            Route::middleware('cap:km_use_jarvis')->group(function () {
-                Route::get('conversations', [AssistantController::class, 'index']);
-                Route::post('conversations', [AssistantController::class, 'create'])->name('jarvis.conversation_created');
-                Route::get('conversations/{id}', [AssistantController::class, 'show'])->whereNumber('id');
-                Route::patch('conversations/{id}', [AssistantController::class, 'rename'])->whereNumber('id')->name('jarvis.conversation_renamed');
-                Route::delete('conversations/{id}', [AssistantController::class, 'delete'])->whereNumber('id')->name('jarvis.conversation_deleted');
-                Route::post('conversations/{id}/messages', [AssistantController::class, 'send'])->whereNumber('id')->name('jarvis.message_sent');
-                Route::post('conversations/{id}/continue', [AssistantController::class, 'continue'])->whereNumber('id')->defaults('activity', false);
-                // Operatör: Jarvis'in yazma önerisi (araç kullanıcının adına çalışır; kendi yetkisi de denetlenir).
-                Route::post('actions/{id}/approve', [AssistantController::class, 'approve'])->whereNumber('id')->middleware('throttle:30,1')->name('jarvis.action_approved');
-                Route::post('actions/{id}/reject', [AssistantController::class, 'reject'])->whereNumber('id')->middleware('throttle:30,1')->name('jarvis.action_rejected');
-            });
-        });
     });
 
     // ---------------------------------------------------------------- proje

@@ -17,15 +17,16 @@ import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
 import { fieldErrors } from '../domain/errors.js';
 import { isLocalHost, localDomain, parseDomains, siteKey, siteOrigin } from '../domain/sites.js';
+import { t } from '../shell/i18n.js';
 
 export const DRIVERS = [
-    { key: 'sqlite', label: 'SQLite (önerilen)', help: 'Tek dosya, sunucuda veritabanı açmak gerekmez. Paylaşımlı hosting ve küçük-orta siteler için.' },
-    { key: 'mysql', label: 'MySQL', help: 'Hostinger\'da hPanel > Veritabanları\'ndan boş bir veritabanı açıp bilgilerini yazın.' },
-    { key: 'mariadb', label: 'MariaDB', help: 'MySQL ile aynı bilgiler.' },
-    { key: 'pgsql', label: 'PostgreSQL', help: 'VPS ya da bulut. Bütün siteler tek veritabanında ayrı şemalarda durabilir.' },
+    { key: 'sqlite', label: t('sites.driver.sqlite'), help: t('sites.driver.sqliteHelp') },
+    { key: 'mysql', label: 'MySQL', help: t('sites.driver.mysqlHelp') },
+    { key: 'mariadb', label: 'MariaDB', help: t('sites.driver.mariadbHelp') },
+    { key: 'pgsql', label: 'PostgreSQL', help: t('sites.driver.pgsqlHelp') },
 ];
 
-export const TONES = { corporate: 'Kurumsal', friendly: 'Samimi', premium: 'Premium', technical: 'Teknik' };
+export const TONES = { corporate: t('sites.tones.corporate'), friendly: t('sites.tones.friendly'), premium: 'Premium', technical: t('sites.tones.technical') };
 
 const blankWizard = (languages) => ({
     on: true, sector: '', city: '', about: '', facts: '', tone: 'corporate', color: '',
@@ -89,21 +90,21 @@ export function kmSites() {
 
         status(site) {
             const s = site.status || {};
-            if (s.error) return { tone: 'danger', label: 'Hata', title: s.error };
-            if (s.pending) return { tone: 'warning', label: `${s.pending} güncelleme bekliyor`, title: 'Yeni sürümün tabloları kurulmamış: "Tabloları güncelle".' };
-            if (!s.admins) return { tone: 'warning', label: 'Yönetici yok', title: 'Etkin yönetici yok; komut satırından kodmob:admin ile eklenir.' };
-            return { tone: 'success', label: 'Hazır', title: 'Tablolar güncel, yönetici var.' };
+            if (s.error) return { tone: 'danger', label: t('sites.error'), title: s.error };
+            if (s.pending) return { tone: 'warning', label: t('sites.pending', { count: s.pending }), title: t('sites.pendingTitle') };
+            if (!s.admins) return { tone: 'warning', label: t('sites.noAdmin'), title: t('sites.noAdminTitle') };
+            return { tone: 'success', label: t('sites.ready'), title: t('sites.readyTitle') };
         },
 
         dbLabel(site) {
             const d = site.db || {};
-            const name = DRIVERS.find((x) => x.key === d.driver)?.label.replace(' (önerilen)', '') || d.driver;
-            return [name, d.host, d.database, d.schema && `şema ${d.schema}`].filter(Boolean).join(' · ');
+            const name = { sqlite: 'SQLite', mysql: 'MySQL', mariadb: 'MariaDB', pgsql: 'PostgreSQL' }[d.driver] || d.driver;
+            return [name, d.host, d.database, d.schema && t('sites.schemaValue', { schema: d.schema })].filter(Boolean).join(' · ');
         },
 
         moduleLabels(site) {
-            if (!site.modules) return 'Ana sitenin modülleri';
-            if (!site.modules.length) return 'Yalnızca çekirdek';
+            if (!site.modules) return t('sites.mainModules');
+            if (!site.modules.length) return t('sites.coreOnly');
             return site.modules.map((k) => this.modules.find((m) => m.key === k)?.label || k).join(', ');
         },
 
@@ -229,10 +230,10 @@ export function kmSites() {
                 if (this.dialog.mode === 'create') {
                     const site = await api.createSite(this.body());
                     this.created = site;
-                    toast.success(`${site.name} kuruldu.`);
+                    toast.success(t('sites.created', { name: site.name }));
                 } else {
                     const site = await api.updateSite(this.dialog.key, this.body());
-                    toast.success(`${site.name} kaydedildi.`);
+                    toast.success(t('sites.saved', { name: site.name }));
                     this.dialog = null;
                 }
                 saved = true;
@@ -256,7 +257,7 @@ export function kmSites() {
                 this.sites = sites;
                 const failed = results.filter((r) => !r.ok);
                 if (failed.length) toast.error(failed.map((r) => `${r.key}: ${r.output}`).join(' · '));
-                else toast.success(site ? `${site.name}: tablolar güncel.` : 'Bütün sitelerin tabloları güncel.');
+                else toast.success(site ? t('sites.tablesOk', { name: site.name }) : t('sites.allTablesOk'));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -266,9 +267,9 @@ export function kmSites() {
 
         async remove(site) {
             const ok = await confirmAction({
-                title: `${site.name} kayıttan çıkarılsın mı?`,
-                message: 'Alan adları artık ana siteyi açar. Veritabanı, ayarlar ve görseller silinmez; aynı anahtarla yeniden kurunca site geri gelir.',
-                confirmText: 'Kayıttan çıkar',
+                title: t('sites.removeTitle', { name: site.name }),
+                message: t('sites.removeText'),
+                confirmText: t('sites.remove'),
                 tone: 'danger',
             });
             if (!ok) return;
@@ -276,7 +277,7 @@ export function kmSites() {
             try {
                 await api.removeSite(site.key);
                 this.sites = this.sites.filter((s) => s.key !== site.key);
-                toast.success(`${site.name} kayıttan çıkarıldı.`);
+                toast.success(t('sites.removed', { name: site.name }));
             } catch (error) {
                 toast.error(error);
             } finally {

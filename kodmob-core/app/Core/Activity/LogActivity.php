@@ -5,7 +5,10 @@ namespace App\Core\Activity;
 use App\Core\Content\Types;
 use App\Core\Events\Event;
 use App\Core\Events\EventBus;
+use App\Core\Security\Capability;
+use App\Core\Security\Roles;
 use Closure;
+use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,6 +24,8 @@ use Symfony\Component\HttpFoundation\Response;
  *   `->defaults('activity', true)` ile yazılır (ör. yedek indirme).
  * - `->defaults('activity', false)`: yazma isteği de yazılmaz (iş tetikleme, önizleme, okundu işareti).
  * - Hata dönen istek (4xx/5xx) yazılmaz: olmayan işlem geçmişe girmez.
+ * - İşlem Geçmişi yönetimin kaydıdır: yönetime giremeyen kişinin (Üye; 6.0) kendi hesabındaki işlemleri yazılmaz
+ *   (girişi de yazılmaz: Account\LoginChain).
  *
  * Kayıt yazılamazsa istek bozulmaz; uygulama günlüğüne düşer.
  */
@@ -29,6 +34,15 @@ final class LogActivity
     private const SECRET = '/pass|token|secret|key|otp|code/i';
 
     public function __construct(private readonly EventBus $events) {}
+
+    /**
+     * Kişinin işlemleri yazılır mı: sitenin üyesininkiler yazılmaz, yalnızca app'te çalışan personelinki yazılır (6.0, 4e,
+     * K88). App'in İşlemlerim'i de yalnızca ona görünür (Account\AccountView `activity`).
+     */
+    public static function records(User $user): bool
+    {
+        return $user->can(Capability::ACCESS_PANEL) || (string) $user->role !== Roles::MEMBER;
+    }
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -52,6 +66,10 @@ final class LogActivity
         $route = $request->route();
         $read = in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true);
         if ($state['skip'] || $response->getStatusCode() >= 400 || ! $route || ($route->defaults['activity'] ?? null) === false) {
+            return;
+        }
+        $user = $request->user();
+        if ($user && ! self::records($user)) {
             return;
         }
         if ($read && ! $state['force'] && empty($route->defaults['activity'])) {

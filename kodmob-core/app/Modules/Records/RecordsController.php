@@ -8,6 +8,7 @@ use App\Core\Content\Types;
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Http\Controller;
+use App\Core\Http\MessageCatalog;
 use App\Core\Records\RecordKinds;
 use App\Core\Security\Capability;
 use App\Core\Support\Clock;
@@ -61,11 +62,11 @@ final class RecordsController extends Controller
         if ($type === 'post' && ! empty($row['translation_group'])) {
             $others = DB::table('posts')->where('translation_group', $row['translation_group'])->where('id', '<>', $id)->whereNull('deleted_at')->count();
             if ($others) {
-                $notes[] = "Diğer dillerdeki {$others} çevirisi silinmez.";
+                $notes[] = MessageCatalog::format('Diğer dillerdeki {count} çevirisi silinmez.', ['count' => $others]);
             }
         }
         if (Types::byKind($type) !== null && ($row['status'] ?? '') === 'publish') {
-            $notes[] = 'Sitede yayından kalkar.';
+            $notes[] = MessageCatalog::text('Sitede yayından kalkar.');
         }
         if ($permanent && ($note = RecordKinds::get($type)['note'] ?? '') !== '') {
             $notes[] = $note;
@@ -74,7 +75,7 @@ final class RecordsController extends Controller
         return [
             'type' => $type,
             'id' => $id,
-            'title' => $this->title($type, $row) ?: "{$label} #{$id}",
+            'title' => $this->title($type, $row) ?: MessageCatalog::text($label)." #{$id}",
             'blockers' => [],
             'groups' => [],
             'options' => [],
@@ -192,7 +193,9 @@ final class RecordsController extends Controller
         }
         $row = $query->first();
         if (! $row) {
-            throw NotFoundException::message($deleted ? "Silinen {$label} bulunamadı." : "{$label} bulunamadı. Silinmiş olabilir.");
+            throw NotFoundException::message($deleted
+                ? MessageCatalog::format('Silinen {type} bulunamadı.', ['type' => MessageCatalog::text($label)])
+                : MessageCatalog::format('{type} bulunamadı. Silinmiş olabilir.', ['type' => MessageCatalog::text($label)]));
         }
 
         return (array) $row;

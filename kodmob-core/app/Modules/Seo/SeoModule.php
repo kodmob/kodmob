@@ -9,6 +9,7 @@ use App\Core\Hooks\ProvidesEvents;
 use App\Core\Hooks\ProvidesSearch;
 use App\Core\Hooks\ProvidesSettings;
 use App\Core\Hooks\Schedules;
+use App\Core\Http\MessageCatalog;
 use App\Core\Module;
 use App\Core\Settings\SettingDefinition;
 use App\Core\Settings\SettingsRegistry;
@@ -90,7 +91,7 @@ final class SeoModule extends Module implements Boots, ProvidesEvents, ProvidesS
     public function events(): array
     {
         return [
-            'seo.indexnow_sent' => ['IndexNow bildirimi gönderildi', 'neutral', static fn ($p) => (int) ($p['count'] ?? 0).' adres · '.($p['status'] ?? '')],
+            'seo.indexnow_sent' => ['IndexNow bildirimi gönderildi', 'neutral', static fn ($p) => MessageCatalog::format('{count} adres', ['count' => (int) ($p['count'] ?? 0)]).' · '.($p['status'] ?? '')],
         ];
     }
 

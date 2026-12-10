@@ -65,3 +65,24 @@ test('localSource: sayı aralığı sayı gibi karşılaştırılır; autoFacets
     assert.deepEqual(f.aktif, { true: 1, false: 1 });
     assert.equal(f.tutar, undefined, 'sayı alanı sayılmaz');
 });
+
+// Sıralama koşulu (`reorder.when`) ek koşuldur: arama, süzgeç ve sıralama denetimlerinin yerine geçmez (6.0, 3c'nin
+// "herkesin içeriği" koşulu aramadayken de sürüklemeyi açık bırakıyordu; süzülmüş alt kümenin sırası kaydedilirdi).
+test('reorder.when: ek koşul; arama ya da süzgeç varken sıralama kapalı, ipucu görünür', async () => {
+    const { reorderFeature } = await import('../src/ui/grid/grid-reorder.js');
+    // Tablodaki gibi özellik tanımlarıyla birleşir (getter'lar korunur).
+    const grid = (state, when) => {
+        const feature = reorderFeature({ reorder: { sortKey: 'order', save: async () => {}, ...(when ? { when } : {}) } });
+        const base = { allowed: () => true, showHidden: false, selectMode: false, grouping: null, rows: [{}, {}, {}], total: 3, q: '', values: {}, sort: 'order', order: 'asc', ...state };
+        return Object.defineProperties(base, Object.getOwnPropertyDescriptors(feature));
+    };
+    assert.equal(grid({}).reorderable, true);
+    assert.equal(grid({}, () => true).reorderable, true);
+    assert.equal(grid({}, () => false).reorderable, false, 'koşul tutmazsa kapalı');
+    assert.equal(grid({ q: 'E2E' }, () => false).reorderHint, '', 'koşul tutmazsa ipucu da yok (aramayı temizlemek açmaz)');
+    const searching = grid({ q: 'E2E' }, () => true);
+    assert.equal(searching.reorderable, false, 'aramada kapalı');
+    assert.ok(searching.reorderHint, 'aramada ipucu');
+    assert.equal(grid({ values: { status: 'draft' } }, () => true).reorderable, false, 'süzgeçte kapalı');
+    assert.equal(grid({ sort: 'title' }, () => true).reorderable, false, 'başka sıralamada kapalı');
+});

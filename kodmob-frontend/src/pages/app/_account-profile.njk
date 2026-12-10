@@ -1,0 +1,158 @@
+{# App › Hesabım › Profil (3f3a, 3f4a; K54, K55, K57, K58). Mantık: app/account/profile.js. #}
+<div class="pn-page" x-data="kmAccountProfile" data-testid="app-account">
+  <template x-if="!$store.session.me">
+    <div class="card card-body space-y-2"><span class="skeleton h-5 w-64"></span><span class="skeleton h-5 w-48"></span></div>
+  </template>
+
+  <template x-if="$store.session.me">
+    <div class="flex flex-col gap-5">
+      {# Fotoğraf: yüklenen görsel, yoksa baş harfler #}
+      <div class="card card-body flex flex-wrap items-center gap-4" data-testid="account-photo" data-setting="profile.photo">
+        <template x-if="me.avatar"><img :src="me.avatar" alt="" class="h-16 w-16 shrink-0 rounded-full object-cover" data-testid="account-avatar"></template>
+        <template x-if="!me.avatar"><span class="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-primary-strong text-xl font-semibold text-white" x-text="fmt.initials(me.display_name || 'K')"></span></template>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-lg font-bold text-ink" x-text="me.display_name" data-testid="account-name"></p>
+          <p class="text-sm text-ink-2"><span class="code" x-text="me.username"></span> · <span x-text="me.role?.label"></span></p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <input type="file" class="hidden" accept="image/jpeg,image/png,image/webp" x-ref="photo" @change="uploadPhoto($event)" data-testid="account-photo-input">
+          <button type="button" class="btn btn-secondary btn-sm" @click="pickPhoto()" :disabled="photoBusy">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-camera"/></svg>
+            <span x-text="me.avatar ? $t('app.account.photoChange') : $t('app.account.photoUpload')"></span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm text-danger" x-show="me.avatar" @click="removePhoto()" :disabled="photoBusy" x-t="app.account.photoRemove"></button>
+        </div>
+        <p class="w-full text-xs text-muted" x-t="app.account.photoHelp"></p>
+      </div>
+
+      <div class="grid items-start gap-5 xl:grid-cols-2">
+        {# Bilgilerim: ad ve e-posta (yeni adres doğrulanınca geçer) #}
+        <form class="card pn-group-card" @submit.prevent="save()" data-testid="profile-form" data-setting="profile.info">
+          <h3 class="pn-group-title" x-t="profile.info"></h3>
+          <label class="field">
+            <span class="field-label" x-t="profile.name"></span>
+            <input class="input" x-model="form.display_name" autocomplete="name" :aria-invalid="!!errors.display_name">
+            <span class="field-error" x-show="errors.display_name" x-text="errors.display_name"></span>
+          </label>
+          <label class="field">
+            <span class="field-label flex flex-wrap items-center gap-2">
+              <span x-t="profile.email"></span>
+              <span class="badge" :class="me.email_verified ? 'badge-success' : 'badge-warning'" x-text="$t(me.email_verified ? 'app.account.verified' : 'app.account.unverified')"></span>
+            </span>
+            <input class="input" type="email" x-model="form.email" autocomplete="email" :aria-invalid="!!errors.email" data-testid="account-email">
+            <span class="field-help" x-show="!pending" x-t="app.account.emailHelp"></span>
+            <span class="field-error" x-show="errors.email" x-text="errors.email"></span>
+          </label>
+          <div class="flex gap-2">
+            <button type="submit" class="btn btn-primary" :disabled="!dirty || saving" x-t="ui.save"></button>
+            <button type="button" class="btn btn-ghost" x-show="dirty" @click="fill(me)" x-t="ui.cancel"></button>
+          </div>
+        </form>
+
+        {# Bekleyen e-posta değişikliği: yeni adrese gelen kod #}
+        <template x-if="pending">
+          <form class="card pn-group-card" @submit.prevent="confirmEmail()" data-testid="email-pending">
+            <h3 class="pn-group-title" x-t="app.account.pendingTitle"></h3>
+            <p class="text-sm text-ink-2" x-text="$t('app.account.pendingText', { email: pending, current: me.email })"></p>
+            <label class="field max-w-60">
+              <span class="field-label" x-t="app.account.code"></span>
+              <input class="input font-mono tracking-widest" x-model="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" :aria-invalid="!!codeError" data-testid="email-code">
+              <span class="field-error" x-show="codeError" x-text="codeError"></span>
+            </label>
+            <div class="flex flex-wrap gap-2">
+              <button type="submit" class="btn btn-primary" :disabled="confirming || code.trim().length < 6" data-testid="email-confirm" x-t="app.account.confirm"></button>
+              <button type="button" class="btn btn-secondary" @click="resendCode()" x-t="app.account.resend"></button>
+              <button type="button" class="btn btn-ghost" @click="cancelEmail()" data-testid="email-cancel" x-t="app.account.cancelChange"></button>
+            </div>
+          </form>
+        </template>
+
+        {# Telefon: SMS varsa yeni numara kodla doğrulanınca geçer (K57) #}
+        <form class="card pn-group-card" @submit.prevent="savePhone()" data-testid="account-phone" data-setting="profile.phone">
+          <h3 class="pn-group-title flex flex-wrap items-center gap-2">
+            <span x-t="app.account.phoneTitle"></span>
+            <template x-if="me.phone"><span class="badge" :class="me.phone_verified ? 'badge-success' : 'badge-warning'" x-text="$t(me.phone_verified ? 'app.account.verified' : 'app.account.unverified')" data-testid="phone-badge"></span></template>
+          </h3>
+          <label class="field">
+            <span class="field-label" x-t="profile.phone"></span>
+            <input class="input" type="tel" x-model.fill="phone" autocomplete="tel" inputmode="tel" :placeholder="$t('app.account.phonePlaceholder')" :aria-invalid="!!phoneError" data-testid="phone-input">
+            <span class="field-help" x-show="!phonePending" x-text="$t(me.sms ? 'app.account.phoneHelpSms' : 'app.account.phoneHelpNoSms')"></span>
+            <span class="field-error" x-show="phoneError" x-text="phoneError" data-testid="phone-error"></span>
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary" x-show="!phoneVerifiable" :disabled="!phoneDirty || phoneBusy" data-testid="phone-save" x-t="app.account.phoneSave"></button>
+            <button type="button" class="btn btn-primary" x-show="phoneVerifiable" @click="savePhone(me.phone)" :disabled="phoneBusy" data-testid="phone-verify" x-t="app.account.phoneVerify"></button>
+            <button type="button" class="btn btn-ghost text-danger" x-show="me.phone && !phoneDirty" @click="removePhone()" :disabled="phoneBusy" data-testid="phone-remove" x-t="app.account.phoneRemove"></button>
+          </div>
+        </form>
+
+        {# Bekleyen telefon değişikliği: numaraya gelen kod #}
+        <template x-if="phonePending">
+          <form class="card pn-group-card" @submit.prevent="confirmPhone()" data-testid="phone-pending">
+            <h3 class="pn-group-title" x-t="app.account.phoneTitle"></h3>
+            <p class="text-sm text-ink-2" x-text="$t('app.account.phonePendingText', { phone: phonePending })"></p>
+            <label class="field max-w-60">
+              <span class="field-label" x-t="app.account.code"></span>
+              <input class="input font-mono tracking-widest" x-model="phoneCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" :aria-invalid="!!phoneCodeError" data-testid="phone-code">
+              <span class="field-error" x-show="phoneCodeError" x-text="phoneCodeError"></span>
+            </label>
+            <div class="flex flex-wrap gap-2">
+              <button type="submit" class="btn btn-primary" :disabled="phoneBusy || phoneCode.trim().length < 6" data-testid="phone-confirm" x-t="app.account.confirm"></button>
+              <button type="button" class="btn btn-secondary" @click="resendPhone()" x-t="app.account.resend"></button>
+              <button type="button" class="btn btn-ghost" @click="cancelPhone()" data-testid="phone-cancel" x-t="app.account.cancelChange"></button>
+            </div>
+          </form>
+        </template>
+
+        {# Yetkilerim (yönetime girebilene; Üye'nin yönetimde yetkisi yok) #}
+        <template x-if="me.can_manage">
+          <section class="card" data-testid="account-capabilities">
+            <div class="card-header"><h3 class="card-title" x-t="profile.capabilities.title"></h3><span class="badge badge-primary" x-text="me.role?.label"></span></div>
+            <div class="card-body flex flex-col gap-3">
+              <template x-for="g in capabilityGroups" :key="g.label">
+                <div>
+                  <p class="text-xs font-semibold tracking-wide text-muted uppercase" x-text="g.label"></p>
+                  <ul class="mt-1 flex flex-col gap-1">
+                    <template x-for="c in g.items" :key="c"><li class="flex items-start gap-2 text-sm text-ink"><svg class="icon icon-sm mt-0.5 shrink-0 text-success" aria-hidden="true"><use href="#i-check"/></svg><span x-text="c"></span></li></template>
+                  </ul>
+                </div>
+              </template>
+              <p class="text-xs text-muted" x-t="profile.capabilities.note"></p>
+            </div>
+          </section>
+        </template>
+      </div>
+
+      {# Hesabı sil (KVKK, K58): yalnızca yönetime giremeyen kişi #}
+      <section class="card border-danger/40" data-testid="account-delete" data-setting="profile.delete">
+        <div class="card-header"><h3 class="card-title text-danger" x-t="app.account.deleteTitle"></h3></div>
+        <div class="card-body flex flex-col gap-3">
+          <p class="text-sm text-ink-2" x-text="$t(me.can_delete ? 'app.account.deleteText' : 'app.account.deleteManager')"></p>
+          <template x-if="me.can_delete && !deleteOpen">
+            <div><button type="button" class="btn btn-secondary text-danger" @click="deleteOpen = true" data-testid="delete-open" x-t="app.account.deleteOpen"></button></div>
+          </template>
+          <template x-if="me.can_delete && deleteOpen">
+            <form class="flex max-w-md flex-col gap-3" @submit.prevent="deleteAccount()">
+              <template x-if="me.has_password">
+                <label class="field">
+                  <span class="field-label" x-t="app.account.deletePassword"></span>
+                  <input class="input" type="password" x-model="deleteForm.password" autocomplete="current-password" :aria-invalid="!!deleteErrors.password" data-testid="delete-password">
+                  <span class="field-error" x-show="deleteErrors.password" x-text="deleteErrors.password"></span>
+                </label>
+              </template>
+              <label class="field">
+                <span class="field-label" x-text="$t('app.account.deleteConfirmLabel', { word: $t('app.account.deleteWord') })"></span>
+                <input class="input" x-model="deleteForm.confirm" autocomplete="off" :aria-invalid="!!deleteErrors.confirm" data-testid="delete-confirm">
+                <span class="field-error" x-show="deleteErrors.confirm" x-text="deleteErrors.confirm"></span>
+              </label>
+              <div class="flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-danger" :disabled="deleting || !deleteForm.confirm.trim()" data-testid="delete-submit" x-t="app.account.deleteSubmit"></button>
+                <button type="button" class="btn btn-ghost" @click="deleteOpen = false; deleteErrors = {}" x-t="ui.cancel"></button>
+              </div>
+            </form>
+          </template>
+        </div>
+      </section>
+    </div>
+  </template>
+</div>

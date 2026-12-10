@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Core\Exceptions\DomainException;
 use App\Modules\Content\Backup;
+use App\Modules\Content\PageTexts;
 use App\Modules\Media\MediaLibrary;
 use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
@@ -70,7 +71,7 @@ class MediaAndBackupTest extends TestCase
         $project = $this->postJson('/v1/admin/content/projects', ['status' => 'publish', 'i18n' => ['tr' => ['title' => 'Proje A']]], $h)->json();
         $this->postJson('/v1/admin/content/references', ['status' => 'publish', 'name' => 'Müşteri', 'logo' => $media['id'], 'project' => $project['id']], $h)->assertCreated();
         $this->postJson('/v1/admin/content/posts', ['status' => 'publish', 'title' => 'Yazı', 'locale' => 'tr', 'html' => '<p>Gövde</p>'], $h)->assertCreated();
-        $this->putJson('/v1/admin/texts', ['values' => ['tr' => ['home.hero.title' => 'Özel başlık']]], $h);
+        PageTexts::save(['tr' => ['home.hero.title' => 'Özel başlık']]);
 
         $backup = $this->getJson('/v1/admin/backup', $h)->assertOk()->json();
         // Yalnızca bu testin türleri (kodmob:module ile eklenen tür de sayılara 0 ile girer).
@@ -93,7 +94,7 @@ class MediaAndBackupTest extends TestCase
         $references = $this->getJson('/v1/page-data?route=home&locale=tr&needs=references,projects')->json();
         $this->assertSame('Logo', $references['references'][0]['logo']['alt']);
         $this->assertSame($references['projects'][0]['id'], $references['references'][0]['project']);
-        $this->assertSame(['tr' => ['home.hero.title' => 'Özel başlık']], (array) $this->getJson('/v1/admin/texts', $h)->json('values'));
+        $this->assertSame(['tr' => ['home.hero.title' => 'Özel başlık']], PageTexts::overrides());
         @unlink(Backup::mediaDir().'/logo.png');
     }
 }

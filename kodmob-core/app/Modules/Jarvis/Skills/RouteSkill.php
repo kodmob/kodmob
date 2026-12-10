@@ -4,6 +4,7 @@ namespace App\Modules\Jarvis\Skills;
 
 use App\Core\Exceptions\DomainException;
 use App\Core\Http\InternalRequest;
+use App\Core\Http\MessageCatalog;
 use Closure;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as Router;
@@ -99,6 +100,12 @@ final class RouteSkill implements PresentsResult, Skill
         return $this->capability;
     }
 
+    /** Ucu yönetimin (yönetime giriş ister): app'teki sohbette araç verilmez (6.0, K25, K92). */
+    public function manageOnly(): bool
+    {
+        return in_array('cap:km_access_panel', $this->route()?->gatherMiddleware() ?? [], true);
+    }
+
     public function run(array $input): array
     {
         $path = $this->path;
@@ -106,7 +113,7 @@ final class RouteSkill implements PresentsResult, Skill
         foreach ($this->placeholders() as $param) {
             $value = (string) ($input[$param] ?? '');
             if (! preg_match('/^[A-Za-z0-9_-]{1,80}$/', $value)) {
-                throw new DomainException('km_validation_failed', "Geçersiz {$param}.", 422);
+                throw new DomainException('km_validation_failed', MessageCatalog::format('Geçersiz {param}.', ['param' => $param]), 422);
             }
             $path = str_replace('{'.$param.'}', $value, $path);
             unset($rest[$param]);

@@ -17,20 +17,21 @@ import { fmt } from '../domain/format.js';
 import { localSource } from '../ui/grid/local-source.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
+import { t } from '../shell/i18n.js';
 
 const TABS = [
-    { key: 'overview', label: 'Genel bakış', icon: 'shield-check' },
-    { key: 'sessions', label: 'Oturumlar', icon: 'monitor' },
-    { key: 'events', label: 'Güvenlik kayıtları', icon: 'activity' },
-    { key: 'blocks', label: 'IP engelleri', icon: 'ban' },
-    { key: 'lockouts', label: 'Kilitli girişler', icon: 'lock' },
-    { key: 'settings', label: 'Ayarlar', icon: 'cog' },
+    { key: 'overview', label: t('security.tab.overview'), icon: 'shield-check' },
+    { key: 'sessions', label: t('security.tab.sessions'), icon: 'monitor' },
+    { key: 'events', label: t('security.tab.events'), icon: 'activity' },
+    { key: 'blocks', label: t('security.tab.blocks'), icon: 'ban' },
+    { key: 'lockouts', label: t('security.lockouts'), icon: 'lock' },
+    { key: 'settings', label: t('security.tab.settings'), icon: 'cog' },
 ];
 
 const AUDIT = {
-    ok: { label: 'Tamam', cls: 'badge-success', icon: 'check-circle' },
-    warning: { label: 'Dikkat', cls: 'badge-warning', icon: 'alert-circle' },
-    danger: { label: 'Riskli', cls: 'badge-danger', icon: 'alert' },
+    ok: { label: t('security.audit.ok'), cls: 'badge-success', icon: 'check-circle' },
+    warning: { label: t('security.audit.warning'), cls: 'badge-warning', icon: 'alert-circle' },
+    danger: { label: t('security.audit.danger'), cls: 'badge-danger', icon: 'alert' },
 };
 
 export function kmSecurity(route = {}) {
@@ -68,18 +69,18 @@ export function kmSecurity(route = {}) {
                 pageSize: 20,
                 sort: { key: 'last_seen_at', order: 'desc' },
                 exportName: 'oturumlar',
-                empty: { title: 'Açık oturum yok', icon: 'monitor' },
+                empty: { title: t('security.noSessions'), icon: 'monitor' },
                 columns: [
-                    { key: 'user_name', label: 'Kullanıcı', strong: true, sortable: true, filterBy: 'user_name', card: 'title' },
-                    { key: 'device', label: 'Cihaz', cell: (r) => r.device + (r.current ? ' (bu cihaz)' : ''), card: 'subtitle' },
+                    { key: 'user_name', label: t('users.user'), strong: true, sortable: true, filterBy: 'user_name', card: 'title' },
+                    { key: 'device', label: t('security.device'), cell: (r) => r.device + (r.current ? ` (${t('security.thisDeviceLower')})` : ''), card: 'subtitle' },
                     { key: 'ip', label: 'IP', mono: true, card: 'spec' },
-                    { key: 'last_seen_at', label: 'Son etkinlik', format: 'relative', sortable: true, card: 'spec' },
-                    { key: 'started_at', label: 'Giriş', format: 'dateTime', sortable: true, hideBelow: 'lg', card: 'meta' },
-                    { key: 'expires_at', label: 'Bitiş', format: 'date', hideBelow: 'xl', hidden: true },
+                    { key: 'last_seen_at', label: t('security.lastSeen'), format: 'relative', sortable: true, card: 'spec' },
+                    { key: 'started_at', label: t('security.started'), format: 'dateTime', sortable: true, hideBelow: 'lg', card: 'meta' },
+                    { key: 'expires_at', label: t('security.expires'), format: 'date', hideBelow: 'xl', hidden: true },
                 ],
-                filters: [{ key: 'q', type: 'search', placeholder: 'Kullanıcı, cihaz ya da IP' }],
-                rowActions: [{ key: 'end', label: 'Kapat', tone: 'danger', when: (r) => !r.current }],
-                bulkActions: [{ key: 'end', label: 'Seçilen oturumları kapat', icon: 'logout', tone: 'danger' }],
+                filters: [{ key: 'q', type: 'search', placeholder: t('security.sessionSearch') }],
+                rowActions: [{ key: 'end', label: t('ui.close'), tone: 'danger', when: (r) => !r.current }],
+                bulkActions: [{ key: 'end', label: t('security.endSelected'), icon: 'logout', tone: 'danger' }],
             };
             this.eventGrid = {
                 id: 'security-events',
@@ -88,21 +89,21 @@ export function kmSecurity(route = {}) {
                 pageSizes: [20, 50, 100],
                 sort: { key: 'created_at', order: 'desc' },
                 exportName: 'guvenlik-kayitlari',
-                empty: { title: 'Güvenlik kaydı yok', text: 'Hatalı giriş, kilit ve engellenen istekler burada görünür.', icon: 'shield-check' },
+                empty: { title: t('security.noEvents'), text: t('security.noEventsText'), icon: 'shield-check' },
                 columns: [
-                    { key: 'at', label: 'Zaman', format: 'dateTime', sortable: true, sortKey: 'created_at', card: 'meta' },
-                    { key: 'type', label: 'Olay', badge: 'security', sortable: true, card: 'badge' },
+                    { key: 'at', label: t('history.time'), format: 'dateTime', sortable: true, sortKey: 'created_at', card: 'meta' },
+                    { key: 'type', label: t('security.event'), badge: 'security', sortable: true, card: 'badge' },
                     { key: 'ip', label: 'IP', mono: true, sortable: true, filterBy: 'ip', card: 'title' },
-                    { key: 'username', label: 'Kullanıcı adı', cell: (r) => r.user_name || r.username || '—', card: 'subtitle' },
-                    { key: 'details', label: 'Ayrıntı', muted: true, class: 'max-w-md truncate', card: 'meta' },
-                    { key: 'device', label: 'Cihaz', hideBelow: 'xl', muted: true },
+                    { key: 'username', label: t('users.username'), cell: (r) => r.user_name || r.username || '—', card: 'subtitle' },
+                    { key: 'details', label: t('history.details'), muted: true, class: 'max-w-md truncate', card: 'meta' },
+                    { key: 'device', label: t('security.device'), hideBelow: 'xl', muted: true },
                 ],
                 filters: [
-                    { key: 'q', type: 'search', placeholder: 'IP, kullanıcı adı ya da ayrıntı' },
-                    { key: 'type', type: 'tabs', label: 'Olay', statusKind: 'security' },
-                    { key: 'created_at', type: 'date-range', label: 'Tarih' },
+                    { key: 'q', type: 'search', placeholder: t('security.eventSearch') },
+                    { key: 'type', type: 'tabs', label: t('security.event'), statusKind: 'security' },
+                    { key: 'created_at', type: 'date-range', label: t('history.date') },
                 ],
-                rowActions: [{ key: 'block', label: 'IP\'yi engelle', icon: 'ban', tone: 'danger', when: (r) => !!r.ip }],
+                rowActions: [{ key: 'block', label: t('security.blockIp'), icon: 'ban', tone: 'danger', when: (r) => !!r.ip }],
             };
             this.blockGrid = {
                 id: 'security-blocks',
@@ -113,22 +114,22 @@ export function kmSecurity(route = {}) {
                 pageSize: 20,
                 sort: { key: 'created_at', order: 'desc' },
                 exportName: 'ip-engelleri',
-                empty: { title: 'IP engeli yok', text: 'Saldırı kalıbı ya da hatalı giriş eşiği aşılırsa IP otomatik engellenir.', icon: 'ban' },
+                empty: { title: t('security.noBlocks'), text: t('security.noBlocksText'), icon: 'ban' },
                 columns: [
-                    { key: 'ip', label: 'IP / aralık', mono: true, strong: true, sortable: true, card: 'title' },
-                    { key: 'source', label: 'Kaynak', badge: 'block', card: 'badge' },
-                    { key: 'reason', label: 'Neden', muted: true, card: 'subtitle' },
-                    { key: 'expires_at', label: 'Bitiş', cell: (r) => (r.expires_at ? fmt.dateTime(r.expires_at) : 'Süresiz'), sortable: true, card: 'spec' },
-                    { key: 'hits', label: 'Engellenen istek', format: 'number', sortable: true, card: 'spec' },
-                    { key: 'created_at', label: 'Eklenme', format: 'dateTime', sortable: true, hideBelow: 'lg', card: 'meta' },
-                    { key: 'created_by_name', label: 'Ekleyen', hideBelow: 'xl', muted: true },
+                    { key: 'ip', label: t('security.ipRange'), mono: true, strong: true, sortable: true, card: 'title' },
+                    { key: 'source', label: t('security.source'), badge: 'block', card: 'badge' },
+                    { key: 'reason', label: t('security.reason'), muted: true, card: 'subtitle' },
+                    { key: 'expires_at', label: t('security.expires'), cell: (r) => (r.expires_at ? fmt.dateTime(r.expires_at) : t('security.forever')), sortable: true, card: 'spec' },
+                    { key: 'hits', label: t('security.hits'), format: 'number', sortable: true, card: 'spec' },
+                    { key: 'created_at', label: t('users.col.created'), format: 'dateTime', sortable: true, hideBelow: 'lg', card: 'meta' },
+                    { key: 'created_by_name', label: t('security.addedBy'), hideBelow: 'xl', muted: true },
                 ],
                 filters: [
-                    { key: 'q', type: 'search', placeholder: 'IP ya da neden' },
-                    { key: 'source', type: 'tabs', label: 'Kaynak', statusKind: 'block' },
+                    { key: 'q', type: 'search', placeholder: t('security.blockSearch') },
+                    { key: 'source', type: 'tabs', label: t('security.source'), statusKind: 'block' },
                 ],
-                rowActions: [{ key: 'unblock', label: 'Engeli kaldır', tone: 'secondary' }],
-                bulkActions: [{ key: 'unblock', label: 'Engelleri kaldır', icon: 'check-circle' }],
+                rowActions: [{ key: 'unblock', label: t('security.unblock'), tone: 'secondary' }],
+                bulkActions: [{ key: 'unblock', label: t('security.unblockMany'), icon: 'check-circle' }],
             };
             this._onRoute = (e) => e.detail?.tab && this.show(e.detail.tab);
             window.addEventListener('km-route', this._onRoute);
@@ -176,15 +177,15 @@ export function kmSecurity(route = {}) {
 
         async rotateKey() {
             const ok = await confirmAction({
-                title: 'İmza anahtarı yenilensin mi?',
-                message: 'Herkesin (sizin de) oturumu hemen kapanır ve yeniden giriş yapması gerekir. Anahtarın ya da bir oturumun ele geçtiğinden şüpheleniyorsanız kullanın.',
-                confirmText: 'Anahtarı yenile',
+                title: t('security.rotateTitle'),
+                message: t('security.rotateText'),
+                confirmText: t('security.rotate'),
                 tone: 'danger',
             });
             if (!ok) return;
             try {
                 await api.rotateKey();
-                toast.success('Anahtar yenilendi; yeniden giriş yapın.');
+                toast.success(t('security.rotated'));
                 setTimeout(() => window.location.reload(), 1200);
             } catch (error) {
                 toast.error(error);
@@ -202,11 +203,11 @@ export function kmSecurity(route = {}) {
         },
 
         async endSession(row) {
-            const ok = await confirmAction({ title: 'Oturum kapatılsın mı?', message: `${row.user_name} · ${row.device} (${row.ip}) panelden çıkar.`, confirmText: 'Oturumu kapat', tone: 'danger' });
+            const ok = await confirmAction({ title: t('profile.sessions.endTitle'), message: t('security.endMessage', { user: row.user_name, device: row.device, ip: row.ip }), confirmText: t('security.endOne'), tone: 'danger' });
             if (!ok) return;
             try {
                 await api.endSession(row.id);
-                toast.success('Oturum kapatıldı.');
+                toast.success(t('profile.sessions.ended'));
                 await this.loadSessions();
             } catch (error) {
                 toast.error(error);
@@ -215,20 +216,20 @@ export function kmSecurity(route = {}) {
 
         async endSessions(rows) {
             const list = rows.filter((r) => !r.current);
-            if (!list.length) return toast.info('Bu cihazın oturumu buradan kapatılmaz; Çıkış yapın.');
-            const ok = await confirmAction({ title: `${list.length} oturum kapatılsın mı?`, message: 'Seçilen cihazlar panelden çıkar.', confirmText: 'Oturumları kapat', tone: 'danger' });
+            if (!list.length) return toast.info(t('security.thisDeviceOnly'));
+            const ok = await confirmAction({ title: t('security.endManyTitle', { count: list.length }), message: t('security.endManyText'), confirmText: t('users.endSessionsConfirm'), tone: 'danger' });
             if (!ok) return;
             for (const row of list) await api.endSession(row.id).catch(() => null);
-            toast.success(`${list.length} oturum kapatıldı.`);
+            toast.success(t('profile.sessions.endedMany', { count: list.length }));
             await this.loadSessions();
         },
 
         async endAll() {
-            const ok = await confirmAction({ title: 'Bütün oturumlar kapatılsın mı?', message: 'Bu cihaz dışındaki bütün cihazlarda herkes panelden çıkar.', confirmText: 'Hepsini kapat', tone: 'danger' });
+            const ok = await confirmAction({ title: t('security.endAllTitle'), message: t('security.endAllText'), confirmText: t('profile.sessions.endAll'), tone: 'danger' });
             if (!ok) return;
             try {
                 const res = await api.endAllSessions();
-                toast.success(`${res.ended} oturum kapatıldı.`);
+                toast.success(t('profile.sessions.endedMany', { count: res.ended }));
                 await this.loadSessions();
             } catch (error) {
                 toast.error(error);
@@ -264,20 +265,20 @@ export function kmSecurity(route = {}) {
         },
 
         async blockFromEvent(row) {
-            this.blockForm = { ip: row.ip, reason: row.type_label || 'Güvenlik kaydından', hours: '24' };
+            this.blockForm = { ip: row.ip, reason: row.type_label || t('security.fromEvent'), hours: '24' };
             await this.show('blocks');
             this.$nextTick(() => this.$root.querySelector('[data-block-ip]')?.focus());
         },
 
         async unblock(rows) {
             const ok = await confirmAction({
-                title: rows.length > 1 ? `${rows.length} engel kaldırılsın mı?` : `${rows[0].ip} engeli kaldırılsın mı?`,
-                message: 'Bu adreslerden gelen istekler yeniden kabul edilir.',
-                confirmText: 'Engeli kaldır',
+                title: rows.length > 1 ? t('security.unblockManyTitle', { count: rows.length }) : t('security.unblockTitle', { ip: rows[0].ip }),
+                message: t('security.unblockText'),
+                confirmText: t('security.unblock'),
             });
             if (!ok) return;
             for (const row of rows) await api.unblockIp(row.id).catch((e) => toast.error(e));
-            toast.success('Engel kaldırıldı.');
+            toast.success(t('security.unblocked'));
             await this.loadBlocks();
         },
 
@@ -301,7 +302,7 @@ export function kmSecurity(route = {}) {
         async unlock(l) {
             try {
                 await api.unlock({ username: l.username, ip: l.ip });
-                toast.success('Kilit açıldı.');
+                toast.success(t('security.unlocked'));
                 await this.loadLockouts();
             } catch (error) {
                 toast.error(error);
@@ -309,7 +310,7 @@ export function kmSecurity(route = {}) {
         },
 
         minutes(seconds) {
-            return `${Math.max(1, Math.ceil(seconds / 60))} dk`;
+            return t('security.minutes', { count: Math.max(1, Math.ceil(seconds / 60)) });
         },
 
         // ------------------------------------------------------------ ayarlar
@@ -345,7 +346,7 @@ export function kmSecurity(route = {}) {
                 st.items = items;
                 st.values = { ...Object.fromEntries(items.map((i) => [i.key, i.value])), ...keep };
                 st.original = Object.fromEntries(items.map((i) => [i.key, i.value]));
-                failed.length ? toast.error('Bazı ayarlar kaydedilemedi; işaretli alanları düzeltin.') : toast.success('Güvenlik ayarları kaydedildi.');
+                failed.length ? toast.error(t('security.settingsFailed')) : toast.success(t('security.settingsSaved'));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -354,12 +355,12 @@ export function kmSecurity(route = {}) {
         },
 
         async resetSettings() {
-            const ok = await confirmAction({ title: 'Güvenlik ayarları varsayılana dönsün mü?', message: 'Oturum süreleri, deneme hakları ve engel ayarları ilk değerlerine döner.', confirmText: 'Varsayılana dön', tone: 'danger' });
+            const ok = await confirmAction({ title: t('security.resetTitle'), message: t('security.resetText'), confirmText: t('ui.resetDefault'), tone: 'danger' });
             if (!ok) return;
             try {
                 await api.settingsDefaults({ group: 'Güvenlik' });
                 await this.loadSettings();
-                toast.success('Güvenlik ayarları varsayılana döndü.');
+                toast.success(t('security.resetDone'));
             } catch (error) {
                 toast.error(error);
             }

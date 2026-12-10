@@ -3,6 +3,8 @@
 namespace App\Modules\Content\Http;
 
 use App\Core\Activity\Activity;
+use App\Core\Content\ContentScope;
+use App\Core\Content\ContentType;
 use App\Core\Content\EditableContent;
 use App\Core\Content\PageCache;
 use App\Core\Content\Types;
@@ -17,7 +19,9 @@ use App\Core\Modules;
 use App\Core\Security\Capability;
 use App\Core\Setup\Onboarding;
 use App\Core\Support\Text;
+use App\Modules\Auth\Models\User;
 use App\Modules\Blog\BlogPosts;
+use App\Modules\Content\MemberEntry;
 use App\Modules\I18n\ContentTranslator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,53 +29,78 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Panel (/panel/) uçları — yalnızca yönetici. `{type}`: projects, services,
- * references, posts.
+ * İçerik uçları (6.0, K37): kaynağın adresinde, app ve yönetim aynı uçları çağırır; yetki türün kendisinin, kapsam
+ * ContentScope'tan. Eski `/admin/…` adresleri 6.x boyunca takma ad (K68). `{type}`: projects, services, references,
+ * posts. Türün yetkisi olmayan, "Kendi kayıtlarını girme" yetkisi olan kişi üye girişli türde (`memberEntry()`) şema,
+ * liste, kayıt, ekleme, düzenleme ve silmede kısa formla çalışır (K69; Modules\Content\MemberEntry): gövde
+ * `{ status, values }`, dil `?locale=`.
  *
  *   GET    /admin/overview                 sayılar, son değişenler, yeni talepler
- *   GET    /admin/schema/{type}            form şeması
- *   GET    /admin/content/{type}           liste
- *   GET    /admin/content/{type}/new       boş kayıt
- *   GET    /admin/content/{type}/{id}      kayıt
- *   POST   /admin/content/{type}           yeni kayıt → kayıt
- *   PUT    /admin/content/{type}/{id}      güncelle → kayıt
- *   DELETE /admin/content/{type}/{id}      çöpe taşı
- *   POST   /admin/content/{type}/{id}/review  { decision: approve | reject, note } üye kaydının onayı
- *   POST   /admin/content/{type}/order     { ids: [] } sürükle-bırak sırası
- *   GET    /admin/options/{type}           seçim kutusu için [{ value, label }]
- *   POST   /admin/translate/{type}         { from, to, fields } Jarvis ile çeviri (kaydetmez)
- *   POST   /admin/content/posts/{id}/translations  { locale, mode: empty|copy|ai } çeviri yazısı oluştur
- *   POST   /admin/content/posts/{id}/link          { post_id } var olan yazıyı çeviri olarak bağla
- *   POST   /admin/content/posts/{id}/unlink        yazıyı çeviri grubundan ayır
+ *   GET    /schema/{type}            form şeması
+ *   GET    /content/{type}           liste
+ *   GET    /content/{type}/new       boş kayıt
+ *   GET    /content/{type}/{id}      kayıt
+ *   POST   /content/{type}           yeni kayıt → kayıt
+ *   PUT    /content/{type}/{id}      güncelle → kayıt
+ *   DELETE /content/{type}/{id}      çöpe taşı
+ *   POST   /content/{type}/{id}/review  { decision: approve | reject, note } üye kaydının onayı
+ *   POST   /content/{type}/order     { ids: [] } sürükle-bırak sırası
+ *   GET    /options/{type}           seçim kutusu için [{ value, label }]
+ *   POST   /translate/{type}         { from, to, fields } Jarvis ile çeviri (kaydetmez)
+ *   POST   /content/posts/{id}/translations  { locale, mode: empty|copy|ai } çeviri yazısı oluştur
+ *   POST   /content/posts/{id}/link          { post_id } var olan yazıyı çeviri olarak bağla
+ *   POST   /content/posts/{id}/unlink        yazıyı çeviri grubundan ayır
  *   GET    /admin/settings                 ayar tanımları ve değerleri
  */
 final class AdminContentController extends Controller
 {
     public function schema(Request $request, string $type): array
     {
-        return $this->type($type, $request)->schema();
+        $content = $this->type($type, $request, entry: true);
+        if ($form = $this->entry($request, $content)) {
+            return MemberEntry::schema($this->person($request), $form, MemberEntry::locale($request->query('locale')));
+        }
+
+        return $content->schema();
     }
 
     public function index(Request $request, string $type): array
     {
-        return ['items' => $this->type($type, $request)->adminList()];
+        $content = $this->type($type, $request, entry: true);
+        if ($form = $this->entry($request, $content)) {
+            return ['items' => MemberEntry::list($this->person($request), $form, MemberEntry::locale($request->query('locale')))];
+        }
+
+        return ['items' => ContentScope::list($request->user(), $content)];
     }
 
     public function blank(Request $request, string $type): array
     {
-        return $this->type($type, $request)->blankItem();
+        $content = $this->type($type, $request, entry: true);
+
+        return ($form = $this->entry($request, $content)) ? MemberEntry::blank($form) : $content->blankItem();
     }
 
     public function show(Request $request, string $type, int $id): array
     {
-        return $this->type($type, $request)->adminItem($id);
+        $content = $this->type($type, $request, entry: true);
+        if ($form = $this->entry($request, $content)) {
+            return MemberEntry::item($this->person($request), $form, $id, MemberEntry::locale($request->query('locale')));
+        }
+        ContentScope::assert($request->user(), $content, $id);
+
+        return $content->adminItem($id);
     }
 
     public function create(Request $request, string $type): JsonResponse
     {
-        $content = $this->type($type, $request);
+        $content = $this->type($type, $request, entry: true);
+        if ($form = $this->entry($request, $content)) {
+            return $this->created(MemberEntry::save($this->person($request), $form, null, $request->all(), MemberEntry::locale($request->query('locale'))));
+        }
         $input = $this->publishGuard($request, $type, null, $this->input($request));
         $id = $content->save(null, $input);
+        ContentScope::claim($request->user(), $content, $id);
         $item = $content->adminItem($id);
         $this->activity($type, 'created', $id, $item);
 
@@ -80,7 +109,11 @@ final class AdminContentController extends Controller
 
     public function update(Request $request, string $type, int $id): array
     {
-        $content = $this->type($type, $request);
+        $content = $this->type($type, $request, entry: true);
+        if ($form = $this->entry($request, $content)) {
+            return MemberEntry::save($this->person($request), $form, $id, $request->all(), MemberEntry::locale($request->query('locale')));
+        }
+        ContentScope::assert($request->user(), $content, $id);
         // Çakışma koruması: panel açtığı sürümü If-Match ile gönderir; arada başkası kaydettiyse 412 (Core\Http\EditGuard).
         if ($request->hasHeader('If-Match')) {
             EditGuard::assertFresh($request, $content->adminItem($id)['modified'] ?? null, $content->recordKind(), $id);
@@ -100,7 +133,7 @@ final class AdminContentController extends Controller
         if ($content === null || $content->memberEntry() === null) {
             throw NotFoundException::message('Bu türde onay yok.');
         }
-        $this->type($type, $request);
+        $this->own($request, $type, $id);
         if (! $request->user()->can(Capability::PUBLISH_CONTENT)) {
             throw new DomainException('km_forbidden', 'Onaylamak için yayınlama yetkisi gerekir.', 403, ['capability' => Capability::PUBLISH_CONTENT]);
         }
@@ -123,7 +156,14 @@ final class AdminContentController extends Controller
 
     public function delete(Request $request, string $type, int $id): Response
     {
-        $content = $this->type($type, $request);
+        $content = $this->type($type, $request, entry: true);
+        if ($form = $this->entry($request, $content)) {
+            // Kişi kendi kaydını siler (Silinenler'e; silme yetkisi aranmaz, K69).
+            MemberEntry::delete($this->person($request), $form, $id);
+
+            return $this->noContent();
+        }
+        ContentScope::assert($request->user(), $content, $id);
         if (! $request->user()->can(Capability::DELETE_CONTENT)) {
             throw new DomainException('km_forbidden', 'İçerik silme yetkiniz yok.', 403, ['capability' => Capability::DELETE_CONTENT]);
         }
@@ -136,6 +176,7 @@ final class AdminContentController extends Controller
     public function order(Request $request, string $type): Response
     {
         $this->type($type, $request);
+        ContentScope::assertAll($request->user());
         $content = Types::get($type) ?? throw NotFoundException::message('Bu içerik sıralanamaz.');
         $ids = (array) ($this->input($request)['ids'] ?? []);
         $content->reorder($ids);
@@ -167,7 +208,7 @@ final class AdminContentController extends Controller
     /** Blog: yazının bir dildeki çevirisini oluşturur (taslak). */
     public function createPostTranslation(Request $request, int $id): JsonResponse
     {
-        $this->type('posts', $request);
+        $this->own($request, 'posts', $id);
         $in = $this->input($request);
         $locale = (string) ($in['locale'] ?? '');
         $mode = in_array($in['mode'] ?? '', ['copy', 'ai'], true) ? (string) $in['mode'] : 'empty';
@@ -194,8 +235,9 @@ final class AdminContentController extends Controller
     /** Blog: var olan yazıyı bu yazının çevirisi olarak bağlar. */
     public function linkPost(Request $request, int $id): array
     {
-        $this->type('posts', $request);
+        $this->own($request, 'posts', $id);
         $other = (int) ($this->input($request)['post_id'] ?? 0);
+        $this->own($request, 'posts', $other);
         $posts = new BlogPosts;
         $posts->link($id, $other);
         Activity::type('post.translation_linked');
@@ -208,7 +250,7 @@ final class AdminContentController extends Controller
     /** Blog: yazıyı çeviri grubundan ayırır. */
     public function unlinkPost(Request $request, int $id): array
     {
-        $this->type('posts', $request);
+        $this->own($request, 'posts', $id);
         $posts = new BlogPosts;
         $posts->unlink($id);
         Activity::type('post.translation_unlinked');
@@ -223,7 +265,8 @@ final class AdminContentController extends Controller
         $counts = [];
         $recent = [];
         foreach ($types as $name => $type) {
-            $rows = $type->adminList();
+            // Genel bakış da kişinin kapsamında: kendi kayıtları ya da hepsi (ContentScope).
+            $rows = ContentScope::list($request->user(), $type);
             $counts[$name] = [
                 'total' => count($rows),
                 'published' => count(array_filter($rows, static fn ($r) => $r['status'] === 'publish')),
@@ -249,14 +292,40 @@ final class AdminContentController extends Controller
     }
 
     /** İçerik türü; kullanıcının o türü düzenleme yetkisi yoksa 403. */
-    private function type(string $name, ?Request $request = null): EditableContent
+    /** Tür ve kayıt kişinin kapsamında mı (başkasının kaydı yokmuş gibi, 404). */
+    private function own(Request $request, string $type, int $id): EditableContent
+    {
+        $content = $this->type($type, $request);
+        ContentScope::assert($request->user(), $content, $id);
+
+        return $content;
+    }
+
+    /**
+     * İçerik türü; kişinin o türü düzenleme yetkisi yoksa 403. `entry`: uç kısa formu da bilir, üye girişli türde
+     * "Kendi kayıtlarını girme" yetkisi yeterli (K69).
+     */
+    private function type(string $name, ?Request $request = null, bool $entry = false): EditableContent
     {
         $content = Types::editable()[$name] ?? throw NotFoundException::message('Bilinmeyen içerik türü.');
-        if ($request && ! $request->user()->can($content->capability())) {
+        if ($request && ! $request->user()->can($content->capability()) && ! ($entry && MemberEntry::opens($this->person($request), $content))) {
             throw new DomainException('km_forbidden', 'Bu içeriği düzenleme yetkiniz yok.', 403, ['capability' => $content->capability()]);
         }
 
         return $content;
+    }
+
+    /** Kişi bu türde kısa formla çalışıyorsa tür (türün yetkisi yok, üye girişi açık; MemberEntry), yoksa null. */
+    private function entry(Request $request, EditableContent $content): ?ContentType
+    {
+        return $content instanceof ContentType && MemberEntry::opens($this->person($request), $content) ? $content : null;
+    }
+
+    private function person(Request $request): User
+    {
+        $user = $request->user();
+
+        return $user instanceof User ? $user : throw new DomainException('km_unauthenticated', 'Oturumunuz kapanmış. Lütfen yeniden giriş yapın.', 401);
     }
 
     /**

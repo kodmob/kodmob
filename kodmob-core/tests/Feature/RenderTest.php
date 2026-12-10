@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Core\Support\Clock;
 use App\Core\Support\Paths;
+use App\Modules\Content\PageTexts;
 use App\Modules\Site\Render\Renderer;
 use App\Modules\Site\Render\Router;
 use App\Modules\Site\Render\SitePage;
@@ -24,7 +25,7 @@ class RenderTest extends TestCase
     {
         $h = $this->admin();
         $this->postJson('/v1/admin/content/projects', ['status' => 'publish', 'i18n' => ['tr' => ['title' => 'Kapanış </script><b>', 'summary' => 'Özet']]], $h)->assertCreated();
-        $this->putJson('/v1/admin/texts', ['values' => ['tr' => ['home.hero.title' => "İlk satır\nİkinci"]]], $h);
+        PageTexts::save(['tr' => ['home.hero.title' => "İlk satır\nİkinci"]]);
 
         [$status, $html] = $this->render('/');
         $this->assertSame(200, $status);

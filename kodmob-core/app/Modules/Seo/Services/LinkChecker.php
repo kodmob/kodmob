@@ -5,6 +5,7 @@ namespace App\Modules\Seo\Services;
 use App\Core\Content\Locales;
 use App\Core\Content\SlugHistory;
 use App\Core\Content\Types;
+use App\Core\Http\Translatable;
 use App\Core\Security\Capability;
 use App\Core\Support\Clock;
 use App\Core\Support\Options;
@@ -64,8 +65,10 @@ final class LinkChecker
             NotificationService::notifyCapable(
                 Capability::MANAGE_SEO,
                 'seo.broken_content_link',
-                count($new) === 1 ? 'İçerikte kırık bağlantı' : count($new).' kırık bağlantı',
-                sprintf('"%s" içindeki %s bağlantısı açılmıyor%s.', $first['title'], $first['url'], count($new) > 1 ? ' (ve diğerleri)' : ''),
+                count($new) === 1 ? Translatable::of('İçerikte kırık bağlantı') : Translatable::of('{count} kırık bağlantı', ['count' => count($new)]),
+                count($new) > 1
+                    ? Translatable::of('"{title}" içindeki {url} bağlantısı açılmıyor (ve diğerleri).', ['title' => $first['title'], 'url' => $first['url']])
+                    : Translatable::of('"{title}" içindeki {url} bağlantısı açılmıyor.', ['title' => $first['title'], 'url' => $first['url']]),
                 PanelUrl::to('seo', ['tab' => '404']),
                 'warning'
             );

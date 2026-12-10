@@ -2,6 +2,7 @@
 
 namespace App\Core\Jobs;
 
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Clock;
 use App\Core\Support\Options;
 use Illuminate\Console\Scheduling\Schedule;
@@ -125,7 +126,7 @@ final class Background
 
             return [
                 'uuid' => (string) $row->uuid,
-                'name' => self::label((string) ($payload['displayName'] ?? 'İş')),
+                'name' => MessageCatalog::text(self::label((string) ($payload['displayName'] ?? 'İş'))),
                 'error' => mb_substr(strtok((string) $row->exception, "\n") ?: '', 0, 300),
                 'failed_at' => Clock::atom((string) $row->failed_at),
             ];

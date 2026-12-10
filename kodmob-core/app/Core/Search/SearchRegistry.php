@@ -3,6 +3,7 @@
 namespace App\Core\Search;
 
 use App\Core\Content\Types;
+use App\Core\Http\MessageCatalog;
 use App\Modules\Auth\Models\User;
 
 /**
@@ -62,7 +63,7 @@ final class SearchRegistry
             if ($items) {
                 $groups[] = [
                     'key' => $provider->key(),
-                    'label' => $provider->label(),
+                    'label' => MessageCatalog::text($provider->label()),
                     'icon' => $provider->icon(),
                     'items' => array_map(static fn (SearchHit $hit) => $hit->toArray(), $items),
                 ];

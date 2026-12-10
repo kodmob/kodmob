@@ -199,13 +199,7 @@ final class DatabaseMover
     private function resetSequences(Connection $db, array $tables): void
     {
         foreach ($tables as $table) {
-            if (! Schema::connection($db->getName())->hasColumn($table, 'id')) {
-                continue;
-            }
-            $sequence = $db->selectOne('select pg_get_serial_sequence(?, ?) as s', [$table, 'id'])->s ?? null;
-            if ($sequence) {
-                $db->statement("select setval(?, coalesce((select max(id) from \"{$table}\"), 0) + 1, false)", [$sequence]);
-            }
+            Sql::resetSequence($table, $db);
         }
     }
 }

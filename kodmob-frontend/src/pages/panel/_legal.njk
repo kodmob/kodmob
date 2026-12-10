@@ -2,17 +2,17 @@
 <div class="pn-page" x-data="kmLegal" data-testid="legal">
   <div class="pn-bar">
     <div class="min-w-0 flex-1">
-      <p class="pn-bar-title">Yasal belgeler</p>
-      <p class="pn-bar-meta"><span>Projede açık modüllere göre belgeler; modül açılınca belgeleri ve metinlerdeki bölümleri kendiliğinden gelir.</span></p>
+      <p class="pn-bar-title" x-t="pages.legal"></p>
+      <p class="pn-bar-meta"><span x-t="legal.intro"></span></p>
     </div>
-    <a class="btn btn-secondary" :href="hub" target="_blank" rel="noopener" x-show="hub"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"/></svg> Sitede gör</a>
+    <a class="btn btn-secondary" :href="hub" target="_blank" rel="noopener" x-show="hub"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"/></svg> <span x-t="legal.viewOnSite"></span></a>
   </div>
 
   <p class="pn-alert" role="alert" x-show="missing.length" x-cloak data-testid="legal-missing">
-    Belgelerde eksik bilgi: <strong x-text="missing.join(', ')"></strong>. Metinlerde köşeli parantezli uyarı görünür;
-    <a class="link" :href="settingsHref">Proje Ayarları › Yasal</a>'dan doldurun.
+    <span x-t="legal.missing"></span> <strong x-text="missing.join(', ')"></strong><span x-t="legal.missingWarn"></span>
+    <a class="link" :href="settingsHref" x-t="legal.settingsLink"></a><span x-t="legal.missingAfter"></span>
   </p>
-  <p class="mb-4 text-sm text-muted">Şablonlar hukuki görüş değildir; yayından önce işletmenizin gerçek durumuna göre bir hukukçuya kontrol ettirin.</p>
+  <p class="mb-4 text-sm text-muted" x-t="legal.notAdvice"></p>
 
   <template x-if="loading"><div class="flex flex-col gap-3"><span class="skeleton h-24"></span><span class="skeleton h-24"></span></div></template>
 
@@ -30,11 +30,11 @@
               <template x-for="code in locales" :key="code">
                 <li class="flex flex-wrap items-center gap-2 text-sm" :data-locale="code">
                   <span class="w-20 shrink-0 text-ink-2" x-text="langLabel(code)"></span>
-                  <span class="badge" :class="item.locales[code].customized ? 'badge-warning' : 'badge-neutral'" x-text="item.locales[code].customized ? 'Özelleştirildi' : 'Şablon'" data-testid="legal-state"></span>
+                  <span class="badge" :class="item.locales[code].customized ? 'badge-warning' : 'badge-neutral'" x-text="item.locales[code].customized ? $t('legal.customized') : $t('legal.template')" data-testid="legal-state"></span>
                   <span class="text-xs text-muted" x-text="fmt.date(item.locales[code].updated)"></span>
                   <span class="ml-auto flex gap-1">
-                    <a class="btn-icon" :href="item.locales[code].url" target="_blank" rel="noopener" x-show="item.locales[code].url" aria-label="Sitede aç" title="Sitede aç"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"/></svg></a>
-                    <button type="button" class="btn btn-secondary btn-sm" @click="open(item, code)" :disabled="busy !== null" data-testid="legal-edit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-pencil"/></svg> Düzenle</button>
+                    <a class="btn-icon" :href="item.locales[code].url" target="_blank" rel="noopener" x-show="item.locales[code].url" x-t:aria-label="legal.openOnSite" x-t:title="legal.openOnSite"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"/></svg></a>
+                    <button type="button" class="btn btn-secondary btn-sm" @click="open(item, code)" :disabled="busy !== null" data-testid="legal-edit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-pencil"/></svg> <span x-t="ui.edit"></span></button>
                   </span>
                 </li>
               </template>
@@ -53,36 +53,36 @@
         <form class="pn-modal max-w-4xl" role="dialog" aria-modal="true" aria-labelledby="legal-title" @submit.prevent="save()" @keydown.escape.window="busy || (editing = false)" data-testid="legal-form">
           <header class="pn-modal-head">
             <h2 id="legal-title" class="h3"><span x-text="form.title"></span> · <span x-text="form.locale.toUpperCase()"></span></h2>
-            <button type="button" class="btn-icon ml-auto" @click="editing = false" :disabled="busy" aria-label="Kapat"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+            <button type="button" class="btn-icon ml-auto" @click="editing = false" :disabled="busy" x-t:aria-label="ui.close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
           </header>
           <div class="flex flex-col gap-3 p-5">
-            <p class="text-sm text-ink-2" x-show="!form.customized">Bu metin şablondan çiziliyor: firma bilgileri ve açık modüllerin bölümleri kendiliğinden güncellenir. Kaydederseniz bu dilde sabitlenir.</p>
-            <p class="pn-alert" x-show="form.customized">Bu dilde özelleştirilmiş: sonradan açılan modüllerin bölümleri ve değişen firma bilgileri bu metne eklenmez. Güncel şablona dönmek için "Şablona dön".</p>
+            <p class="text-sm text-ink-2" x-show="!form.customized" x-t="legal.fromTemplate"></p>
+            <p class="pn-alert" x-show="form.customized" x-t="legal.customizedText"></p>
             <div class="rte" x-data="kmRichText(() => form.body, (value) => form.body = value, () => form.locale)" data-testid="legal-body-editor">
-              <div class="rte-toolbar" role="toolbar" aria-label="Biçimlendirme">
-                <button type="button" class="rte-btn" :class="is('heading', { level: 2 }) && 'is-active'" @click="run('toggleHeading', { level: 2 })" title="Bölüm başlığı">H2</button>
-                <button type="button" class="rte-btn" :class="is('heading', { level: 3 }) && 'is-active'" @click="run('toggleHeading', { level: 3 })" title="Alt başlık">H3</button>
+              <div class="rte-toolbar" role="toolbar" x-t:aria-label="legal.format">
+                <button type="button" class="rte-btn" :class="is('heading', { level: 2 }) && 'is-active'" @click="run('toggleHeading', { level: 2 })" x-t:title="legal.h2">H2</button>
+                <button type="button" class="rte-btn" :class="is('heading', { level: 3 }) && 'is-active'" @click="run('toggleHeading', { level: 3 })" x-t:title="legal.h3">H3</button>
                 <span class="rte-sep" aria-hidden="true"></span>
-                <button type="button" class="rte-btn font-bold" :class="is('bold') && 'is-active'" @click="run('toggleBold')" title="Kalın (Ctrl+B)">B</button>
-                <button type="button" class="rte-btn italic" :class="is('italic') && 'is-active'" @click="run('toggleItalic')" title="İtalik (Ctrl+I)">I</button>
-                <button type="button" class="rte-btn" :class="is('link') && 'is-active'" @click="link()" title="Bağlantı"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg></button>
+                <button type="button" class="rte-btn font-bold" :class="is('bold') && 'is-active'" @click="run('toggleBold')" x-t:title="legal.bold">B</button>
+                <button type="button" class="rte-btn italic" :class="is('italic') && 'is-active'" @click="run('toggleItalic')" x-t:title="legal.italic">I</button>
+                <button type="button" class="rte-btn" :class="is('link') && 'is-active'" @click="link()" x-t:title="legal.link"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg></button>
                 <span class="rte-sep" aria-hidden="true"></span>
-                <button type="button" class="rte-btn" :class="is('bulletList') && 'is-active'" @click="run('toggleBulletList')" title="Madde listesi"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"/></svg></button>
-                <button type="button" class="rte-btn" :class="is('orderedList') && 'is-active'" @click="run('toggleOrderedList')" title="Numaralı liste">1.</button>
+                <button type="button" class="rte-btn" :class="is('bulletList') && 'is-active'" @click="run('toggleBulletList')" x-t:title="legal.bullets"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-list"/></svg></button>
+                <button type="button" class="rte-btn" :class="is('orderedList') && 'is-active'" @click="run('toggleOrderedList')" x-t:title="legal.numbers">1.</button>
                 <span class="rte-sep" aria-hidden="true"></span>
-                <button type="button" class="rte-btn" @click="run('undo')" :disabled="!can('undo')" title="Geri al (Ctrl+Z)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button>
-                <button type="button" class="rte-btn" @click="run('redo')" :disabled="!can('redo')" title="Yinele (Ctrl+Y)"><svg class="icon icon-sm -scale-x-100" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button>
+                <button type="button" class="rte-btn" @click="run('undo')" :disabled="!can('undo')" x-t:title="legal.undo"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button>
+                <button type="button" class="rte-btn" @click="run('redo')" :disabled="!can('redo')" x-t:title="legal.redo"><svg class="icon icon-sm -scale-x-100" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button>
               </div>
               <div x-ref="area" class="rte-area"></div>
             </div>
             <p class="field-error" x-show="errors.body" x-text="errors.body"></p>
           </div>
           <footer class="pn-modal-foot flex-wrap">
-            <button type="button" class="btn btn-ghost text-danger mr-auto" x-show="form.customized" @click="reset()" :disabled="busy" data-testid="legal-reset"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rotate-ccw"/></svg> Şablona dön</button>
-            <a class="btn btn-ghost" :href="form.url" target="_blank" rel="noopener" x-show="form.url">Sitede aç</a>
-            <button type="button" class="btn btn-ghost" @click="editing = false" :disabled="busy">Vazgeç</button>
+            <button type="button" class="btn btn-ghost text-danger mr-auto" x-show="form.customized" @click="reset()" :disabled="busy" data-testid="legal-reset"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rotate-ccw"/></svg> <span x-t="legal.reset"></span></button>
+            <a class="btn btn-ghost" :href="form.url" target="_blank" rel="noopener" x-show="form.url" x-t="legal.openOnSite"></a>
+            <button type="button" class="btn btn-ghost" @click="editing = false" :disabled="busy" x-t="ui.cancel"></button>
             <button type="submit" class="btn btn-primary" :disabled="busy" data-testid="legal-save">
-              <svg class="icon icon-sm animate-spin" aria-hidden="true" x-show="busy === 'save'" x-cloak><use href="#i-loader"/></svg> Kaydet (özelleştir)
+              <svg class="icon icon-sm animate-spin" aria-hidden="true" x-show="busy === 'save'" x-cloak><use href="#i-loader"/></svg> <span x-t="legal.saveCustom"></span>
             </button>
           </footer>
         </form>

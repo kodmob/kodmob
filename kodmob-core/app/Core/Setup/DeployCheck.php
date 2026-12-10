@@ -4,6 +4,7 @@ namespace App\Core\Setup;
 
 use App\Core\Extensions\Extensions;
 use App\Core\Health\Health;
+use App\Core\Http\MessageCatalog;
 use App\Core\Jobs\Background;
 use App\Core\Sites\SiteRegistry;
 use App\Core\Sites\Sites;
@@ -112,14 +113,19 @@ final class DeployCheck
     private function server(): void
     {
         $recommended = version_compare(PHP_VERSION, self::PHP_RECOMMENDED, '>=');
-        $this->add('php', 'server', 'PHP sürümü', version_compare(PHP_VERSION, self::PHP_MIN, '>='), PHP_VERSION.' (en az 8.2; '.self::PHP_RECOMMENDED.' önerilir)',
-            'Hosting panelinde PHP '.self::PHP_RECOMMENDED.' seçin.', true, version_compare(PHP_VERSION, self::PHP_MIN, '>=') && ! $recommended ? 'warn' : null);
+        // Metinler isteğin dilinde (6.0, K41): Sistem Sağlığı; komut satırı ve kurulum ekranı Türkçe çağırır (UiLanguage::using).
+        $this->add('php', 'server', MessageCatalog::text('PHP sürümü'), version_compare(PHP_VERSION, self::PHP_MIN, '>='), PHP_VERSION.' '.MessageCatalog::format('(en az {min}; {recommended} önerilir)', ['min' => '8.2', 'recommended' => self::PHP_RECOMMENDED]),
+            MessageCatalog::format('Hosting panelinde PHP {version} seçin.', ['version' => self::PHP_RECOMMENDED]), true, version_compare(PHP_VERSION, self::PHP_MIN, '>=') && ! $recommended ? 'warn' : null);
         $driver = (string) config('database.connections.'.config('database.default').'.driver');
         $pdo = ['mysql' => 'pdo_mysql', 'mariadb' => 'pdo_mysql', 'pgsql' => 'pdo_pgsql', 'sqlite' => 'pdo_sqlite'][$driver] ?? 'pdo_mysql';
-        foreach ([$pdo => 'veritabanı bağlantısı', 'mbstring' => 'Türkçe metin', 'openssl' => 'şifreleme', 'fileinfo' => 'dosya türü', 'gd' => 'görsel işleme', 'curl' => 'Jarvis ve indirmeler'] as $ext => $why) {
-            $this->add('ext.'.$ext, 'server', 'PHP eklentisi: '.$ext, extension_loaded($ext), ucfirst($why), "Hosting panelinde {$ext} eklentisini açın.");
+        $why = [
+            $pdo => MessageCatalog::text('Veritabanı bağlantısı'), 'mbstring' => MessageCatalog::text('Türkçe metin'), 'openssl' => MessageCatalog::text('Şifreleme'),
+            'fileinfo' => MessageCatalog::text('Dosya türü'), 'gd' => MessageCatalog::text('Görsel işleme'), 'curl' => MessageCatalog::text('Jarvis ve indirmeler'),
+        ];
+        foreach ($why as $ext => $for) {
+            $this->add('ext.'.$ext, 'server', MessageCatalog::format('PHP eklentisi: {name}', ['name' => $ext]), extension_loaded($ext), $for, MessageCatalog::format('Hosting panelinde {name} eklentisini açın.', ['name' => $ext]));
         }
-        $this->add('webp', 'server', 'WebP desteği', function_exists('imagewebp'), 'Görsellerin küçük boyutları WebP üretilir (yoksa asıl biçimde).', '', false);
+        $this->add('webp', 'server', MessageCatalog::text('WebP desteği'), function_exists('imagewebp'), MessageCatalog::text('Görsellerin küçük boyutları WebP üretilir (yoksa asıl biçimde).'), '', false);
     }
 
     // ------------------------------------------------------------------ ortam (.env)
@@ -127,19 +133,19 @@ final class DeployCheck
     private function environment(): void
     {
         $live = app()->environment('production');
-        $this->add('app_key', 'env', 'APP_KEY', strlen((string) config('app.key')) > 20, '.env dosyasında dolu olmalı', 'Paketle gelen ilk-kurulum/.env\'deki anahtarı kullanın; değişirse panelde girilen şifreler açılamaz.');
-        $this->add('jwt', 'env', 'JWT_SECRET', strlen((string) config('jwt.secret')) >= 32, 'Oturum imzası; en az 32 karakter', 'ilk-kurulum/.env\'deki JWT_SECRET\'i kullanın.');
-        $this->add('app_env', 'env', 'APP_ENV', $live, (string) app()->environment(), 'Canlıda APP_ENV=production.', false, $live ? null : (self::packaged() ? 'warn' : 'info'));
-        $this->add('app_debug', 'env', 'APP_DEBUG', ! ($live && config('app.debug')), config('app.debug') ? 'açık' : 'kapalı', 'Canlıda APP_DEBUG=false: hata ayrıntıları (yollar, sorgular) ziyaretçiye görünür.');
+        $this->add('app_key', 'env', 'APP_KEY', strlen((string) config('app.key')) > 20, MessageCatalog::text('.env dosyasında dolu olmalı'), MessageCatalog::text('Paketle gelen ilk-kurulum/.env\'deki anahtarı kullanın; değişirse panelde girilen şifreler açılamaz.'));
+        $this->add('jwt', 'env', 'JWT_SECRET', strlen((string) config('jwt.secret')) >= 32, MessageCatalog::text('Oturum imzası; en az 32 karakter'), MessageCatalog::text('ilk-kurulum/.env\'deki JWT_SECRET\'i kullanın.'));
+        $this->add('app_env', 'env', 'APP_ENV', $live, (string) app()->environment(), MessageCatalog::text('Canlıda APP_ENV=production.'), false, $live ? null : (self::packaged() ? 'warn' : 'info'));
+        $this->add('app_debug', 'env', 'APP_DEBUG', ! ($live && config('app.debug')), config('app.debug') ? MessageCatalog::text('açık') : MessageCatalog::text('kapalı'), MessageCatalog::text('Canlıda APP_DEBUG=false: hata ayrıntıları (yollar, sorgular) ziyaretçiye görünür.'));
 
         $url = (string) config('app.url');
         $host = (string) parse_url($url, PHP_URL_HOST);
         $https = str_starts_with($url, 'https://');
-        $this->add('app_url', 'env', 'APP_URL', ! $live || $https, $url !== '' ? $url : '(boş)', 'Canlıda https:// ile: çerezler ve yönlendirmeler buna göre.', false);
+        $this->add('app_url', 'env', 'APP_URL', ! $live || $https, $url !== '' ? $url : MessageCatalog::text('(boş)'), MessageCatalog::text('Canlıda https:// ile: çerezler ve yönlendirmeler buna göre.'), false);
         $manifest = self::json(Paths::manifest());
         $siteHost = (string) parse_url((string) ($manifest['siteUrl'] ?? ''), PHP_URL_HOST);
         if ($siteHost !== '' && $host !== '') {
-            $this->add('site_url', 'env', 'APP_URL ile sitenin adresi', strcasecmp($siteHost, $host) === 0, "çekirdek {$host}, site {$siteHost}", 'Ön yüz başka adres için derlenmiş: kodmob-frontend/.env.production SITE_URL ile .env APP_URL aynı olmalı.', false, strcasecmp($siteHost, $host) === 0 ? null : (self::packaged() ? 'warn' : 'info'));
+            $this->add('site_url', 'env', MessageCatalog::text('APP_URL ile sitenin adresi'), strcasecmp($siteHost, $host) === 0, MessageCatalog::format('çekirdek {core}, site {site}', ['core' => $host, 'site' => $siteHost]), MessageCatalog::text('Ön yüz başka adres için derlenmiş: kodmob-frontend/.env.production SITE_URL ile .env APP_URL aynı olmalı.'), false, strcasecmp($siteHost, $host) === 0 ? null : (self::packaged() ? 'warn' : 'info'));
         }
 
         $token = (string) config('kodmob.setup_token');
@@ -150,7 +156,7 @@ final class DeployCheck
             } catch (Throwable) {
                 // Tablo yoksa kurulum bitmemiştir: jeton gerekli.
             }
-            $this->add('setup_token', 'env', 'SETUP_TOKEN', ! $installed, $installed ? 'Kurulum bitti ama jeton dolu' : 'Kurulum adresi açık (ilk kurulum)', 'Kurulumdan sonra .env\'de SETUP_TOKEN= satırını boşaltın; güncellemede tabloları kodmob:deploy kurar.', false);
+            $this->add('setup_token', 'env', 'SETUP_TOKEN', ! $installed, $installed ? MessageCatalog::text('Kurulum bitti ama jeton dolu') : MessageCatalog::text('Kurulum adresi açık (ilk kurulum)'), MessageCatalog::text('Kurulumdan sonra .env\'de SETUP_TOKEN= satırını boşaltın; güncellemede tabloları kodmob:deploy kurar.'), false);
         }
     }
 
@@ -162,26 +168,26 @@ final class DeployCheck
         $core = Deploy::coreBuild();
         $site = Deploy::siteBuild();
         if ($core === null && $site === null) {
-            $this->add('build', 'build', 'Paket', true, "Kodmob {$version}; paket bilgisi yok (geliştirme kurulumu ya da 4.12'den eski paket)", '', false, 'info');
+            $this->add('build', 'build', MessageCatalog::text('Paket'), true, MessageCatalog::format('Kodmob {version}; paket bilgisi yok (geliştirme kurulumu ya da 4.12\'den eski paket)', ['version' => $version]), '', false, 'info');
         } elseif ($core === null || $site === null) {
-            $this->add('build', 'build', 'Paket', false, ($core === null ? 'kodmob-core' : 'public_html').' paketten gelmemiş ya da eski paketten kalmış',
-                'Zip\'in tamamını alan adının klasörüne açın: public_html/ ve kodmob-core/ aynı paketten olmalı.', false);
+            $this->add('build', 'build', MessageCatalog::text('Paket'), false, MessageCatalog::format('{folder} paketten gelmemiş ya da eski paketten kalmış', ['folder' => $core === null ? 'kodmob-core' : 'public_html']),
+                MessageCatalog::text('Zip\'in tamamını alan adının klasörüne açın: public_html/ ve kodmob-core/ aynı paketten olmalı.'), false);
         } else {
             $same = $core['id'] === ($site['id'] ?? null);
-            $this->add('build', 'build', 'Paket', $same, $same
-                ? sprintf('%s %s · %s%s', $core['product'], $core['version'], substr((string) $core['commit'], 0, 12) ?: 'commit yok', $core['built_at'] ? ' · '.$core['built_at'] : '')
-                : sprintf('public_html ve kodmob-core farklı paketlerden (site %s, çekirdek %s)', $site['version'] ?? '?', $core['version']),
-                'Zip\'in tamamını alan adının klasörüne açın, üzerine yazarak: bir yarısı açılmamış ya da yarıda kalmış.');
+            $this->add('build', 'build', MessageCatalog::text('Paket'), $same, $same
+                ? sprintf('%s %s · %s%s', $core['product'], $core['version'], substr((string) $core['commit'], 0, 12) ?: MessageCatalog::text('commit yok'), $core['built_at'] ? ' · '.$core['built_at'] : '')
+                : MessageCatalog::format('public_html ve kodmob-core farklı paketlerden (site {site}, çekirdek {core})', ['site' => $site['version'] ?? '?', 'core' => $core['version']]),
+                MessageCatalog::text('Zip\'in tamamını alan adının klasörüne açın, üzerine yazarak: bir yarısı açılmamış ya da yarıda kalmış.'));
             if (! empty($core['dirty'])) {
-                $this->add('build.dirty', 'build', 'Paketin kaynağı', true, 'Commit\'lenmemiş değişiklikle üretilmiş', '', false, 'info');
+                $this->add('build.dirty', 'build', MessageCatalog::text('Paketin kaynağı'), true, MessageCatalog::text('Commit\'lenmemiş değişiklikle üretilmiş'), '', false, 'info');
             }
         }
         if ($core !== null) {
-            $this->add('version', 'build', 'Çatının sürümü', $core['version'] === $version, "çalışan {$version}, paket {$core['version']}",
-                'kodmob-core dosyaları karışık: zip\'in kodmob-core/ klasörünü üzerine yazarak yeniden açın.');
+            $this->add('version', 'build', MessageCatalog::text('Çatının sürümü'), $core['version'] === $version, MessageCatalog::format('çalışan {running}, paket {package}', ['running' => $version, 'package' => $core['version']]),
+                MessageCatalog::text('kodmob-core dosyaları karışık: zip\'in kodmob-core/ klasörünü üzerine yazarak yeniden açın.'));
         }
         foreach (Extensions::problems() as $key => $problem) {
-            $this->add('package.'.$key, 'build', "Paket: {$key}", false, $problem, 'Uyumlu sürümü kurun ya da kaldırın (Araç Pazarı, kodmob:add).', false);
+            $this->add('package.'.$key, 'build', MessageCatalog::format('Paket: {name}', ['name' => $key]), false, $problem, MessageCatalog::text('Uyumlu sürümü kurun ya da kaldırın (Araç Pazarı, kodmob:add).'), false);
         }
     }
 
@@ -191,21 +197,21 @@ final class DeployCheck
     {
         $dirs = ['storage/framework' => storage_path('framework'), 'storage/logs' => storage_path('logs'), 'storage/app' => storage_path('app'), 'bootstrap/cache' => base_path('bootstrap/cache')];
         foreach ($dirs as $label => $dir) {
-            $this->add('writable.'.$label, 'files', 'Yazılabilir: kodmob-core/'.$label, is_dir($dir) && is_writable($dir), $dir, 'Klasörü oluşturun ve yazma izni verin (755).');
+            $this->add('writable.'.$label, 'files', MessageCatalog::format('Yazılabilir: {path}', ['path' => 'kodmob-core/'.$label]), is_dir($dir) && is_writable($dir), $dir, MessageCatalog::text('Klasörü oluşturun ve yazma izni verin (755).'));
         }
         $media = Paths::mediaRoot();
         if (! is_dir($media)) {
             @mkdir($media, 0755, true);
         }
-        $this->add('writable.media', 'files', 'Yazılabilir: görsel klasörü', is_dir($media) && is_writable($media), $media, 'public_html/media klasörüne yazma izni verin.');
-        $this->add('manifest', 'files', 'Ön yüz (km-manifest.json)', is_file(Paths::manifest()), Paths::manifest(), 'Paketin public_html/ klasörünü yükleyin.', false);
+        $this->add('writable.media', 'files', MessageCatalog::text('Yazılabilir: görsel klasörü'), is_dir($media) && is_writable($media), $media, MessageCatalog::text('public_html/media klasörüne yazma izni verin.'));
+        $this->add('manifest', 'files', MessageCatalog::text('Ön yüz (km-manifest.json)'), is_file(Paths::manifest()), Paths::manifest(), MessageCatalog::text('Paketin public_html/ klasörünü yükleyin.'), false);
     }
 
     private function frontend(): void
     {
         $root = Paths::siteRoot();
-        $this->add('htaccess', 'files', 'public_html/.htaccess', is_file($root.'/.htaccess'), $root.'/.htaccess', 'Paketin public_html/.htaccess dosyasını yükleyin (gizli dosya: FTP\'de görünür yapın). Panel adresleri ve API onunla çalışır.', false);
-        $this->add('api', 'files', 'public_html/api (index.php, render.php)', is_file(public_path('index.php')) && is_file(public_path('render.php')), public_path(), 'Paketin public_html/api/ klasörünü yükleyin.', false);
+        $this->add('htaccess', 'files', 'public_html/.htaccess', is_file($root.'/.htaccess'), $root.'/.htaccess', MessageCatalog::text('Paketin public_html/.htaccess dosyasını yükleyin (gizli dosya: FTP\'de görünür yapın). Panel adresleri ve API onunla çalışır.'), false);
+        $this->add('api', 'files', 'public_html/api (index.php, render.php)', is_file(public_path('index.php')) && is_file(public_path('render.php')), public_path(), MessageCatalog::text('Paketin public_html/api/ klasörünü yükleyin.'), false);
     }
 
     // ------------------------------------------------------------------ veritabanı
@@ -215,17 +221,17 @@ final class DeployCheck
         try {
             DB::connection()->getPdo();
 
-            return $this->add('database', 'database', 'Veritabanı bağlantısı', true, (string) config('database.connections.'.config('database.default').'.database'));
+            return $this->add('database', 'database', MessageCatalog::text('Veritabanı bağlantısı'), true, (string) config('database.connections.'.config('database.default').'.database'));
         } catch (Throwable $e) {
-            return $this->add('database', 'database', 'Veritabanı bağlantısı', false, mb_substr($e->getMessage(), 0, 160), '.env içindeki DB_* değerlerini kontrol edin.');
+            return $this->add('database', 'database', MessageCatalog::text('Veritabanı bağlantısı'), false, mb_substr($e->getMessage(), 0, 160), MessageCatalog::text('.env içindeki DB_* değerlerini kontrol edin.'));
         }
     }
 
     private function tables(): void
     {
         $pending = Health::pendingMigrations();
-        $this->add('tables', 'database', 'Tablolar', $pending === [], $pending === [] ? 'Güncel' : count($pending).' tablo güncellemesi bekliyor',
-            'php artisan kodmob:deploy (SSH yoksa kurulum adresi: /api/v1/setup?token=…).');
+        $this->add('tables', 'database', MessageCatalog::text('Tablolar'), $pending === [], $pending === [] ? MessageCatalog::text('Güncel') : MessageCatalog::format('{count} tablo güncellemesi bekliyor', ['count' => count($pending)]),
+            MessageCatalog::text('php artisan kodmob:deploy (SSH yoksa kurulum adresi: /api/v1/setup?token=…).'));
         if (! Sites::isMain()) {
             return;
         }
@@ -239,12 +245,12 @@ final class DeployCheck
                 $count = -1;
             }
             if ($count !== 0) {
-                $behind[] = $count < 0 ? "{$key} (okunamadı)" : "{$key} ({$count})";
+                $behind[] = $count < 0 ? $key.' ('.MessageCatalog::text('okunamadı').')' : "{$key} ({$count})";
             }
         }
         if ($subs !== []) {
-            $this->add('tables.sites', 'database', 'Alt projelerin tabloları', $behind === [], $behind === [] ? 'Güncel' : 'Bekleyen: '.implode(', ', $behind),
-                'php artisan kodmob:deploy (alt projeleri de günceller) ya da panelde Projeler › Tabloları güncelle.');
+            $this->add('tables.sites', 'database', MessageCatalog::text('Alt projelerin tabloları'), $behind === [], $behind === [] ? MessageCatalog::text('Güncel') : MessageCatalog::format('Bekleyen: {sites}', ['sites' => implode(', ', $behind)]),
+                MessageCatalog::text('php artisan kodmob:deploy (alt projeleri de günceller) ya da panelde Projeler › Tabloları güncelle.'));
         }
     }
 
@@ -258,8 +264,8 @@ final class DeployCheck
         } catch (Throwable) {
             // Tablolar yoksa cron da bilinmez.
         }
-        $this->add('cron', 'cron', 'Cron (zamanlanmış işler)', $alive, $alive ? 'Çalışıyor' : 'Çalışmıyor: otomatik yedek, temizlik ve e-posta yeniden denemesi yalnızca panel kullanıldıkça',
-            'Hosting › Cron Jobs, her dakika: php /home/<kullanıcı>/…/kodmob-core/artisan schedule:run', false, $alive ? null : (self::packaged() ? 'warn' : 'info'));
+        $this->add('cron', 'cron', MessageCatalog::text('Cron (zamanlanmış işler)'), $alive, $alive ? MessageCatalog::text('Çalışıyor') : MessageCatalog::text('Çalışmıyor: otomatik yedek, temizlik ve e-posta yeniden denemesi yalnızca panel kullanıldıkça'),
+            MessageCatalog::text('Hosting › Cron Jobs, her dakika: php /home/<kullanıcı>/…/kodmob-core/artisan schedule:run'), false, $alive ? null : (self::packaged() ? 'warn' : 'info'));
     }
 
     /** @return array<string,mixed>|null */

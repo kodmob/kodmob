@@ -14,15 +14,11 @@ use App\Core\Hooks\ProvidesAiCapabilities;
 use App\Core\Hooks\ProvidesCapabilities;
 use App\Core\Hooks\ProvidesEvents;
 use App\Core\Hooks\ProvidesOracles;
-use App\Core\Hooks\ProvidesPortalGroups;
-use App\Core\Hooks\ProvidesPortalPages;
-use App\Core\Hooks\ProvidesPortalRoles;
 use App\Core\Hooks\ProvidesSearch;
 use App\Core\Hooks\ProvidesSettings;
 use App\Core\Http\RequestGates;
 use App\Core\Jobs\Scheduler;
 use App\Core\Modules;
-use App\Core\Portal\PortalRegistry;
 use App\Core\Records\RecordKinds;
 use App\Core\Search\SearchRegistry;
 use App\Core\Security\Capability;
@@ -33,6 +29,7 @@ use App\Core\Sites\Sites;
 use App\Core\Sites\SiteScheduler;
 use App\Core\Storage\Attachments;
 use App\Core\Support\Options;
+use App\Modules\Account\PublicProfile;
 use App\Modules\Auth\Services\Jwt;
 use App\Modules\Content\PageData;
 use App\Modules\Media\MediaUsage;
@@ -85,9 +82,9 @@ class AppServiceProvider extends ServiceProvider
         Attachments::reset();
         CapabilityRegistry::reset();
         OracleRegistry::reset();
-        PortalRegistry::reset();
         MediaUsage::reset();
         PageData::reset();
+        PublicProfile::reset();
         Owners::reset();
         RequestGates::reset();
         Options::resetShared();
@@ -113,15 +110,6 @@ class AppServiceProvider extends ServiceProvider
             }
             if ($module instanceof ProvidesAiCapabilities) {
                 CapabilityRegistry::register(...$module->aiCapabilities());
-            }
-            if ($module instanceof ProvidesPortalRoles) {
-                PortalRegistry::defineRoles($module->portalRoles());
-            }
-            if ($module instanceof ProvidesPortalGroups) {
-                PortalRegistry::defineGroups($module->portalGroups());
-            }
-            if ($module instanceof ProvidesPortalPages) {
-                PortalRegistry::definePages($module->portalPages());
             }
             if ($module instanceof Boots) {
                 $module->boot();

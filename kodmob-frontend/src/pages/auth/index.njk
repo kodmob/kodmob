@@ -1,0 +1,6 @@
+{% extends "layouts/auth.njk" %}
+{#
+  Giriş sayfaları (vite/framework-routes.js authRoutes): beş rota tek şablon; kart rotanın adından
+  (auth/cards/<rota>.njk). Proje bir kartı profilinde aynı yolla değiştirir.
+#}
+{% block card %}{% include "auth/cards/" + page.name + ".njk" %}{% endblock %}

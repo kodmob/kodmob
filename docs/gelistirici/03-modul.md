@@ -28,7 +28,10 @@ alandır; yazılmazsa eklenir. `purpose` tür sınıfının açıklamasına yaz�
 ezer. Rezervasyonlu türde (`bookable`) alanlar profilden gelir, `fields` ile birlikte verilmez.
 
 Tür sınıfı alanları tanımlar (`shared()`: dilden bağımsız, `localized()`: dile göre) ve sitede ne görüneceğini
-(`publicItem()`). Türe özgü davranış kancalardadır (`App\Core\Content\ContentType`):
+(`publicItem()`). Alanın `label`, `help`, `placeholder`, `section` metinleri ve seçeneklerin adları Türkçe yazılır;
+düzenleyiciye panelin dilinde gider (`Fields::schema`; İngilizcesi projenin `app/Project/messages.en.json`'unda).
+Bölümün Türkçe adı `sectionKey` olarak da gider: yan sütundakiler `Genel`, `Görseller`, `Yayın`. Türe özgü davranış
+kancalardadır (`App\Core\Content\ContentType`):
 
 | Kanca | Ne için |
 |---|---|
@@ -150,44 +153,50 @@ bağı kalır; kalıcı silinince gider.
   `MediaUsage::register('ad', fn () => kullanılan kimlikler, fn (int $id) => [['source' => …, 'title' => …, 'url' => …]])`.
   Panelde İçerik › Medya: yerler, silme (kullanılan da onayla silinir: `DELETE …?force=1`, `MediaUsage::release()` görsel
   ayarlarını varsayılana döndürür, kaynağın `release` kapanışı başvurusunu bırakır; kayıttaki kimlik kalır ve sayfada
-  `MediaPayload::shown()` "resim yok" görselini verir), Kullanılmayanlar ve toplu silme.
+  `MediaPayload::shown()` "resim yok" görselini verir), Kullanılmayanlar ve toplu silme. App'te aynı sayfa (`/app/medya`);
+  kısa formla kayıt giren kişi kendi görselinin alt metnini yazar ve kullanılmayanı siler (kullanılanı zorla silmek ve
+  toplu silme `km_manage_media`). İçerik kaydındaki yerde `type` ve `id` de var: bağlantıyı yüzey kurar.
 - **Görüntülenme:** kendi sayfası olan kayıtta `render.php` görüntülemeyi dosyaya yazar (önbellekteki sayfada da; bot,
   önceden yükleme, önizleme sayılmaz), görev 5 dakikada bir `content_stats`'e (kayıt × gün) toplar
   (`Core\Content\ContentStats`: `views`, `daily`, `popular`). Panelde düzenleyicide son 30 gün.
 
 ### Üyenin girdiği tür (ilan, gönderi, envanter)
 
-Site üyesi (araç `members`) türde kendi kaydını ekler ve düzenler; tür `memberEntry()` ile açar:
+Yönetime giremeyen kişi (hazır rol Üye; yetkisi "Kendi kayıtlarını girme", `km_submit_content`) türde kendi kaydını
+ekler ve düzenler; tür `memberEntry()` ile açar:
 
 ```php
 public function memberEntry(): ?array
 {
-    return ['days' => 30, 'limit' => 20];   // 30 gün yayında, üye başına 20 kayıt; 'review' => false: onaysız
+    return ['days' => 30, 'limit' => 20];   // 30 gün yayında, kişi başına 20 kayıt; 'review' => false: onaysız
 }
 ```
 
-- **Durumlar:** `pending` (onay bekliyor), `publish`, `rejected` (ret gerekçesi üyeye), `expired` (süresi doldu;
+- **Durumlar:** `pending` (onay bekliyor), `publish`, `rejected` (ret gerekçesi kişiye), `expired` (süresi doldu;
   zamanlanmış görev 15 dakikada bir), `draft`. Sütunlar: `owner_type` / `owner_id`, `published_at`, `expires_at`,
   `review_note`. Yayındaki kaydı düzenlemek onayı yeniler; süresi dolanı düzenleyip göndermek yeniler.
-- **Onay:** Üyelik › "Üye kayıtları onaydan geçsin" (varsayılan açık; türün `review`'i önce gelir). Panelde
-  düzenleyicide Onayla / Reddet (yayınlama yetkisi), Genel bakış'ta "Onay bekleyen üye kayıtları" kartı, türün
-  yetkisi olanlara bildirim; üyeye anlık bildirim (onay, ret, süre dolumu).
-- **Form:** türün alanları; alan tanımında `member: false` olan alan üyeye görünmez, üye değiştiremez (öne çıkan,
-  iç not). `post`, `slug`, `rows`, `icon` alanları üyeye kapalı. Kayıt sitenin o anki dilinde yazılır.
-- **Sınırlar:** e-postası doğrulanmış üye; yayında + onay bekleyen kayıt `limit`'i; görsel kotası (Üyelik › "Üye başına
-  görsel"); görsel alanında yalnızca üyenin yüklediği görseller; üye başına saatte 60 yazma, 100 yükleme.
-- **Site:** Hesabım › türün bölümü ("Kayıtlarım"; `pages/account/content.js`); uçlar `/members/content/{tür}`,
-  görsel `/members/media`. Panelin türünde (profilin `panel.js`) `members: true`: listede üye ve bitiş sütunu, onay
-  durumları.
-- Hesabı silinen üyenin kayıtları çöpe gider, kullanılmayan görselleri silinir; üyelerin iki günden eski, hiçbir
-  yerde kullanılmayan yüklemelerini günlük görev siler. Yedekte sahip e-postasının özetiyle taşınır; geri yüklemede
-  bu sitede aynı e-postalı üye varsa ona bağlanır, yoksa kayıt sahipsiz kalır.
+- **Onay:** Üyelik › "Üye kayıtları onaydan geçsin" (`account.content_review`, varsayılan açık; türün `review`'i önce
+  gelir). Düzenleyicide Onayla / Reddet (yayınlama yetkisi), Genel bakış'ta "Onay bekleyen üye kayıtları" kartı, türün
+  yetkisi olanlara bildirim (`content.pending`).
+- **Uçlar (6.0, K69):** içerik uçlarının kendisi (`/content/{tür}…`, `/schema/{tür}`, görsel `POST /media`); türün
+  yetkisi olmayan kişi için ikinci strateji `Modules\Content\MemberEntry`: şema kısa form (`entry: true`, alanlar,
+  `limit`, `active`, `days`, `review`, `verified`), gövde `{ status: publish | draft, values }`, dil `?locale=`. Sıralama,
+  onay, seçenek, çeviri türün yetkisini ister. Kişi kendi kaydını siler (Silinenler'e).
+- **App'te (4b2):** kişi türü app'in İçerik bölümünde görür (`/auth/me` `entry_types`); liste ve kayıt adresleri
+  (`/app/icerik/<tür>`, `/app/olustur/<tür>`) ona Kayıtlarım'ı (kısa form) açar, türün yetkisi olana yönetimle aynı
+  düzenleyiciyi. Onay ya da ret sahibine app'in zilinde bildirilir (`content.reviewed`; ret gerekçesi iletide).
+- **Form:** türün alanları; alan tanımında `member: false` olan alan kişiye görünmez, kişi değiştiremez (öne çıkan,
+  iç not). `post`, `slug`, `rows`, `icon` alanları kapalı. Kayıt tek dilde (istekteki `locale`) yazılır.
+- **Sınırlar:** e-postası ya da telefonu doğrulanmış kişi; yayında + onay bekleyen kayıt `limit`'i; görsel kotası
+  (Üyelik › "Üye başına görsel", `account.media_limit`); görsel alanında yalnızca kişinin yüklediği görseller.
+- Hesabı silinen kişinin kayıtları çöpe gider (`ErasesPersonalData`); kısa formdan yüklenip iki günden eski, hiçbir
+  kayda bağlanmamış görselleri günlük görev siler (`content:member-orphans`). Yedekte sahip e-postasının özetiyle
+  taşınır; geri yüklemede bu sitede aynı e-postalı kişi varsa ona bağlanır, yoksa kayıt sahipsiz kalır.
 
-### Üye profili (kullanıcı adı, telefon, fotoğraf, projenin alanları)
+### Herkese açık profil (kullanıcı adı, fotoğraf, projenin alanları)
 
-Site üyesinin (araç `members`) profili `Modules\Members\MemberProfile`: kullanıcı adı (kayıtta addan, Hesabım'dan
-değişir; eski adres yenisine 301), telefon (isteğe bağlı; Üyelik › "Telefon zorunlu"), fotoğraf (üyenin yüklediği
-görsel), "hakkında" ve projenin alanları:
+Kişinin profili çatıda (6.0, `App\Modules\Account\PublicProfile`): kullanıcı adı, fotoğraf, "hakkında" ve projenin
+alanları (Hesabım › Profil ve Gizlilik):
 
 ```php
 // config/project.php
@@ -197,15 +206,15 @@ görsel), "hakkında" ve projenin alanları:
 ],
 ```
 
-- **Herkese açık profil:** rota `member` (`/uye/<kullanıcı-adı>/`; çatının araç rotası). Her zaman ad, kullanıcı adı,
-  fotoğraf ve üyelik ayı; telefon, "hakkında" ve alanlar yalnızca üye "Profilimde göster" derse (alanın `public`'i ilk
-  değer). E-posta hiçbir zaman. Bölümü olmayan profil noindex; site haritasında yok.
-- **Bölümler (üyenin paylaştıkları):** üyenin girdiği içerik türleri çatıda (Üyelik › "Profilde üyenin kayıtları").
-  Başka araç kendi bölümünü `boot()`'unda ekler, görünürlüğü kendi bool ayarıyla:
-  `MemberProfile::section('posts', 'Gönderileri', fn (int $memberId, string $locale) => [['title' => …, 'url' => …, 'text' => …]], 'social.profile')`.
-- Sayfanın verisi ve <head>'i modülden: `PageData::provide('member', fn ($locale, $slug) => …)`. Aynı kayıtla başka
+- **Sayfa:** çatının rotası `profile` (`/uye/<kullanıcı-adı>/`). Her zaman ad, kullanıcı adı ve fotoğraf; "hakkında" ve
+  alanlar yalnızca kişi Gizlilik'te açarsa (alanın `public`'i ilk değer). E-posta hiçbir zaman. Bölümü olmayan profil
+  noindex; site haritasında yok.
+- **Bölümler (kişinin paylaştıkları):** kişinin girdiği içerik türleri çatıda (Üyelik › "Profilde kişinin kayıtları").
+  Başka modül kendi bölümünü `boot()`'unda ekler, görünürlüğü kendi bool ayarıyla:
+  `PublicProfile::section('posts', 'Gönderileri', fn (int $userId, string $locale) => [['title' => …, 'url' => …, 'text' => …]], 'social.profile')`.
+- Sayfanın verisi ve <head>'i modülden: `PageData::provide('profile', fn ($locale, $slug) => …)`. Aynı kayıtla başka
   modül de içerik türü olmayan bir sayfa verebilir (`_head`, `_tags`, `_ssr`, `_redirect`; PageData).
-- Uç: `PUT /members/me` (`name`, `username`, `phone`, `avatar`, `values`, `privacy`); `GET /members/me` → `profile`.
+- Uçlar: `PUT /me` (ad, kullanıcı adı), `GET` / `PUT /me/privacy` (gizlilik ve alanların değerleri).
 
 ### Rezervasyonlu tür (tur, otel, kiralama, transfer…)
 
@@ -304,7 +313,8 @@ Kancalar (yöntem → arayüz; `Module::HOOKS`): `capabilities` `ProvidesCapabil
 `ProvidesWidgets`, `schemas` `ProvidesSchemas`, `overview` `ProvidesOverview`, `aiOverview` `ProvidesAiOverview`,
 `badges` `ProvidesBadges`, `csp` `ProvidesCsp`, `aiCapabilities` `ProvidesAiCapabilities`, `oracles`
 `ProvidesOracles`, `portalRoles` / `portalGroups` / `portalPages` `ProvidesPortalRoles` / `ProvidesPortalGroups` /
-`ProvidesPortalPages`, `panelNotices` `ProvidesPanelNotices`, `boot` `Boots`, `schedule` `Schedules`. Her arayüzün
+`ProvidesPortalPages` (6.0'dan etkisiz: portal Site üyeliğiyle kalktı, kişinin sayfaları app'te; 7.0'da kalkar), `panelNotices` `ProvidesPanelNotices`, `loginMethods` `ProvidesLoginMethods`, `personalData`
+`ProvidesPersonalData`, `erasePersonalData` `ErasesPersonalData`, `boot` `Boots`, `schedule` `Schedules`. Her arayüzün
 belgesi kendi dosyasında (`app/Core/Hooks/`). Yöntemi yazılıp arayüzü bildirilmeyen kanca çağrılmazdı: böyle paket
 yüklenmez (Araç Pazarı nedenini yazar), çatının ve projenin modülünü `ArchitectureTest` durdurur. Kancayı uygulayan
 açık modüller: `Modules::with(Arayüz::class)`.

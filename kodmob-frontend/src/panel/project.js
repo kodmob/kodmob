@@ -6,12 +6,13 @@
  * erkenden yükler. Biçim: extension.js.
  */
 import * as panel from '@profile/panel.js';
-import { panelTypes, projectPages } from './extension.js';
+import { projectPages } from './extension.js';
 import { usePages, useTypes } from './routes.js';
-import { runtimePages, runtimeTypes } from './runtime-pages.js';
+import { runtimePages } from './runtime-pages.js';
+import { TYPES } from './content-types.js';
 
-/** Panelin bütün içerik türleri: projeninkiler + paketlerinki + blog ve blok sayfaları. */
-export const TYPES = panelTypes(panel.TYPES, runtimeTypes(new Set(Object.keys(panelTypes(panel.TYPES)))));
+/** Panelin bütün içerik türleri: projeninkiler + paketlerinki + blog ve blok sayfaları (app de okur: content-types.js, K72). */
+export { TYPES };
 
 /** Projenin ve modüllerin özel sayfaları (menü, Tüm İşlemler, tur, arama, tembel yükleme). */
 const BUILT = projectPages(panel.PAGES);

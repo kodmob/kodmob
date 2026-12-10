@@ -5,6 +5,7 @@ namespace App\Core\AiNative;
 use App\Core\Exceptions\ConflictException;
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\NotFoundException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Security\OneTimeCode;
 use App\Core\Support\Clock;
 use App\Core\Support\Text;
@@ -147,7 +148,7 @@ final class ActionEngine
             }
             $plan = $this->dryRun($capabilityId, (array) ($params['input'] ?? []), $ctx);
             if (! $plan['valid']) {
-                throw new ConflictException('km_ai_precondition_failed', 'Aksiyon ön koşulları sağlanmadı: '.implode('; ', $plan['precondition_violations']));
+                throw new ConflictException('km_ai_precondition_failed', MessageCatalog::format('Aksiyon ön koşulları sağlanmadı: {reasons}', ['reasons' => implode('; ', $plan['precondition_violations'])]));
             }
             $simulationId = (string) $plan['simulation_id'];
         }
@@ -300,7 +301,7 @@ final class ActionEngine
                 ],
             );
 
-            throw new DomainException('km_ai_execution_failed', 'Aksiyon uygulanırken hata oluştu: '.mb_substr($e->getMessage(), 0, 200), 500);
+            throw new DomainException('km_ai_execution_failed', MessageCatalog::format('Aksiyon uygulanırken hata oluştu: {error}', ['error' => mb_substr($e->getMessage(), 0, 200)]), 500);
         }
 
         $result = $execOut['result'];

@@ -13,13 +13,17 @@
  */
 import { API, STORAGE_KEYS } from './config.js';
 import { storage } from './storage.js';
+import { languageHeader } from './language.js';
 
 export class AuthError extends Error {
-    constructor(message, status = 0, code = '') {
+    /** `fields`: alan → hata (kayıt, doğrulama); `ticket`: iki adımlı doğrulamanın bileti (`otp_required`). */
+    constructor(message, status = 0, code = '', extra = {}) {
         super(message);
         this.name = 'AuthError';
         this.status = status;
         this.code = code;
+        this.fields = extra.fields || {};
+        this.ticket = extra.ticket || '';
     }
 }
 
@@ -49,16 +53,17 @@ function writeTab(value) {
 
 let memory = typeof window !== 'undefined' ? readTab() : { ...EMPTY };
 
-async function post(path, body, token = null) {
+async function post(path, body, token = null, method = 'POST') {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
         const response = await fetch(`${API.base}${API.auth}${path}`, {
-            method: 'POST',
+            method,
             credentials: 'same-origin',
             headers: {
                 'Content-Type': 'application/json',
                 Accept: 'application/json',
+                ...languageHeader(),
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
             body: body ? JSON.stringify(body) : undefined,
@@ -76,6 +81,14 @@ async function post(path, body, token = null) {
         clearTimeout(timer);
     }
 }
+
+/** Sunucunun hatası: mesajı (isteğin dilinde), kodu, alan hataları. */
+const failure = (result, fallback, code) => new AuthError(
+    result.data.message || fallback,
+    result.status,
+    result.data.code || code,
+    { fields: result.data.details?.fields || {} },
+);
 
 function storeTokens(data) {
     memory = { token: data.token, expiry: Date.now() + Number(data.expires_in || 0) * 1000 };
@@ -118,25 +131,111 @@ export const auth = {
     async login(username, password, code = '') {
         const { ok, status, data } = await post('/token', { username, password, ...(code ? { code } : {}) });
         if (!ok) {
+            // Sunucunun mesajı isteğin dilinde (hatalı şifre, kilit, onay bekleyen hesap); yoksa yedek metin.
             const tooMany = status === 429 || data.code === 'jwt_auth_too_many_attempts';
             const badCode = data.code === 'jwt_auth_otp_invalid';
             throw new AuthError(
-                tooMany
-                    ? (data.message || 'Çok fazla hatalı deneme. Bir süre bekleyip tekrar deneyin.')
-                    : badCode ? (data.message || 'Doğrulama kodu hatalı.') : 'Kullanıcı adı veya şifre hatalı.',
+                data.message || (tooMany
+                    ? 'Çok fazla hatalı deneme. Bir süre bekleyip tekrar deneyin.'
+                    : badCode ? 'Doğrulama kodu hatalı.' : 'Kullanıcı adı veya şifre hatalı.'),
                 status,
                 data.code || 'jwt_auth_failed'
             );
         }
-        // Şifre doğru, iki adımlı doğrulama açık: giriş ekranı kodu sorar ve aynı isteği kodla yineler.
+        // Şifre doğru, iki adımlı doğrulama açık: giriş ekranı kodu sorar; kod bilete gider (twoFactor) ya da aynı istek
+        // kodla yinelenir.
         if (data.code === 'otp_required') {
-            throw new AuthError(data.message || 'Doğrulama kodunu girin.', status, 'otp_required');
+            throw new AuthError(data.message || 'Doğrulama kodunu girin.', status, 'otp_required', { ticket: data.ticket || '' });
         }
         if (!data.token) {
             throw new AuthError('Sunucudan beklenmeyen bir yanıt alındı.', status, 'km_bad_response');
         }
         storeTokens(data);
         return data;
+    },
+
+    /** Girişin ikinci adımı: şifreden (ya da başka yöntemden) sonra verilen bilet + doğrulayıcı kodu ya da yedek kod. */
+    async twoFactor(ticket, code) {
+        const result = await post('/two-factor', { ticket, code });
+        if (!result.ok || !result.data.token) throw failure(result, 'Doğrulama kodu hatalı.', 'jwt_auth_otp_invalid');
+        storeTokens(result.data);
+        return result.data;
+    },
+
+    /**
+     * Dış hesapla girişin sonu: dönüşün tek kullanımlık anahtarı (`?ext=`, 2 dakika) → oturum ya da iki adımlı doğrulama
+     * bileti (`otp_required`).
+     */
+    async external(token) {
+        const { ok, status, data } = await post('/external', { token });
+        if (!ok) throw new AuthError(data.message || 'Giriş tamamlanamadı. Yeniden deneyin.', status, data.code || 'km_external_failed');
+        if (data.code === 'otp_required') {
+            throw new AuthError(data.message || 'Doğrulama kodunu girin.', status, 'otp_required', { ticket: data.ticket || '' });
+        }
+        if (!data.token) throw new AuthError('Sunucudan beklenmeyen bir yanıt alındı.', status, 'km_bad_response');
+        storeTokens(data);
+        return data;
+    },
+
+    /**
+     * Kodla giriş yöntemi (`kind: code`, ör. SMS ile giriş paketi): `POST /auth/<yöntem>/start` kodu gönderir (yanıt
+     * numaradan bağımsız), `/enter` kodla girer. Numaranın hesabı yoksa ve kayıt açıksa `km_sms_signup` (alanlar
+     * `error.fields`'ta): ad ve onayla aynı istek yinelenir.
+     */
+    async codeStart(method, body) {
+        const result = await post(`/${encodeURIComponent(method)}/start`, body);
+        if (!result.ok) throw failure(result, 'Kod gönderilemedi.', 'km_code_failed');
+        return result.data;
+    },
+
+    async codeEnter(method, body) {
+        const { ok, status, data } = await post(`/${encodeURIComponent(method)}/enter`, body);
+        if (!ok) throw failure({ ok, status, data }, 'Kod doğrulanamadı.', 'km_code_failed');
+        if (data.code === 'otp_required') {
+            throw new AuthError(data.message || 'Doğrulama kodunu girin.', status, 'otp_required', { ticket: data.ticket || '' });
+        }
+        if (!data.token) throw new AuthError('Sunucudan beklenmeyen bir yanıt alındı.', status, 'km_bad_response');
+        storeTokens(data);
+        return data;
+    },
+
+    /** Sitenin giriş yöntemleri ve kayıt ayarı (`GET /auth/methods`; kişisel veri yok). */
+    async methods() {
+        const result = await post('/methods', null, null, 'GET');
+        return result.ok ? result.data : { methods: [], registration: 'closed' };
+    },
+
+    /**
+     * Kayıt: açık kayıtta oturum açılır (yanıt girişinkiyle aynı, `next: verify`); onaylıda `{ next: 'approval', message }`.
+     * Alan hataları `error.fields`'ta.
+     */
+    async register(body) {
+        const result = await post('/register', body);
+        if (!result.ok) throw failure(result, 'Kayıt alınamadı.', 'km_registration_failed');
+        if (result.data.token) storeTokens(result.data);
+        return result.data;
+    },
+
+    /** Oturumdaki kişinin özeti ve sonraki adımı (`GET /auth/me`); oturum yoksa null. */
+    async me() {
+        const token = await this.validToken().catch(() => null);
+        if (!token) return null;
+        const result = await post('/me', null, token, 'GET');
+        return result.ok ? result.data : null;
+    },
+
+    /** E-posta doğrulama kodu (oturumla). Yanıtta sonraki adım. */
+    async verifyEmail(code) {
+        const result = await post('/verify', { code }, await this.validToken());
+        if (!result.ok) throw failure(result, 'Kod doğrulanamadı.', 'km_verify_failed');
+        return result.data;
+    },
+
+    /** Doğrulama kodunu ve bağlantıyı yeniden gönderir (saatte 3). */
+    async resendVerification() {
+        const result = await post('/verify/resend', null, await this.validToken());
+        if (!result.ok) throw failure(result, 'Kod gönderilemedi.', 'km_verify_failed');
+        return result.data;
     },
 
     /**

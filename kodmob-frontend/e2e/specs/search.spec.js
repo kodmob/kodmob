@@ -24,7 +24,7 @@ test('panel araması: sayfa, ayar ve kayıt', async ({ page, request }) => {
     await expect(smtp).toContainText('Sistem Ayarları › E-posta');
     await expect(smtp.locator('mark').first()).toHaveText(/SMTP/i);
     await input.press('Enter');
-    await expect(page).toHaveURL(/\/panel\/sistem-ayarlari\/e-posta$/);
+    await expect(page).toHaveURL(/\/yonetim\/sistem-ayarlari\/e-posta$/);
     // Vurgu (pn-spotlight) 2,4 sn sürer, yavaş çalışmada kaçabilir: kalıcı olan odak denetlenir (bölümün ilk alanı).
     await expect(page.locator('[data-setting="mail"]').locator('input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])').first()).toBeFocused({ timeout: 12000 });
     await expect(input).toHaveValue('');
@@ -36,13 +36,13 @@ test('panel araması: sayfa, ayar ve kayıt', async ({ page, request }) => {
         const notify = results.locator('[data-search-key="set:brief.notify_email"]');
         await expect(notify).toContainText('Proje Ayarları › Talepler');
         await notify.click();
-        await expect(page).toHaveURL(/\/panel\/proje-ayarlari\?grup=talepler$/, { timeout: 12000 });
+        await expect(page).toHaveURL(/\/yonetim\/proje-ayarlari\?grup=talepler$/, { timeout: 12000 });
         const field = page.locator('[data-setting="brief.notify_email"]');
         await expect(field).toHaveClass(/pn-spotlight/, { timeout: 12000 });
         await expect(field.locator('input')).toBeFocused();
     }
 
-    // Türkçe karakter yazmadan: "iki adimli" → İki adımlı doğrulama (Profilim).
+    // Türkçe karakter yazmadan: "iki adimli" → İki adımlı doğrulama (app'in Hesabım'ı; K55).
     await input.click();
     await input.fill('iki adimli');
     await expect(results.locator('[data-search-key="field:profile.two_factor"]')).toContainText('İki adımlı doğrulama');
@@ -52,7 +52,9 @@ test('panel araması: sayfa, ayar ve kayıt', async ({ page, request }) => {
     const hit = results.locator(`[data-search-key="projects:${project.id}"]`);
     await expect(hit).toBeVisible();
     await hit.click();
-    await expect(page).toHaveURL(new RegExp(`/panel/projeler/${project.id}$`));
+    // 4e (K85): kayıt app'te açılır (yönetimin adresi oraya gider).
+    await expect(page).toHaveURL(new RegExp(`/app/icerik/projeler/${project.id}$`));
+    await page.goto('/yonetim/');
 
     // Boş kutu: son açılanlar; Esc kapatır.
     await page.keyboard.press('Control+k');
@@ -79,10 +81,10 @@ test('panel araması: sayfa, ayar ve kayıt', async ({ page, request }) => {
     await mobileInput.fill(sms ? 'sms saglayici' : 'smtp sunucu');
     await page.locator(`[data-search-list=mobile] [data-search-key="field:${sms ? 'sms.provider' : 'mail.host'}"]`).click();
     if (sms) {
-        await expect(page).toHaveURL(/\/panel\/sistem-ayarlari\/sms$/);
+        await expect(page).toHaveURL(/\/yonetim\/sistem-ayarlari\/sms$/);
         await expect(page.locator('[data-setting="sms.provider"]')).toHaveClass(/pn-spotlight/, { timeout: 12000 });
     } else {
-        await expect(page).toHaveURL(/\/panel\/sistem-ayarlari\/e-posta$/);
+        await expect(page).toHaveURL(/\/yonetim\/sistem-ayarlari\/e-posta$/);
     }
     expect(errors()).toEqual([]);
 });

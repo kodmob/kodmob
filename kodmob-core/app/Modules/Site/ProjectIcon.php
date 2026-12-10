@@ -3,6 +3,7 @@
 namespace App\Modules\Site;
 
 use App\Core\Settings\SettingsService;
+use App\Core\Support\PanelUrl;
 use App\Modules\Media\MediaLibrary;
 use Throwable;
 
@@ -112,12 +113,13 @@ final class ProjectIcon
         $panel = $app === 'panel';
 
         return [
+            // Kimlik 5.x'teki gibi kalır: kurulu uygulama yeni kökte de aynı uygulama sayılır.
             'id' => $panel ? '/panel/' : '/',
             'name' => $panel ? $name.' · Panel' : $name,
             'short_name' => mb_substr($panel ? 'Panel' : $short, 0, 24),
             'lang' => $lang,
-            'start_url' => $panel ? '/panel/' : '/',
-            'scope' => $panel ? '/panel/' : '/',
+            'start_url' => $panel ? PanelUrl::base().'/' : '/',
+            'scope' => $panel ? PanelUrl::base().'/' : '/',
             'display' => 'standalone',
             'theme_color' => preg_match('/^#[0-9a-f]{6}$/i', $color) ? $color : '#0B1733',
             'background_color' => '#F6F7F9',

@@ -73,6 +73,18 @@ $manifest = $router->manifest();
 $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
 $path = rawurldecode((string) (parse_url($uri, PHP_URL_PATH) ?: '/'));
 
+// 5.x'in yönetim adresi (/panel/…): kalıcı olarak yenisine (6.0: kök sitenin varsayılan dilinden, /yonetim/ ya da
+// /manage/; manifest `panel.base`). Sayfa adlarının yeni haline yönetim kendisi çevirir (src/panel/routes.js); hash
+// (`/panel/#/…`) tarayıcıda kalır. panel/sdk.js dosyadır, buraya gelmez.
+$adminBase = (string) ($manifest['panel']['base'] ?? '');
+if ($adminBase !== '' && $adminBase !== '/panel' && preg_match('#^/panel(/[^.]*|/index\.html)?$#', $path, $old)) {
+    $query = (string) parse_url($uri, PHP_URL_QUERY);
+    $rest = ($old[1] ?? '') === '/index.html' ? '/' : (string) ($old[1] ?? '/');
+    header('Location: '.$adminBase.($rest === '' ? '/' : str_replace('%2F', '/', rawurlencode($rest))).($query !== '' ? '?'.$query : ''), true, 301);
+    header('Cache-Control: max-age=3600');
+    exit;
+}
+
 // Sayfa düzenleyicinin önizlemesi (panel; Site\Blocks\PreviewToken): geçerli anahtar önbelleği atlar, taslak
 // bloklar çizilir ve sayfa panelin çerçevesinde (aynı köken) açılabilir. Geçersiz anahtar yok sayılır.
 require_once $core.'/app/Modules/Site/Blocks/PreviewToken.php';
@@ -108,7 +120,7 @@ if ($path === '/robots.txt') {
     }
     exit($seoOn && isset($seo['robots']) && is_string($seo['robots'])
         ? $seo['robots']
-        : "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /panel/\n".($site !== '' ? "\nSitemap: {$site}/sitemap.xml\n" : ''));
+        : "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: ".($adminBase !== '' ? $adminBase : '/panel')."/\n".($site !== '' ? "\nSitemap: {$site}/sitemap.xml\n" : ''));
 }
 if ($seoOn && ! empty($seo['indexnow']) && $path === '/'.$seo['indexnow'].'.txt') {
     header('Content-Type: text/plain; charset=UTF-8');
@@ -252,6 +264,15 @@ if (empty($manifest['indexable'])) {
     header('X-Robots-Tag: noindex, nofollow');
 } elseif ($match['kind'] === 'llms') {
     header('X-Robots-Tag: noindex');
+}
+
+// Tek sayfa (app, 6.0; Router `spa`): kabuk olduğu gibi, içeriği ön yüz kendi uçlarından alır (yönetim gibi). Sayfa
+// önbelleğine ve kenar önbelleğine girmez, arama motorlarına kapalı.
+if ($match['kind'] === 'page' && ! empty($match['route']['spa'])) {
+    header('Cache-Control: no-cache, no-store, must-revalidate');
+    header('X-Robots-Tag: noindex, nofollow');
+    readfile($match['shell']);
+    exit;
 }
 
 // ------------------------------------------------------------ önbellek

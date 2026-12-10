@@ -26,6 +26,15 @@ const PHP = path.join(KAYNAK, 'php', 'php.exe');
 const CORE = path.join(KAYNAK, 'app', 'kodmob-core');
 const SITE = path.join(KAYNAK, 'app', 'public_html');
 const ROUTER = path.join(CORE, 'dev', 'router.php');
+
+/** Yönetimin kökü (6.0: sitenin varsayılan dilinden, /yonetim ya da /manage; derlemenin km-manifest.json'ı). */
+function yonetim() {
+    try {
+        return JSON.parse(fs.readFileSync(path.join(SITE, 'km-manifest.json'), 'utf8')).panel?.base || '/panel';
+    } catch {
+        return '/panel';
+    }
+}
 const YEDEK_SAYISI = 30;
 
 app.setName(AYAR.name);
@@ -208,7 +217,7 @@ async function yedektenDon() {
         fs.copyFileSync(filePaths[0], yol.db);
         await artisan(['migrate', '--force']);
         await sunucuBaslat();
-        pencere.loadURL(`http://127.0.0.1:${port}/panel/`);
+        pencere.loadURL(`http://127.0.0.1:${port}${yonetim()}/`);
     } catch (e) {
         dialog.showErrorBox('Geri yüklenemedi', e.message);
     }
@@ -258,7 +267,7 @@ async function baslat() {
         if ((await kullaniciSayisi()) === 0) {
             pencere.loadFile(path.join(HERE, 'kurulum.html'));
         } else {
-            pencere.loadURL(`http://127.0.0.1:${port}/panel/`);
+            pencere.loadURL(`http://127.0.0.1:${port}${yonetim()}/`);
         }
         await projeKancasi();
     } catch (e) {

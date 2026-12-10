@@ -2,7 +2,7 @@
  * Projenin panel uzantısı. Çatının panel dosyalarına dokunmadan eklenir (kodmob-frontend/src/panel/project.js okur;
  * biçim kodmob-frontend/src/panel/extension.js).
  *
- * `TYPES`: içerik türleri; anahtar API'deki addır (kodmob-core config/project.php → /admin/content/products).
+ * `TYPES`: içerik türleri; anahtar API'deki addır (kodmob-core config/project.php → /content/products).
  * - `slug`: paneldeki adres parçası (/panel/urunler) · `record`: kayıt adı (işlem kaydı, canlı şerit)
  * - `can`: düzenleme yetkisi · `orderable`: listede sürükle-bırak sıralama
  * - `featured`: listede "Öne çıkan" sütunu · `guide`: Kullanım Kılavuzu turundaki tanıtım

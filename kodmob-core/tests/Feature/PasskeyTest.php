@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * Geçiş anahtarı (Auth\Services\Passkeys, WebAuthn; docs/done-giris-kurtarma-raporu.md). Doğrulayıcı testte taklit edilir:
- * P-256 anahtarı (tests/fixtures/apple/test-key.p8) ile istemci verisi ve doğrulayıcı verisi kurulup imzalanır.
+ * P-256 anahtarı (tests/fixtures/keys/p256-test.p8) ile istemci verisi ve doğrulayıcı verisi kurulup imzalanır.
  * Alan adı sunucunun kayıt seçeneklerinden, köken isteğin adresinden (tarayıcının yazacağı gibi).
  */
 class PasskeyTest extends TestCase
@@ -27,7 +27,7 @@ class PasskeyTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->key = openssl_pkey_get_private((string) file_get_contents(base_path('tests/fixtures/apple/test-key.p8')));
+        $this->key = openssl_pkey_get_private((string) file_get_contents(base_path('tests/fixtures/keys/p256-test.p8')));
         $this->credentialId = random_bytes(20);
         $this->rpId = '';
         $this->origin = '';

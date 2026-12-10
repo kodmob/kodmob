@@ -6,9 +6,16 @@ use App\Core\Activity\Activity;
 use App\Core\Content\ContentIndex;
 use App\Core\Content\Locales;
 use App\Core\Content\MediaPayload;
+use App\Core\Content\PageCache;
 use App\Core\Content\Types;
+use App\Core\Exceptions\DomainException;
+use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Http\Controller;
+use App\Core\Http\Field;
+use App\Core\Http\MessageCatalog;
+use App\Core\Http\Schema;
+use App\Core\Http\UiLanguage;
 use App\Core\Modules;
 use App\Core\Security\Capability;
 use App\Core\Support\Paths;
@@ -21,6 +28,7 @@ use App\Modules\Site\Blocks\BlockRenderer;
 use App\Modules\Site\Blocks\Layouts;
 use App\Modules\Site\Blocks\PreviewToken;
 use App\Modules\Site\Blocks\ZoneDefaults;
+use App\Modules\Site\Pages\PageSwitch;
 use App\Modules\Site\Pages\PageType;
 use App\Modules\Site\Render\Router;
 use Illuminate\Http\Request;
@@ -36,6 +44,7 @@ use Illuminate\Http\Request;
  *   GET    /admin/layouts/{zone}/revisions        yayın geçmişi; POST …/revisions/{id} taslağa alır
  *   POST   /admin/layouts/preview                 önizleme anahtarı (çerçevedeki sayfa için; 2 saat)
  *   POST   /admin/layouts/assist | translate | suggest   Jarvis: blok metni yaz, çevir, sayfaya bölüm öner
+ *   PUT    /admin/site-pages/{name}               { active } derlenmiş sayfayı aç / kapat (Sayfalar; Site\Pages\PageSwitch)
  *   GET    /admin/blocks                          Keşfet: bloklar, kategorileri, kitaplıkta mı
  *   PUT    /admin/blocks/{type}                   { added } kitaplığa ekle / çıkar
  */
@@ -61,7 +70,8 @@ final class LayoutsController extends Controller
                 array_push($images, ...Layouts::images((array) $blocks));
             }
             $out[$key] = [
-                'label' => (string) ($zone['label'] ?? $key),
+                // Bölgenin adı isteğin dilinde ("Bütün sayfalar · üstte": parçaları ayrı; 6.0, K41).
+                'label' => MessageCatalog::joined((string) ($zone['label'] ?? $key)),
                 'routes' => array_values((array) ($zone['routes'] ?? [])),
                 'defaults' => BlockData::objects($defaults),
                 'published' => $state[$key]['published'] === null ? null : BlockData::objects($state[$key]['published']),
@@ -72,13 +82,15 @@ final class LayoutsController extends Controller
         return [
             'built' => $router !== null && is_file(BlockLibrary::file()),
             'blocks' => (object) $this->blocks(),
-            'categories' => (object) $data['categories'],
+            'categories' => (object) array_map(static fn ($name) => MessageCatalog::text((string) $name), (array) $data['categories']),
             'icons' => $data['icons'],
             'pages' => [
-                ...array_map(fn (array $page) => $page + ['samples' => (object) ($router ? $this->samples($page, $router) : [])], BlockLibrary::pages()),
+                ...array_map(fn (array $page) => ['label' => self::pageLabel($page)] + $page + ['samples' => (object) ($router ? $this->samples($page, $router) : [])], BlockLibrary::pages()),
                 ...array_map(static fn (array $page) => array_diff_key($page, ['zone' => 1]), $records),
             ],
             'zones' => (object) $out,
+            // Panelden kapatılan derlenmiş sayfalar (Sayfalar › etkin / pasif).
+            'off' => PageSwitch::off(),
             'locales' => Locales::all(),
             'defaultLocale' => Locales::default(),
             // Jarvis düğmeleri (anahtar yoksa gizli).
@@ -219,7 +231,44 @@ final class LayoutsController extends Controller
     /** Keşfet › Bloklar: kategorileriyle, kitaplıkta mı. */
     public function catalog(): array
     {
-        return ['items' => array_values($this->blocks()), 'categories' => (object) BlockLibrary::data()['categories']];
+        return ['items' => array_values($this->blocks()), 'categories' => (object) array_map(static fn ($name) => MessageCatalog::text((string) $name), (array) BlockLibrary::data()['categories'])];
+    }
+
+    /**
+     * Sayfalar › etkin / pasif. Profilin derlenmiş sayfası (`contact`) bu sitede açılır ya da kapanır
+     * (Site\Pages\PageSwitch); blok sayfası (`page@12`) yayına alınır ya da yayından kaldırılır (kaydın durumu,
+     * alanlarına dokunmadan; yayınlama yetkisiyle).
+     */
+    public function switchPage(Request $request, string $name): array
+    {
+        $body = self::switchSchema()->validate($this->input($request));
+        if (preg_match('/^'.preg_quote(PageType::ROUTE, '/').'@(\d+)$/', $name, $m)) {
+            $type = new PageType;
+            $user = $request->user();
+            if (! $user->can(Capability::PUBLISH_CONTENT) || ! $user->can($type->capability())) {
+                throw new DomainException('km_forbidden', 'Sayfayı yayına almak ya da kaldırmak için yayınlama yetkisi gerekir.', 403, ['capability' => Capability::PUBLISH_CONTENT]);
+            }
+            $record = $type->find((int) $m[1]) ?? throw NotFoundException::message('Böyle bir sayfa yok.');
+            $body['active'] ? $type->publish($record->id) : $type->unpublish($record->id);
+            $label = (string) ($record->data['i18n'][Locales::default()]['title'] ?? '') ?: $name;
+        } else {
+            $router = Router::load(Paths::siteRoot()) ?? throw ValidationException::field('name', 'Site derlenmemiş: önce derleyin.');
+            PageSwitch::set($router, $name, $body['active']);
+            $label = (string) (collect(BlockLibrary::pages())->firstWhere('name', $name)['label'] ?? $name);
+        }
+        // Sayfa ve ona bağlanan bütün sayfalar (menü) değişti: önbellekteki kopyalar silinir.
+        PageCache::flush();
+        Activity::subject('page', 0, $label);
+        Activity::with(['name' => $name, 'active' => $body['active']]);
+
+        return ['name' => $name, 'active' => $body['active']];
+    }
+
+    public static function switchSchema(): Schema
+    {
+        return Schema::object([
+            'active' => Field::boolean()->describe('true: sayfa sitede açık; false: kapalı (404, site haritasında yok, bağlantıları gizli).'),
+        ]);
     }
 
     public function toggle(Request $request, string $type): array
@@ -244,8 +293,9 @@ final class LayoutsController extends Controller
         foreach (BlockLibrary::blocks() as $type => $block) {
             $out[$type] = [
                 'type' => $type,
-                'label' => (string) $block['label'],
-                'description' => (string) ($block['description'] ?? ''),
+                // Adı, açıklaması ve alanların adları isteğin dilinde (katalog block.json'ları tarar; 6.0, K41).
+                'label' => MessageCatalog::text((string) $block['label']),
+                'description' => MessageCatalog::text((string) ($block['description'] ?? '')),
                 'category' => (string) ($block['category'] ?? 'section'),
                 'icon' => (string) ($block['icon'] ?? 'layers'),
                 'preview' => (string) ($block['preview'] ?? ''),
@@ -253,7 +303,7 @@ final class LayoutsController extends Controller
                 'needs' => array_values((array) ($block['needs'] ?? [])),
                 // `entry`: içeriği sayfadaki kayıttan (yalnızca kayıt sayfası şablonunda eklenir; tur programı…).
                 'scope' => (string) ($block['scope'] ?? ''),
-                'fields' => array_values((array) ($block['fields'] ?? [])),
+                'fields' => array_map(static fn ($field) => is_array($field) ? self::field($field) : $field, array_values((array) ($block['fields'] ?? []))),
                 'defaults' => ['data' => (object) ($block['defaults']['data'] ?? []), 'i18n' => (object) array_map(static fn ($v) => (object) $v, (array) ($block['defaults']['i18n'] ?? []))],
                 // Varsayılan kitaplıktaki (`library: true`) blok hep eklenebilir; diğerleri Keşfet'ten eklenir.
                 'core' => (bool) ($block['library'] ?? true),
@@ -262,6 +312,54 @@ final class LayoutsController extends Controller
         }
 
         return $out;
+    }
+
+    /**
+     * Sayfanın adı panelin dilinde: derleme sitenin her dilindeki adını yazar (`names`: menüdeki ya da başlıktaki ad);
+     * panelin dili sitede yoksa varsayılan dilindeki (katalogda varsa çevrilmiş). Kayıt sayfasına "· kayıt sayfası"
+     * eklenir; blok sayfasının adı sabit. `names`'i olmayan eski derlemede `label`'ın parçaları çevrilir.
+     *
+     * @param  array<string,mixed>  $page
+     */
+    private static function pageLabel(array $page): string
+    {
+        if (! empty($page['records'])) {
+            return MessageCatalog::text('Blok sayfası');
+        }
+        $names = array_filter((array) ($page['names'] ?? []), 'is_string');
+        if ($names === []) {
+            return MessageCatalog::joined((string) ($page['label'] ?? $page['name'] ?? ''));
+        }
+        $name = $names[UiLanguage::current()] ?? MessageCatalog::text((string) ($names[Locales::default()] ?? reset($names)));
+
+        return empty($page['entry']) ? $name : MessageCatalog::format('{name} · kayıt sayfası', ['name' => $name]);
+    }
+
+    /**
+     * Blok alanının adı, ipucu ve seçenek adları isteğin dilinde (satırların sütunları da); değerler değişmez.
+     *
+     * @param  array<string,mixed>  $field
+     * @return array<string,mixed>
+     */
+    private static function field(array $field): array
+    {
+        foreach (['label', 'help'] as $key) {
+            if (isset($field[$key]) && is_string($field[$key])) {
+                $field[$key] = MessageCatalog::text($field[$key]);
+            }
+        }
+        if (isset($field['options']) && is_array($field['options'])) {
+            $field['options'] = array_map(static fn ($option) => match (true) {
+                is_string($option) => MessageCatalog::text($option),
+                is_array($option) && isset($option['label']) => ['label' => MessageCatalog::text((string) $option['label'])] + $option,
+                default => $option,
+            }, $field['options']);
+        }
+        if (isset($field['columns']) && is_array($field['columns'])) {
+            $field['columns'] = array_map(static fn ($column) => is_array($column) ? self::field($column) : $column, $field['columns']);
+        }
+
+        return $field;
     }
 
     /**

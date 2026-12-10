@@ -3,6 +3,7 @@
 namespace App\Core\Sms;
 
 use App\Core\Exceptions\DomainException;
+use App\Core\Http\MessageCatalog;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -83,7 +84,7 @@ final class HttpsmsGateway implements SmsGateway
             /** @var Response $response */
             $response = $method === 'get' ? $request->get($base.$path, $data) : $request->post($base.$path, $data);
         } catch (ConnectionException $e) {
-            throw new DomainException('km_sms_failed', 'httpSMS\'e bağlanılamadı: '.mb_substr($e->getMessage(), 0, 200), 502);
+            throw new DomainException('km_sms_failed', MessageCatalog::format('httpSMS\'e bağlanılamadı: {error}', ['error' => mb_substr($e->getMessage(), 0, 200)]), 502);
         }
         $json = $response->json();
         if ($response->successful() && is_array($json)) {
@@ -97,6 +98,6 @@ final class HttpsmsGateway implements SmsGateway
             default => 'istek reddedildi'.($detail !== '' ? ': '.mb_substr($detail, 0, 200) : '.'),
         };
 
-        throw new DomainException('km_sms_failed', 'httpSMS: '.$message.' (HTTP '.$response->status().')', 422, ['provider_status' => $response->status()]);
+        throw new DomainException('km_sms_failed', MessageCatalog::format('httpSMS: {error} (HTTP {status})', ['error' => $message, 'status' => $response->status()]), 422, ['provider_status' => $response->status()]);
     }
 }

@@ -5,6 +5,8 @@ namespace App\Modules\System;
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Http\Controller;
+use App\Core\Http\MessageCatalog;
+use App\Core\Http\UiLanguage;
 use App\Core\Jobs\Background;
 use App\Core\Mail\MailLog;
 use App\Core\Mail\MailSettings;
@@ -39,17 +41,18 @@ final class BackgroundController extends Controller
             throw ValidationException::field('to', 'Geçerli bir e-posta adresi yazın.');
         }
         MailSettings::apply();
+        // Deneyen kişinin panel dilinde (6.0, K41).
         $mail = new SiteMail(
-            'Deneme e-postası · '.SiteManifest::siteName(),
-            ['Bu e-posta panelden gönderilen bir denemedir. Size ulaştıysa sitenin e-posta ayarları çalışıyor: talep bildirimleri ve ziyaretçilere giden yanıtlar bu yoldan gider.'],
-            facts: ['Yöntem' => (string) config('mail.default'), 'Gönderen' => trim(config('mail.from.name').' <'.config('mail.from.address').'>')],
-            mailLocale: 'tr',
+            MessageCatalog::format('Deneme e-postası · {site}', ['site' => SiteManifest::siteName(UiLanguage::current())]),
+            [MessageCatalog::text('Bu e-posta panelden gönderilen bir denemedir. Size ulaştıysa sitenin e-posta ayarları çalışıyor: talep bildirimleri ve ziyaretçilere giden yanıtlar bu yoldan gider.')],
+            facts: [MessageCatalog::text('Yöntem') => (string) config('mail.default'), MessageCatalog::text('Gönderen') => trim(config('mail.from.name').' <'.config('mail.from.address').'>')],
+            mailLocale: UiLanguage::current(),
         );
         try {
             Mail::to($to)->send($mail);
         } catch (Throwable $e) {
             MailLog::record($to, $mail->subjectLine, 'test', false, $e->getMessage());
-            throw new DomainException('km_mail_failed', 'Gönderilemedi: '.mb_substr($e->getMessage(), 0, 300), 422);
+            throw new DomainException('km_mail_failed', MessageCatalog::format('Gönderilemedi: {error}', ['error' => mb_substr($e->getMessage(), 0, 300)]), 422);
         }
         MailLog::record($to, $mail->subjectLine, 'test', true);
 

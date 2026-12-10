@@ -182,6 +182,30 @@ class ModulePagesTest extends TestCase
         $this->assertThrows(fn () => ToolManifest::read($dir), ValidationException::class, 'site.slots');
     }
 
+    /** Bloğun içindeki yuva da dolar (İletişim bloğunun formu, `contact.form`): yuvalar bölgeler çizildikten sonra. */
+    public function test_slot_inside_a_zone_block_is_filled(): void
+    {
+        $duyuru = $this->temp.'/duyuru';
+        File::ensureDirectoryExists($duyuru.'/blocks/yuvali');
+        file_put_contents($duyuru.'/blocks/yuvali/block.json', json_encode(['label' => 'Yuvalı', 'category' => 'content', 'fields' => []]));
+        file_put_contents($duyuru.'/blocks/yuvali/block.html', '<div class="yuvali"><!--km:slot announcements.extra--></div>');
+        $manifest = json_decode((string) file_get_contents($duyuru.'/kodmob-tool.json'), true);
+        $manifest['site']['routes'][0]['zones']['announcements.main']['blocks'] = [['type' => 'yuvali']];
+        file_put_contents($duyuru.'/kodmob-tool.json', json_encode($manifest, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+        ToolScaffold::create($this->temp, 'ekler', 'Ekler');
+        $ekler = json_decode((string) file_get_contents($this->temp.'/ekler/kodmob-tool.json'), true);
+        $ekler['site'] = ['routes' => [], 'slots' => ['announcements.extra' => 'ek']];
+        file_put_contents($this->temp.'/ekler/kodmob-tool.json', json_encode($ekler, JSON_UNESCAPED_UNICODE));
+        file_put_contents($this->temp.'/ekler/site/ek.tr.html', '<form class="ek-form"></form>');
+        Extensions::forget();
+        ModulePages::sync();
+
+        [, $html] = $this->render('/duyurular/');
+        $this->assertStringContainsString('<div class="yuvali"><form class="ek-form"></form></div>', $html);
+        $this->assertStringNotContainsString('km:slot', $html);
+    }
+
     public function test_site_routes_are_validated(): void
     {
         $dir = $this->temp.'/duyuru';

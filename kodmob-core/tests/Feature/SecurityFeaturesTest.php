@@ -58,7 +58,9 @@ class SecurityFeaturesTest extends TestCase
         $this->login('Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36')->assertOk();
         Mail::assertNotSent(SiteMail::class, 'tarayıcı güncellemesi yeni cihaz değil');
         $this->login('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile Safari/604.1')->assertOk();
-        Mail::assertSent(SiteMail::class, fn (SiteMail $m) => $m->hasTo('yonetici@kodmob.test') && str_contains($m->subjectLine, 'yeni bir cihaz'));
+        // Bağlantı app'in Hesabım › Giriş yöntemleri'ne (Profilim app'te; K55).
+        Mail::assertSent(SiteMail::class, fn (SiteMail $m) => $m->hasTo('yonetici@kodmob.test') && str_contains($m->subjectLine, 'yeni bir cihaz')
+            && str_ends_with((string) ($m->action['url'] ?? ''), '/app/hesabim/giris-yontemleri'));
     }
 
     public function test_required_two_factor_limits_the_panel_to_profile(): void

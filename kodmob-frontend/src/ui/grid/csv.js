@@ -1,3 +1,4 @@
+import { t } from '../../shell/i18n.js';
 /**
  * CSV üretimi (dfGrid). Excel'in Türkçe ayarlarıyla doğrudan açılır: UTF-8 BOM,
  * noktalı virgül ayırıcı, ondalık virgül. Formül enjeksiyonuna karşı `=`, `+`,
@@ -9,7 +10,7 @@ function cell(value) {
     if (value === null || value === undefined) return '';
     let text;
     if (typeof value === 'number') text = Number.isFinite(value) ? NUM.format(value) : '';
-    else if (typeof value === 'boolean') text = value ? 'Evet' : 'Hayır';
+    else if (typeof value === 'boolean') text = value ? t('ui.yes') : t('ui.no');
     else text = String(value);
     if (/^[=+\-@]/.test(text) && Number.isNaN(Number(text.replace(',', '.')))) text = `'${text}`;
     return /[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;

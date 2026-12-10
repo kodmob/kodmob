@@ -3,6 +3,7 @@
 namespace App\Core\Extensions;
 
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\ModuleDescriptor;
 
 /**
@@ -27,9 +28,13 @@ use App\Core\ModuleDescriptor;
  *                      `site.routes`'ta `"dynamic": "<kayıt adı>"`
  *   "account": [...]   (isteğe bağlı) üye paneli sayfaları (Hesabım; Site üyeliği modülü sunar): anahtar, parça
  *                      (`site/<page>.<dil>.html`), ad, ikon, koşul (`can`: ACCOUNT_CAN), sıra
+ *   "app": [...]       (isteğe bağlı; 6.0, K63) app'in sayfaları: anahtar, adres ve ad (Türkçe ve İngilizce), ikon, bölüm
+ *                      (`section`: app'in bölümü ya da paketin kendi bölümü), koşul (`can`: APP_CAN ya da yetki), hazır ES
+ *                      modülü (`script`; SDK'yı içe aktarır) ve şablon (`template`; `{lang}` ile dil başına) `app/`
+ *                      altında; app açılırken öğrenir (GET /v1/extensions), sayfa ilk açıldığında yükler
  *   tests/             PHP testleri · README.md · LICENSE
  *
- * Anahtar klasörün adıdır; çatının modül anahtarlarıyla çakışamaz. Uyum: `"kodmob": ">=5.0 <6"` (boşlukla
+ * Anahtar klasörün adıdır; çatının modül anahtarlarıyla çakışamaz. Uyum: `"kodmob": ">=6.0 <7"` (boşlukla
  * ayrılmış koşullar: >=, >, <=, <, =, ^). İsteğe bağlı `"requires": ["commerce"]`: paket o modüle takılır,
  * o açık değilken kapalıdır.
  */
@@ -60,9 +65,19 @@ final class ToolManifest
      * Üye paneli / portal sayfasının temel koşulları (`account[].can` / `portal[].can`): oturumu olan her üye,
      * e-postası/telefonu doğrulanmış üye, seçili kurumun üyesi, yöneticisi, sahibi. Buna ek olarak `role:<rol>`,
      * `perm:<yetki>` veya `|` ile ayrılmış bileşik ifadeler (ör. `role:chamber_admin|org.owner`) kabul edilir.
-     * Denetim her zaman sunucuda yapılır (PortalRegistry + Kodmob\Members\AccountPages).
+     * 6.0'dan (K66) okunur ama kullanılmaz: Hesabım ve portal Site üyeliğiyle kalktı, kişinin sayfaları app'te
+     * (`app`). Paketlerin hesap sayfaları (Kayıtlarım, Siparişlerim) 4. aşamada app'e taşınır; alanlar 7.0'da kalkar.
      */
     public const ACCOUNT_CAN = ['member', 'verified', 'org', 'org.manager', 'org.owner'];
+
+    /**
+     * App sayfasının temel koşulları (`app[].can`): boş (oturumu olan herkes) ya da e-postası / telefonu doğrulanmış kişi;
+     * bunun dışında bir yetki adı (`km_…`). Koşul menüyü süzer; verinin korunması paketin uçlarında.
+     */
+    public const APP_CAN = ['', 'verified'];
+
+    /** App'in kendi sayfaları (kodmob-frontend src/app/routes.js): paket aynı anahtarı ya da adresi kullanamaz. */
+    public const APP_RESERVED = ['overview', 'accountProfile', 'accountSignIn', 'accountPrivacy', 'accountContact', 'notifications', 'notFound'];
 
     /** Portal sayfasının yerleşim kipleri (`default`, `wide`, `full`, `custom`). */
     public const PORTAL_LAYOUTS = ['default', 'wide', 'full', 'custom'];
@@ -80,8 +95,11 @@ final class ToolManifest
      *                                                                                                                                                                üye paneli / portal sayfaları (`account` / `portal`; denetlenmiş)
      * @param  array{script?:string,topbar?:string,style?:string}  $panelShell  panelin her sayfasındaki parça (`panel_shell`)
      * @param  array<string,array<string,mixed>>  $panelTypes  içerik türlerinin panel tanımı (`types`; denetlenmiş)
+     * @param  list<array{key:string,path:array{tr:string,en:string},label:array<string,string>,icon:string,section:string,can:string,menu:bool,order:int,script:string,template:string,style:?string}>  $appPages
+     *                                                                                                                                                                                                              app'in sayfaları (`app`; denetlenmiş)
+     * @param  list<array{key:string,surface:string,title:array<string,string>,summary:array<string,string>,audience:?array<string,string>,icon:string,tone:string,minutes:int,can:string,file:string}>  $guides
      */
-    public function __construct(public readonly string $dir, public readonly array $data, public readonly array $requires = [], public readonly array $publicRoutes = [], public readonly array $panelPages = [], public readonly string $source = self::COMMUNITY, public readonly array $sitePages = [], public readonly array $siteSlots = [], public readonly array $accountPages = [], public readonly array $panelShell = [], public readonly array $panelTypes = []) {}
+    public function __construct(public readonly string $dir, public readonly array $data, public readonly array $requires = [], public readonly array $publicRoutes = [], public readonly array $panelPages = [], public readonly string $source = self::COMMUNITY, public readonly array $sitePages = [], public readonly array $siteSlots = [], public readonly array $accountPages = [], public readonly array $panelShell = [], public readonly array $panelTypes = [], public readonly array $appPages = [], public readonly array $guides = []) {}
 
     /**
      * Klasördeki tanımı okur ve denetler; hata: alan → Türkçe ileti. `$folder`: klasörün adı anahtarla aynı
@@ -93,7 +111,7 @@ final class ToolManifest
         $file = $dir.'/'.self::FILE;
         $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
         if (! is_array($data)) {
-            throw ValidationException::field('manifest', 'Araç tanımı yok ya da bozuk: '.self::FILE);
+            throw ValidationException::field('manifest', MessageCatalog::format('Araç tanımı yok ya da bozuk: {file}', ['file' => self::FILE]));
         }
         $requires = $data['requires'] ?? [];
         $public = $data['public'] ?? [];
@@ -103,6 +121,8 @@ final class ToolManifest
         $portal = $data['portal'] ?? [];
         $shell = $data['panel_shell'] ?? [];
         $types = $data['types'] ?? [];
+        $app = $data['app'] ?? [];
+        $guideList = $data['guides'] ?? [];
         // Ücretli paketin Keşfet'teki vitrin kopyası (tanım ve belgeler; kod lisansla gelir): kurulmaz, yüklenmez.
         $vitrine = ($data['shell'] ?? false) === true;
         $data = array_map(static fn ($v) => is_scalar($v) ? trim((string) $v) : '', array_intersect_key($data, array_flip(['key', 'label', 'description', 'version', 'kodmob', 'author', 'license', 'namespace', 'module', 'homepage', 'icon', 'kind', 'table_prefix'])))
@@ -133,7 +153,7 @@ final class ToolManifest
                     $errors['panel'] = "panel[{$i}]: {$problem}";
                     break;
                 }
-                $pages[] = array_intersect_key($page, array_flip(['key', 'path', 'label', 'icon', 'section', 'can', 'guide', 'hint', 'menu', 'script', 'template', 'style', 'uses', 'tabs']));
+                $pages[] = array_intersect_key($page, array_flip(['key', 'path', 'en', 'label', 'icon', 'section', 'can', 'guide', 'hint', 'menu', 'script', 'template', 'style', 'uses', 'tabs', 'surface']));
             }
         }
         $sitePages = [];
@@ -175,7 +195,8 @@ final class ToolManifest
             $errors['site'] = 'site.slots, yuva → parça olmalı, ör. {"account.sections": "mesajlar"} (site/mesajlar.<dil>.html).';
             $siteSlots = [];
         }
-        // Üye paneli / portal sayfaları (`account` ve `portal` birleşir): parça site/<page>.<dil>.html, koşul `can`.
+        // Üye paneli / portal sayfaları (`account` ve `portal` birleşir; 6.0'dan kullanılmaz, ACCOUNT_CAN): parça
+        // site/<page>.<dil>.html, koşul `can`.
         $accountPages = [];
         $accountKeys = [];
         foreach (['account' => $account, 'portal' => $portal] as $sectionName => $entries) {
@@ -207,6 +228,29 @@ final class ToolManifest
                 ];
             }
         }
+        // App'in sayfaları (6.0, K63): betik ve şablon `app/` altında; adres ve ad Türkçe ve İngilizce.
+        $appPages = [];
+        if (! is_array($app) || ! array_is_list($app)) {
+            $errors['app'] = 'app, sayfa listesi olmalı.';
+        } else {
+            $appKeys = [];
+            $appPaths = [];
+            foreach ($app as $i => $entry) {
+                $entry = is_array($entry) ? $entry : [];
+                $problem = self::appProblem($dir, $entry);
+                $page = $problem === null ? self::appPage($entry) : null;
+                if ($page !== null && (isset($appKeys[$page['key']]) || array_intersect($page['path'], $appPaths) !== [])) {
+                    $problem = "{$page['key']}: anahtar ya da adres iki kez.";
+                }
+                if ($problem !== null || $page === null) {
+                    $errors['app'] = "app[{$i}]: {$problem}";
+                    break;
+                }
+                $appKeys[$page['key']] = true;
+                $appPaths = [...$appPaths, ...array_values($page['path'])];
+                $appPages[] = $page;
+            }
+        }
         // Panelin her sayfasındaki parça: betik zorunlu, üst bar parçası ve stil isteğe bağlı; hepsi panel/ altında.
         $panelShell = [];
         if ($shell !== []) {
@@ -221,6 +265,24 @@ final class ToolManifest
                 $errors['panel_shell'] = 'panel_shell, {"script": "panel/x.js", "topbar": "panel/x.html", "style": "panel/x.css"} olmalı (script zorunlu, dosyalar var).';
             } else {
                 $panelShell = $shell;
+            }
+        }
+        // Kılavuz'un rehberleri (6.0, K20, K91): kendi yüzeyinin (manage | app) Kılavuz'una düşer; metin `guides/` altında,
+        // dil başına (`guides/x.{lang}.html`; İngilizcesi yoksa Türkçesi).
+        $guides = [];
+        if (! is_array($guideList) || ($guideList !== [] && ! array_is_list($guideList))) {
+            $errors['guides'] = 'guides, rehber listesi olmalı.';
+        } else {
+            $guideKeys = [];
+            foreach ($guideList as $i => $entry) {
+                $entry = is_array($entry) ? $entry : [];
+                $problem = self::guideProblem($dir, $entry) ?? (isset($guideKeys[$entry['key']]) ? "{$entry['key']}: anahtar iki kez." : null);
+                if ($problem !== null) {
+                    $errors['guides'] = "guides[{$i}]: {$problem}";
+                    break;
+                }
+                $guideKeys[$entry['key']] = true;
+                $guides[] = self::guide($entry);
             }
         }
         if ($data['kind'] !== '' && ! in_array($data['kind'], self::KINDS, true)) {
@@ -238,7 +300,7 @@ final class ToolManifest
             $errors['version'] = 'Sürüm x.y.z biçiminde olmalı (ör. 0.1.0).';
         }
         if (self::constraint($data['kodmob']) === null) {
-            $errors['kodmob'] = 'Uyumlu çatı sürümü yazılmalı, ör. ">=5.0 <6".';
+            $errors['kodmob'] = 'Uyumlu çatı sürümü yazılmalı, ör. ">=6.0 <7".';
         }
         if (! preg_match(self::NAMESPACE_PATTERN, $data['namespace']) || in_array(explode('\\', $data['namespace'])[0], self::RESERVED, true)) {
             $errors['namespace'] = 'Ad alanı kendi adınızla başlamalı, ör. "KodmobTools\\StokTakibi" (App, Tests, Illuminate… olamaz).';
@@ -258,7 +320,7 @@ final class ToolManifest
             throw ValidationException::fields($errors, 'Araç tanımı geçersiz ('.self::FILE.'): '.implode(' ', $errors));
         }
 
-        return new self($dir, $data, array_values(array_unique($requires)), $public, $pages, self::COMMUNITY, $sitePages, $siteSlots, $accountPages, $panelShell, $panelTypes);
+        return new self($dir, $data, array_values(array_unique($requires)), $public, $pages, self::COMMUNITY, $sitePages, $siteSlots, $accountPages, $panelShell, $panelTypes, $appPages, $guides);
     }
 
     /** Çatının modülünün türü: çekirdek de olabilir (paketin değil). */
@@ -456,6 +518,139 @@ final class ToolManifest
      * sayfaları veren paket (members: profil, güvenlik…) öneksiz anahtar kullanabilir. İki kurulu paket aynı anahtarı
      * isterse ikincisi yüklenmez (Extensions).
      */
+    /** App sayfasının tanımındaki sorun (yoksa null). */
+    private static function appProblem(string $dir, array $entry): ?string
+    {
+        $key = (string) ($entry['key'] ?? '');
+        if (! preg_match('/^[a-z][a-zA-Z0-9-]{1,40}$/', $key) || in_array($key, self::APP_RESERVED, true)) {
+            return "anahtar (key) küçük harfle başlamalı, app'in kendi sayfalarından biri olmamalı ({$key}).";
+        }
+        $segment = '#^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*){0,3}$#';
+        $path = $entry['path'] ?? null;
+        $paths = is_string($path) ? [$path] : (is_array($path) && ! array_is_list($path) && isset($path['tr']) ? array_values($path) : null);
+        // Hesabım'ın altı (hesabim/…, account/…) yalnızca o bölüme giren sayfaya (section: account), bölümün kökü değil.
+        $account = ($entry['section'] ?? '') === 'account';
+        if ($paths === null || array_filter($paths, static fn ($p) => ! is_string($p) || ! preg_match($segment, $p)
+            || in_array(explode('/', $p)[0], ['bildirimler', 'notifications'], true)
+            || (in_array(explode('/', $p)[0], ['hesabim', 'account'], true) && (! $account || ! str_contains($p, '/'))))) {
+            return "{$key}: path, app'teki adres olmalı (\"kurumlarim\" ya da {\"tr\": \"kurumlarim\", \"en\": \"organizations\"}); bildirimler app'in, hesabim/… yalnızca section: account ile.";
+        }
+        $label = $entry['label'] ?? null;
+        if (! (is_string($label) && trim($label) !== '') && ! (is_array($label) && isset($label['tr'])
+            && ! array_filter($label, static fn ($v, $k) => ! is_string($v) || trim($v) === '' || ! preg_match('/^[a-z]{2}$/', (string) $k), ARRAY_FILTER_USE_BOTH))) {
+            return "{$key}: label, metin ya da dil → metin olmalı (Türkçesi zorunlu), ör. {\"tr\": \"Kurumlarım\", \"en\": \"Organizations\"}.";
+        }
+        $can = $entry['can'] ?? '';
+        if (! is_string($can) || ! (in_array($can, self::APP_CAN, true) || preg_match('/^km_[a-z0-9_]{2,60}$/', $can))) {
+            return "{$key}: can boş, \"verified\" ya da bir yetki adı (km_…) olmalı.";
+        }
+        foreach ([['icon', '/^[a-z][a-z0-9-]{0,30}$/'], ['section', '/^[a-z][a-zA-Z0-9-]{1,40}$/']] as [$field, $pattern]) {
+            if (isset($entry[$field]) && (! is_string($entry[$field]) || ! preg_match($pattern, $entry[$field]))) {
+                return "{$key}: {$field} geçersiz.";
+            }
+        }
+        if (isset($entry['order']) && ! is_int($entry['order'])) {
+            return "{$key}: order bir sayı olmalı (menüde küçük önce).";
+        }
+        if (isset($entry['menu']) && ! is_bool($entry['menu'])) {
+            return "{$key}: menu true ya da false olmalı.";
+        }
+        foreach (['script' => 'js', 'template' => 'html', 'style' => 'css'] as $field => $ext) {
+            $file = $entry[$field] ?? null;
+            if ($file === null && $field === 'style') {
+                continue;
+            }
+            $first = is_string($file) ? str_replace('{lang}', 'tr', $file) : '';
+            if (! is_string($file) || ! preg_match('#^app/[a-zA-Z0-9_./{}-]+\.'.$ext.'$#', $file) || str_contains($file, '..')
+                || ($field !== 'template' && str_contains($file, '{lang}')) || ! is_file($dir.'/'.$first)) {
+                return "{$key}: {$field}, app/ altında var olan .{$ext} dosyası olmalı".($field === 'template' ? ' (dil başına: app/x.{lang}.html, Türkçesi zorunlu)' : '').'.';
+            }
+        }
+
+        return null;
+    }
+
+    /** Denetlenmiş app sayfası, düzgün biçimde (adres ve ad Türkçe ve İngilizce; İngilizcesi yoksa Türkçesi). */
+    private static function guideProblem(string $dir, array $entry): ?string
+    {
+        $key = $entry['key'] ?? '';
+        if (! is_string($key) || ! preg_match('/^[a-z][a-z0-9-]{1,40}$/', $key)) {
+            return 'anahtar (key) küçük harf, rakam ve tire olmalı.';
+        }
+        if (! in_array($entry['surface'] ?? 'manage', ['manage', 'app'], true)) {
+            return "{$key}: surface, \"manage\" ya da \"app\" olmalı.";
+        }
+        foreach (['title' => true, 'summary' => true, 'audience' => false] as $field => $required) {
+            $value = $entry[$field] ?? null;
+            if ($value === null && ! $required) {
+                continue;
+            }
+            if (! (is_string($value) && trim($value) !== '') && ! (is_array($value) && isset($value['tr'])
+                && ! array_filter($value, static fn ($v, $k) => ! is_string($v) || trim($v) === '' || ! preg_match('/^[a-z]{2}$/', (string) $k), ARRAY_FILTER_USE_BOTH))) {
+                return "{$key}: {$field}, metin ya da dil → metin olmalı (Türkçesi zorunlu).";
+            }
+        }
+        $file = $entry['file'] ?? '';
+        if (! is_string($file) || ! preg_match('#^guides/[a-z0-9_-]+(\.\{lang\})?\.html$#', $file) || ! is_file($dir.'/'.str_replace('{lang}', 'tr', $file))) {
+            return "{$key}: file, guides/ altındaki rehber olmalı (ör. guides/{$key}.{lang}.html; Türkçesi var).";
+        }
+        $can = $entry['can'] ?? '';
+        if (! is_string($can) || ($can !== '' && ! preg_match('/^km_[a-z0-9_]{2,60}(\|km_[a-z0-9_]{2,60})*$/', $can))) {
+            return "{$key}: can boş ya da yetki adı (km_…; \"km_a|km_b\") olmalı.";
+        }
+        if (isset($entry['icon']) && (! is_string($entry['icon']) || ! preg_match('/^[a-z][a-z0-9-]{0,30}$/', $entry['icon']))) {
+            return "{$key}: icon geçersiz.";
+        }
+        if (isset($entry['tone']) && ! in_array($entry['tone'], ['primary', 'info', 'success', 'warning', 'danger'], true)) {
+            return "{$key}: tone, primary, info, success, warning ya da danger olmalı.";
+        }
+        if (isset($entry['minutes']) && (! is_int($entry['minutes']) || $entry['minutes'] < 1 || $entry['minutes'] > 60)) {
+            return "{$key}: minutes 1–60 arası tam sayı olmalı.";
+        }
+
+        return null;
+    }
+
+    /** Doğrulanmış rehber; metinler dil → metin. */
+    private static function guide(array $entry): array
+    {
+        $text = static fn ($value) => is_string($value) ? ['tr' => $value] : $value;
+
+        return [
+            'key' => (string) $entry['key'],
+            'surface' => (string) ($entry['surface'] ?? 'manage'),
+            'title' => $text($entry['title']),
+            'summary' => $text($entry['summary']),
+            'audience' => isset($entry['audience']) ? $text($entry['audience']) : null,
+            'icon' => (string) ($entry['icon'] ?? 'book'),
+            'tone' => (string) ($entry['tone'] ?? 'info'),
+            'minutes' => (int) ($entry['minutes'] ?? 5),
+            'can' => (string) ($entry['can'] ?? ''),
+            'file' => (string) $entry['file'],
+        ];
+    }
+
+    private static function appPage(array $entry): array
+    {
+        $path = $entry['path'];
+        $path = is_string($path) ? ['tr' => $path, 'en' => $path] : ['tr' => (string) $path['tr'], 'en' => (string) ($path['en'] ?? $path['tr'])];
+        $label = is_string($entry['label']) ? ['tr' => $entry['label']] : $entry['label'];
+
+        return [
+            'key' => (string) $entry['key'],
+            'path' => $path,
+            'label' => $label,
+            'icon' => (string) ($entry['icon'] ?? 'package'),
+            'section' => (string) ($entry['section'] ?? $entry['key']),
+            'can' => (string) ($entry['can'] ?? ''),
+            'menu' => (bool) ($entry['menu'] ?? true),
+            'order' => (int) ($entry['order'] ?? 50),
+            'script' => (string) $entry['script'],
+            'template' => (string) $entry['template'],
+            'style' => isset($entry['style']) ? (string) $entry['style'] : null,
+        ];
+    }
+
     private static function accountProblem(string $dir, array $entry): ?string
     {
         $key = (string) ($entry['key'] ?? '');
@@ -573,6 +768,10 @@ final class ToolManifest
         if (! preg_match('#^[a-z0-9-]+(/[a-z0-9:?-]+)*$#', (string) ($page['path'] ?? ''))) {
             return "{$key}: path (adres) gerekli, ör. \"{$key}\" ya da \"{$key}/:tab?\".";
         }
+        // İngilizce sitedeki adres (6.0, isteğe bağlı): verilmezse anahtar + path'in parametreleri (`briefs/:id?`).
+        if (isset($page['en']) && ! preg_match('#^[a-z0-9-]+(/[a-z0-9:?-]+)*$#', (string) $page['en'])) {
+            return "{$key}: en (İngilizce adres) path gibi yazılmalı, ör. \"{$key}/:tab?\".";
+        }
         if (trim((string) ($page['label'] ?? '')) === '' || ! preg_match('/^km_[a-z0-9_]+$/', (string) ($page['can'] ?? ''))) {
             return "{$key}: label ve can (yetki, km_…) gerekli.";
         }
@@ -582,6 +781,10 @@ final class ToolManifest
         if (isset($page['tabs']) && (! is_array($page['tabs']) || array_is_list($page['tabs'])
             || array_filter($page['tabs'], static fn ($slug, $tab) => ! preg_match('/^[a-zA-Z][a-zA-Z0-9]*$/', (string) $tab) || ! is_string($slug) || ! preg_match('/^[a-z0-9-]+$/', $slug), ARRAY_FILTER_USE_BOTH))) {
             return "{$key}: tabs, sekme → adresteki parça olmalı, ör. {\"subscribers\": \"aboneler\"}.";
+        }
+        // İş sayfası app'te de açılır (6.0 aşama 4d, K81): aynı betik ve şablon; yönetimde 4e'ye dek durur.
+        if (isset($page['surface']) && $page['surface'] !== 'app') {
+            return "{$key}: surface yalnızca \"app\" olabilir (sayfa app'te açılır).";
         }
         if (isset($page['section']) && ! in_array($page['section'], self::SECTIONS, true)) {
             return "{$key}: section şunlardan biri olmalı: ".implode(', ', self::SECTIONS).'.';

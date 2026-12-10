@@ -1,38 +1,38 @@
 {
-    "_": "Panel adresleri için ortak test vektörleri. kodmob-frontend (src/panel/routes.js, tests/panel-routes.test.mjs) ve kodmob-core (Core\\Support\\PanelUrl, tests/Unit/PanelUrlTest.php) aynı sonucu üretmeli. Yeni rota eklenince buraya da örnek ekleyin.",
+    "_": "Yönetim adresleri için (Türkçe site: /yonetim/, İngilizce: /manage/; 6.0) ortak test vektörleri. kodmob-frontend (src/panel/routes.js, tests/panel-routes.test.mjs) ve kodmob-core (Core\\Support\\PanelUrl, tests/Unit/PanelUrlTest.php) aynı sonucu üretmeli. Yeni rota eklenince buraya da örnek ekleyin.",
     "urls": [
         {
             "name": "overview",
             "params": {},
-            "url": "/panel/"
+            "url": "/yonetim/"
         },
         {
             "name": "list",
             "params": {
                 "type": "projects"
             },
-            "url": "/panel/projeler"
+            "url": "/yonetim/projeler"
         },
         {
             "name": "list",
             "params": {
                 "type": "services"
             },
-            "url": "/panel/hizmetler"
+            "url": "/yonetim/hizmetler"
         },
         {
             "name": "list",
             "params": {
                 "type": "references"
             },
-            "url": "/panel/referanslar"
+            "url": "/yonetim/referanslar"
         },
         {
             "name": "list",
             "params": {
                 "type": "posts"
             },
-            "url": "/panel/blog"
+            "url": "/yonetim/blog"
         },
         {
             "name": "editor",
@@ -40,7 +40,7 @@
                 "type": "projects",
                 "id": 12
             },
-            "url": "/panel/projeler/12"
+            "url": "/yonetim/projeler/12"
         },
         {
             "name": "editor",
@@ -48,160 +48,160 @@
                 "type": "posts",
                 "id": 0
             },
-            "url": "/panel/blog/yeni"
+            "url": "/yonetim/blog/yeni"
         },
         {
             "name": "jarvis",
             "params": {},
-            "url": "/panel/jarvis"
+            "url": "/yonetim/jarvis"
         },
         {
             "name": "jarvis",
             "params": {
                 "id": 5
             },
-            "url": "/panel/jarvis/5"
+            "url": "/yonetim/jarvis/5"
         },
         {
             "name": "legal",
             "params": {},
-            "url": "/panel/yasal-belgeler"
+            "url": "/yonetim/yasal-belgeler"
         },
         {
-            "name": "texts",
+            "name": "announcements",
             "params": {},
-            "url": "/panel/diller/metinler"
+            "url": "/yonetim/duyurular"
         },
         {
             "name": "languages",
             "params": {},
-            "url": "/panel/diller"
+            "url": "/yonetim/coklu-dil"
         },
         {
             "name": "languages",
             "params": {
                 "tab": "list"
             },
-            "url": "/panel/diller/liste"
+            "url": "/yonetim/coklu-dil/liste"
         },
         {
             "name": "languages",
             "params": {
                 "tab": "health"
             },
-            "url": "/panel/diller/saglik"
+            "url": "/yonetim/coklu-dil/saglik"
         },
         {
             "name": "sitePages",
             "params": {},
-            "url": "/panel/sayfalar"
+            "url": "/yonetim/sayfalar"
         },
         {
             "name": "builder",
             "params": {},
-            "url": "/panel/sayfa-duzenleyici"
+            "url": "/yonetim/sayfa-duzenleyici"
         },
         {
             "name": "seo",
             "params": {},
-            "url": "/panel/seo"
+            "url": "/yonetim/seo"
         },
         {
             "name": "seo",
             "params": {
                 "tab": "redirects"
             },
-            "url": "/panel/seo/yonlendirmeler"
+            "url": "/yonetim/seo/yonlendirmeler"
         },
         {
             "name": "seo",
             "params": {
                 "tab": "404"
             },
-            "url": "/panel/seo/404"
+            "url": "/yonetim/seo/404"
         },
         {
             "name": "seo",
             "params": {
                 "tab": "ai"
             },
-            "url": "/panel/seo/yapay-zeka"
+            "url": "/yonetim/seo/yapay-zeka"
         },
         {
             "name": "projectSettings",
             "params": {},
-            "url": "/panel/proje-ayarlari"
+            "url": "/yonetim/proje-ayarlari"
         },
         {
             "name": "settings",
             "params": {},
-            "url": "/panel/sistem-ayarlari"
+            "url": "/yonetim/sistem-ayarlari"
         },
         {
             "name": "settings",
             "params": {
                 "tab": "backup"
             },
-            "url": "/panel/sistem-ayarlari/yedekleme"
+            "url": "/yonetim/sistem-ayarlari/yedekleme"
         },
         {
             "name": "settings",
             "params": {
                 "tab": "mail"
             },
-            "url": "/panel/sistem-ayarlari/e-posta"
+            "url": "/yonetim/sistem-ayarlari/e-posta"
         },
         {
             "name": "settings",
             "params": {
                 "tab": "sms"
             },
-            "url": "/panel/sistem-ayarlari/sms"
+            "url": "/yonetim/sistem-ayarlari/sms"
         },
         {
             "name": "settings",
             "params": {
                 "tab": "panel"
             },
-            "url": "/panel/sistem-ayarlari/panel-dili"
+            "url": "/yonetim/sistem-ayarlari/panel-dili"
         },
         {
             "name": "settings",
             "params": {
                 "tab": "ai"
             },
-            "url": "/panel/sistem-ayarlari/yapay-zeka"
+            "url": "/yonetim/sistem-ayarlari/yapay-zeka"
         },
         {
             "name": "other",
             "params": {},
-            "url": "/panel/diger-islemler"
+            "url": "/yonetim/tum-islemler"
         },
         {
             "name": "settings",
             "params": {
                 "tab": "jobs"
             },
-            "url": "/panel/sistem-ayarlari/arka-plan"
+            "url": "/yonetim/sistem-ayarlari/arka-plan"
         },
         {
             "name": "history",
             "params": {},
-            "url": "/panel/islem-gecmisi"
+            "url": "/yonetim/islem-gecmisi"
         },
         {
             "name": "history",
             "params": {
                 "tab": "all"
             },
-            "url": "/panel/islem-gecmisi/tumu"
+            "url": "/yonetim/islem-gecmisi/tumu"
         },
         {
             "name": "history",
             "params": {
                 "id": 44
             },
-            "url": "/panel/islem-gecmisi/44"
+            "url": "/yonetim/islem-gecmisi/44"
         },
         {
             "name": "history",
@@ -209,7 +209,7 @@
                 "tab": "all",
                 "id": 44
             },
-            "url": "/panel/islem-gecmisi/tumu/44"
+            "url": "/yonetim/islem-gecmisi/tumu/44"
         },
         {
             "name": "history",
@@ -219,125 +219,132 @@
             "query": {
                 "user_id": 4
             },
-            "url": "/panel/islem-gecmisi/tumu?user_id=4"
+            "url": "/yonetim/islem-gecmisi/tumu?user_id=4"
         },
         {
             "name": "users",
             "params": {},
-            "url": "/panel/kullanicilar"
+            "url": "/yonetim/kullanicilar"
         },
         {
             "name": "users",
             "params": {
                 "id": 4
             },
-            "url": "/panel/kullanicilar/4"
+            "url": "/yonetim/kullanicilar/4"
         },
         {
             "name": "roles",
             "params": {},
-            "url": "/panel/roller"
+            "url": "/yonetim/roller"
         },
         {
             "name": "sites",
             "params": {},
-            "url": "/panel/siteler"
+            "url": "/yonetim/siteler"
         },
         {
             "name": "tools",
             "params": {},
-            "url": "/panel/araclar"
+            "url": "/yonetim/araclar"
         },
         {
             "name": "tools",
             "params": {
                 "tab": "discover"
             },
-            "url": "/panel/araclar/kesfet"
+            "url": "/yonetim/araclar/kesfet"
         },
         {
             "name": "tools",
             "params": {
                 "tab": "blocks"
             },
-            "url": "/panel/araclar/bloklar"
+            "url": "/yonetim/araclar/bloklar"
         },
         {
             "name": "developers",
             "params": {},
-            "url": "/panel/gelistiriciler"
+            "url": "/yonetim/gelistiriciler"
         },
         {
             "name": "health",
             "params": {},
-            "url": "/panel/sistem-sagligi"
+            "url": "/yonetim/sistem-sagligi"
         },
         {
             "name": "security",
             "params": {},
-            "url": "/panel/guvenlik"
+            "url": "/yonetim/guvenlik"
         },
         {
             "name": "security",
             "params": {
                 "tab": "blocks"
             },
-            "url": "/panel/guvenlik/ip-engelleri"
+            "url": "/yonetim/guvenlik/ip-engelleri"
         },
         {
             "name": "profile",
             "params": {},
-            "url": "/panel/profilim"
+            "url": "/yonetim/profilim"
         },
         {
             "name": "guide",
             "params": {},
-            "url": "/panel/kilavuz"
+            "url": "/yonetim/kilavuz"
         },
         {
             "name": "notifications",
             "params": {},
-            "url": "/panel/bildirimler"
+            "url": "/yonetim/bildirimler"
         },
         {
             "name": "media",
             "params": {},
-            "url": "/panel/medya"
+            "url": "/yonetim/medya"
+        },
+        {
+            "name": "guide",
+            "params": {
+                "guide": "site"
+            },
+            "url": "/yonetim/kilavuz/site"
         }
     ],
     "urlsEn": [
         {
             "name": "overview",
             "params": {},
-            "url": "/panel/"
+            "url": "/manage/"
         },
         {
             "name": "list",
             "params": {
                 "type": "projects"
             },
-            "url": "/panel/projects"
+            "url": "/manage/projects"
         },
         {
             "name": "list",
             "params": {
                 "type": "services"
             },
-            "url": "/panel/services"
+            "url": "/manage/services"
         },
         {
             "name": "list",
             "params": {
                 "type": "references"
             },
-            "url": "/panel/references"
+            "url": "/manage/references"
         },
         {
             "name": "list",
             "params": {
                 "type": "posts"
             },
-            "url": "/panel/posts"
+            "url": "/manage/posts"
         },
         {
             "name": "editor",
@@ -345,7 +352,7 @@
                 "type": "projects",
                 "id": 12
             },
-            "url": "/panel/projects/12"
+            "url": "/manage/projects/12"
         },
         {
             "name": "editor",
@@ -353,160 +360,160 @@
                 "type": "posts",
                 "id": 0
             },
-            "url": "/panel/posts/new"
+            "url": "/manage/posts/new"
         },
         {
             "name": "jarvis",
             "params": {},
-            "url": "/panel/jarvis"
+            "url": "/manage/jarvis"
         },
         {
             "name": "jarvis",
             "params": {
                 "id": 5
             },
-            "url": "/panel/jarvis/5"
+            "url": "/manage/jarvis/5"
         },
         {
             "name": "legal",
             "params": {},
-            "url": "/panel/legal"
+            "url": "/manage/legal"
         },
         {
-            "name": "texts",
+            "name": "announcements",
             "params": {},
-            "url": "/panel/texts"
+            "url": "/manage/announcements"
         },
         {
             "name": "languages",
             "params": {},
-            "url": "/panel/languages"
+            "url": "/manage/polyglot"
         },
         {
             "name": "languages",
             "params": {
                 "tab": "list"
             },
-            "url": "/panel/languages/list"
+            "url": "/manage/polyglot/list"
         },
         {
             "name": "languages",
             "params": {
                 "tab": "health"
             },
-            "url": "/panel/languages/health"
+            "url": "/manage/polyglot/health"
         },
         {
             "name": "sitePages",
             "params": {},
-            "url": "/panel/site-pages"
+            "url": "/manage/pages"
         },
         {
             "name": "builder",
             "params": {},
-            "url": "/panel/builder"
+            "url": "/manage/builder"
         },
         {
             "name": "seo",
             "params": {},
-            "url": "/panel/seo"
+            "url": "/manage/seo"
         },
         {
             "name": "seo",
             "params": {
                 "tab": "redirects"
             },
-            "url": "/panel/seo/redirects"
+            "url": "/manage/seo/redirects"
         },
         {
             "name": "seo",
             "params": {
                 "tab": "404"
             },
-            "url": "/panel/seo/404"
+            "url": "/manage/seo/404"
         },
         {
             "name": "seo",
             "params": {
                 "tab": "ai"
             },
-            "url": "/panel/seo/ai"
+            "url": "/manage/seo/ai"
         },
         {
             "name": "projectSettings",
             "params": {},
-            "url": "/panel/project-settings"
+            "url": "/manage/project-settings"
         },
         {
             "name": "settings",
             "params": {},
-            "url": "/panel/settings"
+            "url": "/manage/system-settings"
         },
         {
             "name": "settings",
             "params": {
                 "tab": "backup"
             },
-            "url": "/panel/settings/backup"
+            "url": "/manage/system-settings/backup"
         },
         {
             "name": "settings",
             "params": {
                 "tab": "mail"
             },
-            "url": "/panel/settings/mail"
+            "url": "/manage/system-settings/mail"
         },
         {
             "name": "settings",
             "params": {
                 "tab": "sms"
             },
-            "url": "/panel/settings/sms"
+            "url": "/manage/system-settings/sms"
         },
         {
             "name": "settings",
             "params": {
                 "tab": "panel"
             },
-            "url": "/panel/settings/panel"
+            "url": "/manage/system-settings/panel"
         },
         {
             "name": "settings",
             "params": {
                 "tab": "ai"
             },
-            "url": "/panel/settings/ai"
+            "url": "/manage/system-settings/ai"
         },
         {
             "name": "other",
             "params": {},
-            "url": "/panel/other"
+            "url": "/manage/all-actions"
         },
         {
             "name": "settings",
             "params": {
                 "tab": "jobs"
             },
-            "url": "/panel/settings/jobs"
+            "url": "/manage/system-settings/jobs"
         },
         {
             "name": "history",
             "params": {},
-            "url": "/panel/history"
+            "url": "/manage/history"
         },
         {
             "name": "history",
             "params": {
                 "tab": "all"
             },
-            "url": "/panel/history/all"
+            "url": "/manage/history/all"
         },
         {
             "name": "history",
             "params": {
                 "id": 44
             },
-            "url": "/panel/history/44"
+            "url": "/manage/history/44"
         },
         {
             "name": "history",
@@ -514,7 +521,7 @@
                 "tab": "all",
                 "id": 44
             },
-            "url": "/panel/history/all/44"
+            "url": "/manage/history/all/44"
         },
         {
             "name": "history",
@@ -524,90 +531,97 @@
             "query": {
                 "user_id": 4
             },
-            "url": "/panel/history/all?user_id=4"
+            "url": "/manage/history/all?user_id=4"
         },
         {
             "name": "users",
             "params": {},
-            "url": "/panel/users"
+            "url": "/manage/users"
         },
         {
             "name": "users",
             "params": {
                 "id": 4
             },
-            "url": "/panel/users/4"
+            "url": "/manage/users/4"
         },
         {
             "name": "roles",
             "params": {},
-            "url": "/panel/roles"
+            "url": "/manage/roles"
         },
         {
             "name": "sites",
             "params": {},
-            "url": "/panel/sites"
+            "url": "/manage/sites"
         },
         {
             "name": "tools",
             "params": {},
-            "url": "/panel/tools"
+            "url": "/manage/tools"
         },
         {
             "name": "tools",
             "params": {
                 "tab": "discover"
             },
-            "url": "/panel/tools/discover"
+            "url": "/manage/tools/discover"
         },
         {
             "name": "tools",
             "params": {
                 "tab": "blocks"
             },
-            "url": "/panel/tools/blocks"
+            "url": "/manage/tools/blocks"
         },
         {
             "name": "developers",
             "params": {},
-            "url": "/panel/developers"
+            "url": "/manage/developers"
         },
         {
             "name": "health",
             "params": {},
-            "url": "/panel/health"
+            "url": "/manage/health"
         },
         {
             "name": "security",
             "params": {},
-            "url": "/panel/security"
+            "url": "/manage/security"
         },
         {
             "name": "security",
             "params": {
                 "tab": "blocks"
             },
-            "url": "/panel/security/blocks"
+            "url": "/manage/security/blocks"
         },
         {
             "name": "profile",
             "params": {},
-            "url": "/panel/profile"
+            "url": "/manage/profile"
         },
         {
             "name": "guide",
             "params": {},
-            "url": "/panel/guide"
+            "url": "/manage/guide"
         },
         {
             "name": "notifications",
             "params": {},
-            "url": "/panel/notifications"
+            "url": "/manage/notifications"
         },
         {
             "name": "media",
             "params": {},
-            "url": "/panel/media"
+            "url": "/manage/media"
+        },
+        {
+            "name": "guide",
+            "params": {
+                "guide": "site"
+            },
+            "url": "/manage/guide/site"
         }
     ],
     "fallbacks": [
@@ -616,7 +630,7 @@
             "params": {
                 "tab": "overview"
             },
-            "url": "/panel/seo",
+            "url": "/yonetim/seo",
             "why": "varsayılan sekme adrese yazılmaz"
         },
         {
@@ -624,7 +638,7 @@
             "params": {
                 "tab": "general"
             },
-            "url": "/panel/sistem-ayarlari",
+            "url": "/yonetim/sistem-ayarlari",
             "why": "varsayılan sekme adrese yazılmaz"
         },
         {
@@ -633,149 +647,211 @@
                 "type": "unknown",
                 "id": 3
             },
-            "url": "/panel/",
+            "url": "/yonetim/",
             "why": "bilinmeyen tür: genel bakış"
         },
         {
             "name": "nope",
             "params": {},
-            "url": "/panel/",
+            "url": "/yonetim/",
             "why": "bilinmeyen rota: genel bakış"
+        },
+        {
+            "name": "guide",
+            "params": {
+                "guide": "Bad Key!"
+            },
+            "url": "/yonetim/kilavuz",
+            "why": "geçersiz rehber anahtarı yazılmaz"
         }
     ],
     "matches": [
         {
-            "path": "/panel",
+            "path": "/yonetim",
             "name": "overview"
         },
         {
-            "path": "/panel/",
+            "path": "/yonetim/",
             "name": "overview"
         },
         {
-            "path": "/panel/index.html",
+            "path": "/yonetim/index.html",
             "name": "overview"
         },
         {
-            "path": "/panel/projeler/",
+            "path": "/yonetim/projeler/",
             "name": "list",
-            "canonical": "/panel/projeler"
+            "canonical": "/yonetim/projeler"
         },
         {
-            "path": "/panel/projeler/12/",
+            "path": "/yonetim/projeler/12/",
             "name": "editor",
-            "canonical": "/panel/projeler/12"
+            "canonical": "/yonetim/projeler/12"
         },
         {
-            "path": "/panel/projeler/abc",
+            "path": "/yonetim/projeler/abc",
             "name": "notFound"
         },
         {
-            "path": "/panel/talepler/0",
+            "path": "/yonetim/talepler/0",
             "name": "notFound"
         },
         {
-            "path": "/panel/seo/bilinmeyen",
+            "path": "/yonetim/seo/bilinmeyen",
             "name": "notFound"
         },
         {
-            "path": "/panel/olmayan-sayfa",
+            "path": "/yonetim/olmayan-sayfa",
             "name": "notFound"
         },
         {
-            "path": "/panel/islem-gecmisi/tumu/9",
+            "path": "/yonetim/islem-gecmisi/tumu/9",
             "name": "history"
         },
         {
-            "path": "/panel/diller/",
+            "path": "/yonetim/coklu-dil/",
             "name": "languages",
-            "canonical": "/panel/diller"
+            "canonical": "/yonetim/coklu-dil"
         },
         {
-            "path": "/panel/diller/metinler",
-            "name": "texts"
+            "path": "/yonetim/diller/metinler",
+            "name": "builder",
+            "canonical": "/yonetim/sayfa-duzenleyici"
         },
         {
-            "path": "/panel/diller/olmayan",
+            "path": "/yonetim/coklu-dil/olmayan",
             "name": "notFound"
+        },
+        {
+            "path": "/panel/kullanicilar/3",
+            "name": "users",
+            "canonical": "/yonetim/kullanicilar/3",
+            "why": "5.x kökü (sunucu 301 verir; panel de çevirir)"
+        },
+        {
+            "path": "/panel/",
+            "name": "overview",
+            "canonical": "/yonetim/"
+        },
+        {
+            "path": "/yonetim/diger-islemler",
+            "name": "other",
+            "canonical": "/yonetim/tum-islemler",
+            "why": "5.x sayfa adı"
+        },
+        {
+            "path": "/yonetim/diller/saglik",
+            "name": "languages",
+            "canonical": "/yonetim/coklu-dil/saglik",
+            "why": "5.x sayfa adı"
+        },
+        {
+            "path": "/yonetim/site-pages",
+            "name": "sitePages",
+            "canonical": "/yonetim/sayfalar",
+            "why": "5.x İngilizce panel dili"
+        },
+        {
+            "path": "/yonetim/settings/backup",
+            "name": "settings",
+            "canonical": "/yonetim/sistem-ayarlari/yedekleme",
+            "why": "5.x İngilizce panel dili"
+        },
+        {
+            "path": "/yonetim/polyglot/urls",
+            "name": "languages",
+            "canonical": "/yonetim/coklu-dil/adresler",
+            "why": "öbür dilin adı"
+        },
+        {
+            "path": "/yonetim/kilavuz",
+            "query": "?rehber=site",
+            "name": "guide",
+            "canonical": "/yonetim/kilavuz/site",
+            "why": "5.x rehber bağlantısı"
+        },
+        {
+            "path": "/yonetim/kilavuz/site",
+            "name": "guide",
+            "canonical": "/yonetim/kilavuz/site"
         }
     ],
     "legacy": [
         {
             "hash": "#/",
-            "url": "/panel/"
+            "url": "/yonetim/"
         },
         {
             "hash": "#/projects",
-            "url": "/panel/projeler"
+            "url": "/yonetim/projeler"
         },
         {
             "hash": "#/projects/12",
-            "url": "/panel/projeler/12"
+            "url": "/yonetim/projeler/12"
         },
         {
             "hash": "#/posts/new",
-            "url": "/panel/blog/yeni"
+            "url": "/yonetim/blog/yeni"
         },
         {
             "hash": "#/jarvis",
-            "url": "/panel/jarvis"
+            "url": "/yonetim/jarvis"
         },
         {
             "hash": "#/jarvis/5",
-            "url": "/panel/jarvis/5"
+            "url": "/yonetim/jarvis/5"
         },
         {
             "hash": "#/texts",
-            "url": "/panel/diller/metinler"
+            "url": "/yonetim/sayfa-duzenleyici"
         },
         {
             "hash": "#/seo?tab=redirects",
-            "url": "/panel/seo/yonlendirmeler"
+            "url": "/yonetim/seo/yonlendirmeler"
         },
         {
             "hash": "#/seo?tab=pages",
-            "url": "/panel/seo/sayfalar"
+            "url": "/yonetim/seo/sayfalar"
         },
         {
             "hash": "#/settings",
-            "url": "/panel/proje-ayarlari"
+            "url": "/yonetim/proje-ayarlari"
         },
         {
             "hash": "#/settings?tab=backup",
-            "url": "/panel/sistem-ayarlari/yedekleme"
+            "url": "/yonetim/sistem-ayarlari/yedekleme"
         },
         {
             "hash": "#/history",
-            "url": "/panel/islem-gecmisi"
+            "url": "/yonetim/islem-gecmisi"
         },
         {
             "hash": "#/history?scope=all&user_id=4",
-            "url": "/panel/islem-gecmisi/tumu?user_id=4"
+            "url": "/yonetim/islem-gecmisi/tumu?user_id=4"
         },
         {
             "hash": "#/history?id=9&scope=all",
-            "url": "/panel/islem-gecmisi/tumu/9"
+            "url": "/yonetim/islem-gecmisi/tumu/9"
         },
         {
             "hash": "#/users?id=4",
-            "url": "/panel/kullanicilar/4"
+            "url": "/yonetim/kullanicilar/4"
         },
         {
             "hash": "#/roles",
-            "url": "/panel/roller"
+            "url": "/yonetim/roller"
         },
         {
             "hash": "#/security?tab=sessions",
-            "url": "/panel/guvenlik/oturumlar"
+            "url": "/yonetim/guvenlik/oturumlar"
         },
         {
             "hash": "#/profile",
-            "url": "/panel/profilim"
+            "url": "/yonetim/profilim"
         },
         {
             "hash": "#/bilinmeyen",
-            "url": "/panel/"
+            "url": "/yonetim/"
         }
     ]
 }

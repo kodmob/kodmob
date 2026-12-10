@@ -3,6 +3,7 @@
  * yalnızca bunlarla basar, böylece her yerde aynı görünür: 1.250,5.
  */
 import { intlLocale } from '../i18n/client.js';
+import { t } from '../shell/i18n.js';
 
 const LOCALE = intlLocale();
 const nf = (min, max) => new Intl.NumberFormat(LOCALE, { minimumFractionDigits: min, maximumFractionDigits: max });
@@ -53,14 +54,14 @@ export function relative(v, now = Date.now()) {
     const d = toDate(v);
     if (!d) return DASH;
     const sec = Math.round((now - d.getTime()) / 1000);
-    if (sec < 45) return 'az önce';
+    if (sec < 45) return t('time.now');
     const min = Math.round(sec / 60);
-    if (min < 60) return `${min} dk önce`;
+    if (min < 60) return t('time.minutes', { count: min });
     const hr = Math.round(min / 60);
-    if (hr < 24) return `${hr} sa önce`;
+    if (hr < 24) return t('time.hours', { count: hr });
     const day = Math.round(hr / 24);
-    if (day === 1) return 'dün';
-    if (day < 7) return `${day} gün önce`;
+    if (day === 1) return t('time.yesterday');
+    if (day < 7) return t('time.days', { count: day });
     return date(d);
 }
 
@@ -69,11 +70,11 @@ export function relative(v, now = Date.now()) {
 export function duration(seconds) {
     if (!isNum(seconds)) return DASH;
     const min = Math.floor(Number(seconds) / 60);
-    if (min < 1) return '1 dk altı';
+    if (min < 1) return t('time.underMinute');
     const h = Math.floor(min / 60);
     const d = Math.floor(h / 24);
-    if (d >= 1) return `${d} gün ${h % 24} sa`;
-    return h ? `${h} sa ${min % 60} dk` : `${min} dk`;
+    if (d >= 1) return t('time.daysHours', { d, h: h % 24 });
+    return h ? t('time.hoursMinutes', { h, m: min % 60 }) : t('time.durMinutes', { m: min });
 }
 
 /** "Ahmet Yılmaz" → "AY" */

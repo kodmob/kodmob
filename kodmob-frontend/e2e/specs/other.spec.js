@@ -13,10 +13,10 @@ test('Tüm İşlemler: kartlar ve kişiye özel Hızlı İşlemler', async ({ pa
     expect((await api.del('/me/quick-actions')).status).toBe(200);
 
     await login(page);
-    await expect(page.locator('aside nav a[href="/panel/diger-islemler"]')).toHaveCount(0);
+    await expect(page.locator('aside nav a[href="/yonetim/tum-islemler"]')).toHaveCount(0);
     // Dar ekranda simge, genişte "Hızlı işlem" düğmesi: görüneni.
     await page.locator('[data-testid=all-ops]:visible, [data-testid=quick-ops]:visible').first().click();
-    await expect(page).toHaveURL(/\/panel\/diger-islemler$/);
+    await expect(page).toHaveURL(/\/yonetim\/tum-islemler$/);
     for (const group of ['content', 'site', 'seo', 'settings', 'jarvis', 'admin', 'account']) {
         await expect(page.locator(`[data-group=${group}]`)).toBeVisible();
     }
@@ -45,7 +45,7 @@ test('Tüm İşlemler: kartlar ve kişiye özel Hızlı İşlemler', async ({ pa
     await expect(quick.nth(5)).toHaveAttribute('data-quick', 'settings-sms');
     await page.locator('[data-quick=posts-new] button[aria-label$="çıkar"]').click();
     await expect(quick).toHaveCount(6);
-    await expect.poll(async () => (await api.get('/me/quick-actions')).json.keys).toEqual(['briefs', 'texts', 'seo-redirects', 'users', 'settings-sms', 'history']);
+    await expect.poll(async () => (await api.get('/me/quick-actions')).json.keys).toEqual(['briefs', 'builder', 'seo-redirects', 'users', 'settings-sms', 'history']);
 
     // Varsayılana dön.
     await page.click('[data-testid=quick-reset]');
@@ -56,6 +56,6 @@ test('Tüm İşlemler: kartlar ve kişiye özel Hızlı İşlemler', async ({ pa
     // Kutu sayfaya götürür (düzenleme bitince).
     await page.click('[data-testid=quick-edit]');
     await page.locator('[data-quick=seo-redirects] a').click();
-    await expect(page).toHaveURL(/\/panel\/seo\/yonlendirmeler$/);
+    await expect(page).toHaveURL(/\/yonetim\/seo\/yonlendirmeler$/);
     expect(errors()).toEqual([]);
 });

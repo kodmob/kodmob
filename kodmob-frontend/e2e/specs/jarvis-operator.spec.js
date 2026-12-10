@@ -29,7 +29,7 @@ test('Jarvis Operatör: öneri onay kartı, onaylanınca kullanıcının adına 
     const tag = stamp();
     const id = execFileSync(PHP, ['-r', SEED, '--', DB, tag]).toString().trim();
     await login(page);
-    await page.goto(`/panel/jarvis/${id}`);
+    await page.goto(`/yonetim/jarvis/${id}`);
 
     const card = page.locator('[data-testid=jarvis-action]');
     await expect(card).toContainText(`Yönlendirme ekle: /e2e-eski-${tag}/ → /blog/ (301)`);
@@ -40,5 +40,18 @@ test('Jarvis Operatör: öneri onay kartı, onaylanınca kullanıcının adına 
     const api = await apiClient(request);
     const redirects = (await api.get(`/seo/redirects?q=e2e-eski-${tag}`)).json;
     expect(JSON.stringify(redirects)).toContain(`/e2e-eski-${tag}`);
+    expect(errors()).toEqual([]);
+});
+
+test('Jarvis app\'te (4f3, K21, K92): sohbet app\'in adresinde, bölümü menüde', async ({ page, request }) => {
+    await requires(request, { modules: ['jarvis'] });
+    const errors = consoleErrors(page);
+    const tag = stamp();
+    const id = execFileSync(PHP, ['-r', SEED, '--', DB, tag]).toString().trim();
+    await login(page);
+    await page.goto(`/app/jarvis/${id}`);
+    await expect(page.locator('[data-testid=jarvis-action]')).toContainText(`/e2e-eski-${tag}/`, { timeout: 20000 });
+    await expect(page.locator('a[data-section=jarvis]')).toBeAttached();
+    await expect(page.getByTestId('page-title')).toHaveText('Jarvis');
     expect(errors()).toEqual([]);
 });

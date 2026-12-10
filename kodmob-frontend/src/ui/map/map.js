@@ -16,6 +16,7 @@
  * points }), `setBase(key)`. Katmanlar `layers` listesinde (görünür / gizli). Metinler kaçışlı (açılır pencere XSS'siz).
  */
 import { geodesicArea, geodesicDistance, formatArea, formatLength } from '../../domain/geo.js';
+import { t } from '../../shell/i18n.js';
 
 let leafletLoader = null;
 async function leaflet() {
@@ -26,7 +27,7 @@ async function leaflet() {
 let configLoader = null;
 async function mapConfig() {
     configLoader ??= fetch('/api/v1/maps/config', { headers: { Accept: 'application/json' } })
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Harita ayarları okunamadı (Harita modülü açık mı?).'))))
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(t('map.settingsError')))))
         .catch((error) => {
             configLoader = null;
             throw error;
@@ -107,7 +108,7 @@ export function kmMap(options = {}) {
         },
 
         /** GeoJSON katmanı ekler (coğrafi). @returns {string} katman anahtarı */
-        addGeoJSON(fc, { name = 'Katman', color = null, fit = true, labels = true, radius = null } = {}) {
+        addGeoJSON(fc, { name = t('map.layer'), color = null, fit = true, labels = true, radius = null } = {}) {
             if (!map) return '';
             const tone = (f) => (/^#[0-9a-f]{3,8}$/i.test(f?.properties?._color || '') ? f.properties._color : null);
             const pointStyle = (f) => ({ radius: radius ?? 5, color: '#fff', weight: 2, fillColor: tone(f) || stroke, fillOpacity: 1 });
@@ -124,7 +125,7 @@ export function kmMap(options = {}) {
                     // `_` ile başlayan özellikler gösterilmez: `_color` (nesnenin rengi), `_url` (panel içi bağlantı, "Aç").
                     const rows = Object.entries(p).filter(([k, v]) => !k.startsWith('_') && v !== null && v !== '' && typeof v !== 'object').slice(0, 12)
                         .map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
-                    const link = typeof p._url === 'string' && p._url.startsWith('/') && !p._url.startsWith('//') ? `<a class="km-map-link" href="${esc(p._url)}">${esc(p._link || 'Aç')}</a>` : '';
+                    const link = typeof p._url === 'string' && p._url.startsWith('/') && !p._url.startsWith('//') ? `<a class="km-map-link" href="${esc(p._url)}">${esc(p._link || t('ui.open'))}</a>` : '';
                     if (rows || link) l.bindPopup(`${rows ? `<table class="km-map-props">${rows}</table>` : ''}${link}`);
                 },
             }).addTo(map);
@@ -160,7 +161,7 @@ export function kmMap(options = {}) {
 
         marker(lat, lng, label = '') {
             if (!map) return '';
-            return this.addGeoJSON({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { name: label }, geometry: { type: 'Point', coordinates: [lng, lat] } }] }, { name: label || 'Nokta', fit: false });
+            return this.addGeoJSON({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { name: label }, geometry: { type: 'Point', coordinates: [lng, lat] } }] }, { name: label || t('map.point'), fit: false });
         },
 
         flyTo(lat, lng, zoom = 17) {
@@ -202,7 +203,7 @@ export function kmMap(options = {}) {
                     this.measureText = formatLength(value);
                 } else {
                     value = geodesicArea(pts);
-                    this.measureText = pts.length > 2 ? formatArea(value) : 'En az üç nokta';
+                    this.measureText = pts.length > 2 ? formatArea(value) : t('map.minPoints');
                 }
                 options.onMeasure?.({ kind, value, text: this.measureText, points: [...pts] });
                 this.$dispatch('map-measure', { kind, value, points: [...pts] });

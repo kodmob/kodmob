@@ -17,9 +17,9 @@ kancalarla eklenir; çatı dosyasını değiştirmeniz gerekiyorsa önce bir kan
 ```
 1. Ziyaretçi (Public Site) → public_html/.htaccess → api/render.php
               önbellekte varsa Laravel'siz döner; yoksa Laravel: Modules/Site/Render (Router → Renderer)
-              derlenmiş kabuk (_pages/<dil>/…) + içerik → HTML (üyeye özel kısımlar /v1/members/context ile hidrate olur)
-2. Sistem Yöneticisi → /panel/ (derlenmiş Alpine uygulaması) → /api/v1/… (JSON; erişim jetonu + HttpOnly yenileme çerezi)
-3. Üye & Uygulama Portalı (isteğe bağlı) → /app/ (site.config.js `portal` açıkken derlenen SPA; profiles/<ad>/portal.js) → /api/v1/members/portal* (km_member çerezi)
+              derlenmiş kabuk (_pages/<dil>/…) + içerik → HTML (kişiye özel kısımlar oturum varsa /v1/auth/me ile)
+2. Sistem Yöneticisi → /yonetim/ ya da /manage/ (sitenin varsayılan dilinden; derlenmiş Alpine uygulaması) → /api/v1/… (JSON; erişim jetonu + HttpOnly yenileme çerezi)
+3. App (herkesin hesabı ve işleri; 6.0) → /app/ ya da /<dil>/app/ (dil başına derlenen Alpine uygulaması, yönetimle ortak kabuk; render.php kökün altındaki her adreste kabuğu verir) → /api/v1/… (yönetimle aynı oturum)
 Cron       → php artisan schedule:run (her dakika; yoksa panel istekleri tetikler)
 ```
 

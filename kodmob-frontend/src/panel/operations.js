@@ -16,11 +16,12 @@
 import { href } from './routes.js';
 import { PAGES, TYPES } from './meta.js';
 import { PROJECT_PAGES } from './project.js';
+import { t, uiLanguage } from '../shell/i18n.js';
 
 export const QUICK_MAX = 12;
 
 /** Hiç düzenlemeyen kişinin Hızlı İşlemler'i (yetkisi olmayanlar görünmez). */
-export const DEFAULT_QUICK = ['posts-new', 'briefs', 'texts', 'seo-redirects', 'users', 'history'];
+export const DEFAULT_QUICK = ['posts-new', 'briefs', 'builder', 'seo-redirects', 'users', 'history'];
 
 const BY_KEY = new Map(PAGES.map((p) => [p.key, p]));
 
@@ -37,9 +38,9 @@ const shortcut = (key, parent, label, route, hint, can = BY_KEY.get(parent)?.can
 });
 
 /** İçerik türleri: listesi ve yeni kayıt. */
-const contentLinks = () => Object.entries(TYPES).flatMap(([type, t]) => [
-    page(type, `${t.label}: liste, arama, sıralama, çeviri durumu, silinenler.`),
-    shortcut(`${type}-new`, type, t.newLabel || `Yeni ${t.singular.toLocaleLowerCase('tr')}`, ['editor', { type, id: 0 }], `Boş formla yeni ${t.singular.toLocaleLowerCase('tr')}.`, t.can, 'plus'),
+const contentLinks = () => Object.entries(TYPES).flatMap(([type, info]) => [
+    page(type, t('operations.listHint', { name: info.label })),
+    shortcut(`${type}-new`, type, info.newLabel || t('operations.newRecord', { name: info.singular.toLocaleLowerCase(uiLanguage()) }), ['editor', { type, id: 0 }], t('operations.newHint', { name: info.singular.toLocaleLowerCase(uiLanguage()) }), info.can, 'plus'),
 ]);
 
 /**
@@ -48,95 +49,95 @@ const contentLinks = () => Object.entries(TYPES).flatMap(([type, t]) => [
  */
 export const CARDS = [
     {
-        key: 'content', title: 'İçerik', icon: 'layers', tone: 'primary',
-        text: 'Sitedeki kayıtlar: ekleme, düzenleme, sıralama, çeviriler ve yayın durumu.',
+        key: 'content', title: t('seo.tab.content'), icon: 'layers', tone: 'primary',
+        text: t('operations.content.text'),
         links: contentLinks,
     },
     {
         // Projenin özel sayfaları (profilin panel.js PAGES); yoksa kart görünmez.
-        key: 'project', title: 'Siteye özel', icon: 'briefcase', tone: 'info',
-        text: 'Bu projeye özel ekranlar.',
+        key: 'project', title: t('operations.project.title'), icon: 'briefcase', tone: 'info',
+        text: t('operations.project.text'),
         // Gizli sayfa (ör. kaydın detayı `x/:id`) listeden açılır: burada adresi kurulamaz, kartta yer almaz.
         links: () => PROJECT_PAGES.filter((p) => !p.tool && !p.hidden).map((p) => page(p.key, p.hint || p.guide || p.label)),
     },
     {
-        key: 'site', title: 'Site ve Diller', icon: 'globe', tone: 'info',
-        text: 'Sitenin sayfaları, Sayfa düzenleyici, sayfa metinleri, dilleri ve adresleri.',
+        key: 'site', title: t('operations.site.title'), icon: 'globe', tone: 'info',
+        text: t('operations.site.text'),
         links: () => [
-            page('site-pages', 'Sitenin bütün sayfaları: tür, durum, yayımlanmamış değişiklik; satırdan Sayfa düzenleyiciye.'),
-            page('builder', 'Sayfaların bölümleri: sürükle-bırak, canlı önizleme, Jarvis ile metin.'),
-            page('media', 'Bütün görseller: alt metin, nerede kullanıldığı, kullanılmayanları temizleme.'),
-            page('texts', 'Sayfalardaki başlık ve metinler, dil dil.'),
-            page('languages', 'Sitenin dilleri, çeviri durumu ve dil ayarları.'),
-            page('legal', 'Gizlilik, KVKK, çerez, kullanım koşulları; açık modüllerin sözleşme ve aydınlatma metinleri.'),
-            shortcut('languages-urls', 'languages', 'Dil adresleri', ['languages', { tab: 'urls' }], 'Her dilin adres öneki ve eski adreslerden yönlendirmeler.', 'km_manage_languages'),
-            shortcut('languages-health', 'languages', 'Çeviri sağlığı', ['languages', { tab: 'health' }], 'Eksik çeviriler, kırık bağlantılar ve dil sorunları.', 'km_manage_languages'),
+            page('site-pages', t('operations.hint.sitePages')),
+            page('builder', t('operations.hint.builder')),
+            page('media', t('operations.hint.media')),
+            page('languages', t('operations.hint.languages')),
+            page('legal', t('operations.hint.legal')),
+            page('announcements', t('operations.hint.announcements')),
+            shortcut('languages-urls', 'languages', t('operations.languageUrls'), ['languages', { tab: 'urls' }], t('operations.hint.languageUrls'), 'km_manage_languages'),
+            shortcut('languages-health', 'languages', t('operations.translationHealth'), ['languages', { tab: 'health' }], t('operations.hint.translationHealth'), 'km_manage_languages'),
         ],
     },
     {
         key: 'seo', title: 'SEO', icon: 'search', tone: 'warning',
-        text: 'Arama motorları: başlık ve açıklamalar, yönlendirmeler, 404 kayıtları, robots.',
+        text: t('operations.seo.text'),
         links: () => [
-            page('seo', 'SEO durumu ve öneriler.'),
-            shortcut('seo-content', 'seo', 'Kayıtların SEO\'su', ['seo', { tab: 'content' }], 'Yazıların ve kayıtların başlık, açıklama ve puanları.'),
-            shortcut('seo-ai', 'seo', 'Yapay zekâ görünürlüğü', ['seo', { tab: 'ai' }], 'ChatGPT, Claude, Perplexity ziyaretleri; içeriğin yapay zekâ cevaplarına hazırlığı.'),
-            shortcut('seo-pages', 'seo', 'Sayfaların SEO\'su', ['seo', { tab: 'pages' }], 'Sabit sayfaların başlık, açıklama ve paylaşım görseli.'),
-            shortcut('seo-redirects', 'seo', 'Yönlendirmeler', ['seo', { tab: 'redirects' }], '301 / 302 / 410 yönlendirmeleri; içe ve dışa aktarma.'),
-            shortcut('seo-404', 'seo', '404 kayıtları', ['seo', { tab: '404' }], 'Bulunamayan adresler; tek tıkla yönlendirme.'),
-            shortcut('seo-robots', 'seo', 'robots.txt', ['seo', { tab: 'robots' }], 'Arama motoru kuralları ve site haritası.'),
+            page('seo', t('operations.hint.seo')),
+            shortcut('seo-content', 'seo', t('operations.seoContent'), ['seo', { tab: 'content' }], t('operations.hint.seoContent')),
+            shortcut('seo-ai', 'seo', t('operations.seoAi'), ['seo', { tab: 'ai' }], t('operations.hint.seoAi')),
+            shortcut('seo-pages', 'seo', t('operations.seoPages'), ['seo', { tab: 'pages' }], t('operations.hint.seoPages')),
+            shortcut('seo-redirects', 'seo', t('seo.tab.redirects'), ['seo', { tab: 'redirects' }], t('operations.hint.redirects')),
+            shortcut('seo-404', 'seo', t('operations.seo404'), ['seo', { tab: '404' }], t('operations.hint.seo404')),
+            shortcut('seo-robots', 'seo', 'robots.txt', ['seo', { tab: 'robots' }], t('operations.hint.robots')),
         ],
     },
     {
-        key: 'settings', title: 'Ayarlar', icon: 'cog', tone: 'neutral',
-        text: 'Proje Ayarları (kimlik, iletişim, yasal bilgiler) ve Sistem Ayarları (e-posta, SMS, yapay zekâ, arka plan, yedek).',
+        key: 'settings', title: t('seo.tab.settings'), icon: 'cog', tone: 'neutral',
+        text: t('operations.settings.text'),
         links: () => [
-            page('project-settings', 'Kimlik, iletişim, sosyal medya, yasal bilgiler, talepler, görseller, araçların ayarları.'),
-            page('system-settings', 'Kurulumun tamamı: e-posta, SMS, yapay zekâ, arka plan işleri, yedekleme, sistem sağlığı raporu.'),
-            shortcut('settings-mail', 'system-settings', 'E-posta ayarları', ['settings', { tab: 'mail' }], 'SMTP, gönderen, deneme e-postası ve son gönderimler.', 'km_manage_system', 'mail'),
-            shortcut('settings-sms', 'system-settings', 'SMS ayarları', ['settings', { tab: 'sms' }], 'NetGSM hesabı, onaylı başlık, deneme SMS\'i ve son gönderimler.', 'km_manage_sms', 'message'),
-            shortcut('settings-ai', 'system-settings', 'Yapay zekâ', ['settings', { tab: 'ai' }], 'Claude, OpenAI ya da Gemini: etkin sağlayıcı, anahtarlar ve modeller.', 'km_manage_ai', 'sparkles'),
-            shortcut('settings-jobs', 'system-settings', 'Arka plan işleri', ['settings', { tab: 'jobs' }], 'Cron durumu, kuyruk ve başarısız işler.', 'km_manage_system', 'activity'),
-            shortcut('settings-backup', 'system-settings', 'Yedekleme', ['settings', { tab: 'backup' }], 'Yedek al, yedekten geri yükle, otomatik ve uzak yedek.', 'km_manage_backups', 'download'),
-            shortcut('settings-panel', 'system-settings', 'Panel dili', ['settings', { tab: 'panel' }], 'Panelin dilleri: frontend-lang.json dışa ve içe aktarma.', 'km_manage_system', 'globe'),
+            page('project-settings', t('operations.hint.projectSettings')),
+            page('system-settings', t('operations.hint.systemSettings')),
+            shortcut('settings-mail', 'system-settings', t('operations.mailSettings'), ['settings', { tab: 'mail' }], t('operations.hint.mail'), 'km_manage_system', 'mail'),
+            shortcut('settings-sms', 'system-settings', t('operations.smsSettings'), ['settings', { tab: 'sms' }], t('operations.hint.sms'), 'km_manage_sms', 'message'),
+            shortcut('settings-ai', 'system-settings', t('settings.tab.ai'), ['settings', { tab: 'ai' }], t('operations.hint.ai'), 'km_manage_ai', 'sparkles'),
+            shortcut('settings-jobs', 'system-settings', t('operations.jobs'), ['settings', { tab: 'jobs' }], t('operations.hint.jobs'), 'km_manage_system', 'activity'),
+            shortcut('settings-backup', 'system-settings', t('settings.tab.backup'), ['settings', { tab: 'backup' }], t('operations.hint.backup'), 'km_manage_backups', 'download'),
+            shortcut('settings-panel', 'system-settings', t('settings.tab.panel'), ['settings', { tab: 'panel' }], t('operations.hint.panel'), 'km_manage_system', 'globe'),
         ],
     },
     {
-        key: 'jarvis', title: 'Araçlar', icon: 'sparkles', tone: 'primary',
-        text: 'Projede açık araçlar: yapay zekâ asistanı ve kurulu paketlerin sayfaları.',
+        key: 'jarvis', title: t('tabs.tools'), icon: 'sparkles', tone: 'primary',
+        text: t('operations.tools.text'),
         links: () => [
-            page('jarvis', 'Siteyle ilgili sorular, metin yazdırma ve çeviri.'),
+            page('jarvis', t('operations.hint.jarvis')),
             // Modüllerin sayfaları (kodmob-core/modules ve extensions; runtime-pages.js).
             ...PROJECT_PAGES.filter((p) => p.tool && !p.hidden).map((p) => page(p.key, p.hint || p.guide || p.label)),
-            page('tools-add', 'Projeye yeni araç: çatının araçları ve nasıl eklendiği.'),
+            page('tools-add', t('operations.hint.toolsAdd')),
         ],
     },
     {
-        key: 'admin', title: 'Sistem', icon: 'shield-check', tone: 'danger',
-        text: 'Kullanıcılar, roller ve izinler, işlem geçmişi, güvenlik, projeler, sistem sağlığı.',
+        key: 'admin', title: t('groups.system'), icon: 'shield-check', tone: 'danger',
+        text: t('operations.admin.text'),
         links: () => [
-            page('users', 'Kullanıcı ekleme, rol verme, pasife alma; SMS ve e-posta gönderme.'),
-            page('roles', 'Hangi rol neyi görür, ne yapar; rolün yan menüsü.'),
-            page('history', 'Kendi işlemleriniz; yetkiniz varsa herkesinkiler.'),
-            shortcut('history-all', 'history', 'Bütün işlemler', ['history', { tab: 'all' }], 'Herkesin işlemleri, kişiye ve türe göre süzme.', 'km_view_all_history'),
-            page('security', 'Güvenlik denetimi ve durum.'),
-            page('sites', 'Projeler (aynı kurulumda): yeni proje, alan adları, modüller, tabloları güncelleme.'),
-            page('health', 'Sunucu, güvenlik, hız, veritabanı, depolama, arka plan ve yedek özeti; hata kodları; teknik servise bildirme.'),
-            page('tools', 'Projede kurulu araçları açma ve kapatma; eklenebilecek araçlar ve sayfa blokları.'),
-            page('developers', 'API adresleri (aranabilir liste), OpenAPI belgesi ve geliştirici komutları.'),
-            shortcut('security-sessions', 'security', 'Açık oturumlar', ['security', { tab: 'sessions' }], 'Herkesin açık oturumları; oturum kapatma.'),
-            shortcut('security-events', 'security', 'Güvenlik kayıtları', ['security', { tab: 'events' }], 'Başarısız girişler, engellenen istekler.'),
-            shortcut('security-blocks', 'security', 'IP engelleri', ['security', { tab: 'blocks' }], 'Elle ve otomatik engellenen adresler.'),
-            shortcut('security-lockouts', 'security', 'Kilitli girişler', ['security', { tab: 'lockouts' }], 'Çok deneme yüzünden kilitlenen hesaplar; kilidi açma.'),
+            page('users', t('operations.hint.users')),
+            page('roles', t('operations.hint.roles')),
+            page('history', t('operations.hint.history')),
+            shortcut('history-all', 'history', t('operations.allHistory'), ['history', { tab: 'all' }], t('operations.hint.allHistory'), 'km_view_all_history'),
+            page('security', t('operations.hint.security')),
+            page('sites', t('operations.hint.sites')),
+            page('health', t('operations.hint.health')),
+            page('tools', t('operations.hint.tools')),
+            page('developers', t('operations.hint.developers')),
+            shortcut('security-sessions', 'security', t('operations.openSessions'), ['security', { tab: 'sessions' }], t('operations.hint.openSessions')),
+            shortcut('security-events', 'security', t('security.tab.events'), ['security', { tab: 'events' }], t('operations.hint.events')),
+            shortcut('security-blocks', 'security', t('security.tab.blocks'), ['security', { tab: 'blocks' }], t('operations.hint.blocks')),
+            shortcut('security-lockouts', 'security', t('security.lockouts'), ['security', { tab: 'lockouts' }], t('operations.hint.lockouts')),
         ],
     },
     {
-        key: 'account', title: 'Hesabım', icon: 'user', tone: 'neutral',
-        text: 'Genel bakış, profiliniz, bildirimleriniz, şifre, iki adımlı doğrulama, oturumlarınız ve kullanım kılavuzu.',
+        key: 'account', title: t('operations.account.title'), icon: 'user', tone: 'neutral',
+        text: t('operations.account.text'),
         links: () => [
-            page('overview', 'İçerik sayıları, son işlemler, dikkat gerekenler.'),
-            page('profile', 'Bilgileriniz, şifre, iki adımlı doğrulama, oturumlarınız.'),
-            page('notifications', 'Bütün bildirimleriniz: okunmamışlar, türe göre, okundu say, sil.'),
-            page('guide', 'Menüyü tanıtan tur ve panel rehberleri.'),
+            page('overview', t('operations.hint.overview')),
+            page('profile', t('operations.hint.profile')),
+            page('notifications', t('operations.hint.notifications')),
+            page('guide', t('operations.hint.guide')),
         ],
     },
 ];

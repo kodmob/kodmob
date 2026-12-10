@@ -3,6 +3,7 @@
 namespace App\Core\Security;
 
 use App\Core\Content\Types;
+use App\Core\Http\MessageCatalog;
 use App\Core\Module;
 use App\Core\Modules;
 use App\Core\Sites\Sites;
@@ -30,11 +31,18 @@ final class Capability
 
     public const DELETE_CONTENT = 'km_delete_content';
 
+    /** Herkesin içeriği (6.0, K6, K45): yoksa kişi yalnızca kendi kayıtlarını görür ve değiştirir (Core\Content\ContentScope). */
+    public const ALL_CONTENT = 'km_all_content';
+
     public const MANAGE_MEDIA = 'km_manage_media';
 
-    // Site
-    public const MANAGE_TEXTS = 'km_manage_texts';
+    /**
+     * Kendi kaydını girme (6.0, K69): üye girişli türde (`ContentType::memberEntry()`) kişi kendi kayıtlarını ekler,
+     * düzenler ve siler; kısa form, sınır ve onay (Modules\Content\MemberEntry). Hazır rol Üye'de.
+     */
+    public const SUBMIT_CONTENT = 'km_submit_content';
 
+    // Site
     public const MANAGE_SETTINGS = 'km_manage_settings';
 
     public const MANAGE_SEO = 'km_manage_seo';
@@ -45,6 +53,9 @@ final class Capability
     public const EDIT_LAYOUT = 'km_edit_layout';
 
     public const MANAGE_LEGAL = 'km_manage_legal';
+
+    /** Duyurular (6.0, K39): app'te herkese açılır pencereyle çıkan duyuruları yazma. */
+    public const MANAGE_ANNOUNCEMENTS = 'km_manage_announcements';
 
     // Jarvis
     public const USE_JARVIS = 'km_use_jarvis';
@@ -133,6 +144,24 @@ final class Capability
         self::$roleGrants = [];
     }
 
+    /**
+     * Verilen yetkiler okunur adlarıyla, gruplu (Hesabım › Yetkilerim): kayıttaki sırayla, isteğin dilinde.
+     *
+     * @param  list<string>  $caps
+     * @return list<array{label:string,items:list<string>}>
+     */
+    public static function grouped(array $caps): array
+    {
+        $out = [];
+        foreach (self::all() as $key => $cap) {
+            if (in_array($key, $caps, true)) {
+                $out[MessageCatalog::text($cap['group'])][] = MessageCatalog::text($cap['label']);
+            }
+        }
+
+        return array_map(static fn ($label, $items) => ['label' => (string) $label, 'items' => $items], array_keys($out), array_values($out));
+    }
+
     /** @return array<string,array{label:string,group:string}> */
     public static function all(): array
     {
@@ -168,7 +197,8 @@ final class Capability
     }
 
     /** Değiştirilemeyen yetkiler: panele giriş (her rolde) ve rol düzenleme (yalnız Yönetici). */
-    public const LOCKED = [self::ACCESS_PANEL, self::MANAGE_ROLES];
+    /** Rol düzenleyicisinde değişmeyenler. Yönetime giriş 6.0'dan beri açılıp kapanır (4e, K88: yalnızca app'te çalışan rol). */
+    public const LOCKED = [self::MANAGE_ROLES];
 
     /**
      * Sözleşme (Core\Contracts): çatının sabit yetkileri (çekirdeğin). İçerik türlerinin ve modül sınıflarının
@@ -185,19 +215,21 @@ final class Capability
     private static function core(): array
     {
         return [
-            self::ACCESS_PANEL => ['label' => 'Panele giriş', 'group' => 'Genel'],
+            self::ACCESS_PANEL => ['label' => 'Yönetime giriş (kapalıysa kişi yalnızca app\'te çalışır)', 'group' => 'Genel'],
             self::VIEW_OVERVIEW => ['label' => 'Genel bakışı görme', 'group' => 'Genel'],
 
             self::PUBLISH_CONTENT => ['label' => 'Yayınlama ve yayından kaldırma (yoksa kayıt taslak kalır)', 'group' => 'İçerik'],
             self::DELETE_CONTENT => ['label' => 'İçerik silme', 'group' => 'İçerik'],
+            self::ALL_CONTENT => ['label' => 'Herkesin içeriği (yoksa yalnızca kendi eklediği kayıtlar)', 'group' => 'İçerik'],
             self::MANAGE_MEDIA => ['label' => 'Görsel yükleme ve alt metin düzenleme', 'group' => 'İçerik'],
+            self::SUBMIT_CONTENT => ['label' => 'Kendi kayıtlarını girme (üyenin girebildiği türler; onay ve sınırla)', 'group' => 'İçerik'],
 
-            self::MANAGE_TEXTS => ['label' => 'Sayfa metinlerini düzenleme', 'group' => 'Site'],
             self::MANAGE_SETTINGS => ['label' => 'Site ayarlarını değiştirme', 'group' => 'Site'],
             self::MANAGE_SEO => ['label' => 'SEO: başlık ve açıklamalar, yönlendirmeler, 404, site haritası ve robots', 'group' => 'Site'],
             self::MANAGE_LANGUAGES => ['label' => 'Çoklu dil: sitenin dilleri, adres önekleri ve dil ayarları', 'group' => 'Site'],
             self::EDIT_LAYOUT => ['label' => 'Sayfa düzenleyici: sayfa bölümlerini (bloklar) düzenleme ve yayınlama', 'group' => 'Site'],
             self::MANAGE_LEGAL => ['label' => 'Yasal belgeler: aydınlatma metinlerini ve sözleşmeleri özelleştirme', 'group' => 'Site'],
+            self::MANAGE_ANNOUNCEMENTS => ['label' => 'Duyurular: app\'te herkese çıkan duyuruları yazma, düzenleme ve silme', 'group' => 'Site'],
 
             self::MANAGE_AI => ['label' => 'Yapay zekâ sağlayıcıları ve API anahtarları (Claude, OpenAI, Gemini)', 'group' => 'Site'],
 

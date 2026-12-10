@@ -11,7 +11,7 @@ use App\Modules\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Açık oturumlar (cihazlar): Profilim > Oturumlarım ve Güvenlik > Oturumlar.
+ * Açık oturumlar (cihazlar): Hesabım › Giriş yöntemleri › Oturumlarım ve Güvenlik > Oturumlar.
  * jwt-kodmob'daki "Sessions" ekranının karşılığı; oturum kimliği olarak
  * `refresh_tokens.id` kullanılır (yenilemede değişmez, jeton değildir).
  */

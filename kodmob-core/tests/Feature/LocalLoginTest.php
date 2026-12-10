@@ -24,16 +24,16 @@ class LocalLoginTest extends TestCase
         // Geçiş anahtarı IP adresinde çalışmaz: 127.0.0.1 yerine localhost (aynı bilgisayar, oturum orada açılır).
         config(['app.url' => 'http://127.0.0.1:8090']);
         $this->admin('ayse');
-        $this->assertStringStartsWith('http://localhost:8090/panel/?gecis=', $this->link());
+        $this->assertStringStartsWith('http://localhost:8090/yonetim/?gecis=', $this->link());
         config(['app.url' => 'https://panel.ornek.com']);
-        $this->assertStringStartsWith('https://panel.ornek.com/panel/?gecis=', $this->link(), 'alan adı olduğu gibi');
+        $this->assertStringStartsWith('https://panel.ornek.com/yonetim/?gecis=', $this->link(), 'alan adı olduğu gibi');
     }
 
     public function test_tek_kullanimlik_baglanti_oturum_acar_ikinci_kez_acmaz(): void
     {
         $this->admin('ayse');
         $url = $this->link();
-        $this->assertMatchesRegularExpression('#/panel/\?gecis=[0-9a-f]{48}$#', $url);
+        $this->assertMatchesRegularExpression('#/yonetim/\?gecis=[0-9a-f]{48}$#', $url);
         $token = substr($url, strrpos($url, '=') + 1);
 
         $this->postJson('/v1/auth/handoff', ['token' => $token])->assertOk()->assertJsonStructure(['token']);

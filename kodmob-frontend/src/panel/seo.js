@@ -30,16 +30,17 @@ import { fmt } from '../domain/format.js';
 import { localSource } from '../ui/grid/local-source.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
+import { t } from '../shell/i18n.js';
 
 const TABS = [
-    { key: 'overview', label: 'Genel bakış', icon: 'grid' },
-    { key: 'content', label: 'İçerik', icon: 'pencil', module: 'analysis' },
-    { key: 'ai', label: 'Yapay zekâ', icon: 'sparkles', module: 'ai' },
-    { key: 'pages', label: 'Sayfalar', icon: 'book', module: 'meta' },
-    { key: 'redirects', label: 'Yönlendirmeler', icon: 'arrow-up-right', module: 'redirects' },
+    { key: 'overview', label: t('pages.overview'), icon: 'grid' },
+    { key: 'content', label: t('seo.tab.content'), icon: 'pencil', module: 'analysis' },
+    { key: 'ai', label: t('settings.tab.ai'), icon: 'sparkles', module: 'ai' },
+    { key: 'pages', label: t('pages.sitePages'), icon: 'book', module: 'meta' },
+    { key: 'redirects', label: t('seo.tab.redirects'), icon: 'arrow-up-right', module: 'redirects' },
     { key: '404', label: '404', icon: 'alert-circle', module: 'monitor404' },
-    { key: 'robots', label: 'Robots ve llms', icon: 'shield-check' },
-    { key: 'settings', label: 'Ayarlar', icon: 'cog' },
+    { key: 'robots', label: t('seo.tab.robots'), icon: 'shield-check' },
+    { key: 'settings', label: t('seo.tab.settings'), icon: 'cog' },
 ];
 
 const EMPTY_REDIRECT = { id: 0, source: '', target: '', code: 301, is_regex: false, active: true, note: '' };
@@ -78,9 +79,9 @@ export function kmSeo(route = {}) {
         notFoundGrid: null,
         links: { checked_at: null, items: [], loading: false },
         LINK_PROBLEMS: {
-            broken: { label: 'Kırık', badge: 'badge-danger' },
-            gone: { label: 'Silinmiş içerik', badge: 'badge-warning' },
-            redirect: { label: 'Yönleniyor', badge: 'badge-neutral' },
+            broken: { label: t('seo.links.broken'), badge: 'badge-danger' },
+            gone: { label: t('seo.links.gone'), badge: 'badge-warning' },
+            redirect: { label: t('seo.links.redirected'), badge: 'badge-neutral' },
         },
 
         async init() {
@@ -95,26 +96,26 @@ export function kmSeo(route = {}) {
                 pageSize: 20,
                 sort: { key: 'score', order: 'asc' },
                 exportName: 'seo-icerik',
-                empty: { title: 'Yayında kayıt yok', icon: 'pencil' },
+                empty: { title: t('seo.noPublished'), icon: 'pencil' },
                 columns: [
-                    { key: 'title', label: 'Kayıt', strong: true, sortable: true, card: 'title' },
-                    { key: 'type_label', label: 'Tür', filterBy: 'type', filterValue: 'type', card: 'spec' },
-                    { key: 'locale', label: 'Dil', cell: (r) => LOCALE_LABELS[r.locale], filterBy: 'locale', card: 'spec' },
-                    { key: 'grade', label: 'Puan', badge: 'seoGrade', badgeLabel: (r) => `${r.score} · ${{ good: 'İyi', ok: 'Orta', bad: 'Zayıf' }[r.grade]}`, sortable: true, sortKey: 'score', card: 'badge' },
-                    { key: 'title_length', label: 'Başlık', format: 'number', sortable: true, hideBelow: 'lg', card: 'spec' },
-                    { key: 'description_length', label: 'Açıklama', format: 'number', sortable: true, hideBelow: 'lg', card: 'spec' },
-                    { key: 'focus', label: 'Odak kelime', muted: true, hideBelow: 'xl' },
-                    { key: 'issue_text', label: 'Sorunlar', muted: true, class: 'max-w-sm truncate', card: 'meta' },
+                    { key: 'title', label: t('seo.record'), strong: true, sortable: true, card: 'title' },
+                    { key: 'type_label', label: t('seo.type'), filterBy: 'type', filterValue: 'type', card: 'spec' },
+                    { key: 'locale', label: t('seo.language'), cell: (r) => LOCALE_LABELS[r.locale], filterBy: 'locale', card: 'spec' },
+                    { key: 'grade', label: t('seo.score'), badge: 'seoGrade', badgeLabel: (r) => `${r.score} · ${{ good: t('seo.grade.good'), ok: t('seo.grade.ok'), bad: t('seo.grade.bad') }[r.grade]}`, sortable: true, sortKey: 'score', card: 'badge' },
+                    { key: 'title_length', label: t('ui.title'), format: 'number', sortable: true, hideBelow: 'lg', card: 'spec' },
+                    { key: 'description_length', label: t('seo.description'), format: 'number', sortable: true, hideBelow: 'lg', card: 'spec' },
+                    { key: 'focus', label: t('seo.focus'), muted: true, hideBelow: 'xl' },
+                    { key: 'issue_text', label: t('seo.issues'), muted: true, class: 'max-w-sm truncate', card: 'meta' },
                 ],
                 filters: [
-                    { key: 'q', type: 'search', placeholder: 'Başlık ya da odak kelime' },
-                    { key: 'grade', type: 'tabs', label: 'Puan', statusKind: 'seoGrade' },
-                    { key: 'type', type: 'select', label: 'Tür', options: seoTypeOptions() },
-                    { key: 'locale', type: 'select', label: 'Dil', options: Object.entries(LOCALE_LABELS).map(([value, label]) => ({ value, label })) },
+                    { key: 'q', type: 'search', placeholder: t('seo.searchContent') },
+                    { key: 'grade', type: 'tabs', label: t('seo.score'), statusKind: 'seoGrade' },
+                    { key: 'type', type: 'select', label: t('seo.type'), options: seoTypeOptions() },
+                    { key: 'locale', type: 'select', label: t('seo.language'), options: Object.entries(LOCALE_LABELS).map(([value, label]) => ({ value, label })) },
                 ],
                 rowActions: [
-                    { key: 'edit', label: 'Düzenle', primary: true },
-                    { key: 'view', label: 'Sitede aç', icon: 'external', when: (r) => !!r.url },
+                    { key: 'edit', label: t('ui.edit'), primary: true },
+                    { key: 'view', label: t('legal.openOnSite'), icon: 'external', when: (r) => !!r.url },
                 ],
             };
             this.pagesGrid = {
@@ -128,17 +129,17 @@ export function kmSeo(route = {}) {
                 sort: { key: 'path', order: 'asc' },
                 exportName: 'seo-sayfalar',
                 columns: [
-                    { key: 'path', label: 'Sayfa', strong: true, mono: true, sortable: true, card: 'title' },
-                    { key: 'locale', label: 'Dil', cell: (r) => LOCALE_LABELS[r.locale], filterBy: 'locale', card: 'spec' },
-                    { key: 'title', label: 'Başlık', cell: (r) => r.title || r.default_title, card: 'subtitle' },
-                    { key: 'description', label: 'Açıklama', cell: (r) => r.description || r.default_description, muted: true, class: 'max-w-md truncate', hideBelow: 'lg' },
-                    { key: 'state', label: 'Durum', cell: (r) => (r.noindex ? 'Gizli (noindex)' : r.customized ? 'Düzenlendi' : 'Varsayılan'), card: 'meta' },
+                    { key: 'path', label: t('seo.page'), strong: true, mono: true, sortable: true, card: 'title' },
+                    { key: 'locale', label: t('seo.language'), cell: (r) => LOCALE_LABELS[r.locale], filterBy: 'locale', card: 'spec' },
+                    { key: 'title', label: t('ui.title'), cell: (r) => r.title || r.default_title, card: 'subtitle' },
+                    { key: 'description', label: t('seo.description'), cell: (r) => r.description || r.default_description, muted: true, class: 'max-w-md truncate', hideBelow: 'lg' },
+                    { key: 'state', label: t('grid.status'), cell: (r) => (r.noindex ? t('seo.hidden') : r.customized ? t('seo.edited') : t('seo.default')), card: 'meta' },
                 ],
                 filters: [
-                    { key: 'q', type: 'search', placeholder: 'Adres ya da başlık' },
-                    { key: 'locale', type: 'tabs', label: 'Dil', options: Object.entries(LOCALE_LABELS).map(([value, label]) => ({ value, label })) },
+                    { key: 'q', type: 'search', placeholder: t('seo.searchPages') },
+                    { key: 'locale', type: 'tabs', label: t('seo.language'), options: Object.entries(LOCALE_LABELS).map(([value, label]) => ({ value, label })) },
                 ],
-                rowActions: [{ key: 'edit', label: 'Düzenle', primary: true, open: true }],
+                rowActions: [{ key: 'edit', label: t('ui.edit'), primary: true, open: true }],
                 export: false,
             };
             this.redirectGrid = {
@@ -150,29 +151,29 @@ export function kmSeo(route = {}) {
                 sort: { key: 'created_at', order: 'desc' },
                 exportCsv: () => self.exportRedirects(),
                 exportName: 'yonlendirmeler',
-                empty: { title: 'Yönlendirme yok', text: 'Eski adresleri yeni sayfalara yönlendirin; 404 listesinden tek tıkla da eklenir.', icon: 'arrow-up-right' },
+                empty: { title: t('seo.noRedirects'), text: t('seo.noRedirectsText'), icon: 'arrow-up-right' },
                 columns: [
-                    { key: 'source', label: 'Kaynak', mono: true, strong: true, sortable: true, card: 'title' },
-                    { key: 'target', label: 'Hedef', mono: true, cell: (r) => r.target || '—', card: 'subtitle' },
-                    { key: 'code', label: 'Tür', badge: 'redirect', card: 'badge' },
-                    { key: 'is_regex', label: 'Eşleşme', cell: (r) => (r.is_regex ? 'Düzenli ifade' : 'Kesin'), hideBelow: 'lg', card: 'spec' },
-                    { key: 'hits', label: 'Tıklanma', format: 'number', sortable: true, card: 'spec' },
-                    { key: 'last_hit_at', label: 'Son', format: 'relative', sortable: true, hideBelow: 'lg', card: 'meta' },
-                    { key: 'active', label: 'Aktif', cell: (r) => (r.active ? 'Evet' : 'Kapalı'), hideBelow: 'xl' },
-                    { key: 'note', label: 'Not', muted: true, hideBelow: 'xl', hidden: true },
+                    { key: 'source', label: t('seo.source'), mono: true, strong: true, sortable: true, card: 'title' },
+                    { key: 'target', label: t('seo.target'), mono: true, cell: (r) => r.target || '—', card: 'subtitle' },
+                    { key: 'code', label: t('seo.type'), badge: 'redirect', card: 'badge' },
+                    { key: 'is_regex', label: t('seo.match'), cell: (r) => (r.is_regex ? t('seo.regex') : t('seo.exact')), hideBelow: 'lg', card: 'spec' },
+                    { key: 'hits', label: t('seo.hits'), format: 'number', sortable: true, card: 'spec' },
+                    { key: 'last_hit_at', label: t('seo.last'), format: 'relative', sortable: true, hideBelow: 'lg', card: 'meta' },
+                    { key: 'active', label: t('seo.active'), cell: (r) => (r.active ? t('ui.yes') : t('ui.off')), hideBelow: 'xl' },
+                    { key: 'note', label: t('seo.note'), muted: true, hideBelow: 'xl', hidden: true },
                 ],
                 filters: [
-                    { key: 'q', type: 'search', placeholder: 'Kaynak, hedef ya da not' },
-                    { key: 'code', type: 'tabs', label: 'Tür', statusKind: 'redirect' },
-                    { key: 'is_regex', type: 'select', label: 'Eşleşme', options: [{ value: '0', label: 'Kesin' }, { value: '1', label: 'Düzenli ifade' }] },
-                    { key: 'active', type: 'select', label: 'Durum', options: [{ value: '1', label: 'Aktif' }, { value: '0', label: 'Kapalı' }] },
+                    { key: 'q', type: 'search', placeholder: t('seo.searchRedirects') },
+                    { key: 'code', type: 'tabs', label: t('seo.type'), statusKind: 'redirect' },
+                    { key: 'is_regex', type: 'select', label: t('seo.match'), options: [{ value: '0', label: t('seo.exact') }, { value: '1', label: t('seo.regex') }] },
+                    { key: 'active', type: 'select', label: t('grid.status'), options: [{ value: '1', label: t('seo.active') }, { value: '0', label: t('ui.off') }] },
                 ],
                 rowActions: [
-                    { key: 'edit', label: 'Düzenle', primary: true, open: true },
-                    { key: 'test', label: 'Dene', icon: 'external', when: (r) => !r.is_regex },
-                    { key: 'delete', label: 'Sil', icon: 'trash', tone: 'danger' },
+                    { key: 'edit', label: t('ui.edit'), primary: true, open: true },
+                    { key: 'test', label: t('seo.test'), icon: 'external', when: (r) => !r.is_regex },
+                    { key: 'delete', label: t('ui.delete'), icon: 'trash', tone: 'danger' },
                 ],
-                bulkActions: [{ key: 'delete', label: 'Seçilenleri sil', icon: 'trash', tone: 'danger' }],
+                bulkActions: [{ key: 'delete', label: t('seo.deleteSelected'), icon: 'trash', tone: 'danger' }],
             };
             this.notFoundGrid = {
                 id: 'seo-404',
@@ -181,35 +182,35 @@ export function kmSeo(route = {}) {
                 sort: { key: 'last_seen_at', order: 'desc' },
                 values: { status: 'new', bot: '0' },
                 exportName: '404',
-                empty: { title: 'Bulunamayan adres yok', text: 'Site 404 verdikçe adresler burada toplanır.', icon: 'check-circle' },
+                empty: { title: t('seo.no404'), text: t('seo.no404Text'), icon: 'check-circle' },
                 columns: [
-                    { key: 'path', label: 'Adres', mono: true, strong: true, sortable: true, card: 'title' },
-                    { key: 'status', label: 'Durum', badge: 'notFound', card: 'badge' },
-                    { key: 'internal', label: 'Gelen', cell: (r) => (r.internal ? 'İç bağlantı' : 'Dış'), hideBelow: 'md', card: 'spec' },
-                    { key: 'suggestion', label: 'Önerilen hedef', mono: true, muted: true, class: 'max-w-xs truncate', hideBelow: 'lg' },
-                    { key: 'hits', label: 'Sayı', format: 'number', sortable: true, card: 'spec' },
-                    { key: 'last_seen_at', label: 'Son', format: 'relative', sortable: true, card: 'spec' },
-                    { key: 'referrer', label: 'Yönlendiren', muted: true, class: 'max-w-xs truncate', hideBelow: 'lg', card: 'meta' },
-                    { key: 'bot', label: 'Kaynak', cell: (r) => (r.bot ? 'Bot' : 'Ziyaretçi'), hideBelow: 'xl' },
-                    { key: 'first_seen_at', label: 'İlk', format: 'date', sortable: true, hidden: true, hideBelow: 'xl' },
+                    { key: 'path', label: t('seo.address'), mono: true, strong: true, sortable: true, card: 'title' },
+                    { key: 'status', label: t('grid.status'), badge: 'notFound', card: 'badge' },
+                    { key: 'internal', label: t('seo.origin'), cell: (r) => (r.internal ? t('seo.internal') : t('seo.external')), hideBelow: 'md', card: 'spec' },
+                    { key: 'suggestion', label: t('seo.suggestion'), mono: true, muted: true, class: 'max-w-xs truncate', hideBelow: 'lg' },
+                    { key: 'hits', label: t('seo.count'), format: 'number', sortable: true, card: 'spec' },
+                    { key: 'last_seen_at', label: t('seo.last'), format: 'relative', sortable: true, card: 'spec' },
+                    { key: 'referrer', label: t('seo.referrer'), muted: true, class: 'max-w-xs truncate', hideBelow: 'lg', card: 'meta' },
+                    { key: 'bot', label: t('seo.source'), cell: (r) => (r.bot ? 'Bot' : t('health.visitor')), hideBelow: 'xl' },
+                    { key: 'first_seen_at', label: t('seo.first'), format: 'date', sortable: true, hidden: true, hideBelow: 'xl' },
                 ],
                 filters: [
-                    { key: 'q', type: 'search', placeholder: 'Adres ya da gelen sayfa' },
-                    { key: 'status', type: 'tabs', label: 'Durum', statusKind: 'notFound' },
-                    { key: 'bot', type: 'select', label: 'Kaynak', options: [{ value: '0', label: 'Ziyaretçi' }, { value: '1', label: 'Bot' }] },
-                    { key: 'internal', type: 'select', label: 'Gelen', options: [{ value: '1', label: 'İç bağlantı (kırık)' }, { value: '0', label: 'Dış' }] },
-                    { key: 'last_seen_at', type: 'date-range', label: 'Son görülme' },
+                    { key: 'q', type: 'search', placeholder: t('seo.search404') },
+                    { key: 'status', type: 'tabs', label: t('grid.status'), statusKind: 'notFound' },
+                    { key: 'bot', type: 'select', label: t('seo.source'), options: [{ value: '0', label: t('health.visitor') }, { value: '1', label: 'Bot' }] },
+                    { key: 'internal', type: 'select', label: t('seo.origin'), options: [{ value: '1', label: t('seo.internalBroken') }, { value: '0', label: t('seo.external') }] },
+                    { key: 'last_seen_at', type: 'date-range', label: t('seo.lastSeen') },
                 ],
                 rowActions: [
-                    { key: 'suggested', label: 'Önerilene yönlendir', icon: 'arrow-up-right', primary: true, when: (r) => r.status !== 'redirected' && !!r.suggestion },
-                    { key: 'redirect', label: 'Yönlendir', primary: true, when: (r) => r.status !== 'redirected' && !r.suggestion },
-                    { key: 'redirectOther', label: 'Başka yere yönlendir', icon: 'arrow-up-right', when: (r) => r.status !== 'redirected' && !!r.suggestion },
-                    { key: 'ignore', label: 'Yoksay', icon: 'eye-off', when: (r) => r.status === 'new' },
-                    { key: 'delete', label: 'Sil', icon: 'trash', tone: 'danger' },
+                    { key: 'suggested', label: t('seo.toSuggestion'), icon: 'arrow-up-right', primary: true, when: (r) => r.status !== 'redirected' && !!r.suggestion },
+                    { key: 'redirect', label: t('seo.redirectAction'), primary: true, when: (r) => r.status !== 'redirected' && !r.suggestion },
+                    { key: 'redirectOther', label: t('seo.redirectElsewhere'), icon: 'arrow-up-right', when: (r) => r.status !== 'redirected' && !!r.suggestion },
+                    { key: 'ignore', label: t('seo.ignore'), icon: 'eye-off', when: (r) => r.status === 'new' },
+                    { key: 'delete', label: t('ui.delete'), icon: 'trash', tone: 'danger' },
                 ],
                 bulkActions: [
-                    { key: 'ignore', label: 'Yoksay', icon: 'eye-off' },
-                    { key: 'delete', label: 'Sil', icon: 'trash', tone: 'danger' },
+                    { key: 'ignore', label: t('seo.ignore'), icon: 'eye-off' },
+                    { key: 'delete', label: t('ui.delete'), icon: 'trash', tone: 'danger' },
                 ],
             };
             this._onRoute = (e) => this.show(e.detail?.tab || 'overview');
@@ -286,7 +287,7 @@ export function kmSeo(route = {}) {
 
         aiDayTitle(day) {
             const parts = Object.entries(this.ai.purposes).filter(([k]) => day[k]).map(([k, label]) => `${label}: ${day[k]}`);
-            return `${fmt.date(day.day)} · ${parts.join(', ') || 'ziyaret yok'}`;
+            return `${fmt.date(day.day)} · ${parts.join(', ') || t('seo.ai.noVisits')}`;
         },
 
         reloadGrid(id) {
@@ -346,8 +347,8 @@ export function kmSeo(route = {}) {
                 st.items = items;
                 st.values = { ...Object.fromEntries(items.map((i) => [i.key, i.value])), ...keep };
                 st.original = Object.fromEntries(items.map((i) => [i.key, i.value]));
-                if (failed.length) toast.error('Bazı ayarlar kaydedilemedi; işaretli alanları düzeltin.');
-                else toast.success('SEO ayarları kaydedildi.');
+                if (failed.length) toast.error(t('settings.saveFailed'));
+                else toast.success(t('seo.saved'));
                 await this.loadOverview();
                 this.$store.session.load().catch(() => {});
             } catch (error) {
@@ -361,9 +362,9 @@ export function kmSeo(route = {}) {
         async toggleSeo() {
             const next = !this.enabled;
             if (!next && !(await confirmAction({
-                title: 'SEO modülü kapatılsın mı?',
-                message: 'Yönlendirmeler, 404 kaydı, başlık/açıklama düzenlemeleri, şema, doğrulama etiketleri, llms.txt ve IndexNow durur. Site temel etiketlerle yayına devam eder; ayarlar ve veriler silinmez, açınca geri gelir.',
-                confirmText: 'SEO\'yu kapat',
+                title: t('seo.offTitle'),
+                message: t('seo.offConfirmText'),
+                confirmText: t('seo.offConfirm'),
                 tone: 'danger',
             }))) return;
             this.settings.values['seo.enabled'] = next;
@@ -426,7 +427,7 @@ export function kmSeo(route = {}) {
                 this.pages = (await api.saveSeoPage({ route: p.route, locale: p.locale, title: p.title, description: p.description, noindex: p.noindex, image_id: p.image_id || 0 })).items;
                 this.reloadGrid('seo-pages');
                 this.pageEdit = null;
-                toast.success('Sayfa SEO\'su kaydedildi; site hemen güncellendi.');
+                toast.success(t('seo.pageSaved'));
             } catch (error) {
                 p.errors = error.details?.fields || {};
                 toast.error(error);
@@ -467,7 +468,7 @@ export function kmSeo(route = {}) {
                 const body = { source: r.source, target: r.target, code: Number(r.code), is_regex: r.is_regex, active: r.active, note: r.note };
                 if (r.id) await api.updateRedirect(r.id, body);
                 else await api.createRedirect(body);
-                toast.success(r.id ? 'Yönlendirme kaydedildi.' : 'Yönlendirme eklendi.');
+                toast.success(r.id ? t('seo.redirectSaved') : t('seo.redirectAdded'));
                 this.redirect = null;
                 this.reloadGrid('seo-redirects');
                 this.reloadGrid('seo-404');
@@ -480,14 +481,14 @@ export function kmSeo(route = {}) {
 
         async deleteRedirects(rows) {
             const ok = await confirmAction({
-                title: rows.length > 1 ? `${rows.length} yönlendirme silinsin mi?` : `${rows[0].source} yönlendirmesi silinsin mi?`,
-                message: 'Bu adresler artık yönlenmez; sayfa yoksa 404 verir.',
-                confirmText: 'Sil',
+                title: rows.length > 1 ? t('seo.deleteRedirects', { count: rows.length }) : t('seo.deleteRedirect', { source: rows[0].source }),
+                message: t('seo.deleteRedirectText'),
+                confirmText: t('ui.delete'),
                 tone: 'danger',
             });
             if (!ok) return;
             for (const row of rows) await api.deleteRedirect(row.id).catch((e) => toast.error(e));
-            toast.success('Silindi.');
+            toast.success(t('ui.deleted'));
             this.reloadGrid('seo-redirects');
         },
 
@@ -522,8 +523,8 @@ export function kmSeo(route = {}) {
             this.importing = true;
             try {
                 const result = await api.importRedirects(await file.text());
-                toast.success(`${result.added} yeni, ${result.updated} güncellendi.`);
-                if (result.errors.length) toast.warning(`${result.errors.length} satır alınamadı: ${result.errors.slice(0, 3).join(' · ')}`);
+                toast.success(t('seo.imported', { added: result.added, updated: result.updated }));
+                if (result.errors.length) toast.warning(t('seo.importErrors', { count: result.errors.length, list: result.errors.slice(0, 3).join(' · ') }));
                 this.reloadGrid('seo-redirects');
             } catch (error) {
                 toast.error(error);
@@ -541,12 +542,12 @@ export function kmSeo(route = {}) {
             }
             if (action === 'ignore') {
                 await api.notFoundStatus(list.map((r) => r.id), 'ignored').catch((e) => toast.error(e));
-                toast.success('Yoksayıldı.');
+                toast.success(t('seo.ignored'));
             }
             if (action === 'delete') {
-                if (!(await confirmAction({ title: `${list.length} kayıt silinsin mi?`, message: 'Adres yeniden 404 verirse listeye tekrar girer.', confirmText: 'Sil', tone: 'danger' }))) return;
+                if (!(await confirmAction({ title: t('records.bulkTitle', { count: list.length, n: fmt.number(list.length) }), message: t('seo.notFoundDeleteText'), confirmText: t('ui.delete'), tone: 'danger' }))) return;
                 await api.notFoundDelete(list.map((r) => r.id)).catch((e) => toast.error(e));
-                toast.success('Silindi.');
+                toast.success(t('ui.deleted'));
             }
             this.reloadGrid('seo-404');
             this.loadOverview();
@@ -557,7 +558,7 @@ export function kmSeo(route = {}) {
             this.links.loading = true;
             try {
                 Object.assign(this.links, await (check ? api.checkSeoLinks() : api.seoLinks()));
-                if (check) toast.success(this.links.items.length ? `${this.links.items.length} sorunlu bağlantı bulundu.` : 'İçerikteki bütün iç bağlantılar çalışıyor.');
+                if (check) toast.success(this.links.items.length ? t('seo.links.found', { count: this.links.items.length }) : t('seo.links.allOk'));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -572,16 +573,16 @@ export function kmSeo(route = {}) {
         /** Yönlenen bağlantılar içerikte son hedefle değişir (çeviriler eskimez). */
         async fixLinks() {
             const ok = await confirmAction({
-                title: `${this.movedLinks} bağlantı güncellensin mi?`,
-                message: 'Yönlenen bağlantılar içerikte yeni adresleriyle değiştirilir (ör. /tr/iletisim/ → /iletisim/). Kırık bağlantılar değişmez; onları kayıtta düzeltin.',
-                confirmText: 'Güncelle',
+                title: t('seo.links.fixTitle', { count: this.movedLinks }),
+                message: t('seo.links.fixText'),
+                confirmText: t('tools.update'),
             });
             if (!ok) return;
             this.links.loading = true;
             try {
                 const result = await api.fixSeoLinks();
                 Object.assign(this.links, result);
-                toast.success(`${result.fixed} kayıttaki bağlantılar güncellendi.`);
+                toast.success(t('seo.links.fixed', { count: result.fixed }));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -608,7 +609,7 @@ export function kmSeo(route = {}) {
             this.robots.error = '';
             try {
                 Object.assign(this.robots, await api.saveRobots(this.robots.extra));
-                toast.success('robots.txt güncellendi.');
+                toast.success(t('seo.robots.saved'));
             } catch (error) {
                 this.robots.error = error.details?.fields?.extra || error.message;
             } finally {
@@ -629,7 +630,7 @@ export function kmSeo(route = {}) {
             try {
                 const result = await api.submitIndexNow();
                 this.indexnow.history = result.history;
-                const msg = { sent: `${result.count} adres bildirildi.`, skipped: 'Site arama motorlarına kapalı; gönderilmedi.', failed: 'Gönderilemedi.' }[result.status] || result.status;
+                const msg = { sent: t('seo.indexnow.sent', { count: result.count }), skipped: t('seo.indexnow.skipped'), failed: t('seo.indexnow.failed') }[result.status] || result.status;
                 result.status === 'sent' ? toast.success(msg) : toast.warning(msg);
             } catch (error) {
                 toast.error(error);

@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { href, match, fromLegacyHash, toPanelUrl, panelManifest, ROUTES, setPanelLocale } from '../src/panel/routes.js';
+import { href, match, fromLegacyHash, toPanelUrl, panelManifest, panelBaseFor, ROUTES, useSiteLocale } from '../src/panel/routes.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const API_TESTS = path.resolve(HERE, '../../kodmob-core/tests');
@@ -26,8 +26,8 @@ test('href: rota + parametre → adres', () => {
     }
 });
 
-test('İngilizce dil: slug rotanın adı (href + gidiş-dönüş)', () => {
-    setPanelLocale('en');
+test('İngilizce site: kök /manage, İngilizce adlar (href + gidiş-dönüş)', () => {
+    useSiteLocale('en');
     try {
         for (const v of vectors.urlsEn) {
             assert.equal(href(v.name, v.params, v.query), v.url, `en ${v.name} ${JSON.stringify(v.params)}`);
@@ -37,7 +37,7 @@ test('İngilizce dil: slug rotanın adı (href + gidiş-dönüş)', () => {
             assert.equal(route.canonical.split('?')[0], pathname, `en kanonik ${v.url}`);
         }
     } finally {
-        setPanelLocale('tr');
+        useSiteLocale('tr');
     }
 });
 
@@ -52,7 +52,7 @@ test('match: adres → aynı rota ve parametreler (gidiş-dönüş)', () => {
 
 test('match: kenar durumları ve kanonik adres', () => {
     for (const v of vectors.matches) {
-        const route = match(v.path);
+        const route = match(v.path, v.query || '');
         assert.equal(route.name, v.name, v.path);
         if (v.canonical) assert.equal(route.canonical, v.canonical, v.path);
     }
@@ -64,7 +64,10 @@ test('eski hash adresleri', () => {
         assert.equal(toPanelUrl(v.hash), v.url, `toPanelUrl ${v.hash}`);
         assert.equal(toPanelUrl(`/panel/${v.hash}`), v.url, `toPanelUrl /panel/${v.hash}`);
     }
-    assert.equal(toPanelUrl('/panel/talepler/3'), '/panel/talepler/3');
+    // 5.x'in kökü (bildirimlerde, e-postalarda saklı): yeni köke; tanınmayan sayfa adı olduğu gibi kalır.
+    assert.equal(toPanelUrl('/panel/talepler/3'), '/yonetim/talepler/3');
+    assert.equal(toPanelUrl('/panel/diger-islemler'), '/yonetim/tum-islemler');
+    assert.equal(toPanelUrl('/panel/kilavuz?rehber=site'), '/yonetim/kilavuz/site');
     assert.equal(toPanelUrl('https://kodmob.com/'), 'https://kodmob.com/');
 });
 
@@ -79,26 +82,50 @@ test('kodmob-core test manifest\'i aynı rota tablosunu taşıyor', () => {
 });
 
 test('eski Ayarlar adresleri yeni sayfalara açılır (kanonik adres yenisi)', () => {
-    assert.equal(match('/panel/ayarlar').view, 'projectSettings');
-    assert.equal(match('/panel/ayarlar').canonical, '/panel/proje-ayarlari');
+    assert.equal(match('/yonetim/ayarlar').view, 'projectSettings');
+    assert.equal(match('/yonetim/ayarlar').canonical, '/yonetim/proje-ayarlari');
     const mail = match('/panel/ayarlar/e-posta');
-    assert.deepEqual([mail.view, mail.tab, mail.canonical], ['settings', 'mail', '/panel/sistem-ayarlari/e-posta']);
+    assert.deepEqual([mail.view, mail.tab, mail.canonical], ['settings', 'mail', '/yonetim/sistem-ayarlari/e-posta']);
+});
+
+test('eski Metinler adresi Sayfa düzenleyiciye açılır (6.0: sayfa metinleri bloklarda)', () => {
+    const old = match('/panel/diller/metinler');
+    assert.deepEqual([old.name, old.canonical], ['builder', '/yonetim/sayfa-duzenleyici']);
+});
+
+test('kök ve adres dili sitenin varsayılan dilinden; öbür dilin ve 5.x adresleri yenisine (K35)', () => {
+    assert.deepEqual(['tr', 'en', 'de', 'ar'].map(panelBaseFor), ['/yonetim', '/manage', '/manage', '/manage']);
+    useSiteLocale('en');
+    try {
+        assert.equal(href('languages', { tab: 'urls' }), '/manage/polyglot/urls');
+        assert.equal(href('guide', { guide: 'site' }), '/manage/guide/site');
+        // Dili değişen sitenin ya da 5.x'in Türkçe adresi: İngilizcesine çevrilir.
+        const old = match('/panel/sistem-ayarlari/yedekleme');
+        assert.deepEqual([old.name, old.tab, old.canonical], ['settings', 'backup', '/manage/system-settings/backup']);
+        assert.equal(match('/manage/site-pages').canonical, '/manage/pages');
+        assert.equal(match('/manage/projeler/12').canonical, '/manage/projects/12');
+        assert.equal(toPanelUrl('/panel/diller/saglik'), '/manage/polyglot/health');
+        assert.equal(panelManifest().base, '/manage');
+        assert.equal(panelManifest().locale, 'en');
+    } finally {
+        useSiteLocale('tr');
+    }
 });
 
 test('replaceUrl yalnızca aynı sayfanın adresini yazar (geç kalan sayfa, kişi başka sayfadayken adresi geri almaz)', async () => {
     const { replaceUrl } = await import('../src/panel/routes.js');
     const written = [];
     const saved = { window: globalThis.window, history: globalThis.history, CustomEvent: globalThis.CustomEvent };
-    globalThis.window = { location: { pathname: '/panel/sistem-ayarlari', search: '' }, dispatchEvent() {} };
+    globalThis.window = { location: { pathname: '/yonetim/sistem-ayarlari', search: '' }, dispatchEvent() {} };
     globalThis.history = { state: null, replaceState: (state, title, url) => written.push(url) };
     globalThis.CustomEvent ??= class { constructor(type, init) { this.type = type; this.detail = init?.detail; } };
     try {
-        replaceUrl('/panel/seo/ayarlar');
+        replaceUrl('/yonetim/seo/ayarlar');
         assert.deepEqual(written, [], 'başka sayfanın adresi yazılmaz');
-        replaceUrl('/panel/sistem-ayarlari/e-posta');
-        assert.deepEqual(written, ['/panel/sistem-ayarlari/e-posta'], 'aynı sayfanın sekmesi yazılır');
-        window.location.pathname = '/panel/projeler/yeni';
-        replaceUrl('/panel/blog/12');
+        replaceUrl('/yonetim/sistem-ayarlari/e-posta');
+        assert.deepEqual(written, ['/yonetim/sistem-ayarlari/e-posta'], 'aynı sayfanın sekmesi yazılır');
+        window.location.pathname = '/yonetim/projeler/yeni';
+        replaceUrl('/yonetim/blog/12');
         assert.equal(written.length, 1, 'başka içerik türünün düzenleyicisi de başka sayfadır');
     } finally {
         Object.assign(globalThis, saved);

@@ -11,17 +11,17 @@ class HistoryTest extends TestCase
     {
         $admin = $this->admin();
         $id = $this->postJson('/v1/admin/content/projects', ['status' => 'publish', 'i18n' => ['tr' => ['title' => 'Tarla Takip']]], $admin)->assertCreated()->json('id');
-        $this->putJson('/v1/admin/texts', ['values' => ['home.hero.title' => 'Merhaba']], $admin)->assertOk();
+        $this->putJson('/v1/admin/site-pages/blog', ['active' => false], $admin)->assertOk();
         $this->postJson('/v1/notifications/read', [], $admin)->assertOk();
         $this->postJson('/v1/admin/content/projects', ['i18n' => []], $admin)->assertStatus(422);
 
         $mine = $this->getJson('/v1/history', $admin)->assertOk();
         $mine->assertJsonPath('scope.key', 'mine')->assertJsonPath('total', 2);
-        $mine->assertJsonPath('items.0.type', 'texts.updated')->assertJsonPath('items.0.title', 'Sayfa metinleri değişti')->assertJsonPath('items.0.group', 'site');
+        $mine->assertJsonPath('items.0.type', 'site_pages.toggled')->assertJsonPath('items.0.title', 'Sayfa açıldı ya da kapatıldı')->assertJsonPath('items.0.group', 'site');
         $mine->assertJsonPath('items.1.type', 'project.created')
             ->assertJsonPath('items.1.title', 'Proje eklendi')
             ->assertJsonPath('items.1.subject.label', 'Tarla Takip')
-            ->assertJsonPath('items.1.subject.url', "/panel/projeler/$id")
+            ->assertJsonPath('items.1.subject.url', "/yonetim/projeler/$id")
             ->assertJsonPath('items.1.user_name', 'Yönetici');
 
         $detail = $this->getJson('/v1/history/'.$mine->json('items.1.id'), $admin)->assertOk();
@@ -50,6 +50,39 @@ class HistoryTest extends TestCase
         $stats = $this->getJson('/v1/history/stats?scope=all', $this->admin())->assertOk();
         $this->assertGreaterThanOrEqual(3, $stats->json('total.count'));
         $this->getJson('/v1/history/options', $editor)->assertOk()->assertJsonStructure(['groups', 'users']);
+    }
+
+    public function test_mine_is_split_by_surface(): void
+    {
+        // 6.0, K19, K89: işlem yapıldığı yüzeyin İşlemlerim'inde; başlıksız (eski, site) yönetiminkinde; Tüm İşlemler hepsi.
+        $admin = $this->admin();
+        $this->postJson('/v1/content/posts', ['title' => 'App yazısı', 'locale' => 'tr'], $admin + ['X-Kodmob-Surface' => 'app'])->assertCreated();
+        $this->postJson('/v1/admin/content/posts', ['title' => 'Yönetim yazısı', 'locale' => 'tr'], $admin + ['X-Kodmob-Surface' => 'manage'])->assertCreated();
+        $this->postJson('/v1/admin/content/projects', ['i18n' => ['tr' => ['title' => 'Başlıksız']]], $admin)->assertCreated();
+
+        $labels = fn (string $query) => array_column(array_column($this->getJson('/v1/history'.$query, $admin)->assertOk()->json('items'), 'subject'), 'label');
+        $this->assertSame(['App yazısı'], $labels('?surface=app'));
+        $this->assertEqualsCanonicalizing(['Yönetim yazısı', 'Başlıksız'], $labels('?surface=manage'));
+        $this->assertCount(3, $labels(''));
+        $this->assertCount(3, $labels('?scope=all&surface=app'));
+        $this->assertSame('app', $this->getJson('/v1/history?surface=app', $admin)->json('items.0.surface'));
+        $this->assertSame(1, $this->getJson('/v1/history/stats?surface=app', $admin)->json('total.count'));
+
+        // Son işlemlerim kartı da kendi yüzeyininkini gösterir.
+        $card = fn (string $query) => collect($this->getJson('/v1/admin/dashboard'.$query, $admin)->assertOk()->json('widgets'))->firstWhere('key', 'activity');
+        $this->assertSame(['App yazısı'], array_column($card('?surface=app')['data']['items'], 'meta'));
+        $this->assertEqualsCanonicalizing(['Yönetim yazısı', 'Başlıksız'], array_column($card('')['data']['items'], 'meta'));
+    }
+
+    public function test_member_reads_only_own_history_without_user_list(): void
+    {
+        // App'in İşlemlerim'i (K89) oturum grubundan okur: üye kendi kaydını görür (yazılmaz, boş), kişi listesi gelmez.
+        $member = $this->as('member', 'uye1');
+        $this->getJson('/v1/history?surface=app', $member)->assertOk()->assertJsonPath('total', 0);
+        $this->getJson('/v1/history?scope=all', $member)->assertOk()->assertJsonPath('total', 0);
+        $this->getJson('/v1/history/options', $member)->assertOk()->assertJsonPath('users', [])->assertJsonPath('all.available', false);
+        $this->getJson('/v1/auth/me', $member)->assertOk()->assertJsonPath('activity', false);
+        $this->getJson('/v1/auth/me', $this->as('author'))->assertOk()->assertJsonPath('activity', true);
     }
 
     public function test_detail_of_hidden_scope_is_forbidden(): void

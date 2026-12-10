@@ -52,7 +52,7 @@ git clone https://github.com/kodmob/kodmob.git benim-projem && cd benim-projem
 cd kodmob-core && composer install
 php artisan kodmob:install --profile=benim-sitem      # .env, anahtarlar, SQLite, tablolar, ilk yönetici, profil
 cd ../kodmob-frontend && npm ci && npm run deploy:local && npm run serve:local
-# site: http://127.0.0.1:8090/   panel: http://127.0.0.1:8090/panel/
+# site: http://127.0.0.1:8090/   yönetim: http://127.0.0.1:8090/yonetim/ (İngilizce sitede /manage/)
 ```
 
 `kodmob:install` sitenizin profilini başlangıçtan kopyalar (`kodmob-frontend/src/profiles/benim-sitem/`) ve etkin yapar;

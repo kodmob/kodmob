@@ -6,61 +6,66 @@
  *     <span class="badge" :class="status('content', row.status).cls"> …
  */
 import { iconHref } from '../ui/icon.js';
-const S = (label, tone, icon) => ({ label, tone, icon });
+import { t } from '../shell/i18n.js';
+
+/** Etiket sözlük anahtarıyla, okunurken çevrilir (sitede tablo bileşeninin sözlüğü modül açıldıktan sonra iner). */
+const S = (key, tone, icon) => ({ get label() { return t(key); }, tone, icon });
 
 export const STATUS = {
     // İçerik (proje, hizmet, referans, blog)
     content: {
-        publish: S('Yayında', 'success', 'check-circle'),
-        future: S('Zamanlandı', 'primary', 'clock'),
-        draft: S('Taslak', 'neutral', 'pencil'),
+        publish: S('status.content.publish', 'success', 'check-circle'),
+        future: S('status.content.future', 'primary', 'clock'),
+        draft: S('status.content.draft', 'neutral', 'pencil'),
         // Üyenin girdiği türler (kodmob-core ContentType::memberEntry)
-        pending: S('Onay bekliyor', 'warning', 'clock'),
-        rejected: S('Reddedildi', 'danger', 'ban'),
-        expired: S('Süresi doldu', 'neutral', 'clock'),
+        pending: S('status.content.pending', 'warning', 'clock'),
+        rejected: S('status.content.rejected', 'danger', 'ban'),
+        expired: S('status.content.expired', 'neutral', 'clock'),
     },
     // Panel kullanıcıları
     user: {
-        active: S('Aktif', 'success', 'check-circle'),
-        passive: S('Pasif', 'neutral', 'ban'),
+        active: S('status.user.active', 'success', 'check-circle'),
+        passive: S('status.user.passive', 'neutral', 'ban'),
+        // Kaydı onay bekliyor (Üyelik › kayıt "onaylı"): Etkinleştir onaylar.
+        pending: S('status.user.pending', 'warning', 'clock'),
     },
     // Güvenlik kayıtları (kodmob-core Security\SecurityLog)
     security: {
-        login_failed: S('Hatalı giriş', 'warning', 'alert-circle'),
-        login_locked: S('Giriş kilitlendi', 'danger', 'lock'),
-        ip_login_limited: S('IP girişi sınırlandı', 'danger', 'ban'),
-        login_disabled: S('Pasif hesapla deneme', 'warning', 'user'),
-        waf_blocked: S('Saldırı kalıbı', 'danger', 'shield-check'),
-        ip_denied: S('Engelli IP isteği', 'neutral', 'ban'),
-        ip_auto_blocked: S('IP otomatik engellendi', 'danger', 'ban'),
-        token_reused: S('Kullanılmış jeton', 'warning', 'alert-circle'),
-        key_rotated: S('Anahtar yenilendi', 'warning', 'refresh'),
+        login_failed: S('status.security.loginFailed', 'warning', 'alert-circle'),
+        login_locked: S('status.security.loginLocked', 'danger', 'lock'),
+        ip_login_limited: S('status.security.ipLoginLimited', 'danger', 'ban'),
+        login_disabled: S('status.security.loginDisabled', 'warning', 'user'),
+        waf_blocked: S('status.security.wafBlocked', 'danger', 'shield-check'),
+        ip_denied: S('status.security.ipDenied', 'neutral', 'ban'),
+        ip_auto_blocked: S('status.security.ipAutoBlocked', 'danger', 'ban'),
+        token_reused: S('status.security.tokenReused', 'warning', 'alert-circle'),
+        key_rotated: S('status.security.keyRotated', 'warning', 'refresh'),
     },
     // IP engeli kaynağı
     block: {
-        manual: S('Elle', 'primary', 'user'),
-        auto: S('Otomatik', 'danger', 'zap'),
+        manual: S('status.block.manual', 'primary', 'user'),
+        auto: S('status.block.auto', 'danger', 'zap'),
     },
     // SEO
     redirect: {
-        301: S('301 Kalıcı', 'primary', 'arrow-right'),
-        302: S('302 Geçici', 'info', 'arrow-right'),
-        307: S('307 Geçici', 'info', 'arrow-right'),
-        410: S('410 Kaldırıldı', 'danger', 'ban'),
+        301: S('status.redirect.r301', 'primary', 'arrow-right'),
+        302: S('status.redirect.r302', 'info', 'arrow-right'),
+        307: S('status.redirect.r307', 'info', 'arrow-right'),
+        410: S('status.redirect.r410', 'danger', 'ban'),
     },
     notFound: {
-        new: S('Yeni', 'warning', 'alert-circle'),
-        redirected: S('Yönlendirildi', 'success', 'check-circle'),
-        ignored: S('Yoksayıldı', 'neutral', 'eye-off'),
+        new: S('status.notFound.new', 'warning', 'alert-circle'),
+        redirected: S('status.notFound.redirected', 'success', 'check-circle'),
+        ignored: S('status.notFound.ignored', 'neutral', 'eye-off'),
     },
     seoGrade: {
-        good: S('İyi', 'success', 'check-circle'),
-        ok: S('Orta', 'warning', 'alert-circle'),
-        bad: S('Zayıf', 'danger', 'alert'),
+        good: S('status.seoGrade.good', 'success', 'check-circle'),
+        ok: S('status.seoGrade.ok', 'warning', 'alert-circle'),
+        bad: S('status.seoGrade.bad', 'danger', 'alert'),
     },
 };
 
-const UNKNOWN = S('Bilinmiyor', 'neutral', 'help');
+const UNKNOWN = S('status.unknown', 'neutral', 'help');
 
 /**
  * Modülün durum sözlüğü (panel SDK'sı `defineStatus`): `defineStatus('stock', { low: { label: 'Az', tone: 'warning',
@@ -69,7 +74,7 @@ const UNKNOWN = S('Bilinmiyor', 'neutral', 'help');
 export function defineStatus(kind, map) {
     if (typeof kind !== 'string' || !map || typeof map !== 'object') throw new TypeError('defineStatus(ad, { değer: { label, tone, icon } })');
     if (BUILTIN.has(kind)) throw new Error(`"${kind}" çatının durum sözlüğü`);
-    STATUS[kind] = Object.fromEntries(Object.entries(map).map(([value, d]) => [value, S(String(d.label ?? value), d.tone || 'neutral', d.icon || 'help')]));
+    STATUS[kind] = Object.fromEntries(Object.entries(map).map(([value, d]) => [value, { label: String(d.label ?? value), tone: d.tone || 'neutral', icon: d.icon || 'help' }]));
 }
 
 const BUILTIN = new Set(Object.keys(STATUS));

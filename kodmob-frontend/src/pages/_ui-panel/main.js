@@ -4,6 +4,9 @@
  * oturum deposu bütün yetkilerle sahte doldurulur, tablo bellek içi kaynaktan okur, genel Sil
  * ve Silinenler yerel kayıtla (grid `records`) denenir, canlı güncelleme düğmeyle tetiklenir.
  */
+// Arayüz sözlüğü (K24) panel modüllerinden önce: sayfa adları (meta.js) yüklenirken kurulur.
+import '@/shell/i18n-tr.js';
+import { i18nPlugin } from '@/shell/i18n.js';
 import { applyStoredTheme } from '@/ui/theme/theme.js';
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
@@ -184,6 +187,7 @@ function uiPanel() {
 }
 
 Alpine.plugin(collapse);
+Alpine.plugin(i18nPlugin);
 Alpine.store('toast', createToastStore());
 const session = createSessionStore();
 // Sahte oturum: depoya yazılmaz (gerçek panel oturumunu bozmasın).

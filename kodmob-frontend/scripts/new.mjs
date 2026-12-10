@@ -331,7 +331,7 @@ say(bold('\n4/4 npm run deploy:local'));
 if (!run(WIN ? 'npm.cmd' : 'npm', ['run', 'deploy:local'], { cwd: FRONT, inherit: true, shell: WIN }).ok) fail('deploy:local başarısız.');
 
 say(green(bold(`\n✔ ${name} hazır.`)));
-say(`  Başlat:      ${bold('cd kodmob-frontend && npm run start')}   ${dim('site http://127.0.0.1:8090/ · panel /panel/')}`);
+say(`  Başlat:      ${bold('cd kodmob-frontend && npm run start')}   ${dim('site http://127.0.0.1:8090/ · yönetim /yonetim/ (İngilizce sitede /manage/)')}`);
 if (target.key !== 'web') say(`  Masaüstü:    ${bold('npm run desktop')} ${dim('(pencerede dene)')} · ${bold('npm run desktop:pack')} ${dim('(Kurulum.exe)')}`);
 if (mobile) say(`  Mobil:       ${bold('npm run mobile')} ${dim('(ilk kurulum)')} · ${bold('npm run mobile:android')} ${dim('(APK)')} · ayar: src/profiles/${profile}/mobile/app.config.json`);
 say(`  Profil:      kodmob-frontend/src/profiles/${profile}/site.config.js ${dim('(modüller, panel, masaüstü)')}`);

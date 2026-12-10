@@ -60,6 +60,38 @@
     },
     "search": {
       "loading": "Aranıyor…"
+    },
+    "auth": {
+      "failed": "İşlem tamamlanamadı. Biraz sonra yeniden deneyin.",
+      "need": "Kullanıcı adı ve şifre gerekli.",
+      "needCode": "Doğrulama kodunu girin.",
+      "noManage": "Bu hesapla yönetime girilemez. Yönetim yetkisi olan bir hesapla girin.",
+      "needUser": "Kullanıcı adınızı ya da e-postanızı yazın.",
+      "needName": "Adınızı yazın.",
+      "needEmail": "E-posta adresinizi yazın.",
+      "needPassword": "Bir şifre belirleyin.",
+      "needConsent": "Hesap açmak için onay kutusunu işaretleyin.",
+      "needSms": "SMS ile gelen kodu yazın.",
+      "needApp": "Doğrulayıcı uygulamanızdaki kodu ya da bir yedek kodu yazın.",
+      "needNew": "Yeni şifrenizi yazın.",
+      "mismatch": "İki şifre aynı değil.",
+      "resetDone": "Şifreniz yenilendi. Yeni şifrenizle giriş yapın.",
+      "linkInvalid": "Bağlantı eksik ya da geçersiz. Yeni bağlantı isteyin.",
+      "pk": {
+        "unsupported": "Bu tarayıcı geçiş anahtarını desteklemiyor.",
+        "https": "Geçiş anahtarı yalnızca güvenli bağlantıda (HTTPS) çalışır.",
+        "ip": "Geçiş anahtarı IP adresinde çalışmaz.",
+        "exists": "Bu cihazdaki geçiş anahtarı zaten kayıtlı.",
+        "blocked": "Bu adreste geçiş anahtarı kullanılamıyor (HTTPS ya da localhost gerekir).",
+        "failed": "Geçiş anahtarı kullanılamadı."
+      },
+      "ext": {
+        "failed": "Dış hesapla giriş tamamlanamadı. Yeniden deneyin.",
+        "off": "Bu giriş yöntemi bu sitede kapalı.",
+        "closed": "Bu sitede kayıt kapalı: hesabınız yoksa site yöneticisine başvurun.",
+        "email": "Bu e-postayla doğrulanmamış bir hesap var. Şifremi unuttum ile o hesabın şifresini yenileyip girin, sonra Hesabım'dan bağlayın."
+      },
+      "needPhone": "Telefon numaranızı yazın."
     }
   },
   "ui": {
@@ -70,11 +102,17 @@
       "register": "Kayıt ol",
       "account": "Hesabım",
       "accountHint": "Profil, güvenlik ve hesabınızın sayfaları",
-      "orgHint": "Kurumunuzun sayfaları",
       "profile": "Profili gör",
       "logout": "Çıkış yap",
-      "loading": "Yükleniyor…",
-      "unread": "okunmamış bildirim"
+      "unread": "okunmamış bildirim",
+      "pages": {
+        "overview": "Genel bakış",
+        "accountProfile": "Profil",
+        "accountSignIn": "Giriş yöntemleri",
+        "accountPrivacy": "Gizlilik",
+        "accountContact": "İletişim",
+        "notifications": "Bildirimler"
+      }
     },
     "bottomNav": {
       "label": "Alt menü"
@@ -370,6 +408,22 @@
       "title": "Küçük bir ekip, büyük bir özen",
       "text": "Kim olduğunuzu, neyi neden yaptığınızı birkaç cümleyle anlatın. Ziyaretçinin size neden güvenmesi gerektiğini somut örneklerle gösterin.",
       "button": "Tanışalım"
+    },
+    "contact": {
+      "eyebrow": "İletişim",
+      "title": "Bize",
+      "titleAccent": "yazın.",
+      "lead": "Sorunuzu ya da talebinizi formdan iletin; en kısa sürede dönüş yapalım.",
+      "infoTitle": "Doğrudan iletişim",
+      "email": "E-posta",
+      "phone": "Telefon",
+      "address": "Adres"
+    },
+    "postList": {
+      "all": "Tümü",
+      "filterLabel": "Kategori",
+      "empty": "Bu dilde henüz yazı yok.",
+      "rss": "RSS ile takip et"
     }
   },
   "legal": {
@@ -405,6 +459,82 @@
       "lead": "Sitemizi kullanırken geçerli olan kurallar."
     }
   },
+  "auth": {
+    "authLogin": {
+      "title": "Giriş yap",
+      "intro": "Hesabınızla girin."
+    },
+    "authRegister": {
+      "title": "Hesap oluştur",
+      "intro": "Birkaç bilgiyle hesabınızı açın."
+    },
+    "authForgot": {
+      "title": "Şifrenizi mi unuttunuz?",
+      "intro": "Kullanıcı adınızı ya da e-postanızı yazın. Kayıtlıysa e-postanıza bir bağlantı, telefonunuz kayıtlıysa SMS ile bir kod gelir. İki adımlı doğrulamanız açıksa doğrulayıcı uygulamanızın koduyla da yenileyebilirsiniz."
+    },
+    "authReset": {
+      "title": "Yeni şifre belirleyin",
+      "intro": "E-postanızdaki bağlantıyla geldiniz. Yeni şifrenizi iki kez yazın."
+    },
+    "authVerify": {
+      "title": "E-postanızı doğrulayın"
+    },
+    "footLabel": "Site bağlantıları",
+    "backToSite": "Siteye dön",
+    "user": "Kullanıcı adı ya da e-posta",
+    "password": "Şifre",
+    "showPassword": "Şifreyi göster",
+    "hidePassword": "Şifreyi gizle",
+    "forgot": "Şifremi unuttum",
+    "code": "Doğrulama kodu",
+    "codeHelp": "Doğrulama uygulamanızdaki 6 haneli kod. Telefonunuz yanınızda değilse yedek kodlarınızdan birini yazın.",
+    "otherAccount": "← Başka hesapla gir",
+    "submit": "Giriş yap",
+    "signingIn": "Giriş yapılıyor…",
+    "or": "ya da",
+    "passkey": "Geçiş anahtarıyla giriş",
+    "openLocalhost": "localhost'ta aç",
+    "noAccount": "Hesabınız yok mu?",
+    "registerLink": "Hesap oluşturun",
+    "haveAccount": "Hesabınız var mı?",
+    "loginLink": "Giriş yapın",
+    "name": "Ad soyad",
+    "email": "E-posta",
+    "passwordHelp": "En az {count} karakter; harf ve rakam.",
+    "consent": "Kişisel verilerimin üyelik için işlenmesini kabul ediyorum.",
+    "registerSubmit": "Hesap oluştur",
+    "registering": "Hesap oluşturuluyor…",
+    "registerClosed": "Bu sitede kayıt kapalı. Hesabınız yoksa site yöneticisiyle iletişime geçin.",
+    "continue": "Devam et",
+    "sending": "Gönderiliyor…",
+    "backToLogin": "Girişe dön",
+    "sentHint": "E-postanızdaki bağlantıyı açın ya da burada devam edin:",
+    "method": "Doğrulama yolu",
+    "viaSms": "SMS ile gelen kod",
+    "viaApp": "Doğrulayıcı uygulamanın kodu ya da yedek kod",
+    "smsCode": "SMS kodu",
+    "appCode": "Doğrulayıcı kodu ya da yedek kod",
+    "newPassword": "Yeni şifre",
+    "newPasswordAgain": "Yeni şifre (tekrar)",
+    "resetSubmit": "Şifreyi yenile",
+    "resetting": "Yenileniyor…",
+    "newLink": "Yeni bağlantı isteyin",
+    "verifySent": "Doğrulama kodunu şu adrese gönderdik:",
+    "verifyAsk": "Hesabınızın e-postasını doğrulayın:",
+    "verifyCode": "E-postadaki 6 haneli kod",
+    "verifySubmit": "Doğrula",
+    "verifySend": "Kod gönder",
+    "verifyResend": "Kodu yeniden gönder",
+    "verifySkip": "Şimdilik geç",
+    "verifyDone": "E-posta adresiniz doğrulandı.",
+    "verifyFailed": "Bağlantı geçersiz ya da süresi dolmuş. Giriş yaptıktan sonra yeni kod isteyin.",
+    "extConsent": "Dış hesapla devam ederseniz üyelik ve kişisel veri metnini kabul etmiş olursunuz.",
+    "phone": "Telefon",
+    "phoneHelp": "Ülke koduyla, ör. +90 532 000 00 00. Numaranıza 6 haneli kod gelir.",
+    "sendCode": "Kod gönder",
+    "otherNumber": "Başka numara",
+    "usePassword": "Şifreyle gir"
+  },
   "builtWith": {
     "before": "Bu proje",
     "after": "ile geliştirildi"
@@ -422,5 +552,11 @@
     "categories": "Kategoriler",
     "all": "Tümü",
     "total": "{total} sonuç"
+  },
+  "profile": {
+    "title": "Profil",
+    "since": "Katılma: {date}",
+    "phone": "Telefon",
+    "empty": "Henüz paylaşımı yok."
   }
 }

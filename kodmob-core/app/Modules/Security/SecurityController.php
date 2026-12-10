@@ -7,6 +7,7 @@ use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Http\Controller;
 use App\Core\Http\ListQuery;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Clock;
 use App\Core\Support\Text;
 use App\Core\Support\UserNames;
@@ -43,7 +44,7 @@ final class SecurityController extends Controller
             'audit' => SecurityAudit::run(),
             'score' => SecurityAudit::score(),
             'key' => ['version' => Jwt::version(), 'fingerprint' => app(Jwt::class)->fingerprint()],
-            'types' => array_map(static fn ($key, $t) => ['value' => $key, 'label' => $t['label'], 'tone' => $t['tone']], array_keys(SecurityLog::types()), SecurityLog::types()),
+            'types' => array_map(static fn ($key, $t) => ['value' => $key, 'label' => MessageCatalog::text($t['label']), 'tone' => $t['tone']], array_keys(SecurityLog::types()), SecurityLog::types()),
         ];
     }
 

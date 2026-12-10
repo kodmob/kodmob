@@ -34,7 +34,7 @@ test('sayfa adı üst barda logonun sağında (bağlantısız); telefonda Genel 
     // Genel bakışta sayfa adı yok, logo var
     await expect(logo).toBeVisible();
     await expect(baslik).toBeHidden();
-    await page.goto('/panel/sayfalar');
+    await page.goto('/yonetim/sayfalar');
     await expect(baslik).toBeVisible({ timeout: 20000 });
     await expect(baslik).toHaveText('Sayfalar');
     await expect(logo).toBeVisible();
@@ -44,7 +44,7 @@ test('sayfa adı üst barda logonun sağında (bağlantısız); telefonda Genel 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(logo).toBeHidden();
     await expect(baslik).toBeVisible();
-    await page.goto('/panel/');
+    await page.goto('/yonetim/');
     await expect(page.getByTestId('launcher-toggle')).toBeVisible({ timeout: 20000 });
     await expect(logo).toBeVisible();
     await expect(baslik).toBeHidden();
@@ -52,7 +52,7 @@ test('sayfa adı üst barda logonun sağında (bağlantısız); telefonda Genel 
 
 test('kullanıcı: güç göstergesi, zayıf şifre izinle kaydolur; satırda sağ tık işlemleri açar', async ({ page }) => {
     await login(page);
-    await page.goto('/panel/kullanicilar');
+    await page.goto('/yonetim/kullanicilar');
     await page.getByTestId('user-new').click();
     const drawer = page.getByTestId('user-drawer');
     await expect(drawer).toBeVisible();

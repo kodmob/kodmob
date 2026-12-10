@@ -72,8 +72,8 @@ final class Redirects
                 $source = (string) (parse_url($source, PHP_URL_PATH) ?: '/');
             }
             $source = self::key($source);
-            if (preg_match('#^/(api|panel|media|assets)(/|$)#', $source)) {
-                $errors['source'] = 'Panel, API, görsel ve dosya adresleri yönlendirilemez.';
+            if (preg_match('#^/(api|panel|yonetim|manage|media|assets)(/|$)#', $source)) {
+                $errors['source'] = 'Yönetim, API, görsel ve dosya adresleri yönlendirilemez.';
             }
         }
         if ($code !== 410) {

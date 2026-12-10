@@ -25,7 +25,7 @@ test('yapay zekâ botları kaydedilir ve panelde görünür', async ({ page, req
     await request.get('/hakkimizda/'); // sıradan ziyaretçi sayılmaz
 
     await login(page);
-    await page.goto('/panel/seo/yapay-zeka');
+    await page.goto('/yonetim/seo/yapay-zeka');
     const gpt = page.locator('[data-testid=ai-bots] [data-bot="GPTBot"]');
     await expect(gpt.locator('td').nth(1)).toHaveText('2');
     await expect(page.locator('[data-testid=ai-bots] [data-bot="Claude-User"] td').nth(1)).toHaveText('1');

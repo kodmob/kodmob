@@ -60,6 +60,38 @@
     },
     "search": {
       "loading": "Searching…"
+    },
+    "auth": {
+      "failed": "That didn't work. Try again in a moment.",
+      "need": "Enter your username and password.",
+      "needCode": "Enter the verification code.",
+      "noManage": "This account can't access management. Sign in with an account that can.",
+      "needUser": "Enter your username or email.",
+      "needName": "Enter your name.",
+      "needEmail": "Enter your email address.",
+      "needPassword": "Choose a password.",
+      "needConsent": "Tick the box to create an account.",
+      "needSms": "Enter the code you got by SMS.",
+      "needApp": "Enter the code from your authenticator app or a backup code.",
+      "needNew": "Enter your new password.",
+      "mismatch": "The two passwords don't match.",
+      "resetDone": "Your password has been reset. Sign in with your new password.",
+      "linkInvalid": "The link is missing or invalid. Request a new link.",
+      "pk": {
+        "unsupported": "This browser doesn't support passkeys.",
+        "https": "Passkeys only work over a secure connection (HTTPS).",
+        "ip": "Passkeys don't work on an IP address.",
+        "exists": "The passkey on this device is already registered.",
+        "blocked": "Passkeys can't be used at this address (HTTPS or localhost is required).",
+        "failed": "The passkey couldn't be used."
+      },
+      "ext": {
+        "failed": "Signing in with that account didn't work. Try again.",
+        "off": "This sign-in method is turned off on this site.",
+        "closed": "Registration is closed on this site. If you don't have an account, contact the site administrator.",
+        "email": "There is an unverified account with this email. Reset its password with Forgot password, sign in, then link the account from My account."
+      },
+      "needPhone": "Enter your phone number."
     }
   },
   "ui": {
@@ -70,11 +102,17 @@
       "register": "Sign up",
       "account": "My account",
       "accountHint": "Profile, security and your account pages",
-      "orgHint": "Your organisation's pages",
       "profile": "View profile",
       "logout": "Sign out",
-      "loading": "Loading…",
-      "unread": "unread notifications"
+      "unread": "unread notifications",
+      "pages": {
+        "overview": "Overview",
+        "accountProfile": "Profile",
+        "accountSignIn": "Sign-in methods",
+        "accountPrivacy": "Privacy",
+        "accountContact": "Communication",
+        "notifications": "Notifications"
+      }
     },
     "bottomNav": {
       "label": "Bottom menu"
@@ -370,6 +408,22 @@
       "title": "A small team with great care",
       "text": "Tell visitors who you are and what you do, and why, in a few sentences. Show with concrete examples why they can trust you.",
       "button": "Meet us"
+    },
+    "contact": {
+      "eyebrow": "Contact",
+      "title": "Write",
+      "titleAccent": "to us.",
+      "lead": "Send your question or request using the form; we will get back to you soon.",
+      "infoTitle": "Direct contact",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address"
+    },
+    "postList": {
+      "all": "All",
+      "filterLabel": "Category",
+      "empty": "No posts in this language yet.",
+      "rss": "Follow via RSS"
     }
   },
   "legal": {
@@ -405,6 +459,82 @@
       "lead": "The rules that apply when you use our site."
     }
   },
+  "auth": {
+    "authLogin": {
+      "title": "Sign in",
+      "intro": "Sign in with your account."
+    },
+    "authRegister": {
+      "title": "Create an account",
+      "intro": "Open your account with a few details."
+    },
+    "authForgot": {
+      "title": "Forgot your password?",
+      "intro": "Enter your username or email. If it's registered, you'll get a link by email, or a code by SMS if your phone is registered. If two-step verification is on, you can also reset it with your authenticator app's code."
+    },
+    "authReset": {
+      "title": "Set a new password",
+      "intro": "You came from the link in your email. Enter your new password twice."
+    },
+    "authVerify": {
+      "title": "Verify your email"
+    },
+    "footLabel": "Site links",
+    "backToSite": "Back to the site",
+    "user": "Username or email",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "forgot": "Forgot password",
+    "code": "Verification code",
+    "codeHelp": "The 6-digit code in your authenticator app. If your phone isn't with you, enter one of your backup codes.",
+    "otherAccount": "← Sign in with another account",
+    "submit": "Sign in",
+    "signingIn": "Signing in…",
+    "or": "or",
+    "passkey": "Sign in with a passkey",
+    "openLocalhost": "open on localhost",
+    "noAccount": "Don't have an account?",
+    "registerLink": "Create one",
+    "haveAccount": "Already have an account?",
+    "loginLink": "Sign in",
+    "name": "Full name",
+    "email": "Email",
+    "passwordHelp": "At least {count} characters, with letters and numbers.",
+    "consent": "I agree to my personal data being processed for my membership.",
+    "registerSubmit": "Create account",
+    "registering": "Creating your account…",
+    "registerClosed": "Registration is closed on this site. If you don't have an account, contact the site's administrator.",
+    "continue": "Continue",
+    "sending": "Sending…",
+    "backToLogin": "Back to sign in",
+    "sentHint": "Open the link in your email or continue here:",
+    "method": "Verification method",
+    "viaSms": "Code sent by SMS",
+    "viaApp": "Authenticator app code or a backup code",
+    "smsCode": "SMS code",
+    "appCode": "Authenticator code or backup code",
+    "newPassword": "New password",
+    "newPasswordAgain": "New password (again)",
+    "resetSubmit": "Reset password",
+    "resetting": "Resetting…",
+    "newLink": "Request a new link",
+    "verifySent": "We sent a verification code to:",
+    "verifyAsk": "Verify your account's email:",
+    "verifyCode": "The 6-digit code in the email",
+    "verifySubmit": "Verify",
+    "verifySend": "Send code",
+    "verifyResend": "Send the code again",
+    "verifySkip": "Skip for now",
+    "verifyDone": "Your email address is verified.",
+    "verifyFailed": "The link is invalid or has expired. Sign in and request a new code.",
+    "extConsent": "By continuing with an external account you accept the membership and personal data terms.",
+    "phone": "Phone",
+    "phoneHelp": "With country code, e.g. +44 7700 900000. A 6-digit code is sent to your number.",
+    "sendCode": "Send code",
+    "otherNumber": "Different number",
+    "usePassword": "Sign in with a password"
+  },
   "builtWith": {
     "before": "Built with",
     "after": ""
@@ -422,5 +552,11 @@
     "categories": "Categories",
     "all": "All",
     "total": "{total} results"
+  },
+  "profile": {
+    "title": "Profile",
+    "since": "Joined {date}",
+    "phone": "Phone",
+    "empty": "Nothing shared yet."
   }
 }

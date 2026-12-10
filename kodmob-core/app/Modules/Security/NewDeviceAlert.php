@@ -2,12 +2,14 @@
 
 namespace App\Modules\Security;
 
+use App\Core\Http\MessageCatalog;
+use App\Core\Http\UiLanguage;
 use App\Core\Mail\SendMail;
 use App\Core\Mail\SiteMail;
 use App\Core\Support\Clock;
-use App\Core\Support\PanelUrl;
 use App\Core\Support\Text;
 use App\Core\Support\UserAgent;
+use App\Modules\Account\AppUrl;
 use App\Modules\Auth\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,7 @@ use Throwable;
 
 /**
  * Yeni cihaz uyarısı: kişi daha önce görülmemiş bir cihazdan (tarayıcı + ağ) girince kendisine e-posta gider; tanımadığı
- * girişse Profilim › Oturumlar'dan kapatır ve şifresini değiştirir. İlk giriş uyarı göndermez (henüz bilinen cihaz yok).
+ * girişse app'in Hesabım › Giriş yöntemleri sayfasından (K55) kapatır ve şifresini değiştirir. İlk giriş uyarı göndermez (henüz bilinen cihaz yok).
  * Cihaz geri çevrilemeyen özetle tanınır (tarayıcı ailesi + IP'nin ağ kısmı: IPv4 /24, IPv6 /48); aynı evden ya da
  * ofisten tarayıcı güncellemesi yeni cihaz sayılmaz. E-posta sitenin şablonuyla (SiteMail), kişinin dilinde değil
  * panelin dilinde (Türkçe).
@@ -45,15 +47,17 @@ final class NewDeviceAlert
                 return;
             }
             SecurityLog::record(SecurityLog::NEW_DEVICE, $request, $device, (string) $user->username, (int) $user->id);
-            SendMail::to((string) $user->email, new SiteMail('Hesabınıza yeni bir cihazdan giriş yapıldı', [
-                'Merhaba '.((string) $user->display_name ?: (string) $user->username).',',
-                'Hesabınıza daha önce görmediğimiz bir cihazdan giriş yapıldı. Siz yaptıysanız bir şey yapmanız gerekmez.',
-                'Siz değilseniz hemen Profilim › Oturumlar\'dan bu oturumu kapatın ve şifrenizi değiştirin; iki adımlı doğrulamayı açmanızı öneririz.',
+            // Kişinin panel dilinde (6.0, K41).
+            $lang = UiLanguage::of($user);
+            SendMail::to((string) $user->email, UiLanguage::using($lang, static fn () => new SiteMail(MessageCatalog::text('Hesabınıza yeni bir cihazdan giriş yapıldı'), [
+                MessageCatalog::format('Merhaba {name},', ['name' => (string) $user->display_name ?: (string) $user->username]),
+                MessageCatalog::text('Hesabınıza daha önce görmediğimiz bir cihazdan giriş yapıldı. Siz yaptıysanız bir şey yapmanız gerekmez.'),
+                MessageCatalog::text('Siz değilseniz hemen Hesabım › Giriş yöntemleri\'nden bu oturumu kapatın ve şifrenizi değiştirin; iki adımlı doğrulamayı açmanızı öneririz.'),
             ], [
-                'Zaman' => (string) Clock::local(Clock::now()),
-                'Cihaz' => $device,
+                MessageCatalog::text('Zaman') => (string) Clock::local(Clock::now()),
+                MessageCatalog::text('Cihaz') => $device,
                 'IP' => self::mask((string) $request->ip()),
-            ], ['label' => 'Oturumlarımı gör', 'url' => rtrim((string) config('app.url'), '/').PanelUrl::to('profile')]), 'security.new_device');
+            ], ['label' => MessageCatalog::text('Oturumlarımı gör'), 'url' => AppUrl::absolute('accountSignIn', (string) ($user->locale ?? '') ?: null)], mailLocale: $lang)), 'security.new_device');
         } catch (Throwable) {
             // Uyarı girişi engellemez.
         }

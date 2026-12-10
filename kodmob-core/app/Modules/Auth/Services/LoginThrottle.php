@@ -3,6 +3,7 @@
 namespace App\Modules\Auth\Services;
 
 use App\Core\Exceptions\DomainException;
+use App\Core\Http\MessageCatalog;
 use App\Modules\Security\Firewall;
 use App\Modules\Security\SecurityLog;
 use App\Modules\Security\SecurityModule;
@@ -113,7 +114,7 @@ final class LoginThrottle
     {
         throw new DomainException(
             'jwt_auth_too_many_attempts',
-            'Çok fazla hatalı deneme. '.max(1, (int) ceil($seconds / 60)).' dakika sonra tekrar deneyin.',
+            MessageCatalog::format('Çok fazla hatalı deneme. {count} dakika sonra tekrar deneyin.', ['count' => max(1, (int) ceil($seconds / 60))]),
             429,
             ['retry_after' => $seconds],
         );

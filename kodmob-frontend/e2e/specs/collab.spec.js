@@ -11,7 +11,7 @@ import { apiClient, login, requires, saveEditor, stamp } from '../helpers.js';
 const dialog = (page) => page.getByRole('alertdialog');
 
 async function newPost(page, title) {
-    await page.goto('/panel/blog/yeni');
+    await page.goto('/yonetim/blog/yeni');
     await page.fill('#f-s-title', title);
     await saveEditor(page);
     await expect(page).not.toHaveURL(/\/yeni$/);
@@ -76,7 +76,7 @@ test('kim burada: aynı yazıyı açan iki kişi birbirini görür, odaklanılan
         const url = await newPost(pa, `E2E birlikte ${s}`);
         await expect(pa.getByTestId('collab-bar')).toBeHidden();
 
-        await pb.goto('/panel/');
+        await pb.goto('/yonetim/');
         await pb.fill('#login-user', username);
         await pb.fill('#login-pass', pass);
         await pb.click('button[type=submit]');
@@ -92,7 +92,7 @@ test('kim burada: aynı yazıyı açan iki kişi birbirini görür, odaklanılan
         await expect(pa.locator('.collab-field[data-collab="Ortak Personel"]')).toBeVisible({ timeout: 20000 });
 
         // Sayfadan çıkan odadan düşer.
-        await pb.goto('/panel/');
+        await pb.goto('/yonetim/');
         await expect(pa.getByTestId('collab-bar')).toBeHidden({ timeout: 25000 });
     } finally {
         await a.close();

@@ -1,0 +1,8 @@
+{
+    "key": "announcements",
+    "label": "Duyurular",
+    "description": "Yönetimde yazılan duyuru app'te giriş yapmış herkese açılır pencereyle çıkar; okundu kişi başına.",
+    "kind": "core",
+    "namespace": "App\\Modules\\Announcements",
+    "module": "AnnouncementsModule"
+}

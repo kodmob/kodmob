@@ -52,7 +52,7 @@
   {# Anında açılma: bağlantının üstünde durulunca sayfa arka planda hazırlanır (Chromium).
      CSP'de 'inline-speculation-rules' izni gerekir (public/.htaccess). #}
   <script type="speculationrules">
-  {"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/api/*"}}, {"not": {"href_matches": "/_ui/*"}}, {"not": {"href_matches": "/panel/*"}}, {"not": {"selector_matches": "[rel~=nofollow], [data-no-prerender]"}}]}, "eagerness": "moderate"}]}
+  {"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/api/*"}}, {"not": {"href_matches": "/_ui/*"}}, {"not": {"href_matches": "/panel/*"}}, {"not": {"href_matches": "/yonetim/*"}}, {"not": {"href_matches": "/manage/*"}}, {"not": {"selector_matches": "[rel~=nofollow], [data-no-prerender]"}}]}, "eagerness": "moderate"}]}
   </script>
   {% block head %}{% endblock %}
 </head>

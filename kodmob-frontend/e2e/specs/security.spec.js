@@ -1,12 +1,12 @@
 /**
- * İki adımlı doğrulama: Profilim'den aç (QR, ilk kod, yedek kodlar), kodla giriş, yanlış kod,
+ * İki adımlı doğrulama: app'in Hesabım › Giriş yöntemleri'nden aç (QR, ilk kod, yedek kodlar), kodla giriş, yanlış kod,
  * yedek kod bir kez, kapat. Sonraki senaryolar şifreyle girebilsin diye sonda kapatılır.
  */
 import { test, expect } from '@playwright/test';
 import { USER, apiClient, consoleErrors, login, password, totp, section } from '../helpers.js';
 
 async function signIn(page, code) {
-    await page.goto('/panel/');
+    await page.goto('/yonetim/');
     await page.fill('#login-user', USER);
     await page.fill('#login-pass', password());
     await page.click('button[type=submit]');
@@ -32,10 +32,11 @@ test('oturum: jeton depoda değil, yenileme HttpOnly çerezde; yenilemede sürer
     await page.reload();
     await expect(section(page, 'overview')).toBeAttached();
 
-    // İkinci sekme: birinde çıkış yapılınca öbürü de giriş ekranına döner.
+    // İkinci sekme (app; eski Profilim adresi oraya döner): birinde çıkış yapılınca öbürü de giriş ekranına döner.
     const other = await context.newPage();
-    await other.goto('/panel/profilim');
-    await expect(other.locator('h1[x-text="title"]')).toHaveText('Profilim');
+    await other.goto('/yonetim/profilim');
+    await expect(other).toHaveURL(/\/app\/hesabim\/profil$/);
+    await expect(other.locator('h1[x-text="title"]')).toHaveText('Hesabım');
     // Çıkış kullanıcı menüsünde (menüde yok)
     await page.getByRole('button', { name: 'Kullanıcı menüsü' }).click();
     await page.getByRole('menuitem', { name: 'Çıkış yap' }).click();
@@ -50,7 +51,7 @@ test('oturum: jeton depoda değil, yenileme HttpOnly çerezde; yenilemede sürer
 test('iki adımlı doğrulama: aç, kodla gir, yedek kod, kapat', async ({ page, request, browser, baseURL }) => {
     const errors = consoleErrors(page);
     await login(page);
-    await page.goto('/panel/profilim');
+    await page.goto('/app/hesabim/giris-yontemleri');
     const box = page.locator('[data-testid=two-factor]');
     await expect(box.locator('[data-testid=two-factor-state]')).toHaveText('Kapalı');
 
@@ -78,7 +79,7 @@ test('iki adımlı doğrulama: aç, kodla gir, yedek kod, kapat', async ({ page,
         const context = await browser.newContext({ baseURL });
         const fresh = await context.newPage();
         await signIn(fresh, '111111');
-        await expect(fresh.locator('.pn-login-card .pn-alert:visible')).toContainText('Doğrulama kodu hatalı');
+        await expect(fresh.locator('.auth-card .auth-alert:visible')).toContainText('Doğrulama kodu hatalı');
         // Onayda kullanılan adım ikinci kez geçmez; bir sonraki adımın kodu (±1 pencere) geçer.
         await fresh.fill('#login-code', totp(secret, 1));
         await fresh.click('button[type=submit]');
@@ -112,20 +113,26 @@ test('iki adımlı doğrulama: aç, kodla gir, yedek kod, kapat', async ({ page,
     await apiClient(request); // şifreyle API oturumu yine açılıyor
 });
 
-test('güvenlik puanı; zorunlu iki adımlı doğrulamada panel Profilim’e yönlendirir', async ({ page }) => {
+test('güvenlik puanı; zorunlu iki adımlı doğrulamada yönetim app\'in Giriş yöntemleri\'ne yönlendirir', async ({ page }) => {
     const errors = consoleErrors(page);
     await login(page);
-    await page.goto('/panel/guvenlik');
+    await page.goto('/yonetim/guvenlik');
     await expect(page.locator('[data-testid=security-score]')).toContainText('/ 100');
 
-    // Sunucunun zorlaması backend testinde (SecurityFeaturesTest); burada panelin tepkisi: oturum "zorunlu" derse Profilim.
-    await page.route('**/api/v1/me', async (route) => {
+    // Sunucunun zorlaması backend testinde (SecurityFeaturesTest); burada yüzeylerin tepkisi: oturum "zorunlu" derse
+    // yönetim app'in Giriş yöntemleri'ne gönderir (K55), app de başka sayfasını açmaz.
+    const required = async (route) => {
         const response = await route.fetch();
         const body = await response.json();
         body.two_factor = { ...body.two_factor, required: true };
         await route.fulfill({ response, json: body });
-    });
-    await page.goto('/panel/');
-    await expect(page).toHaveURL(/\/panel\/profilim$/);
+    };
+    await page.route('**/api/v1/me', required);
+    await page.route('**/api/v1/auth/me', required);
+    await page.goto('/yonetim/');
+    await expect(page).toHaveURL(/\/app\/hesabim\/giris-yontemleri$/, { timeout: 20000 });
+    await expect(page.getByTestId('two-factor-required')).toBeVisible();
+    await page.goto('/app/');
+    await expect(page).toHaveURL(/\/app\/hesabim\/giris-yontemleri$/, { timeout: 20000 });
     expect(errors()).toEqual([]);
 });

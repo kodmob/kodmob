@@ -11,7 +11,7 @@ namespace App\Core\Content;
  */
 interface EditableContent
 {
-    /** API ve panel adı (çoğul): `projects` → /admin/content/projects. */
+    /** API ve panel adı (çoğul): `projects` → /content/projects. */
     public function name(): string;
 
     /** İşlem kaydı, değişiklik akışı ve Silinenler'deki adı (tekil): `project`. */

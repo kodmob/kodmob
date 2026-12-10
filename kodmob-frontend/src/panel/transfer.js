@@ -9,10 +9,11 @@
 import { http } from '../services/http.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
+import { t } from '../shell/i18n.js';
 
 export const GROUPS = [
-    { key: 'content', label: 'İçerik' },
-    { key: 'module', label: 'Modül verisi' },
+    { key: 'content', label: t('backup.content') },
+    { key: 'module', label: t('transfer.moduleData') },
     { key: 'site', label: 'Site' },
 ];
 
@@ -59,7 +60,7 @@ export function kmTransfer() {
 
         async exportFile() {
             if (!this.chosen.length) {
-                toast.error('Aktarılacak en az bir birim seçin.');
+                toast.error(t('transfer.pickOne'));
                 return;
             }
             this.busy = 'export';
@@ -75,7 +76,7 @@ export function kmTransfer() {
                 a.click();
                 a.remove();
                 setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-                toast.success('Aktarım dosyası indirildi.');
+                toast.success(t('transfer.downloaded'));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -116,9 +117,9 @@ export function kmTransfer() {
             if (!picked || !this.plan) return;
             const newer = this.plan.units.reduce((sum, u) => sum + u.newer, 0);
             const ok = await confirmAction({
-                title: 'Aktarım uygulansın mı?',
-                message: `${this.changes} kayıt eklenecek ya da güncellenecek.${newer ? ` ${newer} kayıt bu sitede dosyadan sonra değişmiş: dosyadaki geçecek.` : ''} Önce bu sitenin anlık yedeği alınır; geri almak için Yedek listesinden geri yükleyebilirsiniz.`,
-                confirmText: 'Uygula',
+                title: t('transfer.confirmTitle'),
+                message: [t('transfer.confirmChanges', { count: this.changes }), newer ? t('transfer.confirmNewer', { count: newer }) : '', t('transfer.confirmSnapshot')].filter(Boolean).join(' '),
+                confirmText: t('transfer.apply'),
                 tone: newer ? 'danger' : 'primary',
             });
             if (!ok) return;
@@ -128,7 +129,7 @@ export function kmTransfer() {
                 this.plan = null;
                 picked = null;
                 this.fileName = '';
-                toast.success('Aktarım uygulandı.');
+                toast.success(t('transfer.applied'));
             } catch (error) {
                 toast.error(error);
             } finally {

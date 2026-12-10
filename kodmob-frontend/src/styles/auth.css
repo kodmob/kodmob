@@ -1,0 +1,26 @@
+/*
+ * Giriş sayfaları (6.0, K50): yalın kabuk (layouts/auth.njk) — logo, dil seçici, kart, alt bağlantılar. Kartın
+ * içeriği auth/cards/<rota>.njk. Proje aynı sınıfları profil stilinde (@profile-style) değiştirebilir.
+ */
+@layer components {
+  .auth-page {
+    @apply flex min-h-dvh flex-col items-center px-4 py-6 sm:py-10;
+    background:
+      radial-gradient(40rem 26rem at 85% 0%, color-mix(in oklab, var(--color-primary-strong) 14%, transparent), transparent 70%),
+      radial-gradient(30rem 20rem at 0% 100%, color-mix(in oklab, var(--color-primary-strong) 7%, transparent), transparent 70%);
+  }
+  .auth-top { @apply flex w-full max-w-md items-center justify-end; }
+  .auth-brand { @apply mt-6 mb-8 flex justify-center; }
+  .auth-main { @apply flex w-full max-w-md flex-1 flex-col items-center; }
+  .auth-card { @apply flex w-full flex-col gap-5 rounded-card border border-line bg-surface p-7 shadow-pop sm:p-8; }
+  .auth-lead { @apply -mt-3 text-sm text-ink-2; }
+  .auth-eye { @apply absolute end-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-control text-muted hover:text-ink; }
+  .auth-alert { @apply rounded-control border border-danger/20 bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger-ink; }
+  .auth-info { @apply rounded-control bg-success-soft px-3 py-2 text-sm text-success-ink; }
+  .auth-or { @apply flex items-center gap-3 text-xs text-muted; }
+  .auth-or::before, .auth-or::after { content: ''; @apply h-px flex-1 bg-line; }
+  .auth-link { @apply text-sm font-medium text-primary hover:underline; }
+  .auth-muted-link { @apply text-sm text-muted hover:text-primary; }
+  .auth-foot { @apply mt-8 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted; }
+  .auth-foot a { @apply hover:text-primary; }
+}

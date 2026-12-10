@@ -4,6 +4,7 @@ namespace App\Modules\Notifications;
 
 use App\Core\Exceptions\DomainException;
 use App\Core\Http\Controller;
+use App\Core\Http\UiLanguage;
 use App\Core\Push\Fcm;
 use App\Core\Push\PushSubscriptions;
 use App\Core\Push\SendPush;
@@ -11,12 +12,14 @@ use App\Core\Push\VapidKeys;
 use Illuminate\Http\Request;
 
 /**
- * Panel kullanıcısının anlık bildirimleri (bu cihazda aç / kapat); yetki gerekmez, herkes kendi cihazını yönetir:
+ * Kişinin anlık bildirimleri (bu cihazda aç / kapat); yetki gerekmez, herkes kendi cihazını yönetir. Abonelik cihazın:
+ * yönetimin ve app'in bildirimleri aynı cihazlara gider (6.0, K56), Bildirimler sayfası ikisinde de:
  *
  *   GET  /push?endpoint=…        { available, public_key, fcm, subscribed (bu cihaz), devices }
  *   POST /push/subscribe         { endpoint, p256dh, auth } ya da telefon uygulamasında { kind: fcm, token } → { subscribed: true, devices }
  *   POST /push/unsubscribe       { endpoint } (boşsa bütün cihazlar) → { subscribed: false, devices }
- *   POST /push/test              kişinin cihazlarına deneme bildirimi → { sent, failed }
+ *   POST /push/test              { surface } kişinin cihazlarına deneme bildirimi (dokununca o yüzeyin Bildirimler
+ *                                sayfası) → { sent, failed }
  */
 final class PushController extends Controller
 {
@@ -60,6 +63,8 @@ final class PushController extends Controller
             throw new DomainException('km_push_none', 'Bu hesapta anlık bildirimi açık cihaz yok. Önce "Bu cihazda aç".', 409);
         }
 
-        return (new SendPush('user', $userId, ['title' => 'Deneme bildirimi', 'body' => 'Anlık bildirimler bu cihazda çalışıyor.', 'url' => '/panel/bildirimler', 'tag' => 'push-test']))->handle();
+        $surface = ($this->input($request)['surface'] ?? '') === 'app' ? 'app' : 'manage';
+
+        return (new SendPush('user', $userId, ['title' => 'Deneme bildirimi', 'body' => 'Anlık bildirimler bu cihazda çalışıyor.', 'url' => NotificationService::pageUrl($surface, UiLanguage::of($userId)), 'tag' => 'push-test']))->handle();
     }
 }

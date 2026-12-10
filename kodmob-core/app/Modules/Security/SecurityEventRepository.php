@@ -5,6 +5,7 @@ namespace App\Modules\Security;
 use App\Core\Database\TableRepository;
 use App\Core\Http\ListQuery;
 use App\Core\Http\ListResult;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Clock;
 use App\Core\Support\UserAgent;
 use App\Core\Support\UserNames;
@@ -67,7 +68,7 @@ final class SecurityEventRepository extends TableRepository
         return $result->map(static fn (array $r) => [
             'id' => (int) $r['id'],
             'type' => (string) $r['type'],
-            'type_label' => $types[$r['type']]['label'] ?? (string) $r['type'],
+            'type_label' => MessageCatalog::text($types[$r['type']]['label'] ?? (string) $r['type']),
             'tone' => $types[$r['type']]['tone'] ?? 'neutral',
             'ip' => (string) $r['ip'],
             'username' => (string) $r['username'],

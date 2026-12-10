@@ -2,6 +2,7 @@
 
 namespace App\Core\Events;
 
+use App\Core\Http\UiSurface;
 use App\Core\Support\Clock;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,8 @@ final class EventBus
         $now = Clock::now();
         $ip = $event->ip !== '' ? $event->ip : (app()->runningInConsole() ? '' : (string) request()->ip());
         $row = (new Event($event->type, $event->subjectType, $event->subjectId, $event->payload, $event->related, $userId, $now, null, $event->subjectLabel, $ip))->toRow();
+        // İşlemin nerede yapıldığı (6.0, K19, K89): İşlemlerim iki yüzeyde ayrı.
+        $row['surface'] = UiSurface::current();
 
         $eventId = (int) DB::table('events')->insertGetId($row);
         foreach ($event->related as $objectType => $ids) {

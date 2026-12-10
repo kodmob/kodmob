@@ -8,8 +8,10 @@ import { apiClient, consoleErrors, login } from '../helpers.js';
 test('kartlar: gizle, geri ekle, boyut, sıra; düzen kalır, varsayılana döner', async ({ page, request }) => {
     const errors = consoleErrors(page);
     const api = await apiClient(request);
-    await api.del('/me/dashboard');
+    // İçerik kartı app'in Genel bakış'ında (4e, K87): düzen app yüzeyinde.
+    await api.del('/me/dashboard?surface=app');
     await login(page);
+    await page.goto('/app/');
     const grid = page.locator('[data-testid=widgets]');
     const card = (key) => grid.locator(`[data-widget="${key}"]`);
     await expect(card('content')).toBeVisible();
@@ -32,7 +34,8 @@ test('kartlar: gizle, geri ekle, boyut, sıra; düzen kalır, varsayılana döne
     expect(after.indexOf('activity')).toBe(before.indexOf('activity') - 1);
 
     // Kaydedildi: yeniden yüklemede aynı düzen.
-    await expect.poll(async () => (await api.get('/admin/dashboard')).json.custom).toBe(true);
+    await expect.poll(async () => (await api.get('/admin/dashboard?surface=app')).json.custom).toBe(true);
+    expect((await api.get('/admin/dashboard')).json.custom, 'yönetimin düzeni ayrı').toBe(false);
     await page.reload();
     await expect(card('activity')).toHaveAttribute('data-size', 'lg');
     await expect(card('content')).toHaveCount(0);
@@ -44,6 +47,6 @@ test('kartlar: gizle, geri ekle, boyut, sıra; düzen kalır, varsayılana döne
     await expect(card('content').locator('.pn-shortcut').first()).toBeVisible();
     await page.locator('[data-testid=widgets-reset]').click();
     await expect(card('activity')).toHaveAttribute('data-size', 'md');
-    expect((await api.get('/admin/dashboard')).json.custom).toBe(false);
+    expect((await api.get('/admin/dashboard?surface=app')).json.custom).toBe(false);
     expect(errors()).toEqual([]);
 });

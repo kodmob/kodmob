@@ -346,7 +346,7 @@ class AiNativeRemoteTest extends TestCase
     public function test_krp_v1_asymmetric_handshake_replay_protection_and_opt_in(): void
     {
         $this->admin('gelistirici');
-        $key = openssl_pkey_get_private((string) file_get_contents(base_path('tests/fixtures/apple/test-key.p8')));
+        $key = openssl_pkey_get_private((string) file_get_contents(base_path('tests/fixtures/keys/p256-test.p8')));
         $this->assertInstanceOf(\OpenSSLAsymmetricKey::class, $key);
 
         $jwks = json_encode([
@@ -383,11 +383,11 @@ class AiNativeRemoteTest extends TestCase
         // İlk kullanım: geçerli JWT oturumu + Remote UI geçiş adresi + CausalLedger kaydı.
         $res = $this->postJson('/v1/remote/handshake', [
             'ticket' => $ticket,
-            'redirect_path' => '/panel/sistem-sagligi',
+            'redirect_path' => '/panel/sistem-sagligi', // 5.x adresi: yeni köke çevrilir
         ])->assertOk()->json();
         $this->assertNotEmpty($res['session']['token']);
         $this->assertSame('read_only', $res['access_mode']);
-        $this->assertStringContainsString('/panel/sistem-sagligi?kodmob_remote=1&gecis=', $res['panel_url']);
+        $this->assertStringContainsString('/yonetim/sistem-sagligi?kodmob_remote=1&gecis=', $res['panel_url']);
 
         // Aynı bilet ikinci kez kullanılamaz (jti replay koruması).
         $this->postJson('/v1/remote/handshake', ['ticket' => $ticket])

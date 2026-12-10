@@ -6,7 +6,403 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 6.0.0 — 2026-12-10
+
+- **Kırıcı sürüm: tek giriş, yönetim ve app.** Sitenin üyeleri yönetimin kullanıcılarıyla tek kimlikte (Site üyeliği
+  paketi kalktı, üyeler yükseltmede kişiye taşınır); herkesin hesabı ve işleri app'te (`/app/`), yönetim `/yonetim/`'de
+  ve sadeleşti; üyeliğin işleri paket (Kurumlar, Engelleme ve şikâyet, Google / Apple / SMS ile giriş); yönetimin
+  ekranları ve sunucunun mesajları İngilizce de; Kodmob'un paketleri yalnızca 6.x'te (yeni ana sürümleriyle). Geçiş
+  adım adım [Rehber › 5.x'ten 6.0'a geç](docs/rehber/gecis-6.md)'de, yapılacaklar **Yükseltme**'de.
+
+### Eklendi
+
+- **App sayfasına kişiye göre koşul (6.0 aşama 5c1, K97):** paket, app sayfasını kişiye göre gösterir ya da gizler
+  (`AppPageGates::define('<anahtar>', fn (User $u) => …)`, modülün `boot()`'unda; ör. "kişinin eczanesi var mı").
+  `/auth/me` koşulların sonucunu `app_pages`'te verir; app menüsü ve adresleri koşulu tutmayan sayfayı gizler. Site
+  üyeliğinin `AccountPages::gate`'inin app'teki karşılığı.
+- **Paket sözlüğü (6.0 aşama 5b1, K96):** paketin metinlerinin (sunucu mesajları, modül kayıtlarının adları, tanımın
+  adı, açıklaması, sayfaların adı, rehberi ve ipucu) İngilizcesi paketin kendi `messages.en.json`'unda (kod → metin);
+  sunucu çatınınkiyle birleştirir, yönetim ve app menüsündeki paket sayfalarının adı isteğin dilinde gelir.
+  `php artisan kodmob:messages --packages` kurulu paketlerin dosyasını günceller (var olan İngilizce kalır, eksik boş).
+  Kodmob'un 22 paketinin `messages.en.json`'u dolu (5b2; 585 metin): adlar, açıklamalar, yetkiler, ayarlar, menü ve
+  sunucu mesajları İngilizce arayüzde İngilizce. Paketlerin ekran şablonlarındaki metinler Türkçe kalır.
+- **Paketlerin bağlantıları app'te (6.0 aşama 5a, K95):** `AppUrl` yönetimin `surface: app` iş sayfalarını da tanır
+  ve kimlik alır (`AppUrl::to('briefs', id: 12)` → `/app/talepler/12`). Talepler 3.0.0, Görevler 3.0.0 ve Mağaza
+  2.0.0'ın bildirimleri, e-postaları ve yönetimin aramasındaki sonuçları app'in adresini verir (yönetimden geçmez);
+  iş sayfalarının İngilizce adresi (`briefs`, `tasks`, `calendar`, `approvals`, `orders`). Üçünün `kodmob` aralığı
+  `>=5.0 <7`.
+- **Duyurular app'te (6.0 aşama 4g2, K39, K94):** yayına giren duyuru giriş yapmış herkese açılır pencereyle çıkar
+  (kabukta; açık sekmede dakikada bir ve sekmeye dönünce yoklar), kapatınca okundu sayılır. Bildirimler bölümünde
+  Duyurular sayfası (`/app/duyurular`; sabitlenen üstte, okunmamış işaretli, "Hepsini okundu say"). Yayına girince anlık
+  bildirimi açık cihazlara gider (dokununca Duyurular sayfası); zamanlanan duyurunun bildirimi beş dakikalık görevle
+  (`announcements:announce`), her duyuru bir kez.
+- **Duyurular (6.0 aşama 4g1, K39, K93):** çatının yeni modülü `Modules\Announcements`; yönetimde Duyurular sayfası
+  (`/yonetim/duyurular`, İçerik bölümü, `km_manage_announcements`): başlık, metin, isteğe bağlı bağlantı, sabitleme,
+  yayın zamanı (geleceğe zamanlanabilir) ve son gün; kartta durum ve kaç kişinin okuduğu. Uçlar: yönetim
+  `GET /announcements/manage`, `POST /announcements`, `PUT|DELETE /announcements/{id}`; kişi `GET /announcements`
+  (yayındakiler, `read`, `popup`) ve `POST /announcements/read`. Telefon uygulamasının Firebase servis hesabı Sistem
+  Ayarları › Anlık bildirim'den Duyurular › Ayarlar'a taşındı (anahtar aynı: `push.fcm_credentials`). App tarafı 4g2'de.
+
+- **Jarvis app'te (6.0 aşama 4f3, K21, K25, K92):** `/app/jarvis` (`/app/jarvis/<kimlik>` sohbeti açar; menüde kendi
+  bölümü, `km_use_jarvis` olana), yönetimle aynı görünüm. Jarvis uçları yönetime giriş istemez (yönetime giremeyen
+  personel de kullanır). App'teki sohbette araçlar kişinin çalışma alanıyla sınırlı: yönetimin uçlarının araçları
+  (SEO, yönlendirme, sistem) ve sistem yetenekleri verilmez, içerik aracı verilir (`SkillRegistry::allowed`, istek
+  yüzeyi `X-Kodmob-Surface`). Jarvis rehberi iki yüzeyin Kılavuz'unda (`surface: both`).
+
+- **Paketin Kılavuz rehberi tanımından (6.0 aşama 4f2b, K20, K91):** `kodmob-tool.json` `guides` (yüzeyi, adı, özeti,
+  koşulu, dil başına `guides/<ad>.{lang}.html`; `ToolManifest`), `GET /extensions` `guides`; rehber kendi yüzeyinin
+  Kılavuz'una düşer. Talepler rehberi Talepler paketine taşındı (2.4.0; app'in Kılavuz'unda); çatının rehberi artık
+  "Jarvis: yapay zekâ asistanı" (yönetimde), üye kayıtlarının onayı "App'e başlarken"e geçti. Eski
+  `/yonetim/kilavuz/talepler` adresi rehber listesini açar.
+
+- **App'in Kılavuz'u (6.0 aşama 4f2a, K20, K90):** `/app/kilavuz` (`/en/app/guide`; kullanıcı menüsünde), app'in
+  rehberleriyle: "App'e başlarken" (Genel bakış, içerik ve görseller, bildirimler, Hesabım, İşlemlerim). Rehber yolla
+  açılır (`/app/kilavuz/app`), bağlantıları app'in adresleri; tur yok. Rehberler yüzeye göre kayıtlı (`surface`):
+  liste ve okuyucu iki yüzeyde ortak (`shell/guides.js`, `pages/panel/_guide-body.njk`), tur yönetimde.
+
+- **İşlemlerim iki yüzeyde (6.0 aşama 4f1, K19, K89):** işlem kaydı işlemin nerede yapıldığını tutar (`events.surface`:
+  `manage` ya da `app`; ön yüz `X-Kodmob-Surface` başlığıyla gönderir, `Core\Http\UiSurface`). Yönetimin İşlemlerim'i
+  yönetimde yapılanları (eski ve başlıksız kayıtlar da), app'in yeni İşlemlerim'i (`/app/hesabim/islemlerim`,
+  `/en/app/account/activity`; Hesabım'ın sekmesi, işlemi yazılan kişiye) app'te yapılanları gösterir; Tüm İşlemler
+  hepsini (gizli "Nerede" sütunu). Son işlemlerim kartı kendi yüzeyininkini gösterir. `GET /history…` uçları oturumlu
+  herkese açık (kapsam aynı; kişi listesi yalnızca Tüm İşlemler'i görene). `/auth/me` `activity`.
+
+- **Siparişlerim app'te (6.0 aşama 4d3, K84):** Mağaza paketinin app sayfası `/app/siparislerim` (`/en/app/my-orders`;
+  e-postası doğrulanmış kişiye): kişinin doğrulanmış e-postasıyla verilmiş siparişler (numara, tarih, durum, tutar). Uç
+  `GET /v1/shop/my-orders` (oturum). Site üyeliği kalkınca yoktu.
+
+- **Görevler, Rezervasyonlar ve Siparişler app'te (6.0 aşama 4d2, K81–K83):** Görevler 2.2.0 (`/app/gorevler`,
+  `/app/takvim`, `/app/onaylar`; İş bölümünde), Rezervasyon 1.1.0 (`/app/rezervasyonlar`) ve Mağaza 1.1.0
+  (`/app/siparisler`; Gelenler bölümünde) sayfaları app'te de açılır; uçları yönetime giriş yetkisi istemez. Kuponlar
+  yönetimde kalır (K70).
+
+- **İş sayfaları app'te (6.0 aşama 4d1, K81–K83):** paketin yönetim sayfası tanımında `"surface": "app"` varsa sayfa
+  app'te de açılır: aynı betik ve şablon (tablo, takvim, ekler), adres `path` / `en`'den parametresiyle
+  (`/app/talepler/12`), menüde Gelenler ya da İş bölümünde. App'in paket SDK'sı yönetiminkiyle aynı araçlar
+  (`src/shell/sdk.js`: durum rozetleri, silme penceresi, dil adları, harita, grafik…); `GET /v1/extensions`'ın
+  sayfalarında `surface`. Silme planı ve gizleme (`GET /v1/records/plan`, `POST /v1/records/hide`) yönetime giriş
+  yetkisi istemez (tür yetkisi denetleyicide). İlk sayfa Talepler (`briefs` 2.2.0: `/app/talepler`; uçları
+  `km_access_panel` istemez).
+
+- **Medya app'te (6.0 aşama 4c, K78–K80):** yönetimin Medya sayfası app'te de (`/app/medya`, `/en/app/media`; aynı
+  görünüm), İçerik bölümünde türlerden sonra. Görsel yönetimi yetkisi olan (kapsamıyla: herkesin içeriği yetkisi
+  yoksa kendi görselleri) ve kısa formla kayıt giren kişi açar. `PUT /v1/media/{id}`, `GET …/usage`, `DELETE …` artık
+  `km_submit_content` ile de (kişinin kendi görseli); kullanılan görseli zorla silmek, adresten indirme ve toplu temizlik
+  `km_manage_media` ister (yetkisi olmayana 409: "önce oradan kaldırın"). Kullanıldığı yer içerik kaydıysa `type` ve
+  `id` de döner; bağlantıyı yüzey kurar (app'te app'in düzenleyicisi ya da Kayıtlarım).
+
+- **Kayıtlarım app'te (6.0 aşama 4b2, K69, K76–K77):** türün yetkisi olmayan kişi, üye girişli türde
+  (`memberEntry()`) aynı adreste (`/app/icerik/<tür>`, `/app/olustur/<tür>`, `/app/icerik/<tür>/<kimlik>`) kısa formla
+  çalışır: kendi kayıtları (durum, bitiş, ret gerekçesi, sitedeki adresi), sınır, yeni kayıt, düzenleme, yenileme,
+  silme; görsel yüklemesi kotayla (`src/app/entries.js`, `pages/app/_entries.njk`). Menüde İçerik bölümünde.
+  `GET /v1/auth/me` kişinin kısa formla girdiği türleri döndürür (`entry_types`). Onay ya da ret kaydın sahibine app'in
+  zilinde kişisel bildirimle (`content.reviewed`, gerekçe iletide; bağlantı app'teki liste: `Account\AppUrl::content`,
+  `PanelUrl::typeSlug`). Site üyeliği kalkınca bu karar sahibine ulaşmıyordu.
+
+- **App'te içerik (6.0 aşama 4b1, K72–K75):** yönetimin içerik listesi ve kayıt düzenleyicisi app'te de açılır, aynı
+  görünümler ve şablonlarla (kopya yok): `/app/icerik/<tür>`, kayıt `/app/icerik/<tür>/<kimlik>`, yeni kayıt
+  `/app/olustur/<tür>` (İngilizcede `/en/app/content/…`, `/en/app/create/…`); türün adres parçası yönetimin kuralıyla
+  (Türkçede `slug`'ı: `/app/icerik/blog`; İngilizcede adı: `/en/app/content/posts`).
+  App'in menüsünde İçerik bölümü kişinin açabildiği türlerden (türün yetkisi); görsel seçme penceresi de app'te.
+  Görünümler adresi yüzeyden alır (`src/shell/nav.js` `useNav`); türler `src/panel/content-types.js`, dil ve durum
+  yardımcıları `src/panel/content-meta.js` (`panel/meta.js` yeniden dışa açar), yükleyicileri
+  `src/panel/content-views.js`. App'in `href(ad, parametreler, sorgu)`'su yönetiminkiyle aynı biçim (parametresiz
+  sayfada ikinci değişken sorgu, paketlerin SDK'sı değişmez); app'in `$store.session.can()` yetkiye bakar.
+  `GET /v1/auth/me` yönetimin `/me`'siyle aynı adlarla `languages`, `seo`, `translator` da döndürür
+  (`Core\Content\Languages::forPanel()`). Yönetimin liste ve düzenleyicisi 4e'ye dek yerinde (K73).
+
+- **Üyenin içerik girmesi çekirdekte (6.0 aşama 4a2, K69):** yeni yetki "Kendi kayıtlarını girme"
+  (`km_submit_content`, hazır rol Üye'de; yükseltmede kayıtlı Üye rolüne de). Türün yetkisi olmayan kişi üye girişli
+  türde (`memberEntry()`) aynı içerik uçlarında (`v1/content/{tür}…`, `v1/schema/{tür}`) kısa formla çalışır
+  (`Modules\Content\MemberEntry`; Site üyeliğinin Kayıtlarım kuralları: kapalı alanlar, tek dil, sınır, onay, kendi
+  görselleri, görsel kotası); görsel yüklemesi `POST v1/media` kotayla. Ayarlar Üyelik'te: "Üye kayıtları onaydan
+  geçsin" (`account.content_review`), "Üye başına görsel" (`account.media_limit`); Site üyeliğinin seçimleri yükseltmede
+  taşınır. Onay bildirimi `content.pending`; kullanılmayan kısa form yüklemelerini günlük görev siler. App'teki sayfası
+  4b2'de (Kayıtlarım).
+
+- **Herkese açık profil çekirdekte (6.0 aşama 3g5a, K65):** sitenin `/uye/<kullanıcı-adı>/` sayfası (öbür dillerde
+  `/member/…`; çatının rotası `profile`, kabuk `pages/profile`) kişinin hesabından: ad, kullanıcı adı, fotoğraf, katılma
+  ayı; "Hakkında", telefon ve projenin alanları kişi Hesabım › Gizlilik'te açtıysa; e-posta hiçbir zaman. Profil
+  kapalıysa sayfa yok, aranabilir değilse ya da bölümü yoksa arama motorlarına kapalı. Yönetime girebilen kişinin
+  profili kendisi açana dek kapalı. Bölümler: kişinin yayındaki kayıtları (yeni ayar Üyelik › "Profilde kişinin
+  kayıtları", Site üyeliğinin seçimi kopyalanır) ve paketlerin bölümleri (`PublicProfile::section()`; Sosyal:
+  Gönderileri). Düğmeler yuvada (`profile.actions`): Mesaj gönder (Mesajlar), Engelle ve Şikâyet et (Engelleme ve
+  şikâyet; paketin ilk site parçası). Kısa kart `PublicProfile::cards()` (Sosyal'in yazar adı profile bağlanır).
+  Site üyeliğinden taşınırken adı değişen kişinin eski adresi yenisine 301. Site üyeliğinin profil sayfası kalktı.
+- **Yönetimin arayüzü İngilizce, anahtarlı sözlükten (6.0, K24; ilk adım):** Türkçe ve İngilizce çatıyla gelir
+  (`src/shell/lang/`), kullanıcı menüsünde içe aktarma olmadan seçilir. Kişi dil seçmemişse arayüz sitenin varsayılan dilinde
+  (Türkçe sitede Türkçe, diğerlerinde İngilizce). Sözlük Alpine başlamadan iner: ekran baştan seçilen dilde çizilir,
+  önce Türkçe görünüp sonra çevrilmez. Şablonda `x-t` / `$t`, betikte `t()`; eksik çeviri derlemeyi durdurur
+  (`vite/ui-dictionary.js`). Anahtara geçenler: kabuk (üst çubuk, menü, bölüm ve sayfa adları, arama, bildirimler,
+  kullanıcı menüsü, yetki uyarısı), ortak bileşenler (tablo, onay penceresi, silme ve geri yükleme), Genel Bakış, İşlemlerim,
+  Tüm İşlemler, Kullanıcılar, Roller ve İzinler, Güvenlik, Medya (kitaplık, görsel seçici, dosya ekleri),
+  Araç Pazarı, Geliştiriciler, Sistem Sağlığı, Asistan (Jarvis), Yasal belgeler, Sistem Ayarları (bütün sekmeler: yedekleme
+  ve aktarım dahil) ve Proje Ayarları'nın formu, SEO (bütün sekmeler ve düzenleyicideki SEO kutusu),
+  Projeler (alt site kurulumu ve Site Sihirbazı), Çoklu Dil (genel bakış, diller, adresler, ziyaretçi, sağlık),
+  Sayfalar listesi, içerik düzenleyici (dil sekmeleri, yayın durumu, üye kaydı onayı, blog çevirileri, JSON içe / dışa
+  aktarma, metin düzenleyici), form alanları (görsel, galeri, etiket, satırlar), içerik listeleri,
+  Sayfa düzenleyici (üst çubuk, bölümler, blok kitaplığı, blok ayarları, Jarvis, yeni sayfa, yayın geçmişi), Tüm İşlemler
+  ve Hızlı İşlemler'in kartları, panel aramasının sayfa ve ayar adları, panelin giriş ekranı (şifremi unuttum, yeni şifre,
+  geçiş anahtarı mesajları), takvim, grafik ve harita bileşenleri, görünüm yoğunluğu düğmesi, Kullanım Kılavuzu'nun
+  ekranı, menü turu ve rehber belgeleri (dil başına dosya, `panel/guides/<dil>/`), durum adları (içerik, kullanıcı,
+  güvenlik kaydı, yönlendirme, 404, SEO notu), göreli tarih ve süreler ("3 dk önce", "dün", "6 sa 8 dk"), çatının içerik
+  türleri (Blog, Blok sayfaları; projenin türleri profilin `panel.js`'inde, paketlerinki sunucudan), Bildirimler sayfası ve Profilim: çatının
+  bütün ekranları. Sitedeki tablo sayfa
+  Türkçeyse Türkçe, diğer dillerde İngilizce (önceden her dilde Türkçeydi).
+  Oturumla gelen dil açılıştakinden farklıysa sayfa bir kez yenilenir.
+- **Sunucunun mesajları arayüzün dilinde (6.0, K41):** hata mesajları ve form alanı hataları kişinin seçtiği dilde
+  döner. İngilizcesi çatıyla gelir (`resources/messages.en.json`); içe aktarılan dilin mesaj çevirileri de sunucuda
+  kullanılır, çevrilmemiş mesaj İngilizce. Sitede sayfanın dilinde: İngilizce sayfada form hatası İngilizce (önceden
+  her dilde Türkçeydi). Dil ön yüzden `X-Kodmob-Lang` başlığıyla gelir (`Core\Http\UiLanguage`); yeni sabit mesajın
+  İngilizcesi `messages.en.json`'a yazılır (test kilitli). Ayarların adı, açıklaması, birimi, seçenekleri ve grubu
+  da (Proje Ayarları, Sistem Ayarları, Güvenlik, SEO): tanım Türkçe yazılır, `kodmob:messages` onları da kataloğa
+  alır; ayarın yanıtında grup Türkçe anahtar olarak kalır, ekrandaki adı `group_label`. Projenin kendi metinlerinin
+  İngilizcesi `app/Project/messages.en.json`'a (isteğe bağlı; eksik olan Türkçe kalır). Yetkilerin adı ve grubu,
+  hazır rollerin adı ve açıklaması (Roller ve İzinler, Kullanıcılar, Profilim) da; kişinin verdiği rol adı olduğu
+  gibi kalır. Sunucuda yanıta giden sabit metin `MessageCatalog::text('…')` ile yazılır, katalog onu da toplar.
+  İşlem Geçmişi de (başlık, ayrıntı, sekmeler): kayıt Türkçe tutulur, okunurken çevrilir. Değişkenli metin
+  `MessageCatalog::format('{count} kayıt', ['count' => $n])` ile yazılır (çevirinin çoğulu `|` ile:
+  `"{count} record|{count} records"`). Sistem Sağlığı kartları da (çekirdeğin ve modüllerin kartları);
+  `UiLanguage::using($dil, fn)` metinleri istekten bağımsız bir dilde kurar (e-posta, bildirim). Güvenlik
+  denetimi, kurulum denetimi ve Çoklu Dil › Sağlık da; `kodmob:deploy` ve kurulum ekranı Türkçe kalır. İçerik
+  türlerinin adları (`labels()`; projenin türünün İngilizcesi `app/Project/messages.en.json`'a) ve Genel Bakış
+  (kartlar, Sıradaki adımlar) da. Sayfa düzenleyicinin blok kitaplığı da (blokların ve alanlarının adları,
+  kategoriler, bölge adları; katalog `kodmob-frontend`'in `block.json`'larını ve şablonlarını tarar). Sayfaların adı
+  (derleme `km-blocks.json`'a sitenin her dilindekini yazar: `pages[].names`) ve yasal belgelerin adı da. Çatının
+  e-postaları alıcının panel dilinde: şifre yenileme (SMS de), şifre değişti, yeni cihaz uyarısı, aylık sağlık raporu,
+  deneme e-postası (`UiLanguage::of($user)` / `ofEmail()`; `UiLanguage::using()` içinde kurulur). Bildirimler okuyanın
+  dilinde: `NotificationService::notifyCapable()` / `create()` başlık ve iletiyi `Core\Http\Translatable::of(kalıp,
+  değerler)` olarak da alır; kalıp saklanır, zilde okuyanın, anlık bildirimde alıcının dilinde kurulur (düz metin
+  olduğu gibi). `NotificationService::KINDS` kalktı (tür süzgecinin adı çevrilerek verilir). Modüllerin adı ve
+  açıklaması da (Araç Pazarı; katalog `kodmob-tool.json`'ları toplar). Ayarların, rollerin ve Araç Pazarı'nın
+  değişkenli mesajları da ("{label}: tam sayı olmalı."; `MessageCatalog::format`); alanın hazır mesajları ("Bu alan
+  gerekli.") artık katalogda. Kalan değişkenli mesajlar da (alt siteler, medya, SMS ve NetGSM'in hata kodları, uzak
+  depo, kişilere mesaj, yapay zekâ, giriş kilidi); dış kaynağın hata metni geldiği gibi kalır. İçerik türünün
+  yetki adı da ("Adding and editing {type}"; işlem kaydına Türkçesi yazılır). İçerik düzenleyicisinin alanları da
+  (ad, yardım, seçenekler, bölüm adı; bölümün Türkçe adı `sectionKey`'de); mesaj taraması yorumları atlar. SMS
+  ayarları, güvenlik kaydının türleri, girişin yanıt mesajları, uzaktan erişimin kısayolları, yapay zekâ
+  sağlayıcısının, aramanın gruplarının, aktarma parçalarının ve arka plan işlerinin adları da.
+
+- **Sayfalar'da etkin / pasif ve silme:** satırın menüsünden profilin derlenmiş sayfası (İletişim, Blog, yasal
+  metinler…) pasife alınır: sitede 404, site haritasında ve llms.txt'te yok, ona giden bağlantılar (menü, alt bilgi,
+  düğmeler) gizli; yeniden etkinleştirilir. Derlemede olduğu için silinmez. Blok sayfası yayından kaldırılır (yalnızca
+  durumu değişir) ya da silinir. Ana sayfa, bulunamadı sayfası ve kayıt şablonu bu işlemleri almaz. Uç `PUT
+  /admin/site-pages/{ad}` `{ active }` (`km_manage_pages`), işlem geçmişinde "Sayfa açıldı ya da kapatıldı"
+  (`Site\Pages\PageSwitch`, `Renderer::routeOff`; 08-bloklar › Sayfayı kapatmak).
+
+- **İletişim ve Blog Sayfa düzenleyicide:** iki sayfa ana sayfa gibi bölgeden çizilir (`contact.main`, `blog.main`);
+  üst etiketi, başlığı, vurgusu, açıklaması ve öteki metinleri düzenleyicide yazılır, bölüm eklenir, sıralanır. Yeni
+  çatı blokları: **İletişim** (`contact`: başlık, doğrudan iletişim kartı, Talepler'in formu) ve **Blog listesi**
+  (`post-list`: yazılar, kategori hapları, RSS, boş liste yazısı). Karşılama bloğuna **Sayfa başlığı boyu**
+  (`compact`). Başlangıç profilinin ilk blokları eski sözlük anahtarlarından (`@contact.hero.title`…): Metinler'de
+  değiştirilmiş metin bloğun ilk haline taşınır.
+
+- **Tek kimlik, ilk adım (6.0 aşama 3a, K8):** `users` siteye kayıt olan kişiyi de taşır: e-posta ve şifre boş
+  olabilir (telefonla ya da dış hesapla gelen kişi; e-posta yine tekil), doğrulama ve onay zamanları
+  (`email_verified_at`, `phone_verified_at`, `consent_at`), dil (`locale`), fotoğraf (`avatar_id`), profil ve gizlilik.
+  Dış hesaplar yeni `user_identities` tablosunda (yöntem + dış kimlik tekil). Var olan kullanıcıların e-postası
+  doğrulanmış sayılır. Hazır rol **Üye** (`member`): yönetimin yetkisi yok, yeni kaydın varsayılan rolü olacak.
+  Üyelerin taşınması, giriş ve app sonraki adımlarda.
+- **Üyeler kişiye taşınır (6.0 aşama 3b):** yükseltme Site üyeliği paketinin üyelerini `users`'a taşır
+  (`Modules\Users\MemberMove`). Doğrulanmış e-postalı üye aynı e-postalı kullanıcıyla birleşir (kullanıcının rolü ve
+  şifresi değişmez, boş alanları dolar); e-postası doğrulanmamış üye birleşmez, e-postasız ayrı kişi olur. Şifre, bağlı
+  Google / Apple hesabı, telefon, dil, profil, kayıtları, görselleri, anlık bildirim abonelikleri ve bildirimleri
+  taşınır; üye bir kez yeniden giriş yapar. Portal rolü bu projede rolse o verilir, değilse Üye. Rapor
+  `users.member_move` seçeneğinde (ayrılan e-postalar, karşılıksız ya da ikinci roller). Eşleme `member_moves`
+  tablosunda (paketler kendi tablolarını bununla çevirir); eski üye tabloları 6.0 boyunca silinmez. Kaydın sahibi
+  artık kişi (`owner_type = 'user'`); eski yedekteki üye sahipliği taşınmış kişiye bulunur.
+- **Kapsam politikası (6.0 aşama 3c):** kişi içeriğin yalnızca kendi kayıtlarını görür ve değiştirir; bütün içeriği
+  görmek yeni **Herkesin içeriği** yetkisi (`km_all_content`: Editör, Yönetici, Sistem Yöneticisi). Panelde eklenen
+  kaydın sahibi ekleyen kişi; blog yazısının sahibi yazarı. Liste, kayıt, kaydetme, silme, onay, çeviri bağlama, genel
+  bakış, panel araması, kaydın SEO alanları (SEO yetkisi yoksa) ve görsel kitaplığı (görselin sahibi yükleyen;
+  temizlik de kendi görselleri) bu kurala uyar; başkasının kaydı yokmuş gibi döner (404). Sıralama herkesin
+  kayıtlarına dokunduğu için yalnızca bu yetkiyle. **Yazar** artık yalnızca kendi yazılarını ve görsellerini görür.
+  Yükseltmede yetkileri değiştirilmiş ya da projede eklenmiş, içerik düzenleyen rollere bu yetki verilir (Yazar
+  hariç), davranışları değişmez.
+- **Herkesin girişi ve girişten sonraki zincir (6.0 aşama 3d):** yeni çekirdek modül **Üyelik** (`account`). Üye de
+  yönetimin kullanıcısı da aynı uçlardan girer (`auth/token`, `auth/passkey`; kullanıcı adı, e-posta ya da doğrulanmış
+  telefonla); yanıtın `next`'i sonraki adımı söyler (e-posta doğrulama, zorunlu iki adımlı doğrulamayı açma, yönetim ya
+  da app), yönetimin uçları rolün yetkisiyle kapalı kalır. Giriş yöntemi sözleşmesi `ProvidesLoginMethods` (şifre ve
+  geçiş anahtarı yerleşik; Google, Apple, SMS paketlerden gelecek), yöntem listesi `GET /auth/methods`. İki adımlı
+  doğrulama her yöntemde zincirin adımı: kod istenince yanıt bir bilet verir, kod bilete `POST /auth/two-factor` ile
+  (5 dk, 5 deneme). Onay bekleyen hesap girmez (`km_account_pending`). Zorunlu iki adımlı doğrulamaya **Yönetime
+  girenler için** seçeneği geldi; **Herkes için** artık üyeleri de kapsar, kayıtlı "Herkes için" yükseltmede "Yönetime
+  girenler için" olur. Panelin giriş ekranı yönetime giremeyen hesabın oturumunu kapatıp siteye yönlendirir.
+- **Kayıt ve e-posta doğrulama (6.0 aşama 3d):** Ayarlar › Üyelik › **Kayıt**: kapalı (varsayılan; hesapları yönetim
+  açar), açık, onaylı. Kayıt `POST /auth/register` (tuzak alan, doldurma süresi, onay kutusu, şifre kuralı; rol Üye):
+  açıkta kişi hemen girer, onaylıda yönetime bildirim gider ve kişi Kullanıcılar'da **Etkinleştir** ile onaylanınca
+  e-posta alır (listede yeni durum "Onay bekliyor"). Her kayıtta e-postaya 6 haneli kod ve bağlantı gider (kod 60 dk,
+  5 deneme; bağlantı 24 saat; saatte 3 gönderim): `POST /auth/verify`, `GET /auth/verify`, `POST /auth/verify/resend`.
+  `GET /auth/me` kişinin özetini ve sonraki adımını verir. Site üyeliği paketi kurulu ve üyesi olan sitede yükseltme
+  kaydı açık yapar.
+- **Giriş sayfaları (6.0 aşama 3e):** kök dizinde, ziyaretçinin dilinde, yalın sayfalar (sitenin menüsü yok; logo,
+  dil seçici, kart): `/giris/`, `/kayit-ol/`, `/sifremi-unuttum/`, `/sifre-yenile/`, `/e-posta-dogrula/` (İngilizcesi
+  `/en/login/`, `/en/register/`, `/en/forgot-password/`, `/en/reset-password/`, `/en/verify-email/`). Şifre, iki
+  adımlı doğrulama, geçiş anahtarı, kayıt (ayar kapalıysa açıklama), şifremi unuttum, e-posta doğrulama (şimdilik
+  geçilebilir). Proje bir kartı ya da kabuğu kendi profilinde değiştirir. Şifre yenileme e-postasının bağlantısı bu
+  sayfaya kişinin dilinde gider, e-postalar ve SMS "panel şifreniz" demez; e-posta doğrulama bağlantısı doğrulama
+  sayfasına döner. `GET /auth/methods` kayıt ayarını ve şifrenin en kısa uzunluğunu da verir.
+- **Yönetimin giriş ekranı kalktı (6.0 aşama 3e):** yönetim oturumsuzken sitenin giriş sayfasına gider ve girişten
+  sonra istenen sayfaya döner; oturumu düşen sayfa da oraya gider. Yönetime giremeyen hesapla (Üye) yönetim açılırsa
+  giriş sayfası nedenini yazar, başka hesapla girilebilir. E-postadaki eski şifre yenileme bağlantısı (`?sifirla=`)
+  yeni şifre sayfasına yönlenir. Yönetime girebilen kişi e-posta doğrulama adımını beklemez (eskisi gibi doğrudan
+  yönetime); adım Üye içindir. Panel sözlüğünün `login.*` metinleri kalktı (`login.pk.*` kalır).
+- **App (6.0 aşama 3f, K5, K51, K52):** herkesin hesabı ve işleri `/app/`'te (diğer dillerde `/en/app/` gibi).
+  Yönetimle aynı kabuk (üst çubuk, başlatıcı menü, telefonda alt menü, tema ve yoğunluk), kendi menüsü ve sayfaları:
+  şimdilik Genel bakış (e-postası doğrulanmamışsa uyarı; Hesabım'a, siteye ve yönetebilene yönetime kısayol) ve
+  Hesabım'ın hesap bilgileri (ad, kullanıcı adı, e-posta, rol; düzenleme sonraki adımda). Arayüz adresin dilinde, çatının
+  sözlüğünde olmayan dilde İngilizce. Üye girişten sonra (istenen sayfa yoksa) app'e gider; yönetime girebilen kişi
+  eskisi gibi yönetime. Oturumsuz açılan app giriş sayfasına gider ve girişten sonra aynı sayfaya döner. Sayfa adı öbür
+  dilinkiyle yazılırsa (`/app/account`) doğrusuna döner. Sunucu kökün altındaki her adreste o dilin kabuğunu verir
+  (rota `spa`; sayfa önbelleğine girmez, arama motorlarına kapalı). Şablonda adresi `url('app')`.
+- **Hesabım app'te, herkesin (6.0 aşama 3f3a, K54, K55):** iki sekme. **Profil** (`/app/hesabim/profil`,
+  `/en/app/account/profile`): fotoğraf (yüklenen görsel, Medya'da kişinin; yoksa baş harfler, üst çubukta da), ad ve
+  e-posta, yönetime girebilene Yetkilerim. **Giriş yöntemleri** (`/app/hesabim/giris-yontemleri`, `/en/app/account/sign-in`):
+  şifre, iki adımlı doğrulama, geçiş anahtarları, açık oturumlar. Yeni e-posta adresi doğrulanınca geçer: kod yeni
+  adrese gider, kod girilene dek şu anki adres geçerli (onunla girilir), geçince eski adrese "e-posta adresiniz
+  değişti" gider; kod yeniden istenebilir, değişiklikten vazgeçilebilir. Hesabın uçları (`PUT /me`, `me/password`,
+  `me/two-factor/*`, `me/passkeys*`, `me/sessions*`, yeni `me/avatar`, `me/email/confirm|resend`, `DELETE me/email`)
+  oturumu olan herkese açık; `GET /me` yönetimin açılış verisi olarak yönetime girebilene kalır. `GET /auth/me` hesabın
+  tamamını verir (fotoğraf, bekleyen e-posta, iki adımlı doğrulama, yetkiler). Üye'nin kendi hesabındaki işlemleri
+  İşlem Geçmişi'ne yazılmaz (girişi gibi); yönetebilenin değişiklikleri yazılır (`profile.email_changed` yeni).
+  Yeni cihaz e-postasının bağlantısı Giriş yöntemleri'ne gider. Yönetimin araması (şifre, iki adımlı doğrulama, geçiş
+  anahtarları, oturumlar, fotoğraf) app'teki yerini açar.
+- **App'te bildirimler (6.0 aşama 3f3b, K56):** app'in üst çubuğunda zil ve Bildirimler sayfası (`/app/bildirimler`,
+  `/en/app/notifications`; durum ve tür süzgeci, okundu / okunmadı, sil, bu cihazda anlık bildirim). Bildirimin yeri
+  gönderilişinden: `NotificationService::notifyCapable()` (yetkiye) yönetimin zilinde, `->create()` (kişiye) app'in
+  zilinde; yeni `notifications.surface` sütunu. Uçlar `?surface=manage|app` ile (verilmezse ikisi, eski istemciler
+  gibi); "hepsini okundu say" ve "okunmuşları sil" yüzeyinde kalır. Bildirim ve anlık bildirim uçları oturumu olan
+  herkese açık (Üye de). Bağlantısız bildirimin anlık bildirimi dokununca kendi yüzeyinin Bildirimler sayfasını açar;
+  service worker bildirimin adresini aynı yüzeyin açık penceresinde açar. Ortak mantık `src/shell/notifications.js`
+  (`panel/notifications-page.js` kalktı); app'in zili açık sekmede dakikada bir ve sekmeye dönünce yenilenir.
+- **Hesabım: telefon ve hesabı silme (6.0 aşama 3f4a, K57, K58):** Profil'de telefon kartı. SMS sağlayıcısı ayarlı
+  sitede yeni numaraya kod gider, kod girilince numara değişir ve doğrulanmış sayılır (girişte kullanılır); bugünkü
+  doğrulanmamış numara "Doğrula" ile aynı yoldan. SMS'siz sitede numara doğrulanmadan kaydedilir (girişte sayılmaz).
+  Doğrulanmış numara tekil; e-postası olmayan kişinin doğrulanmış numarası kaldırılamaz. Uçlar `PUT /me/phone`,
+  `POST /me/phone/confirm|resend`, `DELETE /me/phone/pending`. **Hesabı sil** (`DELETE /me`, KVKK): yönetime giremeyen
+  kişi şifre ve onay sözcüğüyle (SİL / DELETE) siler; oturumlar, jetonlar, geçiş anahtarları, dış hesaplar, bildirimler,
+  anlık bildirim cihazları, fotoğraf, kullanılmayan yüklemeler ve Jarvis konuşmaları gider, içerik kayıtları
+  Silinenler'e taşınıp kişiden ayrılır. Yönetime girebilen hesap app'ten silinemez (açıklama görünür). Yeni kancalar
+  `Core\Hooks\ProvidesPersonalData` (`personalData()`: kişinin verisi, dışa verme için) ve `ErasesPersonalData`
+  (`erasePersonalData()`: hesap silinirken): kişiye bağlı satır tutan modül ve paket uygular. `GET /auth/me` yeni
+  `phone_pending`, `sms`, `can_delete`. İşlem geçmişinde `profile.phone_changed` (yönetebilenin).
+- **Hesabım: Gizlilik ve İletişim tercihleri (6.0 aşama 3f4b, K59, K60):** iki yeni sekme. **Gizlilik**
+  (`/app/hesabim/gizlilik`, `/en/app/account/privacy`): herkese açık profil açık / kapalı, arama motorlarına açık mı,
+  profil bilgileri (Hakkında ve projenin `member_fields` alanları) ve her birinin profilde görünmesi, telefonun
+  görünmesi; **Verimi indir** (`GET /me/export`: hesabın bilgileri, giriş yöntemleri, oturumlar ve modüllerin
+  `personalData()`'sı tek JSON dosyasında, gizli değer yok). Ayarlar `users.privacy`, değerler `users.profile`'da
+  (`GET|PUT /me/privacy`); taşınan üyelerin düz biçimli açıklıkları okunur. Herkese açık profil sayfası paket emekli
+  olurken çekirdeğe gelir. **İletişim tercihleri** (`/app/hesabim/iletisim`, `/en/app/account/communication`;
+  `GET|PUT /me/contact`): duyuru ve bilgilendirme iletileri için e-posta ve SMS izni (varsayılan açık), iletilerin dili.
+  Kullanıcılar › SMS / e-posta gönderimi izni kapalı kişiyi atlar ("İletişim izni yok"); güvenlik ve hesap iletileri
+  izinden bağımsız. `UiLanguage::of()` önce kişinin ileti dilini (`users.locale`; kayıtta sayfanın dili) okur, sonra
+  panel dilini; `UiLanguage::choices()` seçilebilen diller.
+- **Google, Apple ve SMS ile giriş paketleri (6.0 aşama 3g1, K61):** dış hesapla girişin ortak akışı çekirdekte
+  (`Account\ExternalLogin`): sağlayıcıya gidiş, durum çerezi, dönüşte tek kullanımlık anahtarla giriş sayfası,
+  `POST /auth/external` ile girişten sonraki zincir (iki adımlı doğrulama dahil). Kişi bağlı hesabıyla ya da sağlayıcının
+  doğruladığı e-postayla (yalnızca o e-postayı doğrulamış hesapla) bulunur, yoksa kayıt açıksa Üye olarak açılır.
+  Yeni paketler: **Google ile giriş** (`google-login`), **Apple ile giriş** (`apple-login`), **SMS ile giriş**
+  (`sms-login`: "Telefonla gir", numaraya gelen kodla giriş, numaranın hesabı yoksa ad ve onayla hesap). Site
+  üyeliği paketinin Google ve Apple ayarları paketlere taşınır (migration). Hesabım › Giriş yöntemleri'nde **Bağlı
+  hesaplar** (bağla, kaldır; son giriş yöntemi kaldırılamaz; `GET|POST|DELETE /me/identities`). Giriş ve kayıt
+  sayfalarında yöntemlerin düğmeleri.
+- **Paketlerin app sayfaları (6.0 aşama 3g2, K63):** paket `kodmob-tool.json`'da `app` listesiyle app'e sayfa ekler
+  (yönetimin `panel` sayfaları gibi): adres ve ad dil başına (`{"tr": "kurumlarim", "en": "organizations"}`), menüdeki
+  bölümü ve sırası, kimin göreceği (`can`: oturumu olan herkes, `verified` ya da bir yetki), derlemesiz betik
+  (`app/*.js`) ve dil başına şablon (`app/orgs.{lang}.html`). `GET /v1/extensions` `app` listesini verir, app açılırken
+  sayfaları adreslere ve menüye ekler, sayfa açılınca yükler. Panel SDK'sı (`/panel/sdk.js`) app'te de çalışır
+  (`surface: 'app'`). Sunucu paketin app sayfasının adresini `AppUrl::to('<anahtar>')` ile kurar.
+- **Kurumlar paketi (6.0 aşama 3g2, `orgs`):** kişiler kurumlara (oda, hastane, okul, ekip) sahip, yönetici ya da üye
+  olarak bağlanır; davet e-postayla ya da telefonla (SMS). app'te **Kurumlarım**: kurumlarım, davetler (katıl, reddet),
+  davet bağlantısı (`/app/kurumlarim?davet=`), kurum açma ("Kim kurum açar" ayarı izin veriyorsa, e-postası doğrulanmış
+  kişi), yönetici ve sahibe kurumun kişileri (davet, rol, unvan, çıkarma, bekleyen davetler). Yönetimde Gelenler ›
+  **Kurumlar** (Site üyeliği paketindekinin yerine; görmek `km_view_users`, değiştirmek `km_manage_users`). Uçlar
+  `v1/orgs/*` ve `v1/admin/orgs/*`; tabloları `orgs`, `org_members` (kişi: `user_id`), `org_invites`. Kurulurken Site
+  üyeliğinin kurumları, taşınmış üyeleriyle (`member_moves`), süresi dolmamış davetleri ve "Kim kurum açar" ayarı kopyalanır.
+  Hesap silinirken son sahiplik kurumdaki en eski yöneticiye (yoksa en eski kişiye; kimse yoksa kurum silinir) geçer;
+  kişinin verisinde kurumları; yedekte kendi bölümü.
+- **Engelleme ve şikâyet paketi (6.0 aşama 3g3, `safety`):** kişi istemediği kişiyi kullanıcı adıyla engeller, app'te
+  **Hesabım › Engellediklerim**'de görür ve kaldırır (engellenen bunu öğrenmez). Profili ve araçların içeriğini (mesaj,
+  gönderi, yorum; araçlar 3g4'te bağlanır) şikâyet eder: neden, isteğe bağlı açıklama, şikâyet anındaki metnin kopyası;
+  günde en çok 20, aynı içeriğe tek açık şikâyet. Yönetimde Gelenler › **Şikâyetler** (yeni yetki `km_moderate_reports`):
+  gerek yok, içeriği kaldır (aynı içeriğin öteki şikâyetleri de kapanır), kişiyi kapat (pasife alır, oturumlarını
+  kapatır; yönetime girebilen kişi buradan kapatılmaz). Yeni şikâyet yetkisi olanlara yönetimin zilinde. Uçlar
+  `v1/blocks`, `v1/reports`, `v1/admin/reports`; tabloları `safety_blocks`, `safety_reports`. Kurulurken Site
+  üyeliğinin engelleri ve şikâyetleri taşınmış üyelerle kopyalanır. Kişinin verisinde engelledikleri ve şikâyetleri;
+  hesabı silinince engeller gider, şikâyetle bağı kalkar. Araçlar için `Blocks::between()` ve `Reports::subject()`.
+- **Paketin app sayfası Hesabım'ın sekmesi olabilir (K63'ün eki):** `section: "account"` ve adres `hesabim/…`
+  (İngilizcesi `account/…`).
+- **`Sql::resetSequence($tablo)`:** kimliği verilerek yazılan satırlardan sonra PostgreSQL'in sayacı en büyük
+  kimliğin üstüne (yedekten geri yükleme ve veritabanı taşıma da bunu kullanır; paketlerin kopyalama migration'ları için).
+
+### Kaldırıldı
+
+- **Site üyeliği paketi (`members`), kırıcı (6.0 aşama 3g5c, K65, K67):** hesap, Hesabım, herkese açık profil, giriş
+  yöntemleri, kurumlar, mesajlar, sosyal, engelleme ve şikâyet çatıya ya da kendi paketlerine geçti; paketin kaynağı
+  kalktı. Çatı `members` anahtarlı paketi yüklemez ve kurmaz (`Extensions::RETIRED`; Paketler'de nedeniyle görünür).
+  Üyeler ve kayıtları yükseltmede kişilere taşınır, eski tablolar 6.0 boyunca salt okunur (6.1'de silinir). Kalkanlar:
+  Gelenler › Üyeler ve Üye şikâyetleri, `kodmob:users-to-members`, `km_member` oturumu, portalın kayıt defteri
+  (`Core\Portal\PortalRegistry`; `ProvidesPortal*` kancaları ve tanımın `account` / `portal` alanları 7.0'a dek
+  etkisiz), `Router::portal()`, e-ticaret tarifindeki `members`. Çatının Apple test anahtarı genel adıyla
+  (`tests/fixtures/keys/p256-test.p8`); eski üye şeması taşıma testleri için `tests/fixtures/members-5x`
+  (`Tests\Support\LegacyMembers`). Kayıtlarım ve Siparişlerim 4. aşamada app'e gelir.
+
+- **Site üyeliği › yönetimdeki Kurumlar sayfası (paketin 2.1.0'ı; 6.0 aşama 3g2):** yerine Kurumlar paketinin sayfası
+  (aynı adres, `/yonetim/kurumlar`). Uçları `v1/admin/member-orgs/*` kalktı (yeni: `v1/admin/orgs/*`). Site üyeliğinin
+  üye kurumları (Hesabım › Kurumlarım, `v1/members/orgs/*`) Nöbet için 3g5'e dek yerinde.
+
+- **3. Arayüz Portalı'nın ön yüzü, kırıcı (6.0, K53):** `/app/`'te artık app. `site.config.js` `portal` seçeneği ve
+  profilin `portal.js`'i yok sayılır; derleme portalı üretmez, Hesabım (`/hesap/`) portala yönlenmez. Paketlerin portal
+  sayfaları (`kodmob-tool.json` `portal`, `ProvidesPortalPages`) ve sunucunun portal uçları üyeliğin taşınmasına (3g)
+  dek kalır ama ön yüzü yok: portalda sayfası olan paketin bu sayfaları o zamana dek açılmaz. Sitenin üye bileşeninde
+  (`$store.member`) `portalUrl()` kalktı; `can()` aynı (`src/ui/site/member-access.js`).
+- **Yükseltme:** profil şablonunda `$store.member.portalUrl(…)` varsa app'in adresine çevrilir (`url('app')`); profilin
+  `portal.js`'i silinebilir.
+- **Yönetimin Profilim'i, kırıcı (6.0, K55):** hesap app'te (Hesabım). `/yonetim/profilim` ve yönetimdeki bağlantıları
+  app'in Hesabım › Profil'ine gider; kullanıcı menüsünde "Hesabım". Panelin dili kullanıcı menüsünde (tema ve
+  yoğunluğun yanında). Zorunlu iki adımlı doğrulamada yönetim kişiyi app'in Giriş yöntemleri'ne gönderir. Gravatar
+  kalktı: `GET /me`'nin `avatar_url`'ü ve Kullanıcılar listesinin `avatar_url`'ü yok, `GET /me` `avatar` (yüklenen
+  fotoğraf ya da null) verir; `capability_groups` `GET /auth/me`'de. `PUT /me` telefonu artık değiştirmez (SMS
+  doğrulamasıyla 3f4'te). Panelin `src/panel/profile.js`'i kalktı, `two-factor.js` ve `passkeys.js` `src/app/account/`'ta.
+- **Yükseltme:** projenin panel sayfası `href('profile')` ile Profilim'e bağlantı veriyorsa bağlantı çalışır (app'e
+  döner); doğrudan `accountUrl()` (`src/panel/account-link.js`) kullanılabilir.
+- **Panelin ekranda çeviren katmanı (`src/panel/i18n.js`), kırıcı (6.0, K40):** çatının bütün ekranları anahtarlı
+  sözlükte. Panel dili dosyası anahtarlı (`kodmob-panel-lang/2`): her anahtar Türkçesi ve İngilizcesiyle, çevirisi
+  `text`'te (çoğul biçim nesne). Derleme `km-panel-strings.json`'a sözlüğün kataloğunu yazar (önceden şablonlardan
+  toplanan Türkçe metinler). İçe aktarılan dilin çevirileri oturumla iner, çatının sözlüğünün (yoksa İngilizcenin)
+  üstüne yazılır ve tarayıcıda saklanır; çevrilmeyen anahtar İngilizce kalır (önceden Türkçe). Eski dosya
+  (`kodmob-panel-lang/1`) da içe aktarılır, saklanmış eski diller okunurken bir kez dönüştürülür: Türkçe metin
+  sözlükteki anahtarına eşlenir. Ön yüzün mesaj çevirisi (`useMessageTranslator`) kalktı (sunucu çevirir, K41).
+  Panel SDK'sının `pt()`'si metni olduğu gibi döndürür (uyumluluk). Paketlerin panel sayfaları Türkçe kalır (kendi
+  sözlükleri 5. aşamada).
+- **Çoklu Dil › Metinler sayfası:** sayfa metinlerinin tek düzenleme yeri Sayfa düzenleyici. Uçlar `GET|PUT
+  /admin/texts`, `POST /admin/texts/translate` ve yetki `km_manage_texts` kalktı (rollerde kalan değer yok sayılır).
+  Eski adres `/panel/diller/metinler` ve hızlı işlemdeki / rol menüsündeki "Sayfa metinleri" Sayfa düzenleyiciye
+  açılır. Kayıtlı metinler (`Content\PageTexts`) silinmez: `tx()` ile basılan eski sayfalarda ve blokların ilk halinde
+  sürer; yedek, dışa aktarım ve site sihirbazı onları taşımaya devam eder.
+- **Yükseltme:** projenin kendi sayfası `tx()` kullanıyorsa (profilin kopyalanmış İletişim / Blog'u gibi) metinleri
+  panelde artık düzenlenmez; sayfa bölgeye çevrilir (`{{ zone('contact.main', 'İletişim') }}`, ilk bloklar
+  `site.config.js` `zones`'una; 08-bloklar › Sayfa metninden bloğa geçiş).
+
 ### Düzeltildi
+
+- **App'te yönetime giremeyen kişinin tablosu (6.0 aşama 4f2b):** ortak tablo canlı şerit için yönetimin değişiklik
+  ucunu (`/changes/cursor`) istiyordu, yönetime giremeyen personelde 403 ve konsol hatası. Canlı şerit yönetime
+  girebilene açık (liste kendiliğinden tazelenmez, dikkat.md).
+- **İçerik listesinde arama varken sürükleyerek sıralama açık kalıyordu:** 6.0'ın "herkesin içeriği" koşulu (3c)
+  tablonun arama, süzgeç ve sıralama denetimlerinin yerine geçiyordu; aramada süzülmüş kayıtların sırası
+  kaydedilebiliyordu. Tablonun sıralama koşulu (`reorder.when`) artık ek koşul: arama ya da süzgeç varken sıralama kapalı,
+  ipucu görünür; koşulu tutmayan kişiye ipucu çıkmaz.
+- Uçtan uca senaryolarda kayıt kaydetme ve sıralama bekleyişleri içerik uçlarının 6.0 adresini (`/v1/content/…`)
+  de tanır (4a1'den beri yönetim yeni adresi kullanıyordu; `saveEditor`, Tablo senaryosu).
+
+- **Yöneticinin değiştirdiği telefon doğrulanmış kalmıyor:** Kullanıcılar'da numara değişince doğrulaması düşer
+  (`UserService::update`). Önceden doğrulanmış numaranın yerine yazılan yeni numara doğrulanmış sayılıyor, girişte
+  kullanılabiliyordu (6.0 aşama 3d1'den beri telefonla giriş var).
+- **Bloğun içindeki yuva dolar:** `<!--km:slot …-->` artık bölgeler çizildikten sonra doldurulur (`Renderer`);
+  önceden bir bloğun şablonundaki yuva boş kalıyordu.
+- **İşlem geçmişinde Sayfa düzenleyici "Site" grubunda:** düzen yayınlama, taslak atma, blok kitaplığı ve sayfa açma /
+  kapama "Diğer" yerine "Site"de (`EventGroups`).
 
 - **İçi boş modül klasörü açılışı durdurmaz:** eski bir sürümden boş kalan `app/Modules/<Klasör>/` (git boş klasörü
   izlemez; ör. 4.x'in `Briefs`, `License` klasörü) modül sayılmaz (`Modules::moduleDirs`). 5.0.0–5.0.1'de "Çatının
@@ -15,10 +411,123 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 - **Site üyeliği 2.0.1:** paketin testi Mağaza paketi kurulu olmayan projede de geçer (Siparişlerim'in örnek siparişi
   yalnızca `commerce_orders` tablosu varsa yazılır). Kod aynı.
 
+- **Bağlantıyla kurulu paketi kaldırmak kaynağını silmez:** Araç Pazarı › Paketi kaldır, paket klasörü bir bağlantıysa
+  (çatının deposu, `tools/paketler.mjs bagla`) yalnızca bağlantıyı kaldırır; önceden Linux ve macOS'ta bağlantının
+  içine girip kaynağı (`paketler/<anahtar>/`) siliyordu (`ToolInstaller::remove`).
+
 ### Değişti
+
+- **Kodmob'un paketleri 6.x'te, kırıcı (6.0 aşama 5d):** uyum aralığı `>=6.0 <7` (5.x sürümleri 6.0'da yüklenmez,
+  6.0 sürümleri 5.x'te). 6.0'da değişmeyenler ana sürümle: Rezervasyon, Domain arama, Teklif hesaplayıcı, Oteller
+  2.0.0; Birlikte çalışma, Harita, NetGSM SMS, Haber kaynakları, Bülten, PayTR, Stripe, Lisans kilidi 3.0.0 (Lisans
+  kilidinin İngilizcesiyle); Merhaba 0.3.0. 6.0'da ana sürüm alanlar (Talepler, Görevler, Mesajlar, Sosyal 3.0.0;
+  Mağaza 2.0.0) ve yeniler (Kurumlar, Engelleme ve şikâyet, Google / Apple / SMS ile giriş 1.0.0) sürümlerinde.
+  Nöbet 1.0.0: eczacı app'te (Nöbetlerim), oda Kurumlar paketinde (Oda yönetimi). Örnek aralıklar (`ToolManifest`,
+  belgeler) `>=6.0 <7`. Çatıyla gelen katalog (`resources/marketplace/catalog.json`) Keşfet'in 6.0 sürümleriyle.
+- **Yönetime giriş rolde açılıp kapanır (6.0 aşama 4e3, K88):** rol düzenleyicisi her role "Yönetime giriş"i eklemiyor;
+  yetkisi olmayan personel rolü app'te çalışır (içerik, görseller, iş sayfaları, Genel bakış kartları), yönetime
+  giremez, işlemleri İşlem Geçmişi'ne yazılır (yalnızca hazır Üye rolününkiler yazılmaz). Genel bakış kartlarının uçları
+  (`GET /admin/dashboard`, `PUT|DELETE /me/dashboard`) yönetime giriş istemez, `km_view_overview` ister. Eski
+  `admin/content…` adresleri yönetim yetkisi istemeye devam eder (K68). Yükseltmede rollerin yetkisi değişmez.
+
+- **Genel bakış ikiye ayrıldı (6.0 aşama 4e2, K87):** yönetimin Genel bakış'ı sistemin özeti (Sıradaki adımlar, Proje
+  modülleri, Jarvis, alan adı, haber ve bülten kartları); içerik ve iş kartları (İçerik, Son değişenler, İçerik durumu,
+  Hızlı taslak, Talepler, Satış, Son siparişler, görev kartları) ile "Yeni görev" ve "İçerik ekle" app'in Genel
+  bakış'ında, yönetime girebilen ve Genel bakış yetkisi olan kişiye. Son işlemlerim ve Bildirimler ikisinde. Kartın
+  tanımında `surface` (`manage` | `app` | `both`), uç `GET /admin/dashboard?surface=app`, kişinin düzeni yüzey başına
+  (`PUT|DELETE /me/dashboard?surface=app`). Paket sürümleri: Talepler 2.3.0, Görevler 2.3.0, Mağaza 1.2.0.
+
+- **Yönetim sadeleşti (6.0 aşama 4e1, K85–K86):** içerik türlerinin listesi ve kaydı, Medya ve app'te açılan iş
+  sayfaları (Talepler, Görevler, Takvim, Onaylar, Siparişler, Rezervasyonlar) yönetimin menüsünden, rol menüsü
+  kataloğundan ve mobil alt menüden kalktı; eski adresleri (yer imi, e-posta, bildirim) app'teki karşılığına gider
+  (`/yonetim/blog/12` → `/app/icerik/blog/12`, `/yonetim/talepler/3` → `/app/talepler/3`). Blok sayfaları (Sayfalar,
+  Sayfa düzenleyici) yönetimde kalır. Yönetimin üst barında ve kullanıcı menüsünde "App'e git". Paketlerin her sayfadaki
+  parçaları (`panel_shell`; Birlikte çalışma) ve değişiklik nabzı (listelerin canlı şeridi) yönetime girebilene app'te
+  de çalışır. Onay bekleyen üye kaydının
+  bildirimi app'teki kaydı açar (`AppUrl::content($tür, $dil, $kimlik)`).
+
+- **İçerik, şema, görsel ve ek uçları kaynağın adresinde (6.0 aşama 4a1, K37, K68):** `v1/content/{tür}…`,
+  `v1/schema/{tür}`, `v1/options/{tür}`, `v1/translate/{tür}`, `v1/media…`, `v1/attachments…`; oturum ve türün yetkisi
+  yeterli, yönetime giriş yetkisi aranmaz (app de aynı uçları çağırır), kapsam `ContentScope`'tan. Eski `v1/admin/…`
+  adresleri 6.x boyunca takma ad (yönetime giriş yetkisiyle; paketlerin yönetim sayfaları, mobil uygulama, projelerin
+  kodu), 7.0'da kalkar. Yönetimin ön yüzü, Jarvis'in araçları ve modül iskeletinin testi yeni adreste.
+
+- **Sitenin kullanıcı menüsü çatının oturumundan; `/hesap/` app'e (6.0 aşama 3g5b, K66), kırıcı:** `userMenu` ve
+  `bottomNav` (site.config.js) Site üyeliğine bağlı değil: kişinin adı, fotoğrafı ve okunmamış bildirimi `/auth/me` ve
+  app'in zilinden, menünün bağlantıları app'in sayfalarına (Genel bakış, Hesabım'ın sekmeleri, Bildirimler; paketlerin
+  app sayfaları menü ilk açılınca), "Giriş yap" giriş sayfasına bu sayfaya dönmek üzere, "Kayıt ol" kayıt sayfasına,
+  "Profili gör" herkese açık profile. `account: '<anahtar>'` app'in o sayfasına (Site üyeliğinin eski anahtarları da:
+  `profile`, `security`, `privacy`). Okunmamış mesaj rozeti Mesajlar paketinden. Site üyeliğinin Hesabım adresi
+  (`/hesap/`, `/en/account/`, `/de/konto/`) app'in köküne 301; e-postalardaki `?sayfa=orgs&davet=…` app'te Kurumlarım'a
+  çevrilir. Profilin aynı adreste kendi sayfası varsa o çizilir. Kaldırılan: `km_member_hint` çerezinin ön yüzdeki
+  okuması, menünün kurum grubu, `ui/site/member-hint.js` (baş harfler `ui/site/initials.js`); uçtan uca `members`,
+  `member-orgs`, `phone-signup` senaryoları (Site üyeliğinin Hesabım'ı; karşılıkları `app`, `orgs`, `sms-login`).
+- **Sosyal kişiye (paketin 3.0.0'ı; 6.0 aşama 3g4b), kırıcı:** Akış'ta paylaşım, beğeni ve yorum kullanıcı
+  hesaplarıyla (Üye de; sitede girişten sonra oturum Akış'ta da geçerli). Uçlar `v1/members/social…` yerine
+  `v1/social…`; okumak yine herkese açık, oturum jetonu gelirse "beğendim" işareti ve okuyan (`viewer`). Görsel paketin
+  kendi ucuyla (`POST v1/social/images`; saatte 30, toplam 200). Yazmak için e-posta ya da telefon doğrulanmış olmalı.
+  Bildirimler app'in zilinde. Engel ve gönderi / yorum şikâyeti Engelleme ve şikâyet paketinden, kuruluysa. Paket Site
+  üyeliğine bağlı değil; profildeki "Gönderileri" bölümü herkese açık profille (3g5) döner. Tablolar
+  `social_feed_posts`, `social_feed_likes`, `social_feed_comments`: kurulurken eski gönderiler taşınmış üyelerle,
+  gönderi ve yorum kimlikleriyle kopyalanır; eski tablolar 6.0 boyunca salt okunur kalır. Kişinin verisinde gönderileri
+  ve yorumları; hesabı silinince gönderileri, görselleri, yorumları ve beğenileri gider, başkasının gönderisindeki
+  sayılar düzelir.
+- **Mesajlar kişiye (paketin 3.0.0'ı; 6.0 aşama 3g4a), kırıcı:** yazışma kullanıcı hesapları arasında (Üye de);
+  app'te **Mesajlar** (`/app/mesajlar`, `?yaz=<kullanıcı adı>` yeni mesaj, `?konusma=<kimlik>` konuşma). Uçlar
+  `v1/members/messages…` yerine `v1/messages…` (oturum hesabın, çerez değil); yeni mesaj bildirimi app'in zilinde. Yazmak
+  için e-posta ya da telefon doğrulanmış olmalı. Engel ve mesaj şikâyeti Engelleme ve şikâyet paketinden, kuruluysa
+  (yoksa düğmeler görünmez); şikâyet yönetimde Gelenler › Şikâyetler. Paket Site üyeliğine bağlı değil; Hesabım ›
+  Mesajlar kalktı, profildeki "Mesaj gönder" app'e götürür. Tablolar `message_conversations`, `message_participants`,
+  `message_entries`: kurulurken eski yazışmalar taşınmış üyelerle, konuşma ve mesaj kimlikleriyle kopyalanır; eski
+  tablolar 6.0 boyunca salt okunur kalır. Kişinin verisinde gönderdiği mesajlar.
+- **Site üyeliği › Şikâyetler → Üye şikâyetleri (paketin 2.2.0'ı; 6.0 aşama 3g3):** adres `/yonetim/uye-sikayetleri`;
+  `/yonetim/sikayetler` artık Engelleme ve şikâyet paketinin. Mesajlar ve Sosyal kişiye geçene dek (3g4) üyelerin
+  şikâyetleri burada.
+- **Kişiye gönderilen bildirim app'in zilinde (6.0 aşama 3f3b, K56), paketler için kırıcı olabilir:**
+  `(new NotificationService)->create($userId, …)` artık yönetimin zilinde değil, app'inkinde (görev atandı gibi
+  kişisel bildirimler). Yetkisi olanlara döngüyle `create()` gönderen paket `notifyCapable()`'a geçmeli. Eski
+  bildirimler yönetimde kalır; site üyeliğinden taşınanlar (aşama 3b) app'e geçer. Yönetimin Genel bakışındaki
+  Bildirimler kutusu yalnızca yönetimin bildirimlerini sayar.
+- **Yönetimin kabuğu ortak tabanda (6.0 aşama 3f, K51):** üst çubuk, başlatıcı menü, alt menü, bildirim zili,
+  kullanıcı menüsü ve gezinme (sayfa yenilenmeden geçiş, kaydedilmemiş değişiklik uyarısı, çıkış) yönetime özgü
+  olmaktan çıktı: iskelet `src/shell/layout.njk`, davranış `src/shell/surface.js`. Yönetim bu iskeleti kendi menüsü,
+  adres tablosu ve ekranlarıyla doldurur (`pages/panel/index.njk` bloklar); app de aynısını yapacak. Yönetimin
+  görünümü ve davranışı değişmedi (derlenen sayfa aynı).
+- **Yönetim `/yonetim/` (Türkçe site) ya da `/manage/` (diğerleri), kırıcı (6.0):** `/panel/` kalktı. Kök ve sayfa
+  adları derlemede sitenin varsayılan dilinden, kişinin arayüz dilinden değil (Türkçe sitede `/yonetim/sayfalar`,
+  İngilizce sitede `/manage/pages`). Yeniden adlananlar: Diğer İşlemler `tum-islemler` / `all-actions`, Çoklu Dil
+  `coklu-dil` / `polyglot`, Sistem Ayarları `sistem-ayarlari` / `system-settings`, Sayfalar `sayfalar` / `pages`;
+  Kılavuzun rehberi adreste (`kilavuz/<anahtar>`, eskisi `?rehber=`). Eski `/panel/…` adresleri (e-postalar, yer imleri,
+  bildirimler) 301 ile yenisine (render.php), eski adlar ve öbür dilin adları yönetimin içinde yenisine çevrilir
+  (`routes.js` `match().canonical`, `PanelUrl::normalize`). Panel SDK'sı `/panel/sdk.js`'te kalır. Paketin sayfası
+  İngilizce adresini tanımında verebilir (`panel[].en`; verilmezse anahtar + parametreler). Robots, web uygulaması
+  manifesti, uzaktan erişim, alt sitenin yönetim bağlantısı, masaüstü uygulaması ve mobil uygulama bağlantıları yeni
+  kökte; `yonetim`, `manage` ve `app` ayrılmış adlar (dil öneki, SEO yönlendirmesi olamaz).
+
+- **Talepler ve Görevler 2.1.0: temel yapı değil.** İki paketin türü `base` → `tool`: Araç Pazarı › Kurulu'dan proje
+  başına kapatılır ve açılır, paket kaldırılabilir. Önceden "temel bir yapı: projede hep açıktır" diye kapatılamıyordu.
+  Başlangıç profili ikisini yine açık getirir; Talepler kapalıyken İletişim sayfasında form görünmez.
+
+- **Yerel kurulumun kişisel ayarında kısa şifre:** `~/.kodmob/yerel.json`'daki yönetici şifresi kısa olabilir (en az 4
+  karakter; ör. bilgisayarın deneme kurulumları için `admin`). `kodmob:install` onu `kodmob:admin --weak` ile kurar.
+  Komut satırındaki `--password` ve canlının kurulum adresi yine en az 10 karakter ister (`LocalDefaults::password`).
 
 - **Geçiş rehberi (4.x → 5.0):** 4.12 ve öncesinden gelen projenin iletişim sayfası adımı (`@/features/contact-form.js`
   4.13'te kalktı; form Talepler paketinin yuvasıyla gelir).
+
+### Yükseltme
+
+Adım adım: [Rehber › 5.x'ten 6.0'a geç](docs/rehber/gecis-6.md).
+
+- `kodmob:upgrade`'den sonra önce `php artisan migrate`: Site üyeliğinin üyeleri kişiye taşınır (rapor
+  `users.member_move` seçeneğinde); üyesi olan sitede Ayarlar › Üyelik › Kayıt açık olur.
+- Sonra Kodmob'un her paketi `php artisan kodmob:add <anahtar> --update`; `extensions/members` silinir. Üyeliğin
+  kurumlarını, engelleme / şikâyetini, Google / Apple / SMS girişini kullanan site `orgs`, `safety`, `google-login`,
+  `apple-login`, `sms-login` paketlerini kurar (kurumlar kısa adla kopyalanır).
+- Kendi paketin: `"kodmob": ">=6.0 <7"` ve ana sürüm; üyeye bağlı verisi `member_moves`'la kişiye, portal sayfaları
+  tanımın `app` listesine.
+- Profil: `$store.member.portalUrl(…)` → `url('app')`; `tx()` kullanan sayfa bölgeye; koddaki `/panel/…` adresleri
+  `/yonetim/…`.
 
 ## 5.0.1 — 2026-12-07
 

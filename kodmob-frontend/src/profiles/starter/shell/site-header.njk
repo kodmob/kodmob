@@ -24,7 +24,7 @@
         <svg class="icon" aria-hidden="true"><use :href="icon" href="#i-monitor"/></svg>
       </button>
       <div class="max-sm:hidden">{% include "ui/lang/lang-menu.njk" %}</div>
-      {# Kullanıcı menüsü: site.config.js `userMenu` ve Site üyeliği açıksa (ui/site/user-menu.njk). #}
+      {# Kullanıcı menüsü: site.config.js `userMenu` verilmişse (ui/site/user-menu.njk). #}
       {% include "ui/site/user-menu.njk" %}
       <a href="{{ url('contact') }}" class="btn btn-primary btn-sm max-lg:hidden">{{ t('nav.cta') }} <svg class="icon icon-sm icon-arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
       <button type="button" class="btn-icon lg:hidden" @click="toggle()" :aria-expanded="open" aria-controls="mobile-menu" data-label-open="{{ t('nav.menuOpen') }}" data-label-close="{{ t('nav.menuClose') }}" :aria-label="open ? $el.dataset.labelClose : $el.dataset.labelOpen">

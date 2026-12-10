@@ -3,6 +3,7 @@
 namespace App\Core\Dashboard;
 
 use App\Core\Hooks\ProvidesWidgets;
+use App\Core\Http\MessageCatalog;
 use App\Core\Modules;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -17,13 +18,24 @@ final class Widgets
 {
     public const SIZES = ['sm', 'md', 'lg'];
 
-    /** @return array<string,array> anahtar → tanım (yetkiye göre, sırasıyla) */
-    public static function catalog(callable $can): array
+    /** Kartın yüzeyi (6.0, 4e, K87): yönetimin Genel bakış'ı sistemin özeti, içerik ve iş kartları app'te. */
+    public const SURFACES = ['manage', 'app'];
+
+    /**
+     * Kartın tanımındaki `surface`: `manage` (varsayılan), `app` ya da `both`.
+     *
+     * @return array<string,array> anahtar → tanım (yetkiye ve yüzeye göre, sırasıyla)
+     */
+    public static function catalog(callable $can, string $surface = 'manage'): array
     {
         $all = [];
         foreach (Modules::with(ProvidesWidgets::class) as $module) {
             foreach ($module->widgets() as $widget) {
                 if (! empty($widget['can']) && ! $can($widget['can'])) {
+                    continue;
+                }
+                $on = $widget['surface'] ?? 'manage';
+                if ($on !== 'both' && $on !== $surface) {
                     continue;
                 }
                 $all[$widget['key']] = $widget + ['icon' => 'grid', 'size' => 'md', 'order' => 50, 'link' => null, 'description' => ''];
@@ -75,9 +87,9 @@ final class Widgets
      *
      * @return array{widgets:list<array>,layout:list<array>,custom:bool}
      */
-    public static function build(callable $can, int $userId, ?array $saved): array
+    public static function build(callable $can, int $userId, ?array $saved, string $surface = 'manage'): array
     {
-        $catalog = self::catalog($can);
+        $catalog = self::catalog($can, $surface);
         $layout = self::layout($catalog, $saved);
         $hidden = array_column(array_filter($layout, static fn ($l) => $l['hidden']), 'hidden', 'key');
         $widgets = [];
@@ -85,15 +97,17 @@ final class Widgets
             $data = null;
             if (! isset($hidden[$key]) && isset($widget['data']) && is_callable($widget['data'])) {
                 try {
-                    $data = ($widget['data'])(['user' => $userId, 'can' => $can]);
+                    $data = ($widget['data'])(['user' => $userId, 'can' => $can, 'surface' => $surface]);
                 } catch (Throwable $e) {
                     Log::warning("[Kodmob genel bakış] {$key}: ".$e->getMessage());
-                    $data = ['error' => 'Bu kartın verisi alınamadı.'];
+                    $data = ['error' => MessageCatalog::text('Bu kartın verisi alınamadı.')];
                 }
             }
             $widgets[] = [
-                'key' => $key, 'label' => $widget['label'], 'icon' => $widget['icon'], 'type' => $widget['type'],
-                'size' => $widget['size'], 'link' => $widget['link'], 'description' => $widget['description'], 'data' => $data,
+                // Adı, açıklaması ve bağlantısı isteğin dilinde (6.0, K41; katalog modülün kaydından toplar).
+                'key' => $key, 'label' => MessageCatalog::text($widget['label']), 'icon' => $widget['icon'], 'type' => $widget['type'],
+                'size' => $widget['size'], 'link' => is_array($widget['link']) ? ['label' => MessageCatalog::text((string) ($widget['link']['label'] ?? ''))] + $widget['link'] : null,
+                'description' => MessageCatalog::text((string) $widget['description']), 'data' => $data,
             ];
         }
 

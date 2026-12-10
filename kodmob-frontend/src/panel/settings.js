@@ -18,25 +18,27 @@ import { href, match, replaceUrl } from './routes.js';
 import { api } from './api.js';
 import { toast } from '../ui/toast.js';
 import { pendingSpotlight } from '../ui/spotlight.js';
+import { t } from '../shell/i18n.js';
 
 /** Grupların paneldeki sırası (listede olmayanlar sona). */
 const ORDER = ['Kimlik', 'İletişim', 'Sosyal medya', 'Yasal', 'Talepler', 'Görseller', 'Sistem sağlığı'];
 
 /** Kendi sayfası olan gruplar (form burada çizilmez). */
-const ELSEWHERE = ['Güvenlik', 'SEO', 'Çoklu dil'];
+// Kendi sayfasında çizilen gruplar: Güvenlik, SEO, Çoklu dil ve Duyurular (Firebase servis hesabı; 6.0, K39).
+const ELSEWHERE = ['Güvenlik', 'SEO', 'Çoklu dil', 'Duyurular'];
 
 /** Sistem Ayarları sekmeleri; Proje Ayarları tek bölümdür (araçlar sekmesi Araç Pazarı'yla gelir). */
 const TABS = [
-    { key: 'general', label: 'Genel', icon: 'cog', can: 'km_manage_settings' },
-    { key: 'mail', label: 'E-posta', icon: 'mail', can: 'km_manage_settings', shared: true },
+    { key: 'general', label: t('settings.general'), icon: 'cog', can: 'km_manage_settings' },
+    { key: 'mail', label: t('settings.tab.mail'), icon: 'mail', can: 'km_manage_settings', shared: true },
     { key: 'sms', label: 'SMS', icon: 'message', can: 'km_manage_sms', shared: true },
-    { key: 'ai', label: 'Yapay zekâ', icon: 'sparkles', can: 'km_manage_ai', shared: true },
-    { key: 'jobs', label: 'Arka plan', icon: 'activity', can: 'km_manage_settings' },
-    { key: 'backup', label: 'Yedekleme', icon: 'download', can: 'km_manage_backups' },
-    { key: 'panel', label: 'Panel dili', icon: 'globe', can: 'km_manage_settings', shared: true },
+    { key: 'ai', label: t('settings.tab.ai'), icon: 'sparkles', can: 'km_manage_ai', shared: true },
+    { key: 'jobs', label: t('settings.tab.jobs'), icon: 'activity', can: 'km_manage_settings' },
+    { key: 'backup', label: t('settings.tab.backup'), icon: 'download', can: 'km_manage_backups' },
+    { key: 'panel', label: t('settings.tab.panel'), icon: 'globe', can: 'km_manage_settings', shared: true },
 ];
 
-const PROJECT_TABS = [{ key: 'general', label: 'Proje', icon: 'sliders', can: 'km_manage_settings|km_manage_ai' }];
+const PROJECT_TABS = [{ key: 'general', label: t('tabs.projectSettings'), icon: 'sliders', can: 'km_manage_settings|km_manage_ai' }];
 
 /** Grubun sekmesi: "Mağaza: Stripe" → Mağaza. */
 const head = (group) => String(group).split(':')[0].trim();
@@ -109,7 +111,7 @@ export function kmSettings(route = {}, scope = 'system') {
             const tabs = [];
             for (const g of this.groups) {
                 const key = slug(head(g.name));
-                const tab = tabs.find((t) => t.key === key) || tabs[tabs.push({ key, label: head(g.name), keys: [] }) - 1];
+                const tab = tabs.find((t) => t.key === key) || tabs[tabs.push({ key, label: head(g.label), keys: [] }) - 1];
                 tab.keys.push(...g.items.map((i) => i.key));
             }
             return tabs.map((t) => ({ ...t, dirty: t.keys.some((k) => this.changed.includes(k)) }));
@@ -160,7 +162,8 @@ export function kmSettings(route = {}, scope = 'system') {
             const groups = {};
             for (const item of this.items) (groups[item.group] ||= []).push(item);
             const rank = (name) => (ORDER.indexOf(name) === -1 ? 99 : ORDER.indexOf(name));
-            return Object.entries(groups).sort(([a], [b]) => rank(a) - rank(b)).map(([name, list]) => ({ name, items: list }));
+            // `name` ayarın yeri ve sekmenin adresi (Türkçe, sunucunun anahtarı); ekranda sunucunun çevirdiği `group_label` (K41).
+            return Object.entries(groups).sort(([a], [b]) => rank(a) - rank(b)).map(([name, list]) => ({ name, label: list[0].group_label || name, items: list }));
         },
 
         get changed() {
@@ -183,7 +186,7 @@ export function kmSettings(route = {}, scope = 'system') {
                 const keep = Object.fromEntries(failed.map((key) => [key, this.values[key]]));
                 this.apply(mine(result.items));
                 Object.assign(this.values, keep);
-                failed.length ? toast.error('Bazı ayarlar kaydedilemedi; işaretli alanları düzeltin.') : toast.success('Ayarlar kaydedildi.');
+                failed.length ? toast.error(t('settings.saveFailed')) : toast.success(t('settings.saved'));
                 // Hatalı alan başka sekmedeyse oraya geçilir.
                 if (failed.length && scope === 'project') this.openSettingTab(failed[0]);
             } catch (error) {

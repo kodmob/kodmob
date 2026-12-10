@@ -44,9 +44,11 @@ if (!args.has('--paketi-kullan') || !fs.existsSync(path.join(RELEASE, 'kodmob-co
     log('npm run release -- --no-content …');
     execSync('npm run release -- --no-content', { cwd: TV, stdio: 'inherit', env: { ...process.env, KM_PHP: PHP } });
 }
-for (const f of ['kodmob-core/artisan', 'kodmob-core/vendor/autoload.php', 'public_html/panel/index.html', 'public_html/api/index.php']) {
+for (const f of ['kodmob-core/artisan', 'kodmob-core/vendor/autoload.php', 'public_html/api/index.php']) {
     if (!fs.existsSync(path.join(RELEASE, f))) fail(`release/${f} yok; canlı paket eksik.`);
 }
+// Yönetim (6.0): klasörü sitenin varsayılan dilinden, yonetim/ ya da manage/.
+if (!['yonetim', 'manage'].some((d) => fs.existsSync(path.join(RELEASE, 'public_html', d, 'index.html')))) fail('release/public_html/yonetim (ya da manage)/index.html yok; canlı paket eksik.');
 
 // ------------------------------------------------------------------ PHP (taşınabilir, NTS x64)
 async function phpIndir() {

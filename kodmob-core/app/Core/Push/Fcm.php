@@ -2,6 +2,7 @@
 
 namespace App\Core\Push;
 
+use App\Core\Http\MessageCatalog;
 use App\Core\Settings\SettingsService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -11,7 +12,7 @@ use RuntimeException;
  * Telefon uygulamasına anlık bildirim: Firebase Cloud Messaging HTTP v1, ek kütüphanesiz (yalnızca PHP'nin openssl'i).
  *
  * - Kimlik: Firebase projesinin servis hesabı (Firebase konsolu › Proje ayarları › Hizmet hesapları › Yeni özel anahtar
- *   oluştur; indirilen JSON). Sistem Ayarları › Anlık bildirim'de (`push.fcm_credentials`, mühürlü; panele dönmez).
+ *   oluştur; indirilen JSON). Duyurular › Ayarlar'da (`push.fcm_credentials`, mühürlü; panele dönmez).
  * - Erişim jetonu: servis hesabının RS256 imzalı kısa ömürlü jetonu Google'dan erişim jetonuna çevrilir (OAuth 2.0
  *   JWT bearer); bir saatliktir, uygulama önbelleğinde süresinden bir dakika önceye kadar tutulur.
  * - Cihazın jetonu uygulamadan gelir (site SDK'sı `push.subscribe`, Capacitor içinde; abonelik türü `fcm`).
@@ -59,7 +60,7 @@ final class Fcm
             return null;
         }
 
-        return 'Firebase servis hesabı okunamadı: indirilen JSON dosyasının tamamını yapıştırın (type "service_account", project_id, client_email, private_key).';
+        return MessageCatalog::text('Firebase servis hesabı okunamadı: indirilen JSON dosyasının tamamını yapıştırın (type "service_account", project_id, client_email, private_key).');
     }
 
     /** @return array{project_id:string,client_email:string,private_key:string,token_uri:string}|null */

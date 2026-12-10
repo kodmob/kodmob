@@ -51,7 +51,7 @@ build'de yeniden üretilir. Çatı deposunda `release/kodmob-<sürüm>.zip` ayr�
    yapılandırması, sayfa önbelleği; sonra denetim). SSH yoksa kurulum adresini bir kez açın.
 4. Denetim: `php artisan kodmob:deploy --check` (sunucu, `.env`, paketin iki yarısı aynı mı, tablolar, yazma izinleri,
    cron; hata varsa çıkış kodu 1, `--json` izleme için) ya da panelde Sistem Sağlığı › Kurulum.
-5. Kontrol: `/`, `/panel/`, `/api/v1/site`.
+5. Kontrol: `/`, `/yonetim/` (İngilizce varsayılan dilli sitede `/manage/`), `/api/v1/site`.
 
 ## Yerel geliştirme
 
@@ -69,7 +69,7 @@ cd kodmob-frontend
 npm test               # panel rota tablosu (PHP ile ortak vektörler) ve elle yazılmış bağlantı denetimi
 ```
 
-Panel adresleri `/panel/…` yollarıdır (ör. `/panel/projeler/12`); tek kaynak `kodmob-frontend/src/panel/routes.js`. Yeni panel sayfası: rota tablosuna bir satır, `kodmob-core/tests/fixtures/panel-urls.json`'a bir örnek.
+Yönetim adresleri sitenin varsayılan dilinden (6.0): Türkçe sitede `/yonetim/…` Türkçe adlarla (ör. `/yonetim/projeler/12`), diğerlerinde `/manage/…` İngilizce adlarla (`/manage/projects/12`); kişinin arayüz dili adresi değiştirmez. 5.x'in `/panel/…` adresleri 301 ile yenisine gider. Tek kaynak `kodmob-frontend/src/panel/routes.js`. Yeni panel sayfası: rota tablosuna bir satır, `kodmob-core/tests/fixtures/panel-urls.json`'a bir örnek.
 
 Site adresleri: varsayılan dil (Türkçe) öneksiz (`/projeler/x/`), diğerleri önekli (`/en/projects/x/`). Önekler profilin `locales.js`'i, bölüm adları `routes.config.js` (`kodmob-frontend/src/profiles/<ad>/`). Adres değişirse build eski adresi profilin `i18n/url-history.json`'u'a yazar ve site onu 301 ile yeniye yönlendirir (bu dosya git'e girmeli). Yerelde dil kaydı `npm run deploy:local` ile (ya da `php artisan kodmob:i18n`) build'e eşitlenir.
 

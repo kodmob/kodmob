@@ -11,6 +11,7 @@ import { localeLabels } from './meta.js';
 import { fmt } from '../domain/format.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
+import { t } from '../shell/i18n.js';
 
 const blank = () => ({ name: '', locale: '', title: '', body: '', customized: false, url: '' });
 
@@ -83,7 +84,7 @@ export function kmLegal() {
             this.errors = {};
             try {
                 await api.saveLegal(this.form.name, this.form.locale, this.form.body);
-                toast.success(`${this.form.title} (${this.form.locale.toUpperCase()}) özelleştirildi; sitede bu metin görünür.`);
+                toast.success(t('legal.customizedDone', { title: this.form.title, locale: this.form.locale.toUpperCase() }));
                 this.editing = false;
                 await this.load();
             } catch (error) {
@@ -96,16 +97,16 @@ export function kmLegal() {
 
         async reset() {
             const ok = await confirmAction({
-                title: 'Şablona dönülsün mü?',
-                message: 'Bu dildeki özelleştirme silinir; belge yeniden şablondan, Proje Ayarları › Yasal ve açık modüllerle çizilir.',
-                confirmText: 'Şablona dön',
+                title: t('legal.resetTitle'),
+                message: t('legal.resetText'),
+                confirmText: t('legal.reset'),
                 tone: 'danger',
             });
             if (!ok) return;
             this.busy = 'reset';
             try {
                 await api.resetLegal(this.form.name, this.form.locale);
-                toast.success('Şablona dönüldü.');
+                toast.success(t('legal.resetDone'));
                 this.editing = false;
                 await this.load();
             } catch (error) {

@@ -1,0 +1,118 @@
+{# Duyurular (6.0, K39). Mantık: panel/announcements.js; kodmob-core Modules\Announcements. #}
+<div class="pn-page" x-data="kmAnnouncements" data-testid="announcements">
+  <div class="pn-bar">
+    <div class="min-w-0 flex-1">
+      <p class="pn-bar-title" x-t="pages.announcements"></p>
+      <p class="pn-bar-meta"><span x-t="announcements.intro"></span></p>
+    </div>
+    <button type="button" class="btn btn-primary" @click="create()" data-testid="announcement-new"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> <span x-t="announcements.new"></span></button>
+  </div>
+
+  <template x-if="loading"><div class="flex flex-col gap-3"><span class="skeleton h-24"></span><span class="skeleton h-24"></span></div></template>
+
+  <template x-if="!loading && !items.length">
+    <div class="card card-body text-center text-sm text-ink-2" data-testid="announcements-empty">
+      <svg class="icon mx-auto mb-2 text-muted" aria-hidden="true"><use href="#i-megaphone"/></svg>
+      <p x-t="announcements.empty"></p>
+    </div>
+  </template>
+
+  <div class="flex flex-col gap-3">
+    <template x-for="item in items" :key="item.id">
+      <article class="card card-body flex flex-col gap-2" :data-announcement="item.id" data-testid="announcement">
+        <div class="flex flex-wrap items-center gap-2">
+          <p class="min-w-0 flex-1 font-semibold text-ink" x-text="item.title" data-testid="announcement-title"></p>
+          <span class="badge badge-warning" x-show="item.pinned" x-t="announcements.pinned"></span>
+          <span class="badge" :class="statusTone(item)" x-text="statusLabel(item)" data-testid="announcement-status"></span>
+        </div>
+        <p class="line-clamp-3 text-sm whitespace-pre-line text-ink-2" x-text="item.body"></p>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+          <span x-text="$t('announcements.startsAt', { date: fmt.dateTime(item.starts_at) })"></span>
+          <span x-show="item.ends_at" x-text="$t('announcements.endsAt', { date: fmt.date(item.ends_at) })"></span>
+          <span x-text="$t('announcements.reads', { count: item.reads })" data-testid="announcement-reads"></span>
+          <span x-show="item.author" x-text="item.author"></span>
+          <span class="ml-auto flex gap-1">
+            <button type="button" class="btn btn-secondary btn-sm" @click="edit(item)" data-testid="announcement-edit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-pencil"/></svg> <span x-t="ui.edit"></span></button>
+            <button type="button" class="btn-icon text-danger" @click="remove(item)" x-t:aria-label="ui.delete" x-t:title="ui.delete" data-testid="announcement-delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button>
+          </span>
+        </div>
+      </article>
+    </template>
+  </div>
+
+  {# ============================================================ ayarlar (yalnızca Sistem Yöneticisi) #}
+  <template x-if="settings.items.length">
+    <section class="card pn-group-card mt-6" x-data="{ get values() { return this.settings.values; }, get errors() { return this.settings.errors; } }" data-testid="announcements-settings">
+      <div class="flex flex-wrap items-center gap-3">
+        <h3 class="pn-group-title flex-1" x-t="announcements.settings"></h3>
+        <button type="button" class="btn btn-primary" @click="saveSettings()" :disabled="settings.saving || !changedSettings.length">
+          <svg class="icon icon-sm animate-spin" aria-hidden="true" x-show="settings.saving" x-cloak><use href="#i-loader"/></svg> <span x-t="ui.save"></span>
+        </button>
+      </div>
+      <p class="text-sm text-ink-2" x-t="announcements.settingsHelp"></p>
+      <div class="pn-grid">
+        <template x-for="s in settings.items" :key="s.key">
+          {% include "pages/panel/_setting-field.njk" %}
+        </template>
+      </div>
+    </section>
+  </template>
+
+  {# ============================================================ yazma penceresi #}
+  <template x-if="editing">
+    <div>
+      <div class="pn-modal-backdrop" @click="busy || (editing = false)"></div>
+      <div class="pn-modal-wrap">
+        <form class="pn-modal max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="announcement-form-title" @submit.prevent="save()" @keydown.escape.window="busy || (editing = false)" data-testid="announcement-form">
+          <header class="pn-modal-head">
+            <h2 id="announcement-form-title" class="h3" x-text="form.id ? $t('announcements.editTitle') : $t('announcements.new')"></h2>
+            <button type="button" class="btn-icon ml-auto" @click="editing = false" :disabled="busy" x-t:aria-label="ui.close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+          </header>
+          <div class="flex flex-col gap-4 p-5">
+            <label class="flex flex-col gap-1">
+              <span class="field-label" x-t="announcements.title"></span>
+              <input class="input" x-model="form.title" maxlength="160" required :aria-invalid="!!errors.title" data-testid="announcement-title-input">
+              <span class="field-error" x-show="errors.title" x-text="errors.title"></span>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="field-label" x-t="announcements.body"></span>
+              <textarea class="input min-h-32" x-model="form.body" maxlength="5000" required :aria-invalid="!!errors.body" data-testid="announcement-body-input"></textarea>
+              <span class="field-error" x-show="errors.body" x-text="errors.body"></span>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="field-label" x-t="announcements.link"></span>
+              <input class="input" x-model="form.link" maxlength="500" placeholder="/iletisim/" :aria-invalid="!!errors.link">
+              <span class="field-help" x-t="announcements.linkHelp"></span>
+              <span class="field-error" x-show="errors.link" x-text="errors.link"></span>
+            </label>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label class="flex flex-col gap-1">
+                <span class="field-label" x-t="announcements.starts"></span>
+                <input type="datetime-local" class="input" x-model="form.starts_at" :aria-invalid="!!errors.starts_at">
+                <span class="field-help" x-t="announcements.startsHelp"></span>
+                <span class="field-error" x-show="errors.starts_at" x-text="errors.starts_at"></span>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="field-label" x-t="announcements.ends"></span>
+                <input type="date" class="input" x-model="form.ends_at" :aria-invalid="!!errors.ends_at">
+                <span class="field-help" x-t="announcements.endsHelp"></span>
+                <span class="field-error" x-show="errors.ends_at" x-text="errors.ends_at"></span>
+              </label>
+            </div>
+            <label class="pn-switch">
+              <input type="checkbox" class="peer sr-only" x-model="form.pinned">
+              <span class="pn-switch-track" aria-hidden="true"></span>
+              <span class="field-label" x-t="announcements.pin"></span>
+            </label>
+          </div>
+          <footer class="pn-modal-foot">
+            <button type="button" class="btn btn-ghost" @click="editing = false" :disabled="busy" x-t="ui.cancel"></button>
+            <button type="submit" class="btn btn-primary" :disabled="busy" data-testid="announcement-save">
+              <svg class="icon icon-sm animate-spin" aria-hidden="true" x-show="busy" x-cloak><use href="#i-loader"/></svg> <span x-t="announcements.publish"></span>
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  </template>
+</div>

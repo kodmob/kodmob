@@ -11,7 +11,11 @@ use Illuminate\Http\Request;
 /**
  * İşlem Geçmişi uçları (panele giren herkes; ne göreceği `scope` ile):
  *
- *   GET /history?scope=mine|all&group=&user_id=&created_at_from=&created_at_to=&q=   sayfalı liste (kmGrid)
+ *   GET /history?scope=mine|all&surface=manage|app&group=&user_id=&created_at_from=&created_at_to=&q=   sayfalı liste
+ *
+ * `surface` İşlemlerim'in yüzeyidir (6.0, K19, K89): app'in İşlemlerim'i app'te, yönetiminki yönetimde yapılanları
+ * gösterir. Uçlar oturumlu herkese açık (app'in İşlemlerim'i; yönetime giriş aranmaz): kişi kendi işlemlerini, Tüm
+ * İşlemler'de yetkisinin bölümlerini görür; kullanıcı listesi yalnızca Tüm İşlemler'i görene.
  *   GET /history/stats?scope=&created_at_from=&created_at_to=                         göstergeler
  *   GET /history/options                                                              gruplar ve kullanıcılar
  *   GET /history/{id}                                                                 detay + aynı kaydın diğer işlemleri
@@ -37,13 +41,14 @@ final class HistoryController extends Controller
     public function options(Request $request): array
     {
         $all = HistoryScope::for($request->user(), HistoryScope::ALL);
+        $available = $all->groups === null || $all->groups !== [];
 
         return [
             // Tüm İşlemler sekmesi: herkesin (groups = null) ya da bölümünün işlemleri; boşsa sekme gösterilmez.
-            'all' => ['available' => $all->groups === null || $all->groups !== [], 'groups' => $all->groups],
+            'all' => ['available' => $available, 'groups' => $all->groups],
             'groups' => EventGroups::options(),
-            'users' => User::query()->orderBy('display_name')->get(['id', 'display_name', 'username'])
-                ->map(fn ($u) => ['value' => (string) $u->id, 'label' => $u->display_name ?: $u->username])->all(),
+            'users' => $available ? User::query()->orderBy('display_name')->get(['id', 'display_name', 'username'])
+                ->map(fn ($u) => ['value' => (string) $u->id, 'label' => $u->display_name ?: $u->username])->all() : [],
         ];
     }
 
@@ -54,6 +59,6 @@ final class HistoryController extends Controller
 
     private function scope(Request $request, ?string $default = null): HistoryScope
     {
-        return HistoryScope::for($request->user(), (string) $request->query('scope', $default ?? HistoryScope::MINE));
+        return HistoryScope::for($request->user(), (string) $request->query('scope', $default ?? HistoryScope::MINE), $request->query('surface'));
     }
 }

@@ -1,0 +1,38 @@
+{{! Blog listesi: bu dildeki bütün yazılar ($store.km.posts; blok `needs: posts`), sunucu kartları JavaScript'siz
+    okuyucular için de yazar (ListSsr). Kategori hapları yalnızca görünürlüğü değiştirir; yazısı olan kategoriler. }}
+<section class="container-site pb-20" x-data="kmFilter()">
+{{#rss}}{{#blogUrl}}
+  <p class="mb-6"><a href="{{blogUrl}}feed.xml" class="link-arrow"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rss"/></svg> <span data-km-field="rss">{{rss}}</span></a></p>
+{{/blogUrl}}{{/rss}}
+  <template x-if="$store.km.categoriesOf($store.km.posts, 'category', 'blogCategories').length > 1">
+    <div class="pills reveal mb-8" role="group" aria-label="{{filterLabel}}">
+      <button type="button" class="pill" @click="set('all')" :aria-pressed="is('all')" data-km-field="all">{{all}}</button>
+      <template x-for="c in $store.km.categoriesOf($store.km.posts, 'category', 'blogCategories')" :key="c.key">
+        <button type="button" class="pill" @click="set(c.key)" :aria-pressed="is(c.key)" x-text="c.label"></button>
+      </template>
+    </div>
+  </template>
+
+  <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" x-show="$store.km.posts?.length">
+    <template x-for="(post, i) in ($store.km.posts || [])" :key="post.id" data-km-ssr-list="posts" data-km-ssr-route="post">
+      <div x-show="shows(post.category)" x-transition.opacity>
+        <article class="blog-card card-hover" :class="'reveal reveal-delay-' + (i % 3 + 1)">
+          <a :href="post.url" class="flex h-full flex-col">
+            <div class="blog-card-media" data-vt-media>
+              <template x-if="post.cover?.src"><img :src="post.cover.src" :srcset="post.cover.srcset || false" sizes="(min-width: 768px) 33vw, 100vw" :width="post.cover.width" :height="post.cover.height" :alt="post.cover.alt || post.title" class="h-full w-full object-cover" decoding="async" loading="lazy"></template>
+              <template x-if="!post.cover?.src"><div class="media-ph h-full w-full object-cover"><svg class="icon h-10 w-10" aria-hidden="true"><use href="#i-image"/></svg></div></template>
+              <span class="category" x-text="$store.km.label('blogCategories', post.category)"></span>
+            </div>
+            <div class="blog-card-body">
+              <h2 class="blog-card-title" x-text="post.title"></h2>
+              <p class="blog-meta mt-auto"><time :datetime="post.date" x-text="$store.km.date(post.date)"></time><span x-text="$store.km.readTime(post.minutes)"></span></p>
+            </div>
+          </a>
+        </article>
+      </div>
+    </template>
+  </div>
+{{#empty}}
+  <p class="card card-body text-ink-2" x-show="!$store.km.posts?.length" x-cloak data-km-field="empty">{{empty}}</p>
+{{/empty}}
+</section>

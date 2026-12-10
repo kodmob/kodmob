@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Core\Dashboard\Widgets;
+use App\Core\Security\Capability;
 use App\Modules\Notifications\NotificationService;
 use Tests\TestCase;
 
@@ -12,13 +13,22 @@ class DashboardTest extends TestCase
     public function test_default_layout_follows_the_catalog_and_permissions(): void
     {
         $admin = $this->admin();
-        (new NotificationService)->create($this->userId('yonetici'), 'brief.received', 'Yeni talep: Ayşe');
+        NotificationService::notifyCapable(Capability::MANAGE_USERS, 'brief.received', 'Yeni talep: Ayşe');
+        // Kişisel bildirim app'in zilinde: yönetimin Genel bakışında sayılmaz (K56).
+        (new NotificationService)->create($this->userId('yonetici'), 'task.assigned', 'Size görev atandı');
 
-        $res = $this->getJson('/v1/admin/dashboard', $admin)->assertOk()->assertJsonPath('custom', false);
+        // Yüzeyler (4e, K87): içerik kartları app'te, yönetim sistemin özeti; kişisel kartlar ikisinde.
+        $manage = array_column($this->getJson('/v1/admin/dashboard', $admin)->assertOk()->json('widgets'), 'key');
+        $this->assertContains('modules', $manage);
+        $this->assertContains('activity', $manage);
+        $this->assertNotContains('content', $manage);
+        $this->assertNotContains('quick-draft', $manage);
+        $res = $this->getJson('/v1/admin/dashboard?surface=app', $admin)->assertOk()->assertJsonPath('custom', false);
         $keys = array_column($res->json('widgets'), 'key');
-        foreach (['content', 'notifications', 'recent', 'activity'] as $key) {
+        foreach (['content', 'notifications', 'recent', 'activity', 'quick-draft'] as $key) {
             $this->assertContains($key, $keys);
         }
+        $this->assertNotContains('modules', $keys);
         $this->assertSame($keys, array_column($res->json('layout'), 'key'), 'varsayılan düzen katalog sırası');
         $byKey = array_column($res->json('widgets'), null, 'key');
         $this->assertSame('shortcuts', $byKey['content']['type']);
@@ -30,7 +40,7 @@ class DashboardTest extends TestCase
     public function test_layout_is_saved_per_person_and_hidden_widgets_are_not_computed(): void
     {
         $admin = $this->admin();
-        $saved = $this->putJson('/v1/me/dashboard', ['items' => [
+        $saved = $this->putJson('/v1/me/dashboard?surface=app', ['items' => [
             ['key' => 'recent', 'size' => 'lg'],
             ['key' => 'content', 'size' => 'sm', 'hidden' => true],
             ['key' => 'olmayan-kart', 'size' => 'md'],
@@ -44,13 +54,14 @@ class DashboardTest extends TestCase
         $content = array_column($saved->json('widgets'), null, 'key')['content'];
         $this->assertNull($content['data'], 'gizli kartın verisi hesaplanmaz');
 
-        // Başka kişinin düzeni etkilenmez.
-        $this->assertFalse($this->getJson('/v1/admin/dashboard', $this->as('editor'))->json('custom'));
+        // Başka kişinin ve öbür yüzeyin düzeni etkilenmez.
+        $this->assertFalse($this->getJson('/v1/admin/dashboard?surface=app', $this->as('editor'))->json('custom'));
+        $this->assertFalse($this->getJson('/v1/admin/dashboard', $admin)->json('custom'));
 
         $this->putJson('/v1/me/dashboard', ['items' => [['key' => 'Büyük Harf']]], $admin)->assertStatus(422)->assertJsonPath('details.fields.items', 'Kart düzeni geçersiz.');
         $this->putJson('/v1/me/dashboard', ['items' => [['key' => 'recent', 'size' => 'dev']]], $admin)->assertStatus(422);
 
-        $this->deleteJson('/v1/me/dashboard', [], $admin)->assertOk()->assertJsonPath('custom', false);
+        $this->deleteJson('/v1/me/dashboard?surface=app', [], $admin)->assertOk()->assertJsonPath('custom', false);
     }
 
     public function test_a_failing_widget_does_not_break_the_others(): void

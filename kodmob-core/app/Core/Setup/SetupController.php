@@ -3,6 +3,7 @@
 namespace App\Core\Setup;
 
 use App\Core\Exceptions\NotFoundException;
+use App\Core\Http\UiLanguage;
 use App\Core\Support\Clock;
 use App\Modules\Auth\Models\User;
 use App\Modules\Content\Backup;
@@ -175,6 +176,6 @@ final class SetupController
             'ok' => in_array($c['level'], ['ok', 'info'], true),
             'detail' => $c['detail'].($c['fix'] !== '' ? ' — '.$c['fix'] : ''),
             'required' => $c['required'],
-        ], DeployCheck::requirements());
+        ], UiLanguage::using('tr', static fn () => DeployCheck::requirements()));
     }
 }

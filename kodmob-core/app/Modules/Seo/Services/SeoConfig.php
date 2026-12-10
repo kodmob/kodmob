@@ -5,6 +5,7 @@ namespace App\Modules\Seo\Services;
 use App\Core\Content\PageCache;
 use App\Core\Support\Files;
 use App\Core\Support\Options;
+use App\Core\Support\PanelUrl;
 use App\Core\Support\Paths;
 use App\Modules\Seo\Seo;
 use App\Modules\Site\Render\Router;
@@ -82,7 +83,7 @@ final class SeoConfig
     /** robots.txt (site arama motorlarına açıkken; kapalıyken render.php "Disallow: /" yazar). */
     public static function robots(): string
     {
-        $lines = ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /panel/'];
+        $lines = ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: '.PanelUrl::base().'/'];
         $extra = trim((string) Options::get(self::ROBOTS_OPTION, ''));
         if ($extra !== '') {
             $lines[] = '';
@@ -110,7 +111,7 @@ final class SeoConfig
     {
         $site = self::siteUrl();
 
-        return "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /panel/\n".($site !== '' ? "\nSitemap: {$site}/sitemap.xml\n" : '');
+        return "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: ".PanelUrl::base()."/\n".($site !== '' ? "\nSitemap: {$site}/sitemap.xml\n" : '');
     }
 
     public static function siteUrl(): string

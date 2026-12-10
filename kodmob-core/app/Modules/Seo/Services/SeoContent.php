@@ -5,6 +5,7 @@ namespace App\Modules\Seo\Services;
 use App\Core\Content\Locales;
 use App\Core\Content\MediaPayload;
 use App\Core\Content\Types;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Clock;
 use App\Core\Support\PanelUrl;
 use App\Core\Support\Paths;
@@ -125,7 +126,7 @@ final class SeoContent
         return [
             'key' => $type.'-'.$entry['id'].'-'.$locale,
             'type' => $type,
-            'type_label' => $type === 'post' ? 'Blog' : (Types::page($type)?->labels()[1] ?? $type),
+            'type_label' => MessageCatalog::text($type === 'post' ? 'Blog' : (Types::page($type)?->labels()[1] ?? $type)),
             'id' => (int) $entry['id'],
             'locale' => $locale,
             'title' => (string) $entry['title'],

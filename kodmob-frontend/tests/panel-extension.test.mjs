@@ -18,12 +18,13 @@ test('türler: projeninkiler önce, paketlerinki ardından, blog çatıdan; tur 
     assert.deepEqual(Object.keys(panelTypes({ courses: { slug: 'kurslar' } }, { products: { slug: 'urunler' } })), ['courses', 'products', 'posts', 'pages']);
     assert.deepEqual(Object.keys(TYPES), ['projects', 'services', 'references', 'posts', 'pages']);
     assert.equal(TYPES.posts, FRAMEWORK_TYPES.posts);
-    // Blok sayfaları menüde değil (Sayfa düzenleyiciden açılır); Tüm İşlemler'de.
+    // 4e (K85): türlerin listesi ve kaydı app'te; yönetimin İçerik'inde Sayfalar kalır. Blok sayfaları menüde değil
+    // (Sayfa düzenleyiciden açılır).
     const content = buildSections(() => true).find((s) => s.key === 'content').pages.map((p) => p.key);
-    assert.ok(content.includes('posts') && content.includes('projects') && !content.includes('pages'));
+    assert.ok(content.includes('site-pages') && !content.includes('posts') && !content.includes('projects') && !content.includes('pages'));
     const all = () => true;
     const step = tourSteps(buildSections(all), all).find((s) => s.id === 'content');
-    assert.match(step.text, /Portföy/, 'projenin türü İçerik sekmelerinde');
+    assert.doesNotMatch(step.text, /Portföy/, 'projenin türü yönetimin turunda yok (app\'te)');
 });
 
 test('paketin içerik türü: sunucunun listesinden; projenin ve çatının aynı adlı türü önce gelir', () => {
@@ -76,8 +77,8 @@ test('özel sayfa adres tablosuna içerik türlerinden önce girer; çatının s
     usePages(projectPages([{ key: 'reports', path: 'raporlar/:tab?', label: 'Raporlar', template: 'panel/_reports.njk' }]));
     assert.equal(ROUTES.filter((r) => r.name === 'reports').length, 1, 'iki kez eklenmez');
     assert.ok(ROUTES.findIndex((r) => r.name === 'reports') < ROUTES.findIndex((r) => r.name === 'editor'));
-    assert.equal(href('reports'), '/panel/raporlar');
-    assert.equal(match('/panel/raporlar').view, 'reports');
+    assert.equal(href('reports'), '/yonetim/raporlar');
+    assert.equal(match('/yonetim/raporlar').view, 'reports');
     assert.equal(panelManifest().routes.reports, 'raporlar/:tab?');
     assert.throws(() => usePages(projectPages([{ key: 'settings', path: 'x', template: 'x.njk' }])), /çatının sayfası/);
 });

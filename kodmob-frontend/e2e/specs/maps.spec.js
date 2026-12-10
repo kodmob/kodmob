@@ -41,7 +41,7 @@ test('harita araçları: dosya, dönüşüm, koordinat; görev eki haritada', as
 
     // Görev eki: ölçüm dosyası → Haritada göster (Harita araçları eki okur).
     const task = (await api.post('/admin/tasks', { title: `Aplikasyon ${stamp()}` })).json;
-    await page.goto(`/panel/gorevler/${task.id}`);
+    await page.goto(`/yonetim/gorevler/${task.id}`);
     const files = page.locator('[data-testid=task-files]');
     await files.locator('[data-testid=attachments-input]').setInputFiles({ name: 'olcum.ncn', mimeType: 'text/plain', buffer: Buffer.from(NCN) });
     await expect(files).toContainText('olcum.ncn');

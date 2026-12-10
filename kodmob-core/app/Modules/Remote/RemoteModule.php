@@ -16,6 +16,7 @@ use App\Core\Hooks\ProvidesAiCapabilities;
 use App\Core\Hooks\ProvidesEvents;
 use App\Core\Hooks\ProvidesHealth;
 use App\Core\Hooks\ProvidesOracles;
+use App\Core\Http\MessageCatalog;
 use App\Core\Module;
 use Illuminate\Support\Facades\DB;
 
@@ -69,19 +70,19 @@ final class RemoteModule extends Module implements ProvidesAiCapabilities, Provi
         if ($status['safe_mode']) {
             $flags[] = Health::flag(
                 'critical',
-                'AI-Native güvenlik sigortası (Safe Mode / Tier 0) devrede: ardışık oracle hataları nedeniyle otonom aksiyonlar durduruldu.',
-                'Nedensellik günlüğünü inceleyip POST /v1/remote/autonomy/reset ile sıfırlayın.'
+                MessageCatalog::text('AI-Native güvenlik sigortası (Safe Mode / Tier 0) devrede: ardışık oracle hataları nedeniyle otonom aksiyonlar durduruldu.'),
+                MessageCatalog::text('Nedensellik günlüğünü inceleyip POST /v1/remote/autonomy/reset ile sıfırlayın.')
             );
         } elseif ($pendingApprovals > 0) {
-            $flags[] = Health::flag('info', "{$pendingApprovals} AI-Native aksiyon onay bekliyor.");
+            $flags[] = Health::flag('info', MessageCatalog::format('{count} AI-Native aksiyon onay bekliyor.', ['count' => $pendingApprovals]));
         }
 
         return [
             Health::section('ai_native', 'AI-Native & Remote', 'sparkles', [
-                ['Yetenekler / Orakıllar', count(CapabilityRegistry::all()).' yetenek · '.count(OracleRegistry::all()).' oracle'],
-                ['Otonomi tavanı', 'Tier '.$status['effective_max_tier'].($status['safe_mode'] ? ' (Safe Mode)' : '')],
-                ['Bekleyen onay', (string) $pendingApprovals],
-                ['Kodmob Remote (KRP v1)', config('kodmob.remote.enabled') ? 'Açık' : 'Kapalı (opt-in)'],
+                [MessageCatalog::text('Yetenekler / Orakıllar'), MessageCatalog::format('{count} yetenek', ['count' => count(CapabilityRegistry::all())]).' · '.MessageCatalog::format('{count} oracle', ['count' => count(OracleRegistry::all())])],
+                [MessageCatalog::text('Otonomi tavanı'), 'Tier '.$status['effective_max_tier'].($status['safe_mode'] ? ' (Safe Mode)' : '')],
+                [MessageCatalog::text('Bekleyen onay'), (string) $pendingApprovals],
+                ['Kodmob Remote (KRP v1)', config('kodmob.remote.enabled') ? MessageCatalog::text('Açık') : MessageCatalog::text('Kapalı (opt-in)')],
             ], $flags, ['order' => 85]),
         ];
     }

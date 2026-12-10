@@ -64,7 +64,8 @@ test('tanıtım görüntüleri: genel bakış, başlatıcı menü, görev panosu
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
 
-    // 1) genel bakış (açık), başlatıcı açık
+    // 1) genel bakış (açık; iş kartları app'te, 4e), başlatıcı açık
+    await page.goto('/app/');
     await expect(page.locator('[data-testid=kpis]')).toBeVisible();
     await cek('panel-genel-bakis');
     await openMenu(page);
@@ -72,18 +73,18 @@ test('tanıtım görüntüleri: genel bakış, başlatıcı menü, görev panosu
     await page.keyboard.press('Escape');
 
     // 2) görevler: pano ve takvim
-    await page.goto('/panel/gorevler');
+    await page.goto('/app/gorevler');
     await expect(page.locator('[data-testid=tasks-board-toggle]')).toBeVisible();
     await page.locator('[data-testid=tasks-board-toggle]').click();
     await expect(page.locator('[data-testid=tasks-board]')).toBeVisible();
     await cek('panel-gorev-panosu');
-    await page.goto('/panel/takvim');
+    await page.goto('/app/takvim');
     await expect(page.locator('[data-testid=calendar]')).toBeVisible();
     await cek('panel-takvim');
 
     // 3) koyu tema: genel bakış ve başlatıcı
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
-    await page.goto('/panel/');
+    await page.goto('/app/');
     await expect(page.locator('[data-testid=kpis]')).toBeVisible();
     await cek('panel-genel-bakis-koyu');
     await openMenu(page);
@@ -93,8 +94,8 @@ test('tanıtım görüntüleri: genel bakış, başlatıcı menü, görev panosu
     // 4) telefon: yüzen alt menü; başlatıcı
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/panel/');
-    await expect(page.locator('[data-testid=kpis]')).toBeVisible();
+    await page.goto('/yonetim/');
+    await expect(page.locator('[data-testid=widgets]')).toBeVisible();
     await cek('panel-telefon');
     await page.getByRole('navigation', { name: 'Alt menü' }).getByRole('button', { name: 'Menü' }).click();
     await expect(page.getByTestId('launcher')).toBeVisible();

@@ -5,6 +5,7 @@ namespace App\Modules\I18n;
 use App\Core\Content\Languages;
 use App\Core\Content\Locales;
 use App\Core\Content\Types;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Clock;
 use App\Core\Support\Options;
 use App\Core\Support\Paths;
@@ -81,9 +82,9 @@ final class LanguageReport
 
         foreach (LinkChecker::last()['items'] as $link) {
             if ($link['problem'] !== 'redirect') {
-                $items['links'] ??= ['level' => 'error', 'key' => 'links', 'title' => 'İçerikte kırık bağlantı', 'detail' => '', 'count' => 0, 'link' => ['route' => 'seo', 'params' => ['tab' => '404']]];
+                $items['links'] ??= ['level' => 'error', 'key' => 'links', 'title' => MessageCatalog::text('İçerikte kırık bağlantı'), 'detail' => '', 'count' => 0, 'link' => ['route' => 'seo', 'params' => ['tab' => '404']]];
                 $items['links']['count']++;
-                $items['links']['detail'] = sprintf('"%s" içinde %s', $link['title'], $link['url']).($items['links']['count'] > 1 ? ' ve diğerleri' : '');
+                $items['links']['detail'] = MessageCatalog::format('"{title}" içinde {url}', ['title' => $link['title'], 'url' => $link['url']]).($items['links']['count'] > 1 ? ' '.MessageCatalog::text('ve diğerleri') : '');
             }
         }
 
@@ -95,40 +96,41 @@ final class LanguageReport
                 // Liste tablolarının "Çeviri" süzgeci (adreste: ?translation=missing|stale).
                 $list = ['route' => 'list', 'params' => ['type' => $type], 'query' => ['translation' => 'missing']];
                 if ($n['missing'] > 0) {
-                    $items["missing.$type.$code"] = ['level' => 'warning', 'key' => "missing.$type.$code", 'title' => sprintf('%s: %s çevirisi eksik', self::typeLabels()[$type], $labels[$code] ?? $code),
-                        'detail' => $type === 'posts' ? 'Bu dilde karşılığı olmayan yayındaki yazılar.' : 'Bu dilde eklenmemiş ya da taslak olan yayındaki kayıtlar.', 'count' => $n['missing'], 'link' => $list];
+                    $items["missing.$type.$code"] = ['level' => 'warning', 'key' => "missing.$type.$code", 'title' => MessageCatalog::format('{type}: {language} çevirisi eksik', ['type' => MessageCatalog::text(self::typeLabels()[$type]), 'language' => $labels[$code] ?? $code]),
+                        'detail' => $type === 'posts' ? MessageCatalog::text('Bu dilde karşılığı olmayan yayındaki yazılar.') : MessageCatalog::text('Bu dilde eklenmemiş ya da taslak olan yayındaki kayıtlar.'), 'count' => $n['missing'], 'link' => $list];
                 }
                 if ($n['stale'] > 0) {
-                    $items["stale.$type.$code"] = ['level' => 'warning', 'key' => "stale.$type.$code", 'title' => sprintf('%s: %s çevirisi güncellenmeli', self::typeLabels()[$type], $labels[$code] ?? $code),
-                        'detail' => 'Kaynak metin bu çeviriden sonra değişti.', 'count' => $n['stale'], 'link' => ['route' => 'list', 'params' => ['type' => $type], 'query' => ['translation' => 'stale']]];
+                    $items["stale.$type.$code"] = ['level' => 'warning', 'key' => "stale.$type.$code", 'title' => MessageCatalog::format('{type}: {language} çevirisi güncellenmeli', ['type' => MessageCatalog::text(self::typeLabels()[$type]), 'language' => $labels[$code] ?? $code]),
+                        'detail' => MessageCatalog::text('Kaynak metin bu çeviriden sonra değişti.'), 'count' => $n['stale'], 'link' => ['route' => 'list', 'params' => ['type' => $type], 'query' => ['translation' => 'stale']]];
                 }
             }
         }
 
         foreach ($this->texts() as $code => $n) {
             if ($n['outdated'] > 0 && in_array($code, $live, true)) {
-                $items["texts.$code"] = ['level' => 'warning', 'key' => "texts.$code", 'title' => sprintf('Sayfa metinleri: %s güncellenmeli', $labels[$code] ?? $code),
-                    'detail' => sprintf('%s metni değiştirildi, %s karşılığı sözlükteki halinde.', $labels[$default] ?? $default, $labels[$code] ?? $code), 'count' => $n['outdated'],
-                    'link' => ['route' => 'texts', 'params' => [], 'query' => ['dil' => $code, 'filtre' => 'guncellenmeli']]];
+                $items["texts.$code"] = ['level' => 'warning', 'key' => "texts.$code", 'title' => MessageCatalog::format('Sayfa metinleri: {language} güncellenmeli', ['language' => $labels[$code] ?? $code]),
+                    'detail' => MessageCatalog::format('{source} metni değiştirildi, {language} karşılığı sözlükteki halinde.', ['source' => $labels[$default] ?? $default, 'language' => $labels[$code] ?? $code]), 'count' => $n['outdated'],
+                    // Metinler Sayfa düzenleyicinin bloklarında (6.0): blok çevirisi orada.
+                    'link' => ['route' => 'builder', 'params' => []]];
             }
         }
 
         $orphans = $this->orphanPosts();
         if ($orphans > 0) {
-            $items['orphans'] = ['level' => 'info', 'key' => 'orphans', 'title' => sprintf('Blog: %s kaynağı olmayan çeviri', $labels[$default] ?? $default), 'detail' => 'Grubunda varsayılan dilde yazı yok; kaynak olarak ilk yazılan kullanılıyor.', 'count' => $orphans, 'link' => ['route' => 'list', 'params' => ['type' => 'posts']]];
+            $items['orphans'] = ['level' => 'info', 'key' => 'orphans', 'title' => MessageCatalog::format('Blog: {language} kaynağı olmayan çeviri', ['language' => $labels[$default] ?? $default]), 'detail' => MessageCatalog::text('Grubunda varsayılan dilde yazı yok; kaynak olarak ilk yazılan kullanılıyor.'), 'count' => $orphans, 'link' => ['route' => 'list', 'params' => ['type' => 'posts']]];
         }
 
         $built = LanguageService::builtLocales();
         foreach (Languages::all() as $l) {
             $isBuilt = $built === null || in_array($l['code'], $built, true);
             if (! $isBuilt) {
-                $items['unbuilt.'.$l['code']] = ['level' => 'info', 'key' => 'unbuilt.'.$l['code'], 'title' => sprintf('%s sitenin derlemesinde yok', $l['name']), 'detail' => 'Sayfaları olmadığı için yayına alınamaz; dil derlemeye eklenince (build) açılabilir.', 'count' => 1, 'link' => ['route' => 'languages', 'params' => ['tab' => 'list']]];
+                $items['unbuilt.'.$l['code']] = ['level' => 'info', 'key' => 'unbuilt.'.$l['code'], 'title' => MessageCatalog::format('{language} sitenin derlemesinde yok', ['language' => $l['name']]), 'detail' => MessageCatalog::text('Sayfaları olmadığı için yayına alınamaz; dil derlemeye eklenince (build) açılabilir.'), 'count' => 1, 'link' => ['route' => 'languages', 'params' => ['tab' => 'list']]];
             } elseif (! $l['active']) {
-                $items['inactive.'.$l['code']] = ['level' => 'info', 'key' => 'inactive.'.$l['code'], 'title' => sprintf('%s yayında değil', $l['name']), 'detail' => 'Derlemede var; adresleri varsayılan dile yönleniyor.', 'count' => 1, 'link' => ['route' => 'languages', 'params' => ['tab' => 'list']]];
+                $items['inactive.'.$l['code']] = ['level' => 'info', 'key' => 'inactive.'.$l['code'], 'title' => MessageCatalog::format('{language} yayında değil', ['language' => $l['name']]), 'detail' => MessageCatalog::text('Derlemede var; adresleri varsayılan dile yönleniyor.'), 'count' => 1, 'link' => ['route' => 'languages', 'params' => ['tab' => 'list']]];
             }
         }
         if (! I18nSettings::enabled()) {
-            $items['single'] = ['level' => 'info', 'key' => 'single', 'title' => 'Tek dilli mod açık', 'detail' => 'Yalnızca varsayılan dil yayında; diğer dillerin adresleri varsayılan dile yönleniyor.', 'count' => 1, 'link' => ['route' => 'languages', 'params' => []]];
+            $items['single'] = ['level' => 'info', 'key' => 'single', 'title' => MessageCatalog::text('Tek dilli mod açık'), 'detail' => MessageCatalog::text('Yalnızca varsayılan dil yayında; diğer dillerin adresleri varsayılan dile yönleniyor.'), 'count' => 1, 'link' => ['route' => 'languages', 'params' => []]];
         }
 
         $order = ['error' => 0, 'warning' => 1, 'info' => 2];

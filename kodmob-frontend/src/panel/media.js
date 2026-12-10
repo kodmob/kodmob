@@ -13,7 +13,8 @@
  */
 import { api } from './api.js';
 import { toast } from '../ui/toast.js';
-import { localeCodes, languages, defaultLocale } from './meta.js';
+import { localeCodes, languages, defaultLocale } from './content-meta.js';
+import { t } from '../shell/i18n.js';
 
 /** Alt metin dilleri: dil kaydından (sunucu). */
 const blankAlts = () => Object.fromEntries(localeCodes().map((code) => [code, '']));
@@ -128,7 +129,7 @@ export function createMediaStore() {
         async uploadFiles(files) {
             for (const file of [...files]) {
                 if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
-                    toast.error(`${file.name}: yalnızca JPG, PNG ya da WebP yüklenebilir.`);
+                    toast.error(t('media.onlyImages', { name: file.name }));
                     continue;
                 }
                 this.uploading++;
@@ -167,7 +168,7 @@ export function createMediaStore() {
             if (!this.selected.length || this.saving) return;
             if (this.missing.length) {
                 this.focusId = this.missing[0].id;
-                this.error = this.missing.length === 1 ? `Seçili görselin ${this.altLabel} alt metnini yazın.` : `${this.missing.length} görselin ${this.altLabel} alt metni eksik.`;
+                this.error = this.missing.length === 1 ? t('media.altMissingOne', { language: this.altLabel }) : t('media.altMissingMany', { count: this.missing.length, language: this.altLabel });
                 return;
             }
             this.saving = true;

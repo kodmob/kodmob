@@ -4,6 +4,7 @@ namespace App\Modules\Auth\Services;
 
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Clock;
 use App\Core\Support\Text;
 use App\Core\Support\UserAgent;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Geçiş anahtarları (passkey; docs/done-giris-kurtarma-raporu.md): Profilim'de eklenir (cihazın PIN'i, parmak izi ya da
+ * Geçiş anahtarları (passkey; docs/done-giris-kurtarma-raporu.md): Hesabım › Giriş yöntemleri'nde (app; K55) eklenir (cihazın PIN'i, parmak izi ya da
  * yüzüyle), girişte şifresiz kullanılır. Keşfedilebilir anahtar (resident key) istenir: girişte kullanıcı adı
  * sorulmaz, cihaz bu sitenin anahtarlarını listeler. Kullanıcı doğrulaması (UV) zorunlu: geçiş anahtarıyla giriş iki
  * adımlı doğrulamanın yerini tutar (sahip olunan cihaz + PIN / biyometri). Doğrulama `WebAuthn`'de.
@@ -53,7 +54,7 @@ final class Passkeys
     public static function register(User $user, array $input, Request $request): array
     {
         if (DB::table('user_passkeys')->where('user_id', $user->id)->count() >= self::MAX_PER_USER) {
-            throw ValidationException::field('name', 'En çok '.self::MAX_PER_USER.' geçiş anahtarı eklenebilir; kullanmadığınızı silin.');
+            throw ValidationException::field('name', MessageCatalog::format('En çok {count} geçiş anahtarı eklenebilir; kullanmadığınızı silin.', ['count' => self::MAX_PER_USER]));
         }
         WebAuthn::clientData((string) $input['clientDataJSON'], 'webauthn.create', $request, (int) $user->id);
         $auth = WebAuthn::authData(WebAuthn::unb64u((string) $input['authenticatorData']), $request, true);
@@ -108,7 +109,9 @@ final class Passkeys
 
     /**
      * Giriş: anahtar kayıtlı, istemci verisi (sorgu kimseye bağlı değil), doğrulayıcı verisi, imza; sayaç geri
-     * gidemez (kopyalanmış anahtar). @param array{id:string,clientDataJSON:string,authenticatorData:string,signature:string,userHandle?:string} $input
+     * gidemez (kopyalanmış anahtar). Kişiyi döndürür; oturumu zincir açar.
+     *
+     * @param  array{id:string,clientDataJSON:string,authenticatorData:string,signature:string,userHandle?:string}  $input
      */
     public static function login(array $input, Request $request): User
     {
@@ -116,7 +119,7 @@ final class Passkeys
         $client = WebAuthn::clientData((string) $input['clientDataJSON'], 'webauthn.get', $request, null);
         $user = $row ? User::query()->find($row->user_id) : null;
         if (! $row || ! $user) {
-            throw new DomainException('km_passkey_unknown', 'Bu geçiş anahtarı bu sitede kayıtlı değil. Şifrenizle girip Profilim\'den ekleyin.', 403);
+            throw new DomainException('km_passkey_unknown', 'Bu geçiş anahtarı bu sitede kayıtlı değil. Şifrenizle girip Hesabım › Giriş yöntemleri\'nden ekleyin.', 403);
         }
         if (($input['userHandle'] ?? '') !== '' && ! hash_equals(self::handle($user), (string) $input['userHandle'])) {
             throw WebAuthn::invalid();
@@ -134,9 +137,7 @@ final class Passkeys
         if (((int) $row->sign_count > 0 || $auth['count'] > 0) && $auth['count'] <= (int) $row->sign_count) {
             throw new DomainException('km_passkey_cloned', 'Geçiş anahtarının sayacı geri gitti (kopyalanmış olabilir). Şifrenizle girip anahtarı yenileyin.', 403);
         }
-        if (! $user->canAccessPanel()) {
-            throw new DomainException('jwt_auth_failed', 'Kullanıcı adı veya şifre hatalı.', 403);
-        }
+        // Hesabın durumu (pasif, onay bekliyor) girişin zincirinde (Modules\Account\LoginChain).
         DB::table('user_passkeys')->where('id', $row->id)->update(['sign_count' => $auth['count'], 'last_used_at' => Clock::now()]);
 
         return $user;

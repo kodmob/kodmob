@@ -4,10 +4,12 @@ namespace App\Core\Sites;
 
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Modules;
 use App\Core\Setup\Deploy;
 use App\Core\Support\Clock;
 use App\Core\Support\Files;
+use App\Core\Support\PanelUrl;
 use App\Core\Support\Secret;
 use App\Modules\Auth\Models\User;
 use Illuminate\Database\Connection;
@@ -54,7 +56,8 @@ final class SiteRegistry
             ? $scheme.'://'.$domain.':'.$port
             : ((string) ($site['url'] ?? '') ?: ($domain !== '' ? 'https://'.$domain : ''));
 
-        return $base !== '' ? rtrim($base, '/').'/panel/' : '';
+        // Alt site ana sitenin derlemesini kullanır: yönetimin kökü aynı (/yonetim/ ya da /manage/).
+        return $base !== '' ? rtrim($base, '/').PanelUrl::base().'/' : '';
     }
 
     /** @return list<array<string,mixed>> panel ve komut satırı için (şifre yok) */
@@ -72,7 +75,7 @@ final class SiteRegistry
     /** @return array<string,mixed> */
     public static function get(string $key, bool $status = true): array
     {
-        $entry = self::entries()[$key] ?? throw new DomainException('km_site_not_found', "Kayıtlı olmayan site: {$key}.", 404);
+        $entry = self::entries()[$key] ?? throw new DomainException('km_site_not_found', MessageCatalog::format('Kayıtlı olmayan site: {key}.', ['key' => $key]), 404);
 
         return self::view(SiteContext::describe($key, $entry, self::mainStorage()), $entry, $status);
     }
@@ -116,7 +119,7 @@ final class SiteRegistry
 
                 return $sites;
             });
-            throw new DomainException('km_site_setup_failed', 'Site kurulamadı: '.$e->getMessage().' Kayıt geri alındı; sorunu giderip yeniden deneyin.', 422, previous: $e);
+            throw new DomainException('km_site_setup_failed', MessageCatalog::format('Site kurulamadı: {error} Kayıt geri alındı; sorunu giderip yeniden deneyin.', ['error' => $e->getMessage()]), 422, previous: $e);
         }
 
         return self::get($key);
@@ -126,7 +129,7 @@ final class SiteRegistry
     public static function update(string $key, array $input): array
     {
         self::guard();
-        $current = self::entries()[$key] ?? throw new DomainException('km_site_not_found', "Kayıtlı olmayan site: {$key}.", 404);
+        $current = self::entries()[$key] ?? throw new DomainException('km_site_not_found', MessageCatalog::format('Kayıtlı olmayan site: {key}.', ['key' => $key]), 404);
         $errors = [];
         $fields = self::fields($input + ['name' => $current['name'] ?? $key, 'domains' => $current['domains'] ?? []], $key, $errors);
         if ($errors) {
@@ -325,7 +328,7 @@ final class SiteRegistry
         $config = Sites::connection($site);
         if ($config['driver'] === 'sqlite') {
             if (! is_file($config['database']) && ! @touch($config['database'])) {
-                throw new DomainException('km_site_db_failed', 'SQLite dosyası oluşturulamadı: '.$config['database'], 422);
+                throw new DomainException('km_site_db_failed', MessageCatalog::format('SQLite dosyası oluşturulamadı: {file}', ['file' => $config['database']]), 422);
             }
         }
         $main = (array) config('database.connections.'.config('database.default'));
@@ -340,13 +343,13 @@ final class SiteRegistry
             $db = self::probe($config);
             $tables = array_column(Schema::connection(self::PROBE)->getTables($config['driver'] === 'pgsql' ? ($config['search_path'] ?? 'public') : null), 'name');
             if ($tables && ! in_array('migrations', $tables, true)) {
-                throw ValidationException::field('db.database', 'Veritabanı boş değil ('.count($tables).' tablo) ve Kodmob\'a ait görünmüyor. Boş bir veritabanı seçin.');
+                throw ValidationException::field('db.database', MessageCatalog::format('Veritabanı boş değil ({count} tablo) ve Kodmob\'a ait görünmüyor. Boş bir veritabanı seçin.', ['count' => count($tables)]));
             }
             $db->getPdo();
         } catch (ValidationException $e) {
             throw $e;
         } catch (Throwable $e) {
-            throw new DomainException('km_site_db_failed', 'Veritabanına bağlanılamadı: '.$e->getMessage(), 422, previous: $e);
+            throw new DomainException('km_site_db_failed', MessageCatalog::format('Veritabanına bağlanılamadı: {error}', ['error' => $e->getMessage()]), 422, previous: $e);
         } finally {
             DB::purge(self::PROBE);
         }
@@ -408,7 +411,7 @@ final class SiteRegistry
 
             return ['ok' => $pending === 0 && $admins > 0, 'pending' => $pending, 'admins' => $admins, 'error' => ''];
         } catch (Throwable $e) {
-            return ['ok' => false, 'pending' => 0, 'admins' => 0, 'error' => 'Veritabanına bağlanılamadı: '.$e->getMessage()];
+            return ['ok' => false, 'pending' => 0, 'admins' => 0, 'error' => MessageCatalog::format('Veritabanına bağlanılamadı: {error}', ['error' => $e->getMessage()])];
         } finally {
             DB::purge(self::PROBE);
         }
@@ -441,7 +444,7 @@ final class SiteRegistry
             $data = is_file($file) ? (json_decode((string) file_get_contents($file), true) ?: []) : [];
             $data['sites'] = $change(is_array($data['sites'] ?? null) ? $data['sites'] : []);
             if (! Files::putJson($file, $data)) {
-                throw new DomainException('km_site_registry_write', 'Site kaydı yazılamadı: '.$file, 500);
+                throw new DomainException('km_site_registry_write', MessageCatalog::format('Site kaydı yazılamadı: {file}', ['file' => $file]), 500);
             }
         } finally {
             if ($lock) {

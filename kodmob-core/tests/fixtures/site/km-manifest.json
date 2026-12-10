@@ -326,6 +326,26 @@
             "status": 404
         },
         {
+            "name": "profile",
+            "locale": "tr",
+            "pattern": "/uye/:slug/",
+            "dynamic": "user",
+            "fallback": "home",
+            "shell": "tr/uye/__entry/index.html",
+            "needs": [],
+            "sitemap": false
+        },
+        {
+            "name": "profile",
+            "locale": "en",
+            "pattern": "/en/member/:slug/",
+            "dynamic": "user",
+            "fallback": "home",
+            "shell": "tr/uye/__entry/index.html",
+            "needs": [],
+            "sitemap": false
+        },
+        {
             "name": "page",
             "locale": "tr",
             "pattern": "/:slug/",
@@ -384,7 +404,8 @@
         ]
     },
     "panel": {
-        "base": "/panel",
+        "base": "/yonetim",
+        "locale": "tr",
         "types": {
             "projects": "projeler",
             "services": "hizmetler",
@@ -433,14 +454,14 @@
         },
         "routes": {
             "overview": "",
-            "other": "diger-islemler",
+            "other": "tum-islemler",
             "jarvis": "jarvis/:id?",
-            "texts": "diller/metinler",
-            "languages": "diller/:tab?",
+            "languages": "coklu-dil/:tab?",
             "sitePages": "sayfalar",
             "builder": "sayfa-duzenleyici",
             "media": "medya",
             "legal": "yasal-belgeler",
+            "announcements": "duyurular",
             "seo": "seo/:tab?",
             "projectSettings": "proje-ayarlari/:tab?",
             "settings": "sistem-ayarlari/:tab?",
@@ -454,23 +475,23 @@
             "developers": "gelistiriciler",
             "profile": "profilim",
             "notifications": "bildirimler",
-            "guide": "kilavuz",
+            "guide": "kilavuz/:guide?",
             "editor": ":type/:idOrNew",
             "list": ":type"
         },
         "routesEn": {
             "overview": "",
-            "other": "other",
+            "other": "all-actions",
             "jarvis": "jarvis/:id?",
-            "texts": "texts",
-            "languages": "languages/:tab?",
-            "sitePages": "site-pages",
+            "languages": "polyglot/:tab?",
+            "sitePages": "pages",
             "builder": "builder",
             "media": "media",
             "legal": "legal",
+            "announcements": "announcements",
             "seo": "seo/:tab?",
             "projectSettings": "project-settings/:tab?",
-            "settings": "settings/:tab?",
+            "settings": "system-settings/:tab?",
             "history": "history/:tab?/:id?",
             "users": "users/:id?",
             "roles": "roles",
@@ -481,7 +502,7 @@
             "developers": "developers",
             "profile": "profile",
             "notifications": "notifications",
-            "guide": "guide",
+            "guide": "guide/:guide?",
             "editor": ":type/:idOrNew",
             "list": ":type"
         }

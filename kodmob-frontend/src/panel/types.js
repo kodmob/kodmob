@@ -1,7 +1,7 @@
 /**
  * Panelin içerik türleri: tek kaynak. Menü (meta.js PAGES), adresler (routes.js TYPE_SLUGS:
  * /panel/projeler), yedek özeti ve düzenleyici buradan okur. Anahtar API'deki addır
- * (kodmob-core Types: /admin/content/projects); alanlar ve liste sunucudan (şema) gelir.
+ * (kodmob-core Types: /content/projects); alanlar ve liste sunucudan (şema) gelir.
  *
  * Projenin türleri profilin panel.js'inde (kodmob:module oraya yazar), blog çatıda (extension.js);
  * birleştiren project.js. Tanım alanları:

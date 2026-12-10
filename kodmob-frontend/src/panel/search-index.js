@@ -13,24 +13,32 @@
  * şablonlarda bulunduğunu denetler.
  */
 import { href } from './routes.js';
+import { accountUrl } from './account-link.js';
 import { ITEMS } from './operations.js';
+import { t } from '../shell/i18n.js';
 
 /** Sayfa > sekme adları (yol gösterimi). Sekme anahtarları routes.js TAB_SLUGS ile aynı. */
 const PAGES = {
-    settings: ['Sistem Ayarları', { general: 'Genel', mail: 'E-posta', sms: 'SMS', ai: 'Yapay zekâ', jobs: 'Arka plan', backup: 'Yedekleme' }],
-    projectSettings: ['Proje Ayarları', {}],
-    seo: ['SEO', { overview: 'Genel bakış', content: 'İçerik', ai: 'Yapay zekâ', pages: 'Sayfalar', redirects: 'Yönlendirmeler', 404: '404', robots: 'Robots ve llms', settings: 'Ayarlar' }],
-    security: ['Güvenlik', { overview: 'Genel bakış', sessions: 'Oturumlar', events: 'Güvenlik kayıtları', blocks: 'IP engelleri', lockouts: 'Kilitli girişler', settings: 'Ayarlar' }],
-    languages: ['Sayfalar ve Diller', { overview: 'Genel bakış', list: 'Diller', urls: 'Adresler', visitor: 'Ziyaretçi', health: 'Sağlık' }],
-    profile: ['Profilim', {}],
+    settings: [t('pages.systemSettings'), { general: t('settings.general'), mail: t('settings.tab.mail'), sms: 'SMS', ai: t('settings.tab.ai'), jobs: t('settings.tab.jobs'), backup: t('settings.tab.backup') }],
+    projectSettings: [t('pages.projectSettings'), {}],
+    seo: ['SEO', { overview: t('pages.overview'), content: t('seo.tab.content'), ai: t('settings.tab.ai'), pages: t('pages.sitePages'), redirects: t('seo.tab.redirects'), 404: '404', robots: t('seo.tab.robots'), settings: t('seo.tab.settings') }],
+    security: [t('pages.security'), { overview: t('security.tab.overview'), sessions: t('security.tab.sessions'), events: t('security.tab.events'), blocks: t('security.tab.blocks'), lockouts: t('security.lockouts'), settings: t('security.tab.settings') }],
+    languages: [t('pages.languages'), { overview: t('languages.tab.overview'), list: t('languages.tab.list'), urls: t('languages.tab.urls'), visitor: t('languages.tab.visitor'), health: t('languages.tab.health') }],
     jarvis: ['Jarvis', {}],
-    users: ['Kullanıcılar ve Roller', {}],
+    users: [t('pages.users'), {}],
 };
 
 /** Varsayılan sekme adrese yazılmaz (TAB_SLUGS'ta yok); yolda adı görünür. */
 const DEFAULT_TAB = { settings: 'general', seo: 'overview', security: 'overview', languages: 'overview' };
 
+/** App'in Hesabım sayfaları (6.0, K55): yönetimin araması oraya götürür. */
+const APP_PLACES = {
+    accountProfile: () => [t('app.nav.account'), t('app.nav.profile')],
+    accountSignIn: () => [t('app.nav.account'), t('app.nav.signIn')],
+};
+
 export function place(view, tab = null) {
+    if (APP_PLACES[view]) return { href: accountUrl(view), path: APP_PLACES[view]().join(' › ') };
     const [label, tabs] = PAGES[view] || [view, {}];
     const shown = tab || DEFAULT_TAB[view];
     return {
@@ -51,7 +59,7 @@ export function settingPlace(definition) {
     const own = (definition.scope || 'project') === 'system' ? ['settings', null] : ['projectSettings', null];
     const [view, tab] = byKey ? byKey[1] : GROUP_PLACES[definition.group] || own;
     const p = place(view, tab);
-    return view === 'settings' || view === 'projectSettings' ? { ...p, path: `${p.path} › ${definition.group}` } : p;
+    return view === 'settings' || view === 'projectSettings' ? { ...p, path: `${p.path} › ${definition.group_label || definition.group}` } : p;
 }
 
 const field = (anchor, title, [view, tab], can, words = '', hint = '') => ({ anchor, title, view, tab, can, words, hint });
@@ -59,52 +67,55 @@ const field = (anchor, title, [view, tab], can, words = '', hint = '') => ({ anc
 /** Ayar kaydında olmayan panel formları. `words`: eş anlamlılar ve teknik adlar (aramada sayılır). */
 export const FIELDS = [
     // Ayarlar > E-posta
-    field('mail', 'E-posta gönderimi', ['settings', 'mail'], 'km_manage_system', 'mail smtp eposta email gönderim', 'Talep bildirimleri ve yanıtlar bu yolla gider.'),
-    field('mail.mailer', 'E-posta gönderim yöntemi', ['settings', 'mail'], 'km_manage_system', 'smtp sendmail env log mailer'),
-    field('mail.host', 'SMTP sunucusu', ['settings', 'mail'], 'km_manage_system', 'smtp host sunucu hostinger e-posta'),
-    field('mail.encryption', 'SMTP şifreleme', ['settings', 'mail'], 'km_manage_system', 'ssl tls starttls'),
-    field('mail.port', 'SMTP portu', ['settings', 'mail'], 'km_manage_system', 'port 465 587'),
-    field('mail.username', 'SMTP kullanıcı adı', ['settings', 'mail'], 'km_manage_system', 'smtp kullanıcı'),
-    field('mail.password', 'SMTP şifresi', ['settings', 'mail'], 'km_manage_system', 'smtp parola password'),
-    field('mail.from_address', 'Gönderen e-posta adresi', ['settings', 'mail'], 'km_manage_system', 'from gönderen adres'),
-    field('mail.from_name', 'Gönderen adı', ['settings', 'mail'], 'km_manage_system', 'from gönderen isim'),
-    field('mail.test', 'Deneme e-postası gönder', ['settings', 'mail'], 'km_manage_system', 'test deneme e-posta'),
-    field('mail.log', 'Son gönderilen e-postalar', ['settings', 'mail'], 'km_manage_system', 'gönderim kaydı log e-posta geçmişi'),
+    field('mail', t('searchIndex.mail'), ['settings', 'mail'], 'km_manage_system', 'mail smtp eposta email gönderim', t('searchIndex.mailHint')),
+    field('mail.mailer', t('searchIndex.mailer'), ['settings', 'mail'], 'km_manage_system', 'smtp sendmail env log mailer'),
+    field('mail.host', t('mail.host'), ['settings', 'mail'], 'km_manage_system', 'smtp host sunucu hostinger e-posta'),
+    field('mail.encryption', t('searchIndex.encryption'), ['settings', 'mail'], 'km_manage_system', 'ssl tls starttls'),
+    field('mail.port', t('searchIndex.port'), ['settings', 'mail'], 'km_manage_system', 'port 465 587'),
+    field('mail.username', t('searchIndex.smtpUser'), ['settings', 'mail'], 'km_manage_system', 'smtp kullanıcı'),
+    field('mail.password', t('searchIndex.smtpPassword'), ['settings', 'mail'], 'km_manage_system', 'smtp parola password'),
+    field('mail.from_address', t('searchIndex.fromAddress'), ['settings', 'mail'], 'km_manage_system', 'from gönderen adres'),
+    field('mail.from_name', t('searchIndex.fromName'), ['settings', 'mail'], 'km_manage_system', 'from gönderen isim'),
+    field('mail.test', t('searchIndex.mailTest'), ['settings', 'mail'], 'km_manage_system', 'test deneme e-posta'),
+    field('mail.log', t('searchIndex.mailLog'), ['settings', 'mail'], 'km_manage_system', 'gönderim kaydı log e-posta geçmişi'),
     // Ayarlar > SMS
-    field('sms', 'SMS gönderimi', ['settings', 'sms'], 'km_manage_sms', 'sms netgsm mesaj'),
-    field('sms.provider', 'SMS sağlayıcısı', ['settings', 'sms'], 'km_manage_sms', 'netgsm sağlayıcı provider'),
-    field('sms.username', 'NetGSM kullanıcı adı', ['settings', 'sms'], 'km_manage_sms', 'netgsm abone numara usercode'),
-    field('sms.password', 'NetGSM API şifresi', ['settings', 'sms'], 'km_manage_sms', 'netgsm şifre parola'),
-    field('sms.sender', 'SMS gönderici başlığı', ['settings', 'sms'], 'km_manage_sms', 'msgheader başlık netgsm onaylı'),
-    field('sms.iys_filter', 'SMS ileti türü (İYS)', ['settings', 'sms'], 'km_manage_sms', 'iys ticari bilgilendirme'),
-    field('sms.app_name', 'NetGSM uygulama adı', ['settings', 'sms'], 'km_manage_sms', 'appname'),
-    field('sms.test', 'Deneme SMS\'i gönder', ['settings', 'sms'], 'km_manage_sms', 'test deneme sms'),
-    field('sms.log', 'Son gönderilen SMS\'ler', ['settings', 'sms'], 'km_manage_sms', 'sms kaydı log'),
+    field('sms', t('searchIndex.sms'), ['settings', 'sms'], 'km_manage_sms', 'sms netgsm mesaj'),
+    field('sms.provider', t('searchIndex.smsProvider'), ['settings', 'sms'], 'km_manage_sms', 'netgsm sağlayıcı provider'),
+    field('sms.username', t('searchIndex.netgsmUser'), ['settings', 'sms'], 'km_manage_sms', 'netgsm abone numara usercode'),
+    field('sms.password', t('searchIndex.netgsmPassword'), ['settings', 'sms'], 'km_manage_sms', 'netgsm şifre parola'),
+    field('sms.sender', t('searchIndex.smsSender'), ['settings', 'sms'], 'km_manage_sms', 'msgheader başlık netgsm onaylı'),
+    field('sms.iys_filter', t('searchIndex.smsIys'), ['settings', 'sms'], 'km_manage_sms', 'iys ticari bilgilendirme'),
+    field('sms.app_name', t('searchIndex.netgsmApp'), ['settings', 'sms'], 'km_manage_sms', 'appname'),
+    field('sms.test', t('searchIndex.smsTest'), ['settings', 'sms'], 'km_manage_sms', 'test deneme sms'),
+    field('sms.log', t('searchIndex.smsLog'), ['settings', 'sms'], 'km_manage_sms', 'sms kaydı log'),
     // Ayarlar > Arka plan
-    field('jobs.cron', 'Cron ve kuyruk durumu', ['settings', 'jobs'], 'km_manage_system', 'cron zamanlanmış görev kuyruk queue schedule'),
-    field('jobs.failed', 'Başarısız arka plan işleri', ['settings', 'jobs'], 'km_manage_system', 'failed job hata yeniden dene'),
+    field('jobs.cron', t('searchIndex.cron'), ['settings', 'jobs'], 'km_manage_system', 'cron zamanlanmış görev kuyruk queue schedule'),
+    field('jobs.failed', t('searchIndex.failedJobs'), ['settings', 'jobs'], 'km_manage_system', 'failed job hata yeniden dene'),
     // Ayarlar > Yedekleme
-    field('backup.export', 'Yedek al (indir)', ['settings', 'backup'], 'km_manage_backups', 'yedek backup indir dışa aktar json'),
-    field('backup.restore', 'Yedekten geri yükle', ['settings', 'backup'], 'km_manage_backups', 'geri yükle restore içe aktar'),
-    field('backup.auto', 'Otomatik yedek', ['settings', 'backup'], 'km_manage_backups', 'zamanlanmış yedek günlük haftalık'),
-    field('backup.auto.frequency', 'Otomatik yedek sıklığı', ['settings', 'backup'], 'km_manage_backups', 'günlük haftalık sıklık'),
-    field('backup.auto.keep', 'Saklanan yedek sayısı', ['settings', 'backup'], 'km_manage_backups', 'son n yedek saklama'),
-    field('backup.remote', 'Uzak yedek deposu (S3)', ['settings', 'backup'], 'km_manage_backups', 's3 bucket kova r2 wasabi uzak depo endpoint erişim anahtarı'),
-    // Profilim
-    field('profile.info', 'Adım, e-postam, telefonum', ['profile', null], null, 'profil bilgilerim ad soyad telefon e-posta'),
-    field('profile.password', 'Şifremi değiştir', ['profile', null], null, 'şifre parola password değiştir'),
-    field('profile.two_factor', 'İki adımlı doğrulama', ['profile', null], null, '2fa totp doğrulama kodu authenticator google yedek kod'),
-    field('profile.sessions', 'Oturumlarım', ['profile', null], null, 'oturum cihaz çıkış'),
+    field('backup.export', t('searchIndex.backupExport'), ['settings', 'backup'], 'km_manage_backups', 'yedek backup indir dışa aktar json'),
+    field('backup.restore', t('searchIndex.backupRestore'), ['settings', 'backup'], 'km_manage_backups', 'geri yükle restore içe aktar'),
+    field('backup.auto', t('backup.auto'), ['settings', 'backup'], 'km_manage_backups', 'zamanlanmış yedek günlük haftalık'),
+    field('backup.auto.frequency', t('searchIndex.backupFrequency'), ['settings', 'backup'], 'km_manage_backups', 'günlük haftalık sıklık'),
+    field('backup.auto.keep', t('searchIndex.backupKeep'), ['settings', 'backup'], 'km_manage_backups', 'son n yedek saklama'),
+    field('backup.remote', t('searchIndex.backupRemote'), ['settings', 'backup'], 'km_manage_backups', 's3 bucket kova r2 wasabi uzak depo endpoint erişim anahtarı'),
+    // Hesabım (app; K55)
+    field('profile.info', t('searchIndex.profileInfo'), ['accountProfile', null], null, 'profil bilgilerim hesabım ad soyad e-posta'),
+    field('profile.photo', t('searchIndex.profilePhoto'), ['accountProfile', null], null, 'fotoğraf resim avatar profil'),
+    field('profile.password', t('searchIndex.changePassword'), ['accountSignIn', null], null, 'şifre parola password değiştir'),
+    field('profile.two_factor', t('profile.twoFactor.title'), ['accountSignIn', null], null, '2fa totp doğrulama kodu authenticator google yedek kod'),
+    field('profile.passkeys', t('profile.passkeys.title'), ['accountSignIn', null], null, 'passkey geçiş anahtarı parmak izi yüz windows hello touch id şifresiz'),
+    field('profile.sessions', t('profile.sessions.title'), ['accountSignIn', null], null, 'oturum cihaz çıkış'),
+    field('profile.identities', t('app.account.identitiesTitle'), ['accountSignIn', null], null, 'bağlı hesap google apple dış hesap sosyal giriş'),
     // Ayarlar > Yapay zekâ
-    field('ai', 'Yapay zekâ sağlayıcısı (etkin)', ['settings', 'ai'], 'km_manage_ai', 'ai yapay zeka llm claude openai gpt gemini google sağlayıcı', 'Jarvis sohbeti ve içerik çevirisi bu sağlayıcıyla çalışır.'),
-    field('ai.anthropic', 'Claude (Anthropic) API anahtarı ve modeli', ['settings', 'ai'], 'km_manage_ai', 'claude anthropic opus sonnet haiku fable api key anahtar model'),
-    field('ai.openai', 'OpenAI API anahtarı ve modeli', ['settings', 'ai'], 'km_manage_ai', 'openai gpt chatgpt api key anahtar model'),
-    field('ai.google', 'Google Gemini API anahtarı ve modeli', ['settings', 'ai'], 'km_manage_ai', 'google gemini api key anahtar model'),
-    field('ai.behavior', 'Yapay zekâ düşünme düzeyi ve web araması', ['settings', 'ai'], 'km_manage_ai', 'effort düşünme web arama jarvis adım sınırı'),
+    field('ai', t('searchIndex.ai'), ['settings', 'ai'], 'km_manage_ai', 'ai yapay zeka llm claude openai gpt gemini google sağlayıcı', t('searchIndex.aiHint')),
+    field('ai.anthropic', t('searchIndex.anthropic'), ['settings', 'ai'], 'km_manage_ai', 'claude anthropic opus sonnet haiku fable api key anahtar model'),
+    field('ai.openai', t('searchIndex.openai'), ['settings', 'ai'], 'km_manage_ai', 'openai gpt chatgpt api key anahtar model'),
+    field('ai.google', t('searchIndex.google'), ['settings', 'ai'], 'km_manage_ai', 'google gemini api key anahtar model'),
+    field('ai.behavior', t('searchIndex.aiBehavior'), ['settings', 'ai'], 'km_manage_ai', 'effort düşünme web arama jarvis adım sınırı'),
     // Güvenlik
-    field('security.key', 'Oturum imza anahtarını yenile', ['security', null], 'km_manage_security', 'jwt imza anahtarı herkesin oturumunu kapat'),
+    field('security.key', t('searchIndex.securityKey'), ['security', null], 'km_manage_security', 'jwt imza anahtarı herkesin oturumunu kapat'),
     // Çoklu Dil
-    field('i18n.enabled', 'Çoklu dil (aç / kapat)', ['languages', null], 'km_manage_languages', 'tek dil çok dil'),
+    field('i18n.enabled', t('searchIndex.i18n'), ['languages', null], 'km_manage_languages', 'tek dil çok dil'),
 ];
 
 /**

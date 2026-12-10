@@ -3,6 +3,7 @@
 namespace App\Core\Ai;
 
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Options;
 use App\Core\Support\Secret;
 
@@ -70,7 +71,7 @@ final class AiSettings
 
                 return [
                     'key' => $provider->key(),
-                    'label' => $provider->label(),
+                    'label' => MessageCatalog::text($provider->label()),
                     'configured' => $p['api_key'] !== '',
                     'key_hint' => $p['api_key'] !== '' ? '…'.substr($p['api_key'], -4) : '',
                     'key_placeholder' => $provider->keyPlaceholder(),

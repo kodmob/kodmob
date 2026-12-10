@@ -11,7 +11,8 @@
  */
 import { api } from './api.js';
 import { toast } from '../ui/toast.js';
-import { localeCodes, defaultLocale } from './meta.js';
+import { localeCodes, defaultLocale } from './content-meta.js';
+import { t } from '../shell/i18n.js';
 
 /** Dil kaydından (sunucu). */
 const blankSeo = () => ({ locales: Object.fromEntries(localeCodes().map((l) => [l, { title: '', description: '', focus: '' }])), noindex: false, canonical: '', image_id: 0, image: null });
@@ -153,7 +154,7 @@ export function kmSeoBox(kind) {
                 this.seo = { ...blankSeo(), ...(await api.saveSeoMeta(kind, id, this.seoPayload())) };
                 this.seoOriginal = JSON.stringify(this.seoPayload());
             } catch (error) {
-                toast.error(error, { title: 'SEO bilgileri kaydedilemedi' });
+                toast.error(error, { title: t('seo.saveFailed') });
             } finally {
                 this.seoSaving = false;
             }

@@ -3,6 +3,7 @@
 namespace App\Core\Extensions;
 
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Module;
 use App\Core\ModuleDescriptor;
 use App\Core\Modules;
@@ -51,10 +52,21 @@ final class Extensions
         return md5(implode('|', array_map(static fn (ToolManifest $t) => $t->key().'@'.$t->data['version'].'@'.$t->dir, self::loaded())));
     }
 
-    /** Anahtar çatının bir modülünündür (çekirdek ya da isteğe bağlı; Modules::framework): paket bu anahtarla kurulamaz. */
+    /**
+     * Çatıya katılan paketler (anahtar → neden): eski kurulumdaki kopyası yüklenmez, yeniden kurulamaz. Tabloları
+     * yerinde kalır (salt okunur; çekirdeğin ve paketlerin kopyalama migration'ları okur).
+     */
+    public const RETIRED = [
+        'members' => 'Site üyeliği 6.0\'da çatıya katıldı (hesap, herkese açık profil, app); paket yüklenmedi. Üyeler ve kayıtları kişilere taşındı, eski tabloları salt okunur durur.',
+    ];
+
+    /**
+     * Anahtar çatının bir modülünündür (çekirdek ya da isteğe bağlı; Modules::framework) ya da çatıya katılmış paketin
+     * (RETIRED): paket bu anahtarla kurulamaz.
+     */
     public static function reserved(string $key): bool
     {
-        return isset(Modules::framework()[$key]);
+        return isset(Modules::framework()[$key]) || isset(self::RETIRED[$key]);
     }
 
     /**
@@ -107,6 +119,8 @@ final class Extensions
     public static function forget(): void
     {
         self::$scanned = [];
+        // Paketlerin İngilizcesi de (MessageCatalog; K96).
+        MessageCatalog::forget();
     }
 
     /** @return array{loaded:array<string,ToolManifest>,problems:array<string,string>} */
@@ -123,6 +137,12 @@ final class Extensions
         foreach ($dirs as $dir) {
             $name = basename($dir);
             if (! is_file($dir.'/'.ToolManifest::FILE)) {
+                continue;
+            }
+            // Çatıya katılan paket: tanımı okunmaz (eski sürümün tanımı bugünkü kurallara uymayabilir).
+            if (isset(self::RETIRED[$name])) {
+                $problems[$name] = self::RETIRED[$name];
+
                 continue;
             }
             try {

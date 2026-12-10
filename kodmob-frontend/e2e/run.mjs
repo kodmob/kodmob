@@ -44,7 +44,7 @@ const starter = args.includes('--starter');
 const shop = args.includes('--shop');
 // Araçlar: başlangıç profilinde kapalı isteğe bağlı araçlar ortamdan açık; yalnızca onların senaryoları.
 const tools = args.includes('--tools');
-const TOOL_SPECS = ['ai.spec', 'jarvis-operator.spec', 'messages.spec', 'member-messages.spec', 'member-orgs.spec', 'social.spec', 'other.spec', 'site-wizard.spec', 'sites.spec', 'tools.spec', 'members.spec', 'maps.spec', 'phone-signup.spec'];
+const TOOL_SPECS = ['ai.spec', 'jarvis-operator.spec', 'messages.spec', 'conversations.spec', 'orgs.spec', 'safety.spec', 'social.spec', 'other.spec', 'site-wizard.spec', 'sites.spec', 'tools.spec', 'maps.spec', 'profile.spec'];
 const rest = args.filter((a) => !['--no-build', '--starter', '--shop', '--tools'].includes(a));
 const filtered = rest.some((a) => !a.startsWith('-'));
 
@@ -61,7 +61,7 @@ const packagesIn = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((na
 
 /**
  * Senaryoların paket klasörü (`.e2e/extensions`, her çalıştırmada yeniden): kurulu paketlerden Kodmob'un ücretsiz
- * olanlarından senaryoların andıkları (Talepler, Bülten, Üyelik…: `scenarioKeys`), tam derlemede örnek paket de
+ * olanlarından senaryoların andıkları (Talepler, Bülten, Kurumlar…: `scenarioKeys`), tam derlemede örnek paket de
  * (`merhaba`; extensions.spec). Projenin ya da topluluğun paketi, ücretli paket ve senaryosu olmayan paket (Stripe,
  * PayTR: Mağaza'ya bağlı, ortamı değiştirir) girmez. Paketi olmayan kurulumda (açık depo) o paketin senaryosu atlanır
  * (helpers.js `requires({ packages })`). Döner: klasör ve Kodmob'un paketleri.
@@ -115,7 +115,7 @@ if (shop) {
     env.KODMOB_MODULES = 'blog,briefs,commerce,booking,hotels';
     env.E2E_SHOP = '1';
 }
-if (tools) env.KODMOB_MODULES = 'blog,briefs,tasks,maps,jarvis,domains,sms,sites,members,messages,social';
+if (tools) env.KODMOB_MODULES = 'blog,briefs,tasks,maps,jarvis,domains,sms,sites,orgs,safety,messages,social';
 // Kurulu paketler (senaryolar paketi yoksa atlanır: helpers.js `requires({ packages })`).
 env.E2E_PACKAGES = packagesIn(env.KODMOB_EXTENSIONS).join(',');
 // Kurulu paket açık gelir; Kodmob'un paketlerinden profilin (ya da KODMOB_MODULES'un) listesinde olmayanlar kapalı

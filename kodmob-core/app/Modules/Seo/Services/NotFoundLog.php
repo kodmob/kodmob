@@ -2,6 +2,7 @@
 
 namespace App\Modules\Seo\Services;
 
+use App\Core\Http\Translatable;
 use App\Core\Security\Capability;
 use App\Core\Support\Clock;
 use App\Core\Support\PanelUrl;
@@ -92,8 +93,8 @@ final class NotFoundLog
             NotificationService::notifyCapable(
                 Capability::MANAGE_SEO,
                 'seo.broken_link',
-                count($broken) === 1 ? 'Kırık iç bağlantı' : count($broken).' kırık iç bağlantı',
-                'Sitenin kendi sayfalarından gelen ziyaretçi 404 aldı: '.implode(', ', array_slice($broken, 0, 3)).(count($broken) > 3 ? ' …' : ''),
+                count($broken) === 1 ? Translatable::of('Kırık iç bağlantı') : Translatable::of('{count} kırık iç bağlantı', ['count' => count($broken)]),
+                Translatable::of('Sitenin kendi sayfalarından gelen ziyaretçi 404 aldı: {paths}', ['paths' => implode(', ', array_slice($broken, 0, 3)).(count($broken) > 3 ? ' …' : '')]),
                 PanelUrl::to('seo', ['tab' => '404']),
                 'warning',
                 ['paths' => array_slice($broken, 0, 20)]

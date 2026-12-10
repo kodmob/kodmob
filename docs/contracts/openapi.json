@@ -12,6 +12,14 @@
     ],
     "tags": [
         {
+            "name": "account",
+            "description": "Üyelik"
+        },
+        {
+            "name": "announcements",
+            "description": "Duyurular"
+        },
+        {
             "name": "auth",
             "description": "Oturum"
         },
@@ -755,7 +763,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "@content"
+                    "@content",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -804,7 +813,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "@content"
+                    "@content",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -853,7 +863,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "@content"
+                    "@content",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -893,7 +904,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "@content"
+                    "@content",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -937,7 +949,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "@content"
+                    "@content",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -977,7 +990,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "@content"
+                    "@content",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -1024,7 +1038,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "@content"
+                    "@content",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -1072,7 +1087,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "@content"
+                    "@content",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -1118,7 +1134,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "@content"
+                    "@content",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -1170,7 +1187,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "@content"
+                    "@content",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -1246,7 +1264,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "@content"
+                    "@content",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -1938,7 +1957,8 @@
                 ],
                 "x-kodmob-capabilities": [
                     "@content",
-                    "km_manage_media"
+                    "km_manage_media",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -1973,7 +1993,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "km_manage_media"
+                    "km_manage_media",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -2094,7 +2115,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "km_manage_media"
+                    "km_manage_media",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -2142,7 +2164,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "km_manage_media"
+                    "km_manage_media",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -2182,7 +2205,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "km_manage_media"
+                    "km_manage_media",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -2219,7 +2243,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "@content"
+                    "@content",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -2283,7 +2308,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "@content"
+                    "@content",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -2327,43 +2353,34 @@
                 }
             }
         },
-        "/v1/admin/texts": {
-            "get": {
-                "operationId": "get_v1_admin_texts",
-                "tags": [
-                    "content"
-                ],
-                "security": [
-                    {
-                        "bearer": []
-                    }
-                ],
-                "x-kodmob-capabilities": [
-                    "km_manage_texts"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Başarılı"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Error"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/Error"
-                    }
-                }
-            },
+        "/v1/admin/site-pages/{name}": {
             "put": {
-                "operationId": "texts.updated",
+                "operationId": "site_pages.toggled",
                 "tags": [
-                    "content"
+                    "site"
                 ],
-                "summary": "Sayfa metinleri değişti",
+                "summary": "Sayfa açıldı ya da kapatıldı",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object"
+                                "type": "object",
+                                "properties": {
+                                    "active": {
+                                        "type": "boolean",
+                                        "description": "true: sayfa sitede açık; false: kapalı (404, site haritasında yok, bağlantıları gizli)."
+                                    }
+                                }
                             }
                         }
                     }
@@ -2374,46 +2391,7 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "km_manage_texts"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Başarılı"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Error"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/Error"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/Error"
-                    }
-                }
-            }
-        },
-        "/v1/admin/texts/translate": {
-            "post": {
-                "operationId": "post_v1_admin_texts_translate",
-                "tags": [
-                    "content"
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "security": [
-                    {
-                        "bearer": []
-                    }
-                ],
-                "x-kodmob-capabilities": [
-                    "km_manage_texts"
+                    "@content"
                 ],
                 "responses": {
                     "200": {
@@ -2604,7 +2582,8 @@
                     }
                 ],
                 "x-kodmob-capabilities": [
-                    "@content"
+                    "@content",
+                    "km_submit_content"
                 ],
                 "responses": {
                     "200": {
@@ -2617,6 +2596,519 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/announcements": {
+            "get": {
+                "operationId": "get_v1_announcements",
+                "tags": [
+                    "announcements"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "announcements.created",
+                "tags": [
+                    "announcements"
+                ],
+                "summary": "Duyuru eklendi",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "title",
+                                    "body"
+                                ],
+                                "properties": {
+                                    "title": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 160,
+                                        "description": "Duyurunun başlığı. Başlık en az 3, en çok 160 karakter olmalı."
+                                    },
+                                    "body": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 5000,
+                                        "description": "Düz metin; satır sonları korunur. Duyurunun metnini yazın (en çok 5000 karakter)."
+                                    },
+                                    "link": {
+                                        "type": "string",
+                                        "maxLength": 500,
+                                        "pattern": "^(/(?![/\\\\])|https://)\\S*$",
+                                        "description": "İsteğe bağlı bağlantı: sitenin adresi (/…) ya da https:// ile tam adres. Bağlantı / ile başlayan bir adres ya da https:// ile başlayan tam adres olmalı."
+                                    },
+                                    "pinned": {
+                                        "type": "boolean",
+                                        "default": false,
+                                        "description": "App'teki Duyurular listesinde üstte tutulur."
+                                    },
+                                    "starts_at": {
+                                        "type": "string",
+                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}(:\\d{2})?$",
+                                        "description": "Yayın zamanı (site saati); boşsa yeni duyuru hemen yayında, düzenlemede değişmez. Yayın zamanını seçin."
+                                    },
+                                    "ends_at": {
+                                        "type": "string",
+                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                                        "description": "Son gün (dahil); boşsa süresiz. Bitiş tarihini seçin."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_announcements"
+                ],
+                "x-kodmob-throttle": "30/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/announcements/manage": {
+            "get": {
+                "operationId": "get_v1_announcements_manage",
+                "tags": [
+                    "announcements"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_announcements"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/announcements/read": {
+            "post": {
+                "operationId": "post_v1_announcements_read",
+                "tags": [
+                    "announcements"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "60/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/announcements/{id}": {
+            "delete": {
+                "operationId": "announcements.deleted",
+                "tags": [
+                    "announcements"
+                ],
+                "summary": "Duyuru silindi",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_announcements"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "announcements.updated",
+                "tags": [
+                    "announcements"
+                ],
+                "summary": "Duyuru güncellendi",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "title",
+                                    "body"
+                                ],
+                                "properties": {
+                                    "title": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 160,
+                                        "description": "Duyurunun başlığı. Başlık en az 3, en çok 160 karakter olmalı."
+                                    },
+                                    "body": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 5000,
+                                        "description": "Düz metin; satır sonları korunur. Duyurunun metnini yazın (en çok 5000 karakter)."
+                                    },
+                                    "link": {
+                                        "type": "string",
+                                        "maxLength": 500,
+                                        "pattern": "^(/(?![/\\\\])|https://)\\S*$",
+                                        "description": "İsteğe bağlı bağlantı: sitenin adresi (/…) ya da https:// ile tam adres. Bağlantı / ile başlayan bir adres ya da https:// ile başlayan tam adres olmalı."
+                                    },
+                                    "pinned": {
+                                        "type": "boolean",
+                                        "default": false,
+                                        "description": "App'teki Duyurular listesinde üstte tutulur."
+                                    },
+                                    "starts_at": {
+                                        "type": "string",
+                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}(:\\d{2})?$",
+                                        "description": "Yayın zamanı (site saati); boşsa yeni duyuru hemen yayında, düzenlemede değişmez. Yayın zamanını seçin."
+                                    },
+                                    "ends_at": {
+                                        "type": "string",
+                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                                        "description": "Son gün (dahil); boşsa süresiz. Bitiş tarihini seçin."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_announcements"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/attachments/file/{aid}": {
+            "delete": {
+                "operationId": "attachments.deleted",
+                "tags": [
+                    "files"
+                ],
+                "summary": "Dosya silindi",
+                "parameters": [
+                    {
+                        "name": "aid",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "get_v1_attachments_file_aid",
+                "tags": [
+                    "files"
+                ],
+                "parameters": [
+                    {
+                        "name": "aid",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "240/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/attachments/{type}/{id}": {
+            "get": {
+                "operationId": "get_v1_attachments_type_id",
+                "tags": [
+                    "files"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "attachments.uploaded",
+                "tags": [
+                    "files"
+                ],
+                "summary": "Dosya eklendi",
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "60/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/external": {
+            "post": {
+                "operationId": "post_v1_auth_external",
+                "tags": [
+                    "account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "token"
+                                ],
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "maxLength": 100,
+                                        "description": "Dış hesabın dönüşünde adresteki tek kullanımlık anahtar (`?ext=`, 2 dakika). Girişin süresi doldu. Yeniden deneyin."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [],
+                "x-kodmob-throttle": "20/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
                         "$ref": "#/components/responses/Error"
                     }
                 }
@@ -2692,11 +3184,53 @@
                 }
             }
         },
+        "/v1/auth/me": {
+            "get": {
+                "operationId": "get_v1_auth_me",
+                "tags": [
+                    "account"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/methods": {
+            "get": {
+                "operationId": "get_v1_auth_methods",
+                "tags": [
+                    "account"
+                ],
+                "security": [],
+                "x-kodmob-throttle": "120/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
         "/v1/auth/passkey": {
             "post": {
                 "operationId": "post_v1_auth_passkey",
                 "tags": [
-                    "auth"
+                    "account"
                 ],
                 "requestBody": {
                     "content": {
@@ -2759,7 +3293,7 @@
             "post": {
                 "operationId": "post_v1_auth_passkey_options",
                 "tags": [
-                    "auth"
+                    "account"
                 ],
                 "requestBody": {
                     "content": {
@@ -2772,6 +3306,77 @@
                 },
                 "security": [],
                 "x-kodmob-throttle": "30/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/register": {
+            "post": {
+                "operationId": "post_v1_auth_register",
+                "tags": [
+                    "account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "email",
+                                    "password"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 120,
+                                        "description": "Görünen ad. Adınızı yazın."
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 190,
+                                        "description": "E-posta (giriş ve doğrulama). Geçerli bir e-posta adresi yazın."
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "maxLength": 200,
+                                        "description": "Şifre (sitenin şifre kurallarıyla). Şifrenizi yazın."
+                                    },
+                                    "consent": {
+                                        "type": "boolean",
+                                        "description": "Üyelik ve kişisel veri metninin onayı (zorunlu)."
+                                    },
+                                    "locale": {
+                                        "type": "string",
+                                        "maxLength": 10,
+                                        "description": "Sitenin dili (e-postalar bu dilde)."
+                                    },
+                                    "website": {
+                                        "type": "string",
+                                        "maxLength": 200,
+                                        "description": "Tuzak alan: boş kalmalı (bot)."
+                                    },
+                                    "fill_ms": {
+                                        "type": "integer",
+                                        "description": "Formun doldurulma süresi (ms, istemcinin ölçtüğü); 3 saniyeden kısaysa kayıt reddedilir."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [],
+                "x-kodmob-throttle": "5/1",
                 "responses": {
                     "200": {
                         "description": "Başarılı"
@@ -2853,7 +3458,7 @@
             "post": {
                 "operationId": "post_v1_auth_token",
                 "tags": [
-                    "auth"
+                    "account"
                 ],
                 "requestBody": {
                     "content": {
@@ -2941,6 +3546,158 @@
                 }
             }
         },
+        "/v1/auth/two-factor": {
+            "post": {
+                "operationId": "post_v1_auth_two_factor",
+                "tags": [
+                    "account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "ticket",
+                                    "code"
+                                ],
+                                "properties": {
+                                    "ticket": {
+                                        "type": "string",
+                                        "maxLength": 100,
+                                        "description": "Girişin verdiği bilet (5 dk). Girişin süresi doldu. Yeniden giriş yapın."
+                                    },
+                                    "code": {
+                                        "type": "string",
+                                        "maxLength": 20,
+                                        "description": "Doğrulayıcı uygulamanın 6 haneli kodu ya da yedek kod. Doğrulama kodunu girin."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [],
+                "x-kodmob-throttle": "10/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/verify": {
+            "get": {
+                "operationId": "get_v1_auth_verify",
+                "tags": [
+                    "account"
+                ],
+                "security": [],
+                "x-kodmob-throttle": "20/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_v1_auth_verify",
+                "tags": [
+                    "account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "code"
+                                ],
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "maxLength": 20,
+                                        "description": "E-postadaki 6 haneli kod. Doğrulama kodunu girin."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "10/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/auth/verify/resend": {
+            "post": {
+                "operationId": "post_v1_auth_verify_resend",
+                "tags": [
+                    "account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "5/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
         "/v1/changes": {
             "get": {
                 "operationId": "get_v1_changes",
@@ -2984,6 +3741,557 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/content/posts/{id}/link": {
+            "post": {
+                "operationId": "post_v1_content_posts_id_link",
+                "tags": [
+                    "blog"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/content/posts/{id}/translations": {
+            "post": {
+                "operationId": "post_v1_content_posts_id_translations",
+                "tags": [
+                    "blog"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/content/posts/{id}/unlink": {
+            "post": {
+                "operationId": "post_v1_content_posts_id_unlink",
+                "tags": [
+                    "blog"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/content/{type}": {
+            "get": {
+                "operationId": "get_v1_content_type",
+                "tags": [
+                    "content"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_v1_content_type",
+                "tags": [
+                    "content"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/content/{type}/new": {
+            "get": {
+                "operationId": "get_v1_content_type_new",
+                "tags": [
+                    "content"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/content/{type}/order": {
+            "post": {
+                "operationId": "content.reordered",
+                "tags": [
+                    "content"
+                ],
+                "summary": "Sıralama değişti",
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/content/{type}/{id}": {
+            "delete": {
+                "operationId": "delete_v1_content_type_id",
+                "tags": [
+                    "content"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "get_v1_content_type_id",
+                "tags": [
+                    "content"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "put_v1_content_type_id",
+                "tags": [
+                    "content"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/content/{type}/{id}/review": {
+            "post": {
+                "operationId": "content.reviewed",
+                "tags": [
+                    "content"
+                ],
+                "summary": "Üye kaydı incelendi",
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "decision"
+                                ],
+                                "properties": {
+                                    "decision": {
+                                        "enum": [
+                                            "approve",
+                                            "reject"
+                                        ],
+                                        "description": "approve: yayına al (süre yeniden başlar), reject: reddet. Onay ya da ret seçin."
+                                    },
+                                    "note": {
+                                        "type": "string",
+                                        "maxLength": 500,
+                                        "default": "",
+                                        "description": "Ret gerekçesi; üyeye gösterilir."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
                         "$ref": "#/components/responses/Error"
                     }
                 }
@@ -4032,6 +5340,86 @@
             }
         },
         "/v1/me": {
+            "delete": {
+                "operationId": "delete_v1_me",
+                "tags": [
+                    "account"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "5/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "put_v1_me",
+                "tags": [
+                    "account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "display_name": {
+                                        "type": "string",
+                                        "maxLength": 120,
+                                        "description": "Görünen ad (en az 2 karakter)."
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 190,
+                                        "description": "Yeni e-posta: kod bu adrese gider, kod girilince geçer (K54)."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "30/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
             "get": {
                 "operationId": "get_v1_me",
                 "tags": [
@@ -4053,22 +5441,14 @@
                         "$ref": "#/components/responses/Error"
                     }
                 }
-            },
-            "put": {
-                "operationId": "profile.updated",
+            }
+        },
+        "/v1/me/avatar": {
+            "delete": {
+                "operationId": "delete_v1_me_avatar",
                 "tags": [
-                    "auth"
+                    "account"
                 ],
-                "summary": "Profilini güncelledi",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "security": [
                     {
                         "bearer": []
@@ -4085,6 +5465,44 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_v1_me_avatar",
+                "tags": [
+                    "account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "10/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
                         "$ref": "#/components/responses/Error"
                     }
                 }
@@ -4118,6 +5536,83 @@
                 }
             }
         },
+        "/v1/me/contact": {
+            "get": {
+                "operationId": "get_v1_me_contact",
+                "tags": [
+                    "account"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "put_v1_me_contact",
+                "tags": [
+                    "account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "boolean",
+                                        "description": "Duyuru ve bilgilendirme iletileri e-postayla gelsin mi."
+                                    },
+                                    "sms": {
+                                        "type": "boolean",
+                                        "description": "Duyuru ve bilgilendirme iletileri SMS ile gelsin mi."
+                                    },
+                                    "locale": {
+                                        "type": "string",
+                                        "maxLength": 10,
+                                        "description": "İletilerin dili (tr, en ya da içe aktarılan); boş: varsayılan."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "30/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
         "/v1/me/dashboard": {
             "delete": {
                 "operationId": "delete_v1_me_dashboard",
@@ -4128,6 +5623,9 @@
                     {
                         "bearer": []
                     }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_view_overview"
                 ],
                 "responses": {
                     "200": {
@@ -4163,6 +5661,9 @@
                         "bearer": []
                     }
                 ],
+                "x-kodmob-capabilities": [
+                    "km_view_overview"
+                ],
                 "x-kodmob-throttle": "60/1",
                 "responses": {
                     "200": {
@@ -4175,6 +5676,151 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/email": {
+            "delete": {
+                "operationId": "delete_v1_me_email",
+                "tags": [
+                    "account"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/email/confirm": {
+            "post": {
+                "operationId": "post_v1_me_email_confirm",
+                "tags": [
+                    "account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "code"
+                                ],
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "maxLength": 20,
+                                        "description": "Yeni adrese gelen 6 haneli kod. Doğrulama kodunu girin."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "10/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/email/resend": {
+            "post": {
+                "operationId": "post_v1_me_email_resend",
+                "tags": [
+                    "account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "5/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/export": {
+            "get": {
+                "operationId": "get_v1_me_export",
+                "tags": [
+                    "account"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "5/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
                         "$ref": "#/components/responses/Error"
                     },
                     "429": {
@@ -4281,6 +5927,115 @@
                     }
                 ],
                 "x-kodmob-throttle": "120/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/identities": {
+            "get": {
+                "operationId": "get_v1_me_identities",
+                "tags": [
+                    "account"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/identities/{method}": {
+            "delete": {
+                "operationId": "delete_v1_me_identities_method",
+                "tags": [
+                    "account"
+                ],
+                "parameters": [
+                    {
+                        "name": "method",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_v1_me_identities_method",
+                "tags": [
+                    "account"
+                ],
+                "parameters": [
+                    {
+                        "name": "method",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "10/1",
                 "responses": {
                     "200": {
                         "description": "Başarılı"
@@ -4536,6 +6291,7 @@
                         "bearer": []
                     }
                 ],
+                "x-kodmob-throttle": "10/1",
                 "responses": {
                     "200": {
                         "description": "Başarılı"
@@ -4547,6 +6303,245 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/phone": {
+            "put": {
+                "operationId": "put_v1_me_phone",
+                "tags": [
+                    "account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "phone": {
+                                        "type": "string",
+                                        "maxLength": 30,
+                                        "description": "Ülke koduyla telefon (+90 532 000 00 00); boş: telefonu kaldırır."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "10/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/phone/confirm": {
+            "post": {
+                "operationId": "post_v1_me_phone_confirm",
+                "tags": [
+                    "account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "code"
+                                ],
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "maxLength": 20,
+                                        "description": "Yeni adrese gelen 6 haneli kod. Doğrulama kodunu girin."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "10/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/phone/pending": {
+            "delete": {
+                "operationId": "delete_v1_me_phone_pending",
+                "tags": [
+                    "account"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/phone/resend": {
+            "post": {
+                "operationId": "post_v1_me_phone_resend",
+                "tags": [
+                    "account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "5/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/privacy": {
+            "get": {
+                "operationId": "get_v1_me_privacy",
+                "tags": [
+                    "account"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "put_v1_me_privacy",
+                "tags": [
+                    "account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "profile": {
+                                        "type": "boolean",
+                                        "description": "Herkese açık profil açık mı."
+                                    },
+                                    "searchable": {
+                                        "type": "boolean",
+                                        "description": "Profil arama motorlarına açık mı (kapalıysa noindex)."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-throttle": "30/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
                         "$ref": "#/components/responses/Error"
                     }
                 }
@@ -4898,6 +6893,283 @@
                 }
             }
         },
+        "/v1/media": {
+            "get": {
+                "operationId": "get_v1_media",
+                "tags": [
+                    "media"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_manage_media",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "media.uploaded",
+                "tags": [
+                    "media"
+                ],
+                "summary": "Görsel yüklendi",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_media",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/media/purge": {
+            "post": {
+                "operationId": "media.purged",
+                "tags": [
+                    "media"
+                ],
+                "summary": "Kullanılmayan görseller silindi",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_media"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/media/url": {
+            "post": {
+                "operationId": "media.imported",
+                "tags": [
+                    "media"
+                ],
+                "summary": "Görsel adresten eklendi",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_media"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/media/{id}": {
+            "delete": {
+                "operationId": "media.deleted",
+                "tags": [
+                    "media"
+                ],
+                "summary": "Görsel silindi",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_media",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "media.alts_updated",
+                "tags": [
+                    "media"
+                ],
+                "summary": "Görsel alt metni değişti",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_media",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/media/{id}/usage": {
+            "get": {
+                "operationId": "get_v1_media_id_usage",
+                "tags": [
+                    "media"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_media",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
         "/v1/notifications": {
             "get": {
                 "operationId": "get_v1_notifications",
@@ -5025,6 +7297,44 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/options/{type}": {
+            "get": {
+                "operationId": "get_v1_options_type",
+                "tags": [
+                    "content"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
                         "$ref": "#/components/responses/Error"
                     }
                 }
@@ -5945,7 +8255,6 @@
                                     "redirect_path": {
                                         "type": "string",
                                         "maxLength": 240,
-                                        "default": "/panel/",
                                         "description": "Geçersiz yönlendirme yolu."
                                     }
                                 }
@@ -6333,6 +8642,44 @@
                         "$ref": "#/components/responses/Error"
                     },
                     "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/schema/{type}": {
+            "get": {
+                "operationId": "get_v1_schema_type",
+                "tags": [
+                    "content"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
                         "$ref": "#/components/responses/Error"
                     }
                 }
@@ -9381,6 +11728,56 @@
                 }
             }
         },
+        "/v1/translate/{type}": {
+            "post": {
+                "operationId": "post_v1_translate_type",
+                "tags": [
+                    "content"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
         "/v1/users": {
             "get": {
                 "operationId": "get_v1_users",
@@ -9452,7 +11849,8 @@
                                             "admin",
                                             "editor",
                                             "author",
-                                            "sales"
+                                            "sales",
+                                            "member"
                                         ],
                                         "description": "Hazır roller ya da panelden eklenen rolün anahtarı. Rol seçin."
                                     },
@@ -9699,7 +12097,8 @@
                                             "admin",
                                             "editor",
                                             "author",
-                                            "sales"
+                                            "sales",
+                                            "member"
                                         ],
                                         "description": "Hazır roller ya da panelden eklenen rolün anahtarı. Rol seçin."
                                     },

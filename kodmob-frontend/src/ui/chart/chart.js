@@ -1,3 +1,4 @@
+import { t } from '../../shell/i18n.js';
 /**
  * Grafik (kmChart): bağımlılıksız SVG; panelin her yerinde ve modül sayfalarında (`x-data="kmChart(config)"`).
  *
@@ -27,7 +28,7 @@ function el(name, attrs = {}, parent = null) {
 }
 
 /** Kalemler: sayıya çevrilir, 8'den fazlası "Diğer"e toplanır, renk (tone ya da sıra) atanır. */
-export function prepareItems(items = [], other = 'Diğer') {
+export function prepareItems(items = [], other = t('chart.other')) {
     let list = items.map((it) => ({ ...it, value: Math.max(0, Number(it.value) || 0) }));
     if (list.length > SLOTS) {
         const rest = list.slice(SLOTS - 1).reduce((sum, it) => sum + it.value, 0);
@@ -100,9 +101,9 @@ export function kmChart(config = {}) {
             const { type, unit, label } = this.cfg;
             if (type === 'line' || type === 'area') {
                 const vals = this.points.map((p) => p.value);
-                return `${label || 'Grafik'}: ${this.points.length} nokta, en düşük ${formatValue(Math.min(...vals, 0), unit)}, en yüksek ${formatValue(Math.max(...vals, 0), unit)}.`;
+                return t('chart.lineSummary', { label: label || t('chart.title'), count: this.points.length, min: formatValue(Math.min(...vals, 0), unit), max: formatValue(Math.max(...vals, 0), unit) });
             }
-            return `${label || 'Grafik'}: ${this.items.map((it) => `${it.label} ${formatValue(it.value, unit)}`).join(', ')}.`;
+            return `${label || t('chart.title')}: ${this.items.map((it) => `${it.label} ${formatValue(it.value, unit)}`).join(', ')}.`;
         },
 
         draw() {

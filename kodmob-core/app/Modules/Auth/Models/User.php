@@ -7,14 +7,21 @@ use App\Core\Security\Roles;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 /**
- * Panel kullanıcısı. Yetkileri rolünden gelir (Core\Security\Roles); pasif
- * kullanıcının hiçbir yetkisi yoktur, giriş yapamaz.
+ * Kişi: panel kullanıcısı ve siteye kayıt olan üye tek kimlikte (6.0, K8; üyenin rolü Roles::MEMBER). Yetkileri
+ * rolünden gelir (Core\Security\Roles); pasif kullanıcının hiçbir yetkisi yoktur, giriş yapamaz. E-postası ve şifresi
+ * boş olabilir (telefonla ya da dış hesapla gelen kişi; dış hesaplar `user_identities` tablosunda).
  *
  * @property int $id
  * @property string $username
- * @property string $email
+ * @property string|null $email
+ * @property string|null $pending_email doğrulanmayı bekleyen yeni adres (Account\EmailChange, K54)
+ * @property string|null $pending_phone SMS ile doğrulanmayı bekleyen yeni numara (Account\PhoneChange, K57)
  * @property string $display_name
  * @property string $phone
+ * @property string $locale
+ * @property int|null $avatar_id
+ * @property array<string,mixed>|null $profile profil bilgileri (Account\Privacy, K59)
+ * @property array<string,mixed>|null $privacy gizlilik ayarları (Account\Privacy, K59)
  * @property string $role
  * @property string $status
  */
@@ -28,7 +35,13 @@ class User extends Authenticatable
 
     public const PASSIVE = 'passive';
 
-    protected $fillable = ['username', 'email', 'display_name', 'phone', 'password', 'role', 'status', 'deactivated_at', 'password_changed_at', 'created_by', 'last_login_at'];
+    /** Kaydı onay bekliyor (Üyelik › kayıt "onaylı", K9): giremez, onaylanınca etkin olur. */
+    public const PENDING = 'pending';
+
+    protected $fillable = [
+        'username', 'email', 'display_name', 'phone', 'password', 'role', 'status', 'deactivated_at', 'password_changed_at', 'created_by', 'last_login_at',
+        'email_verified_at', 'phone_verified_at', 'consent_at', 'locale', 'avatar_id', 'profile', 'privacy', 'pending_email', 'pending_phone',
+    ];
 
     protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery', 'preferences'];
 
@@ -39,6 +52,11 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'deactivated_at' => 'datetime',
             'password_changed_at' => 'datetime',
+            'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
+            'consent_at' => 'datetime',
+            'profile' => 'array',
+            'privacy' => 'array',
             // İki adımlı doğrulama (Services\TwoFactor): anahtar şifreli, yedek kodların özetleri.
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery' => 'array',

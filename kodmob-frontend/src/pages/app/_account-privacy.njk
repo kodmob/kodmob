@@ -1,0 +1,74 @@
+{# App › Hesabım › Gizlilik (3f4b; K59). Mantık: app/account/privacy.js. #}
+<div class="pn-page" x-data="kmAccountPrivacy" data-testid="app-privacy">
+  <template x-if="loading">
+    <div class="card card-body space-y-2"><span class="skeleton h-5 w-64"></span><span class="skeleton h-5 w-48"></span></div>
+  </template>
+
+  <template x-if="!loading">
+    <form class="flex flex-col gap-5" @submit.prevent="save()">
+      <div class="grid items-start gap-5 xl:grid-cols-2">
+        {# Herkese açık profil ve arama motorları #}
+        <section class="card pn-group-card" data-setting="privacy.profile">
+          <h3 class="pn-group-title" x-t="app.privacy.profileTitle"></h3>
+          <label class="pn-switch">
+            <input type="checkbox" class="peer sr-only" x-model="form.profile" data-testid="privacy-profile">
+            <span class="pn-switch-track" aria-hidden="true"></span>
+            <span><span class="field-label block" x-t="app.privacy.profile"></span><span class="field-help" x-t="app.privacy.profileHelp"></span></span>
+          </label>
+          <label class="pn-switch" x-show="form.profile">
+            <input type="checkbox" class="peer sr-only" x-model="form.searchable" data-testid="privacy-searchable">
+            <span class="pn-switch-track" aria-hidden="true"></span>
+            <span><span class="field-label block" x-t="app.privacy.searchable"></span><span class="field-help" x-t="app.privacy.searchableHelp"></span></span>
+          </label>
+          <p class="text-xs text-muted" x-t="app.privacy.emailNever"></p>
+        </section>
+
+        {# Verimi indir (KVKK) #}
+        <section class="card pn-group-card" data-setting="privacy.export">
+          <h3 class="pn-group-title" x-t="app.privacy.exportTitle"></h3>
+          <p class="text-sm text-ink-2" x-t="app.privacy.exportText"></p>
+          <div><button type="button" class="btn btn-secondary" @click="download()" :disabled="exporting" data-testid="privacy-export">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"/></svg>
+            <span x-t="app.privacy.export"></span>
+          </button></div>
+        </section>
+      </div>
+
+      {# Profil bilgileri ve herkese açıklığı #}
+      <section class="card pn-group-card" data-setting="privacy.fields" data-testid="privacy-fields">
+        <h3 class="pn-group-title" x-t="app.privacy.fieldsTitle"></h3>
+        <p class="text-sm text-ink-2" x-t="app.privacy.fieldsText"></p>
+        <template x-for="f in fields" :key="f.name">
+          <div class="flex flex-col gap-2 border-t border-line pt-3 first-of-type:border-0 first-of-type:pt-0">
+            <label class="field">
+              <span class="field-label"><span x-text="f.label"></span><span class="req" x-show="f.required"> *</span></span>
+              <template x-if="f.type === 'textarea'"><textarea class="input" rows="4" x-model="form.values[f.name]" :maxlength="f.max || null" :data-testid="'privacy-value-' + f.name"></textarea></template>
+              <template x-if="['text', 'url', 'date', 'int'].includes(f.type)"><input class="input" :type="f.type === 'int' ? 'number' : (f.type === 'url' ? 'url' : (f.type === 'date' ? 'date' : 'text'))" x-model="form.values[f.name]" :data-testid="'privacy-value-' + f.name"></template>
+              <template x-if="f.type === 'select'">
+                <select class="input" x-model="form.values[f.name]"><option value=""></option><template x-for="o in f.options" :key="o.value"><option :value="o.value" x-text="o.label" :selected="o.value === form.values[f.name]"></option></template></select>
+              </template>
+              <span class="field-help" x-show="f.help" x-text="f.help"></span>
+              <span class="field-error" x-show="errors['values.' + f.name]" x-text="errors['values.' + f.name]"></span>
+            </label>
+            <template x-if="f.type === 'bool'">
+              <label class="check"><input type="checkbox" x-model="form.values[f.name]"> <span x-text="f.label"></span></label>
+            </template>
+            <template x-if="f.type === 'multiselect'">
+              <div class="flex flex-wrap gap-3"><template x-for="o in f.options" :key="o.value"><label class="check"><input type="checkbox" :checked="(form.values[f.name] || []).includes(o.value)" @change="toggleOption(f.name, o.value)"> <span x-text="o.label"></span></label></template></div>
+            </template>
+            <label class="check text-sm" x-show="form.profile"><input type="checkbox" x-model="form.visible[f.name]" :data-testid="'privacy-visible-' + f.name"> <span x-t="app.privacy.showOnProfile"></span></label>
+          </div>
+        </template>
+        <div class="flex flex-col gap-2 border-t border-line pt-3" x-show="form.profile">
+          <label class="check text-sm"><input type="checkbox" x-model="form.visible.phone" :disabled="!hasPhone" data-testid="privacy-visible-phone"> <span x-t="app.privacy.showPhone"></span></label>
+          <span class="field-help" x-show="!hasPhone" x-t="app.privacy.noPhone"></span>
+        </div>
+      </section>
+
+      <div class="flex gap-2">
+        <button type="submit" class="btn btn-primary" :disabled="!dirty || saving" data-testid="privacy-save" x-t="ui.save"></button>
+        <button type="button" class="btn btn-ghost" x-show="dirty" @click="form = JSON.parse(original); errors = {}" x-t="ui.cancel"></button>
+      </div>
+    </form>
+  </template>
+</div>

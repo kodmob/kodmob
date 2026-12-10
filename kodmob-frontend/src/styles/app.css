@@ -4,6 +4,7 @@
 @import "./components.css";
 @import "./sections.css";
 @import "./effects.css";
+@import "./auth.css";
 @import "../ui/site/site-nav.css";
 @import "../blocks/blocks.css";
 /* Profilin stili en sonda (src/profiles/<ad>/site.css; vite.config.js `@profile-style`): belirteçleri ve bileşenleri ezer. */
@@ -16,6 +17,9 @@
 @source not "../pages/_ui-panel";
 @source not "../styles/panel";
 @source not "../profiles/*/panel/**";
+@source not "../shell/layout.njk";
+@source not "../app";
+@source not "../pages/app";
 /* Kurulu paketlerin site sayfaları ve blokları (kodmob-core/extensions/<anahtar>): derlenen projede sınıfları üretilir.
    Derlemesiz kurulan (canlıda Araç Pazarı'ndan) paket çatıda olmayan sınıfı kendi stiliyle (site/<sayfa>.css,
    block.css) getirir. */

@@ -8,6 +8,7 @@ use App\Core\Health\Health;
 use App\Core\Hooks\Boots;
 use App\Core\Hooks\ProvidesHealth;
 use App\Core\Hooks\ProvidesSettings;
+use App\Core\Http\MessageCatalog;
 use App\Core\Module;
 use Illuminate\Support\Facades\Event;
 
@@ -31,16 +32,20 @@ final class I18nModule extends Module implements Boots, ProvidesHealth, Provides
         $levels = ['error' => 'warn', 'warning' => 'warn', 'info' => 'info'];
         $flags = array_map(static fn ($i) => Health::flag($levels[$i['level']] ?? 'info', $i['title'].($i['count'] > 1 ? " ({$i['count']})" : '').($i['detail'] !== '' ? ': '.$i['detail'] : '')), array_slice($items, 0, 8));
         if (count($items) > 8) {
-            $flags[] = Health::flag('info', (count($items) - 8).' sorun daha: Çoklu Dil › Sağlık.');
+            $flags[] = Health::flag('info', MessageCatalog::format('{count} sorun daha: Çoklu Dil › Sağlık.', ['count' => count($items) - 8]));
         }
         $labels = Locales::labels();
         $by = array_count_values(array_column($items, 'level'));
 
-        return [Health::section('languages', 'Çoklu dil', 'globe', [
-            ['Yayındaki diller', implode(', ', array_map(static fn ($c) => $labels[$c] ?? $c, Locales::active()))],
-            ['Varsayılan dil', $labels[Locales::default()] ?? Locales::default()],
-            ['Sorun', ($by['error'] ?? 0).' hata · '.($by['warning'] ?? 0).' uyarı · '.($by['info'] ?? 0).' bilgi'],
-        ], $flags, ['link' => ['route' => 'languages', 'tab' => 'health', 'label' => 'Çoklu Dil'], 'order' => 75])];
+        return [Health::section('languages', MessageCatalog::text('Çoklu dil'), 'globe', [
+            [MessageCatalog::text('Yayındaki diller'), implode(', ', array_map(static fn ($c) => $labels[$c] ?? $c, Locales::active()))],
+            [MessageCatalog::text('Varsayılan dil'), $labels[Locales::default()] ?? Locales::default()],
+            [MessageCatalog::text('Sorun'), implode(' · ', [
+                MessageCatalog::format('{count} hata', ['count' => $by['error'] ?? 0]),
+                MessageCatalog::format('{count} uyarı', ['count' => $by['warning'] ?? 0]),
+                MessageCatalog::format('{count} bilgi', ['count' => $by['info'] ?? 0]),
+            ])],
+        ], $flags, ['link' => ['route' => 'languages', 'tab' => 'health', 'label' => MessageCatalog::text('Çoklu Dil')], 'order' => 75])];
     }
 
     public function boot(): void

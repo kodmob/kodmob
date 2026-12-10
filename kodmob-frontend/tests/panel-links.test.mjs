@@ -12,11 +12,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src');
-const DIRS = ['panel', 'pages/panel', 'ui'];
-const ALLOWED = new Set(['panel/routes.js', 'panel/app.js', 'panel/meta.js', 'panel/markdown.js']);
+const DIRS = ['panel', 'pages/panel', 'ui', 'shell'];
+const ALLOWED = new Set(['panel/routes.js', 'panel/app.js', 'panel/meta.js', 'panel/markdown.js', 'shell/surface.js']);
 const RULES = [
     { name: "eski hash adresi ('#/…')", re: /['"`]#\// },
-    { name: "elle yazılmış panel yolu ('/panel/…')", re: /['"`]\/panel\/[a-z0-9]/ },
+    { name: "elle yazılmış yönetim yolu ('/yonetim/…', '/manage/…', 5.x'in '/panel/…')", re: /['"`]\/(panel|yonetim|manage)\/[a-z0-9]/ },
 ];
 
 function files(dir) {

@@ -55,7 +55,7 @@ export const deepMerge = (base, extra) => Object.fromEntries([...new Set([...Obj
     return [key, objects ? deepMerge(a, b) : (b === undefined ? a : b)];
 }));
 
-export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defaultLocale, cookie, siteUrl, indexable = false, overlay = null, profile, profileDir, panelPages = [], portalConfig = null, portalPages = [], blockSources = [], iconsFile = null, legal = {} }) {
+export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defaultLocale, cookie, siteUrl, indexable = false, overlay = null, profile, profileDir, panelPages = [], blockSources = [], iconsFile = null, legal = {} }) {
     const codes = Object.keys(locales);
     // Sözlük: çatınınki (kodmob-frontend/src/i18n: ortak bileşenlerin metinleri) + profilinki üstüne (+ alt sitenin katmanı).
     const i18nDir = path.join(srcDir, 'i18n');
@@ -175,7 +175,6 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
     const core = path.resolve(srcDir, '../../kodmob-core');
     const moduleRoutes = moduleRoutePaths([path.join(core, 'app', 'Modules'), process.env.KODMOB_EXTENSIONS || path.join(core, 'extensions')]);
     const modulePath = (name, locale, params = {}) => modulePathOf(moduleRoutes, name, locale, locales[locale]?.prefix || '', params);
-    const membersOn = (site.profile?.modules || []).includes('members');
     // Önceden yüklenen yazı tipleri (shell/head.html): profilin site.config.js `fonts.preload`'u, yoksa çatınınki.
     // Temanın kendi yazı tipi varsa çatınınki boşuna inmesin; panel her zaman çatının yazı tipiyle.
     const FRAMEWORK_FONTS = ['/assets/fonts/GoogleSansFlex-Variable.woff2'];
@@ -196,9 +195,11 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
         t: translator(locale),
         // Profilin rotası, yoksa modülün site sayfası (ör. bir paketin `site.routes`'u): adresi o dilde.
         routeHref: (name) => (routeByName.has(name) ? pathFor(routeByName.get(name), locale, {}) : modulePath(name, locale)),
-        // Üye portalı açıksa hesap bağlantıları (kullanıcı menüsü, alt menü, kayıt) portala; Hesabım oraya yönlenir.
-        accountHref: membersOn ? (portalConfig?.basePath || modulePath('account', locale)) : null,
-        memberHref: membersOn ? modulePath('member', locale, { slug: '{slug}' }) : null,
+        // Hesap çekirdekte (6.0, 3g5b): menünün bağlantıları app'e, giriş ve kayıt sayfalarına, herkese açık profile.
+        appHref: (routeByName.has('app') && pathFor(routeByName.get('app'), locale)) || withPrefix(locales[locale]?.prefix || '', '/app/'),
+        loginHref: (routeByName.has('authLogin') && pathFor(routeByName.get('authLogin'), locale)) || withPrefix(locales[locale]?.prefix || '', '/login/'),
+        registerHref: (routeByName.has('authRegister') && pathFor(routeByName.get('authRegister'), locale)) || null,
+        profileHref: (routeByName.has('profile') && pathFor(routeByName.get('profile'), locale)?.replace(':slug', '{slug}')) || null,
     });
 
     // ------------------------------------------------------------ bloklar ve bölgeler
@@ -223,16 +224,18 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
     /** Sunucunun blok kitaplığı (kodmob-core Site\Blocks\BlockLibrary): bloklar, bölgeler, düzenlenebilir sayfalar. */
     function blocksManifest() {
         const context = blockContext();
-        const t = translator(defaultLocale);
-        // Sayfanın adı: menüdeki kısa adı; kayıt sayfasında listesinin adı; yoksa başlığın ilk parçası.
-        const label = (route) => {
-            const nav = (name) => lookup(dicts[defaultLocale], `nav.${name}`);
-            if (route.last) return 'Blok sayfası';
-            if (typeof nav(route.name) === 'string') return nav(route.name);
-            if (route.dynamic && typeof nav(route.fallback) === 'string') return `${nav(route.fallback)} · kayıt sayfası`;
-            const title = route.titleKey ? t(route.titleKey) : '';
+        // Sayfanın adı sitenin her dilinde (`names`; panel kişinin dilindekini gösterir: kodmob-core LayoutsController):
+        // menüdeki kısa adı; kayıt sayfasında listesinin adı (`entry`: sunucu "· kayıt sayfası"nı panelin dilinde
+        // ekler); yoksa başlığın ilk parçası. `label` varsayılan dilde, eksiksiz.
+        const navOf = (code, key) => lookup(dicts[code], `nav.${key}`) ?? lookup(dicts[defaultLocale], `nav.${key}`);
+        const entry = (route) => route.entry !== false && typeof navOf(defaultLocale, route.name) !== 'string' && Boolean(route.dynamic) && typeof navOf(defaultLocale, route.fallback) === 'string';
+        const name = (route, code) => {
+            if (typeof navOf(code, route.name) === 'string') return navOf(code, route.name);
+            if (entry(route)) return navOf(code, route.fallback);
+            const title = route.titleKey ? translator(code)(route.titleKey) : '';
             return typeof title === 'string' && title ? title.split(' · ')[0] : route.name;
         };
+        const label = (route) => (route.last ? 'Blok sayfası' : entry(route) ? `${name(route, defaultLocale)} · kayıt sayfası` : name(route, defaultLocale));
         return {
             version: 1,
             built: new Date().toISOString(),
@@ -243,6 +246,8 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
             pages: routes.filter((r) => !r.dev && !r.shellOnly && r.prefix !== false).map((r) => ({
                 name: r.name,
                 label: label(r),
+                ...(r.last ? {} : { names: Object.fromEntries(codes.map((code) => [code, name(r, code)])) }),
+                ...(!r.last && entry(r) ? { entry: true } : {}),
                 dynamic: r.dynamic || null,
                 ...(r.module ? { module: r.module } : {}),
                 // Blok sayfası: düzenleyicide sayfa listesinde değil, kayıtlarıyla (Blok sayfaları).
@@ -392,22 +397,20 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
         const alternates = route.dynamic || route.noindex ? [] : Object.keys(route.paths)
             .map((code) => ({ locale: code, href: pathFor(route, code, {}), abs: abs(pathFor(route, code, {})) }));
         // Dil seçici: sayfanın o dildeki karşılığı yoksa rotanın yedeğine (ör. proje listesi), o da yoksa ana sayfaya.
-        // Dizinlenmeyen sayfalar (404) diğer dillerin aynı sayfasına değil ana sayfasına gider.
+        // Dizinlenmeyen sayfalar (404) diğer dillerin aynı sayfasına değil ana sayfasına gider; her dilde karşılığı olan
+        // dizinlenmeyen sayfa (giriş sayfaları) `langSwitch: true` ile karşılığına.
         const fallback = route.fallback ? routeByName.get(route.fallback) : home;
         const switcher = codes.map((code) => ({
             locale: code,
             ...locales[code],
             // Modül kabuğunun adresi yok: betiksiz bağlantı ana sayfaya, betik sayfanın karşılığına götürür (`available`).
-            href: (!route.dynamic && !route.noindex && !route.shellOnly && pathFor(route, code, {})) || pathFor(fallback, code) || pathFor(home, code),
+            href: (!route.dynamic && (!route.noindex || route.langSwitch) && !route.shellOnly && pathFor(route, code, {})) || pathFor(fallback, code) || pathFor(home, code),
             current: code === locale,
         }));
         const context = {
             // Projenin özel panel sayfaları (panel kabuğu şablonlarını içerir; profilin panel.js PAGES).
             panelPages,
             panelDensity,
-            // 3. Arayüz Portalı (portalConfig açıkken; profilin portal.js PAGES).
-            portalPages,
-            portalConfig: portalConfig || { basePath: '/app/', loginSegment: 'giris', title: 'Portal', brand: '', register: true, homeLabel: 'Siteye dön' },
             locale,
             localeInfo: locales[locale],
             locales,
@@ -498,6 +501,8 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
                 ...(p.route.last ? { last: true } : {}),
                 // Çok parçalı adres (`/:slug/` → hizmet/il/ilçe; kodmob-core Router::routeRegex, Text::path).
                 ...(p.route.deep ? { deep: true } : {}),
+                // Tek sayfa (app, 6.0): kökün altındaki her adres bu kabuk (kodmob-core Router::find, render.php).
+                ...(p.route.spa ? { spa: true } : {}),
                 shell: path.posix.relative(normalizePath(srcDir), p.file),
                 needs: p.route.needs || [],
                 // Sayfalı liste (kodmob-core Router::listed, PageData): sayfa sözcüğü dilin sözlüğünden (`/ilanlar/sayfa/2/`).
@@ -511,8 +516,6 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
             })),
             // Panel adresleri (src/panel/routes.js): kodmob-core PanelUrl bildirim, e-posta ve işlem kaydı bağlantılarını buradan üretir.
             panel: panelManifest(),
-            // 3. Arayüz Portalı açıksa temel ayarları (kapalı projelerde null).
-            portal: portalConfig ? { path: portalConfig.basePath, loginPath: `${portalConfig.basePath}${portalConfig.loginSegment}` } : null,
             // Eski adresler (profilin i18n/url-history.json): render.php 301 ile yenisine yönlendirir.
             legacy: history.legacy,
         };
@@ -573,10 +576,14 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
                 if (url.startsWith('/api') || url.startsWith('/@') || url.startsWith('/node_modules')) return next();
 
                 if (path.extname(url) && !url.endsWith('.html')) return next();
-                // Panel tek sayfa: /panel/ altındaki her adres panelin kendisi (yönlendirme src/panel/routes.js).
-                if (url.startsWith('/panel/') && !path.extname(url)) url = '/panel/';
-                // 3. Arayüz Portalı tek sayfa: portal açıksa (/app/ altındaki her adres portal/index.njk).
-                if (portalConfig?.basePath && url.startsWith(portalConfig.basePath) && !path.extname(url)) url = portalConfig.basePath;
+                // Yönetim tek sayfa: kökün altındaki her adres yönetimin kendisi (yönlendirme src/panel/routes.js); 5.x'in
+                // /panel/'i köke (sunucuda render.php 301 verir).
+                const admin = panelManifest().base;
+                if (/^\/panel(\/|$)/.test(url) && !path.extname(url)) url = `${admin}/`;
+                if (url.startsWith(`${admin}/`) && !path.extname(url)) url = `${admin}/`;
+                // Tek sayfa (`spa`; app): kökün altındaki her adres o dilin sayfası (sunucuda Router::find).
+                const spa = !path.extname(url) && pages.find((p) => p.route.spa && url.startsWith(p.urlPath));
+                if (spa) url = spa.urlPath;
 
                 let page = pageForUrl(url);
                 if (!page && !path.extname(url) && pageForUrl(`${url}/`)) {

@@ -7,11 +7,18 @@
  * Panel açılırken araçları `window.kodmob`'a koyar (src/panel/boot.js); bu dosya onları modül olarak dışa açar. Modül
  * sayfaları panel açıldıktan sonra yüklendiği için araçlar hazırdır. SDK'ya eklenen her araç geriye uyumludur;
  * kaldırma ya da imza değişikliği yeni sürümdür (VERSION) ve çatının ana sürümüyle gelir (tanımdaki `kodmob` koşulu).
+ *
+ * App'teki paket sayfası (6.0, K63; tanımın `app`'i ya da `surface: app` iş sayfası) de bunu içe aktarır: araçlar
+ * yönetimdekiyle aynı (4d, K82; src/shell/sdk.js), `surface` 'app', adresler (href / hasRoute / navigate / replaceUrl)
+ * app'in.
  */
 const sdk = globalThis.kodmob;
-if (!sdk || sdk.VERSION !== 1) throw new Error('Kodmob panel SDK\'sı yalnızca panelin içinde kullanılır (/panel/).');
+if (!sdk || sdk.VERSION !== 1) throw new Error('Kodmob panel SDK\'sı yalnızca yönetimin ya da app\'in içinde kullanılır (/yonetim/, /app/).');
 
 export const VERSION = sdk.VERSION;
+
+/** Sayfanın açıldığı yüzey: 'manage' (yönetim) ya da 'app'. */
+export const surface = sdk.surface || 'manage';
 
 /**
  * API istemcisi: `http.get('/tools/x')`, `post`, `put`, `delete`; adresler /api/v1'e göre, oturum ve hata kodları hazır.
@@ -55,7 +62,7 @@ export const relative = sdk.relative;
  */
 export const deleteRecord = sdk.deleteRecord;
 
-/** Panel metni: Türkçe metnin kendisi anahtardır, panelin dilinde karşılığı (`pt('Kaydet')`). */
+/** 6.0 öncesinin panel metni çevirisi: metni olduğu gibi döndürür (uyumluluk; panelin metinleri anahtarlı sözlükte). */
 export const pt = sdk.pt;
 
 /**

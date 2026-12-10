@@ -7,11 +7,17 @@
  * yetkisi olmayan sayfa menüde görünmez, adresle açılırsa "Yetkiniz yok" ekranı çıkar.
  * Rolün yan menüsü (Roller ve İzinler > Yan Menü) bu katalogdan kurulur; menüde olmak
  * sayfayı açmaz, yetki yine geçerlidir.
+ *
+ * Adlar arayüz sözlüğünden (src/shell/lang; K24). Modül yüklenirken kurulur: sözlük ondan önce iner (pages/panel/main.js),
+ * dil oturumla değişirse sayfa bir kez yenilenir (shell/i18n.js switchLanguage). Projenin ve paketlerin adları kendi
+ * yazdıklarıdır.
  */
 import { href, match } from './routes.js';
+import { accountUrl, typeMoved } from './account-link.js';
 import { TYPES } from './types.js';
 import { MENU, PROJECT_PAGES } from './project.js';
 import { FRAMEWORK_TYPES } from './extension.js';
+import { t } from '../shell/i18n.js';
 
 /** İçerik türleri types.js'te (tek kaynak); buradan da alınabilsin. */
 export { TYPES };
@@ -30,50 +36,53 @@ const needsParam = (path) => /(^|\/):[A-Za-z]\w*(\/|$)/.test(String(path || ''))
  * Temel (her projede olan çatı yapıları), Proje modülleri (projenin türleri, sayfaları ve araçları),
  * Proje Ayarları, en altta Sistem. Seyrek olanlar (`menu: false`) Tüm İşlemler'de, panel aramasında ve
  * Hızlı İşlemler'de. Rolün yan menüsüne (Roller ve İzinler › Yan Menü) her ikisi de eklenebilir; `hidden`
- * sayfa menüye hiç girmez (Profilim, Kılavuz, alt görünümler).
+ * sayfa menüye hiç girmez (Hesabım, Kılavuz, alt görünümler).
  */
 export const PAGES = [
-    page('overview', 'overview', 'Genel bakış', 'home', 'main', 'km_view_overview'),
+    page('overview', 'overview', t('pages.overview'), 'home', 'main', 'km_view_overview'),
     // Tüm İşlemler: bütün işler gruplu kartlarda + kişiye özel Hızlı İşlemler (operations.js); üst bardan açılır.
-    page('other', 'other', 'Tüm İşlemler', 'list', 'main', null, { menu: false }),
+    page('other', 'other', t('pages.other'), 'list', 'main', null, { menu: false }),
     // İçerik türleri: çatınınki (blog) Temel'de, projeninkiler Proje modüllerinde.
-    ...Object.entries(TYPES).map(([type, t]) => ({ key: type, view: 'list', type, href: href('list', { type }), label: t.label, icon: t.icon, group: t.group || (FRAMEWORK_TYPES[type] ? 'base' : 'project'), can: t.can, ...(t.menu === false ? { menu: false } : {}) })),
+    // 4e (K85): listesi ve kaydı app'te; yönetimin menüsünde yok (`hidden`), adresi app'e gider (account-link.js).
+    ...Object.entries(TYPES).map(([type, t]) => ({ key: type, view: 'list', type, href: href('list', { type }), label: t.label, icon: t.icon, group: t.group || (FRAMEWORK_TYPES[type] ? 'base' : 'project'), can: t.can, ...(t.menu === false ? { menu: false } : {}), ...(typeMoved(t) ? { hidden: true, app: true } : {}) })),
     // Çoklu dil: Metinler sekmesi kendi görünümüdür (sayfa metinleri yetkisi); menüde tek öğe.
-    page('languages', 'languages', 'Sayfalar ve Diller', 'globe', 'base', 'km_manage_languages|km_manage_texts'),
-    page('texts', 'texts', 'Sayfa metinleri', 'book', 'base', 'km_manage_texts', { hidden: true, parent: 'languages' }),
+    page('languages', 'languages', t('pages.languages'), 'globe', 'base', 'km_manage_languages'),
     // Sayfalar: sitenin bütün sayfaları tek listede; satırdan Sayfa düzenleyiciye (o sayfa seçili).
-    page('site-pages', 'sitePages', 'Sayfalar', 'layout', 'base', 'km_edit_layout|km_manage_pages'),
+    page('site-pages', 'sitePages', t('pages.sitePages'), 'layout', 'base', 'km_edit_layout|km_manage_pages'),
     // Sayfa düzenleyici: sayfaların bölümleri (bloklar), sürükle-bırak, önizleme, Jarvis. Menüde değil: Sayfalar'dan açılır.
-    page('builder', 'builder', 'Sayfa düzenleyici', 'pen-tool', 'base', 'km_edit_layout', { fullscreen: true, menu: false }),
+    page('builder', 'builder', t('pages.builder'), 'pen-tool', 'base', 'km_edit_layout', { fullscreen: true, menu: false }),
     // Medya: bütün görseller, kullanıldığı yerler, kullanılmayanları temizleme.
-    page('media', 'media', 'Medya', 'image', 'base', 'km_manage_media'),
-    page('seo', 'seo', 'SEO', 'search', 'base', 'km_manage_seo'),
-    page('legal', 'legal', 'Yasal belgeler', 'file-check', 'base', 'km_manage_legal'),
+    page('media', 'media', t('pages.media'), 'image', 'base', 'km_manage_media', { hidden: true, app: true }),
+    page('seo', 'seo', t('pages.seo'), 'search', 'base', 'km_manage_seo'),
+    page('legal', 'legal', t('pages.legal'), 'file-check', 'base', 'km_manage_legal'),
+    // Duyurular (6.0, K39): sistemin yayını; app'te herkese açılır pencereyle.
+    page('announcements', 'announcements', t('pages.announcements'), 'megaphone', 'base', 'km_manage_announcements'),
     // Araçlar (isteğe bağlı modüller; kapalıysa yetkisi yok, menüde görünmez). Jarvis üst bardaki düğmeden açılır.
-    page('jarvis', 'jarvis', 'Asistan', 'sparkles', 'project', 'km_use_jarvis', { menu: false }),
+    page('jarvis', 'jarvis', t('pages.jarvis'), 'sparkles', 'project', 'km_use_jarvis', { menu: false }),
     // Proje modüllerinin sonunda: Araç Pazarı'nın Keşfet sekmesi.
-    page('tools-add', 'tools', 'Araç ekle', 'plus', 'project', 'km_manage_system', { href: href('tools', { tab: 'discover' }), alias: true }),
+    page('tools-add', 'tools', t('pages.toolsAdd'), 'plus', 'project', 'km_manage_system', { href: href('tools', { tab: 'discover' }), alias: true }),
     // Projenin özel sayfaları (profilin panel.js PAGES): kendi gruplarında (varsayılan Proje modülleri).
-    ...PROJECT_PAGES.map((p) => page(p.key, p.key, p.label, p.icon, p.group, p.can, { project: true, ...(p.section ? { section: p.section } : {}), ...(p.menu === false ? { menu: false } : {}), ...(p.hidden ? { hidden: true } : {}), ...(needsParam(p.path) ? { href: null } : {}) })),
-    page('project-settings', 'projectSettings', 'Proje Ayarları', 'sliders', 'project-settings', 'km_manage_settings|km_manage_ai'),
+    ...PROJECT_PAGES.map((p) => page(p.key, p.key, p.label, p.icon, p.group, p.can, { project: true, ...(p.section ? { section: p.section } : {}), ...(p.menu === false ? { menu: false } : {}), ...(p.hidden ? { hidden: true } : {}), ...(p.surface === 'app' ? { app: true } : {}), ...(needsParam(p.path) ? { href: null } : {}) })),
+    page('project-settings', 'projectSettings', t('pages.projectSettings'), 'sliders', 'project-settings', 'km_manage_settings|km_manage_ai'),
     // Sistem: kurulumun tamamı (menünün altında).
     // Çekirdek (sistem) sayfaları yalnızca Sistem Yöneticisi'nde (km_manage_system ve Capability::CORE; docs/gelistirici-rolu-raporu.md).
-    page('system-settings', 'settings', 'Sistem Ayarları', 'cog', 'system', 'km_manage_system|km_manage_ai|km_manage_backups|km_manage_sms'),
-    page('users', 'users', 'Kullanıcılar ve Roller', 'user', 'system', 'km_view_users'),
-    page('health', 'health', 'Sistem Sağlığı', 'activity', 'system', 'km_view_health'),
-    page('tools', 'tools', 'Araç Pazarı', 'package', 'system', 'km_manage_system'),
-    page('developers', 'developers', 'Geliştiriciler', 'code', 'system', 'km_manage_system'),
+    page('system-settings', 'settings', t('pages.systemSettings'), 'cog', 'system', 'km_manage_system|km_manage_ai|km_manage_backups|km_manage_sms'),
+    page('users', 'users', t('pages.users'), 'user', 'system', 'km_view_users'),
+    page('health', 'health', t('pages.health'), 'activity', 'system', 'km_view_health'),
+    page('tools', 'tools', t('pages.tools'), 'package', 'system', 'km_manage_system'),
+    page('developers', 'developers', t('pages.developers'), 'code', 'system', 'km_manage_system'),
     // İşlemlerim hesap menüsünde; herkesin işlemleri Tüm İşlemler'den.
-    page('history', 'history', 'İşlem Geçmişi', 'history', 'system', null, { menu: false }),
-    page('roles', 'roles', 'Roller ve İzinler', 'shield-check', 'system', 'km_manage_roles', { menu: false }),
-    page('security', 'security', 'Güvenlik', 'lock', 'system', 'km_manage_security', { menu: false }),
+    page('history', 'history', t('pages.history'), 'history', 'system', null, { menu: false }),
+    page('roles', 'roles', t('pages.roles'), 'shield-check', 'system', 'km_manage_roles', { menu: false }),
+    page('security', 'security', t('pages.security'), 'lock', 'system', 'km_manage_security', { menu: false }),
     // Projeler (çok site): üstteki proje seçiciden; yetki yalnızca ana projede vardır.
-    page('sites', 'sites', 'Projeler', 'layers', 'system', 'km_manage_sites', { menu: false }),
-    page('profile', 'profile', 'Profilim', 'user', 'account', null, { hidden: true }),
+    page('sites', 'sites', t('pages.sites'), 'layers', 'system', 'km_manage_sites', { menu: false }),
+    // Hesabım app'te (6.0, K55): bağlantı oraya; eski /yonetim/profilim de oraya döner (app.js).
+    page('profile', 'profile', t('pages.profile'), 'user', 'account', null, { hidden: true, href: accountUrl() }),
     // Bildirimler: zilden ("Tümünü gör") ve kullanıcı menüsünden; herkes kendi bildirimlerini görür.
-    page('notifications', 'notifications', 'Bildirimler', 'bell', 'account', null, { hidden: true }),
+    page('notifications', 'notifications', t('pages.notifications'), 'bell', 'account', null, { hidden: true }),
     // Kullanım Kılavuzu: menüde değil; Tüm İşlemler ve kullanıcı menüsünden açılır, herkes görür.
-    page('guide', 'guide', 'Kullanım Kılavuzu', 'book', 'account', null, { hidden: true }),
+    page('guide', 'guide', t('pages.guide'), 'book', 'account', null, { hidden: true }),
 ];
 
 /**
@@ -82,10 +91,10 @@ export const PAGES = [
  */
 export const GROUPS = [
     { key: 'main', label: '' },
-    { key: 'base', label: 'Temel' },
-    { key: 'project', label: 'Proje modülleri' },
+    { key: 'base', label: t('groups.base') },
+    { key: 'project', label: t('groups.project') },
     { key: 'project-settings', label: '' },
-    { key: 'system', label: 'Sistem', bottom: true },
+    { key: 'system', label: t('groups.system'), bottom: true },
 ];
 
 /**
@@ -100,18 +109,18 @@ export const GROUPS = [
 export const PACKAGE_PAGES = ['briefs'];
 
 export const SECTIONS = [
-    { key: 'overview', label: 'Genel bakış', icon: 'home' },
-    { key: 'content', label: 'İçerik', icon: 'layers' },
-    { key: 'work', label: 'İş yönetimi', icon: 'check-square' },
-    { key: 'inbox', label: 'Gelenler', icon: 'inbox' },
-    { key: 'growth', label: 'Görünürlük', icon: 'bar-chart' },
-    { key: 'settings', label: 'Ayarlar', icon: 'cog' },
+    { key: 'overview', label: t('sections.overview'), icon: 'home' },
+    { key: 'content', label: t('sections.content'), icon: 'layers' },
+    { key: 'work', label: t('sections.work'), icon: 'check-square' },
+    { key: 'inbox', label: t('sections.inbox'), icon: 'inbox' },
+    { key: 'growth', label: t('sections.growth'), icon: 'bar-chart' },
+    { key: 'settings', label: t('sections.settings'), icon: 'cog' },
 ];
 
 /** Sayfanın bölümü; içerik türleri ve projenin özel sayfaları (yazmazsa) İçerik'te. */
 const SECTION_OF = {
     overview: 'overview',
-    'site-pages': 'content', builder: 'content', media: 'content',
+    'site-pages': 'content', builder: 'content', media: 'content', announcements: 'content',
     seo: 'growth', languages: 'growth', texts: 'growth',
     legal: 'settings', 'project-settings': 'settings', 'system-settings': 'settings', users: 'settings', health: 'settings',
     tools: 'settings', developers: 'settings', history: 'settings', roles: 'settings', security: 'settings', sites: 'settings',
@@ -119,8 +128,8 @@ const SECTION_OF = {
 
 /** Sekmede kısa ad (bölümün adı zaten üstte). */
 const TAB_LABEL = {
-    'site-pages': 'Sayfalar', languages: 'Diller', legal: 'Yasal', 'project-settings': 'Proje', 'system-settings': 'Sistem',
-    users: 'Kullanıcılar', health: 'Sağlık', tools: 'Araçlar', developers: 'Geliştiriciler',
+    'site-pages': t('tabs.sitePages'), languages: t('tabs.languages'), legal: t('tabs.legal'), 'project-settings': t('tabs.projectSettings'),
+    'system-settings': t('tabs.systemSettings'), users: t('tabs.users'), health: t('tabs.health'), tools: t('tabs.tools'), developers: t('tabs.developers'),
 };
 
 /** Bölüm içindeki sıra: sayfalar ve blog önce, sonra projenin türleri, sonra araçlar (katalog sırasıyla). */
@@ -156,8 +165,8 @@ const BY_KEY = new Map(PAGES.map((p) => [p.key, p]));
 /** Menü öğesi → sayfa. Eski rol menüleri adres saklıyordu (`#/projects`); onlar da çözülür. */
 export function pageByKey(item) {
     const value = String(item || '');
-    // Sayfa metinleri Çoklu Dil'in sekmesi oldu; eski rol menülerindeki öğe oraya çıkar.
-    if (value === 'texts' || value === '#/texts') return BY_KEY.get('languages');
+    // Sayfa metinleri kalktı (6.0; metinler Sayfa düzenleyicide); eski rol menülerindeki öğe oraya çıkar.
+    if (value === 'texts' || value === '#/texts') return BY_KEY.get('builder');
     // Ayarlar ikiye ayrıldı; eski rol menülerindeki "Ayarlar" Proje Ayarları'na çıkar.
     if (value === 'settings' || value === '#/settings') return BY_KEY.get('project-settings');
     if (!value.startsWith('#')) return BY_KEY.get(value) || null;
@@ -187,57 +196,16 @@ export function defaultMenu() {
  */
 export function buildMenu(roleMenu, can) {
     return (roleMenu?.length ? roleMenu : defaultMenu())
-        .map((g) => ({ key: g.key, label: g.label, bottom: !!GROUPS.find((d) => d.key === g.key)?.bottom, items: (g.items || []).map(pageByKey).filter((p) => p && can(p.can)) }))
+        .map((g) => ({ key: g.key, label: g.label, bottom: !!GROUPS.find((d) => d.key === g.key)?.bottom, items: (g.items || []).map(pageByKey).filter((p) => p && !p.app && can(p.can)) }))
         .filter((g) => g.items.length);
 }
 
 /** Mobil alt menü adayları (ilk dört yetkili sayfa; sonuncusu çekmeceyi açar). Modülün sayfası kapalıysa yoktur. */
 export const BOTTOM_CANDIDATES = [
-    { ...BY_KEY.get('overview'), label: 'Özet' },
-    BY_KEY.get('briefs'),
-    BY_KEY.get('posts'),
+    { ...BY_KEY.get('overview'), label: t('bottom.overview') },
     { ...BY_KEY.get('jarvis'), label: 'Jarvis' },
-    { ...BY_KEY.get('history'), label: 'Geçmiş' },
+    { ...BY_KEY.get('history'), label: t('bottom.history') },
     BY_KEY.get('profile'),
 ].filter((i) => i?.key);
-/** Oturum yüklenmeden (giriş ekranı) kullanılan yedek; asıl liste sunucudaki dil kaydıdır. */
-const FALLBACK_LANGUAGES = [
-    { code: 'tr', name: 'Türkçe', default: true },
-    { code: 'en', name: 'İngilizce' },
-    { code: 'de', name: 'Almanca' },
-];
-
-/** Dil kaydı (kodmob-core `languages`; /me `languages`): içerik dilleri, sıralı, pasifler dahil. */
-export function languages() {
-    const list = window.Alpine?.store('session')?.me?.languages;
-    return list?.length ? list : FALLBACK_LANGUAGES;
-}
-
-/** Kod → paneldeki adı (Türkçe, İngilizce…). */
-export const localeLabels = () => Object.fromEntries(languages().map((l) => [l.code, l.name]));
-export const localeCodes = () => languages().map((l) => l.code);
-/** Sitede açık diller (eksik çeviri bunlara göre sayılır; tek dilli modda yalnızca varsayılan dil). */
-export const activeLocaleCodes = () => languages().filter((l) => (l.live ?? l.active) !== false).map((l) => l.code);
-export const defaultLocale = () => (languages().find((l) => l.default) || languages()[0]).code;
-
-export const STATUS = {
-    publish: { label: 'Yayında', badge: 'badge-success' },
-    future: { label: 'Zamanlandı', badge: 'badge-primary' },
-    draft: { label: 'Taslak', badge: 'badge-neutral' },
-    // Üyenin girdiği türler (kodmob-core ContentType::memberEntry)
-    pending: { label: 'Onay bekliyor', badge: 'badge-warning' },
-    rejected: { label: 'Reddedildi', badge: 'badge-danger' },
-    expired: { label: 'Süresi doldu', badge: 'badge-neutral' },
-};
-
-/** "3 dk önce", "dün", "12 Eyl" */
-export function relative(iso) {
-    if (!iso) return '';
-    const date = new Date(iso);
-    const diff = (Date.now() - date.getTime()) / 1000;
-    if (diff < 60) return 'az önce';
-    if (diff < 3600) return `${Math.floor(diff / 60)} dk önce`;
-    if (diff < 86400) return `${Math.floor(diff / 3600)} sa önce`;
-    if (diff < 172800) return 'dün';
-    return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }).format(date);
-}
+// İçerik görünümlerinin yardımcıları (dil kaydı, durumlar, göreli zaman) iki yüzeyde: content-meta.js (K72).
+export { STATUS, activeLocaleCodes, defaultLocale, languages, localeCodes, localeLabels, relative } from './content-meta.js';

@@ -1,6 +1,6 @@
 # 08 Bloklar ve sayfa düzenleyici
 
-Panelin **Sayfa düzenleyici**si (`/panel/sayfa-duzenleyici`) sitenin gerçek sayfasını çerçevede gösterir; kullanıcı
+Panelin **Sayfa düzenleyici**si (`/yonetim/sayfa-duzenleyici`, İngilizce sitede `/manage/builder`) sitenin gerçek sayfasını çerçevede gösterir; kullanıcı
 bölümleri (blokları) sürükleyip sıralar, yazıya çift tıklayıp yazar, Jarvis'e yazdırır ve yayınlar. Geliştirici iki
 şey verir: **bloklar** (hazır bölümler) ve şablonda **bölgeler** (blokların konabileceği yerler).
 
@@ -71,6 +71,10 @@ preview.webp  (isteğe bağlı) Araç Pazarı › Sayfa blokları ve düzenleyic
 
 - `category`: `section` (Bölümler), `content` (İçerik), `animation` (Animasyon), `commerce` (Mağaza), `entry` (Kayıt
   sayfası). Keşfet ve kitaplık bu kategoriyle süzer.
+- Ad, açıklama, alan adı, `help` ve seçenek adları Türkçe yazılır; panel kişinin dilinde gösterir. Blok eklenince ya da
+  bu metinler değişince `php artisan kodmob:messages` (katalog `block.json`'ları ve şablonlardaki bölge adlarını tarar);
+  İngilizcesi çatının bloğu için `kodmob-core/resources/messages.en.json`'a, projenin bloğu için
+  `app/Project/messages.en.json`'a. Varsayılan içerik (`default`) sitenin dilindendir, panelinkinden değil.
 - `library: false`: blok kitaplıkta başlamaz; Araç Pazarı › Sayfa blokları'ndan ya da düzenleyicide ilk kullanımda eklenir.
 - `needs`: bloğun sayfa verisi ihtiyacı (ör. Son yazılar `["posts"]`); sunucu sayfanınkine ekler.
 - `module`: modül kapalıyken blok görünmez.
@@ -154,6 +158,10 @@ görünmez. Tur ve otel sayfasının bölgesi `tour.sections` / `hotel.sections`
 
 ## Sayfa metninden bloğa geçiş
 
+6.0'da Metinler sayfası kalktı: `tx()` ile yazılmış sayfa bloklara çevrilir (başlangıç profilinin İletişim'i çatının
+`contact` bloğuyla, Blog'u sayfa başlığı boyunda `hero` (`compact`) ve `post-list` bloğuyla). Bloğun içindeki yuva
+(`<!--km:slot contact.form-->`) bölgeler çizildikten sonra dolar.
+
 `tx()` ile yazılmış bir sayfa bloklara çevrilirken (ör. kodmob.com ana sayfası) bölgenin ilk blokları metinlerini
 aynı sözlük anahtarlarından alır (`@home.hero.title`). Derleme her ilk bloğa `texts` yazar (alan yolu → anahtar:
 `title` → `home.hero.title`, satırda `checks.0.text` → `home.hero.checks.0`; düz metin listesi tek metin sütunlu
@@ -179,3 +187,18 @@ Panelden açılan, içeriği yalnızca bloklardan oluşan sayfa (kampanya, etkin
   sayfayı da yayına alır.
 - Sayfanın üst / alt bölgesi (`<rota>.top|bottom`) temel düzenin `zoneTop` / `zoneBottom` bloklarındadır; blok
   sayfası şablonu bunları boşaltır (içeriği zaten bloklar).
+
+## Sayfayı kapatmak (etkin / pasif)
+
+Panel › Sayfalar satırdan sayfa kapatır: `PUT /admin/site-pages/{ad}` `{ active }` (yetki `km_manage_pages`).
+
+- **Profilin derlenmiş sayfası** (`contact`, `blog`, yasal metinler…) silinmez, sitede kapanır
+  (`Modules/Site/Pages/PageSwitch`; liste sitenin `site_pages_off` seçeneğinde). Kapalı sayfa ziyaretçiye 404'tür,
+  site haritasında ve llms.txt'te yoktur (`Renderer::routeOff`: modülü kapalı rota da aynı yerden), bağlantı alanındaki
+  `route:<ad>` boşalır ve çizilen sayfadaki `<a href="<adresi>">` bağlantılarına `hidden` eklenir
+  (`PageSwitch::hideLinks`): kabuktaki menü elle değiştirilmez. Ana sayfa ve bulunamadı sayfası kapatılamaz
+  (`PageSwitch::LOCKED`), kayıt şablonu (`/blog/:slug/`) de.
+- **Blok sayfası** (`page@12`) yayından kalkar (taslak) ya da yayına alınır; yalnızca durum değişir, alanlar kalır
+  (`PageType::publish` / `unpublish`; yayınlama yetkisi gerekir). Silmek içerik ucuyla: `DELETE
+  /content/pages/{kimlik}`.
+- `GET /admin/layouts` kapalı derlenmiş sayfaları `off` listesinde verir (Sayfalar'da durum "Pasif").

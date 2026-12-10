@@ -36,8 +36,8 @@ test('menüdeki ve Tüm İşlemler\'deki her sayfa açılıyor, konsol hatası y
     for (const href of await page.locator('aside nav a.pn-app').evaluateAll((anchors) => anchors.map((a) => a.getAttribute('href')))) {
         if (href && !links.has(href)) links.set(href, '');
     }
-    expect([...links.keys()]).not.toContain('/panel/roller');
-    expect([...links.keys()]).not.toContain('/panel/diger-islemler');
+    expect([...links.keys()]).not.toContain('/yonetim/roller');
+    expect([...links.keys()]).not.toContain('/yonetim/tum-islemler');
 
     for (const [href] of links) {
         await openMenu(page);
@@ -45,7 +45,7 @@ test('menüdeki ve Tüm İşlemler\'deki her sayfa açılıyor, konsol hatası y
         await expect.poll(() => new URL(page.url()).pathname, { message: href }).toBe(href);
         await expect(page.locator('[data-testid=forbidden]')).toHaveCount(0);
         await expect(page.locator('main [aria-busy=true]'), `${href} görünümü yüklendi`).toHaveCount(0);
-        if (href === '/panel/sayfa-duzenleyici') { // menüde değil artık (Sayfalar'dan açılır); Tüm İşlemler'den gelirse
+        if (href === '/yonetim/sayfa-duzenleyici') { // menüde değil artık (Sayfalar'dan açılır); Tüm İşlemler'den gelirse
             // Sayfa düzenleyici tam ekran açılır (menünün üstünü kaplar); "Panele dön" ile çıkılır.
             await expect(page.locator('[data-testid=builder]')).toBeVisible();
             await page.getByRole('button', { name: 'Panele dön' }).click();
@@ -56,17 +56,17 @@ test('menüdeki ve Tüm İşlemler\'deki her sayfa açılıyor, konsol hatası y
     }
 
     // Menüde olmayan sayfalar Tüm İşlemler'den açılır (sayfa satırları; sekme kısayolları değil).
-    await page.goto('/panel/diger-islemler');
+    await page.goto('/yonetim/tum-islemler');
     await expect(page.locator('[data-op] > a').first()).toBeVisible();
     const menu = new Set(links.keys());
     const others = (await page.locator('[data-op] > a:not(.ml-4)').evaluateAll((anchors) => anchors.map((a) => a.getAttribute('href'))))
         .filter((href, i, all) => all.indexOf(href) === i && !menu.has(href));
-    for (const href of ['/panel/roller', '/panel/guvenlik', '/panel/islem-gecmisi']) expect(others).toContain(href);
+    for (const href of ['/yonetim/roller', '/yonetim/guvenlik', '/yonetim/islem-gecmisi']) expect(others).toContain(href);
     // Ana sayfalar menüde ya da (profil menüden çıkardıysa: MENU.hide) Tüm İşlemler'de; açık modülün sayfası da.
-    const expected = ['/panel/seo', '/panel/proje-ayarlari', '/panel/sistem-ayarlari'];
-    if (modules.includes('blog')) expected.push('/panel/blog');
-    if (modules.includes('briefs')) expected.push('/panel/talepler');
+    const expected = ['/yonetim/seo', '/yonetim/proje-ayarlari', '/yonetim/sistem-ayarlari'];
     expect([...menu, ...others]).toEqual(expect.arrayContaining(expected));
+    // 4e (K85): içerik türleri, Medya ve iş sayfaları app'te; yönetimin menüsünde yok.
+    for (const href of ['/yonetim/blog', '/yonetim/medya', '/yonetim/talepler', '/yonetim/gorevler']) expect([...menu], href).not.toContain(href);
     for (const href of others) {
         await page.goto(href);
         await expect(page.locator('[data-testid=forbidden]'), href).toHaveCount(0);
@@ -117,7 +117,7 @@ test('menü uygulama başlatıcı: noktalı düğme açar, Esc / dışı / sayfa
     // menüdeki ilk sayfa (profil menüyü sadeleştirebilir: MENU.hide)
     await menu.locator('a[data-nav]:not([data-nav=builder])').first().click();
     await expect(menu).toBeHidden();
-    await expect.poll(() => new URL(page.url()).pathname).not.toBe('/panel/');
+    await expect.poll(() => new URL(page.url()).pathname).not.toBe('/yonetim/');
 
     await page.emulateMedia({ colorScheme: 'dark' });
     await openMenu(page);
@@ -142,19 +142,24 @@ test('derin adresler yeniden yüklemede açılır; bilinmeyen adres "Sayfa bulun
     const blog = ((await (await apiClient(request)).get('/me')).json?.modules || []).includes('blog');
     await login(page);
     for (const [url, expected, marker] of [
-        ['/panel/sistem-ayarlari/e-posta', 'Sistem Ayarları', '[data-testid=mail]'],
-        ['/panel/ayarlar/arka-plan', 'Sistem Ayarları', '[data-testid=jobs]'],
-        ['/panel/proje-ayarlari', 'Proje Ayarları', '[data-testid=project-settings]'],
-        ['/panel/sistem-ayarlari/yedekleme', 'Sistem Ayarları', '[data-testid=backup]'],
-        ...(blog ? [['/panel/blog/yeni', 'Yeni yazı', '.pn-editor']] : []),
-        ['/panel/diller/liste', 'Sayfalar ve Diller', '[data-testid=language-list]'],
-        ['/panel/seo/404', 'SEO', '[data-testid=seo-links]'],
+        ['/yonetim/sistem-ayarlari/e-posta', 'Sistem Ayarları', '[data-testid=mail]'],
+        ['/yonetim/ayarlar/arka-plan', 'Sistem Ayarları', '[data-testid=jobs]'],
+        ['/yonetim/proje-ayarlari', 'Proje Ayarları', '[data-testid=project-settings]'],
+        ['/yonetim/sistem-ayarlari/yedekleme', 'Sistem Ayarları', '[data-testid=backup]'],
+        ['/yonetim/coklu-dil/liste', 'Sayfalar ve Diller', '[data-testid=language-list]'],
+        ['/yonetim/seo/404', 'SEO', '[data-testid=seo-links]'],
     ]) {
         await page.goto(url);
         await expect(title(page), url).toHaveText(expected);
         await expect(page.locator(marker).first(), url).toBeVisible();
     }
-    await page.goto('/panel/olmayan-bir-sayfa');
+    // Yönetimden kalkan sayfanın eski adresi app'teki karşılığına (4e, K85).
+    if (blog) {
+        await page.goto('/yonetim/blog/yeni');
+        await expect(page).toHaveURL(/\/app\/olustur\/blog$/);
+        await expect(page.locator('.pn-editor').first()).toBeVisible();
+    }
+    await page.goto('/yonetim/olmayan-bir-sayfa');
     await expect(title(page)).toHaveText('Sayfa bulunamadı');
     expect(errors()).toEqual([]);
 });
@@ -179,7 +184,7 @@ test('boştaki panel sunucuyu yormaz: aynı istek tekrarlanmaz, rozetler döngü
 });
 
 test('kabuk görünüm modüllerini taşımaz (kod bölme)', async ({ request }) => {
-    const html = await (await request.get('/panel/')).text();
+    const html = await (await request.get('/yonetim/')).text();
     expect(html, 'düzenleyici ve tablo ilk açılışta inmez').not.toMatch(/richtext-|\/grid-[\w-]+\.js/);
     const entry = html.match(/src="(\/assets\/js\/panel-[^"]+\.js)"/)?.[1];
     expect(entry).toBeTruthy();

@@ -7,7 +7,7 @@
  * Uygulamanın WebView'unda tarayıcı aboneliği (Web Push) yoktur: site SDK'sının `push.subscribe()`'ı burada eklentiden
  * FCM jetonu alır ve sunucuya `{ kind: 'fcm', token }` gider. Modülün kodu iki ortamda da aynıdır:
  *
- *   await http.post('/members/push/subscribe', await push.subscribe(pushKey));
+ *   await http.post('/push/subscribe', await push.subscribe(pushKey));
  *
  * Bildirime dokununca `data.url` açılır (yalnızca sitenin kendi adresi).
  */

@@ -41,11 +41,13 @@ class DomainException extends \RuntimeException
 
     public function toArray(): array
     {
+        $messageCode = MessageCatalog::code($this->getMessage());
+
         return [
             'code' => $this->errorCode,
-            'message' => $this->getMessage(),
-            // Mesajın kodu (çok dilli panel çeviriyi bununla bulur; MessageCatalog).
-            'message_code' => MessageCatalog::code($this->getMessage()),
+            // İsteğin dilinde (K41); kod çeviriyi bulur (MessageCatalog).
+            'message' => MessageCatalog::translate($messageCode, $this->getMessage()),
+            'message_code' => $messageCode,
             'details' => (object) $this->details,
         ];
     }

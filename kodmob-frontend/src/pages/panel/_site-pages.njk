@@ -4,14 +4,14 @@
     <p class="pn-hint flex-1">
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg>
       <span>
-        <span x-show="!loading"><span class="num" x-text="stats.total"></span> sayfa<span x-show="stats.draft">, <span class="num" x-text="stats.draft"></span>'inde yayımlanmamış değişiklik</span>.</span>
-        Satıra tıklayınca sayfa Sayfa düzenleyicide açılır: bölümleri (blokları) ekleyin, sıralayın, yayına alın.
+        <span x-show="!loading" x-text="$t('sitePages.total', { count: stats.total }) + (stats.draft ? ' · ' + $t('sitePages.drafts', { count: stats.draft }) : '') + '.'"></span>
+        <span x-t="sitePages.hint"></span>
       </span>
     </p>
     <a class="btn btn-secondary" :href="$href('builder')" x-show="$store.session.can('km_edit_layout')" data-testid="site-pages-builder">
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-pen-tool"/></svg> Sayfa düzenleyici</a>
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-pen-tool"/></svg> <span x-t="pages.builder"></span></a>
     <button type="button" class="btn btn-primary" @click="newPage()" x-show="$store.session.can('km_manage_pages')" data-testid="site-pages-new">
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> Yeni sayfa</button>
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> <span x-t="sitePages.new"></span></button>
   </div>
 
   <template x-if="loading">

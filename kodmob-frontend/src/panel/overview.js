@@ -6,27 +6,34 @@
  * `stats` (sayılar), `list` (satırlar), `shortcuts` (içerik türleri), `chart` (kmChart), `checklist` (işaretlenir:
  * `toggle`), `agenda` (tarih kutulu), `approvals` (onayla / geri gönder), `draft` (hızlı taslak), `jarvis`, `modules`,
  * `custom` (anahtarına özel şablon). Adımlar bitince kart kısalır; "Gizle" bu tarayıcıda, projeye göre hatırlanır.
+ *
+ * İki yüzeyde (6.0, 4e, K87): yönetimde sistemin özeti (`kmOverview`), app'te içerik ve iş kartları
+ * (`kmOverview({ surface: 'app' })`; adımlar ve sayfa özeti yalnızca yönetimde). Adresler ortak kabuktan (shell/nav.js).
+ * Kartların şablonu pages/panel/_overview-widgets.njk.
  */
 import { api } from './api.js';
-import { TYPES, relative } from './meta.js';
-import { hasRoute, href, navigate } from './routes.js';
+import { TYPES } from './content-types.js';
+import { relative } from './content-meta.js';
+import { hasRoute, href, navigate } from '../shell/nav.js';
 import { http } from '../services/http.js';
 import { toast } from '../ui/toast.js';
 import { storage } from '../services/storage.js';
+import { t } from '../shell/i18n.js';
 
 const HIDDEN = 'km_steps_hidden';
 
 export const SIZES = [
-    { key: 'sm', label: 'Küçük' },
-    { key: 'md', label: 'Orta' },
-    { key: 'lg', label: 'Geniş' },
+    { key: 'sm', label: t('overview.size.sm') },
+    { key: 'md', label: t('overview.size.md') },
+    { key: 'lg', label: t('overview.size.lg') },
 ];
 
 /** Satır ve sayı rozetinin tonu → rozet sınıfı. */
 const BADGE = { success: 'badge-success', warning: 'badge-warning', danger: 'badge-danger', neutral: 'badge-neutral', primary: 'badge-primary', info: 'badge-primary' };
 
-export function kmOverview() {
+export function kmOverview({ surface = 'manage' } = {}) {
     return {
+        surface,
         loading: true,
         data: null,
         relative,
@@ -45,6 +52,11 @@ export function kmOverview() {
         async init() {
             this.stepsHidden = (storage.getJSON(HIDDEN, []) || []).includes(this.projectKey);
             this.loadWidgets();
+            // Sayfa özeti ve sıradaki adımlar yönetimin (sistemin özeti).
+            if (surface !== 'manage') {
+                this.loading = false;
+                return;
+            }
             try {
                 this.data = await api.overview();
             } catch (error) {
@@ -56,7 +68,7 @@ export function kmOverview() {
 
         async loadWidgets() {
             try {
-                this.apply(await api.dashboard());
+                this.apply(await api.dashboard(surface));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -146,7 +158,7 @@ export function kmOverview() {
             clearTimeout(this.saveTimer);
             const run = async () => {
                 try {
-                    this.apply(await api.dashboardSave({ items: this.layout }));
+                    this.apply(await api.dashboardSave({ items: this.layout }, surface));
                 } catch (error) {
                     toast.error(error);
                 }
@@ -158,8 +170,8 @@ export function kmOverview() {
         async reset() {
             clearTimeout(this.saveTimer);
             try {
-                this.apply(await api.dashboardReset());
-                toast.success('Kartlar varsayılan düzene döndü.');
+                this.apply(await api.dashboardReset(surface));
+                toast.success(t('overview.reset'));
             } catch (error) {
                 toast.error(error);
             }
@@ -197,10 +209,10 @@ export function kmOverview() {
             const start = new Date();
             start.setHours(0, 0, 0, 0);
             const days = Math.round((new Date(`${String(date).slice(0, 10)}T00:00:00`) - start) / 86400000);
-            if (days < 0) return `${-days} gün gecikti`;
-            if (days === 0) return 'Bugün';
-            if (days === 1) return 'Yarın';
-            return `${days} gün kaldı`;
+            if (days < 0) return t('overview.overdue', { count: -days });
+            if (days === 0) return t('ui.today');
+            if (days === 1) return t('ui.tomorrow');
+            return t('overview.daysLeft', { count: days });
         },
 
         /** Görevlerim: işaretleyince tamamlanır (onay isteyen onaya düşer), kaldırınca yeniden açılır. */
@@ -211,7 +223,7 @@ export function kmOverview() {
                 const res = await http.post(item.toggle.url, on ? item.toggle.on : item.toggle.off);
                 item.done = res?.status === 'done';
                 item.pending = res?.status === 'review';
-                if (item.pending) toast.success('Görev onaya gönderildi.');
+                if (item.pending) toast.success(t('overview.sentForApproval'));
                 this.$store.panel.refreshBadges?.();
             } catch (error) {
                 toast.error(error);
@@ -227,7 +239,7 @@ export function kmOverview() {
             try {
                 await http.post(item.approve, {});
                 w.data.items = w.data.items.filter((i) => i !== item);
-                toast.success('Onaylandı.');
+                toast.success(t('overview.approved'));
                 this.$store.panel.refreshBadges?.();
             } catch (error) {
                 toast.error(error);
@@ -311,8 +323,8 @@ export function kmOverview() {
         get greeting() {
             const hour = new Date().getHours();
             const name = (this.$store.panel.user?.name || '').split(' ')[0];
-            const hello = hour < 6 ? 'İyi geceler' : hour < 12 ? 'Günaydın' : hour < 18 ? 'İyi günler' : 'İyi akşamlar';
-            return name ? `${hello}, ${name}` : hello;
+            const hello = hour < 6 ? t('overview.greeting.night') : hour < 12 ? t('overview.greeting.morning') : hour < 18 ? t('overview.greeting.day') : t('overview.greeting.evening');
+            return name ? t('overview.greetingNamed', { hello, name }) : hello;
         },
     };
 }

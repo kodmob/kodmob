@@ -80,24 +80,12 @@ if (preg_match('#^/media/.+\.(jpe?g|png|webp|gif|avif)$#i', $path) && ! is_file(
     return true;
 }
 
-// Panel tek sayfa: /panel/ altında dosyası olmayan, uzantısız her adres panel/index.html (.htaccess'teki kural).
-if (str_starts_with($path, '/panel/') && ! preg_match('#\.[a-z0-9]+$#i', $path) && ! is_file($root.$path) && is_file($root.'/panel/index.html')) {
+// Yönetim tek sayfa: klasörü sitenin varsayılan dilinden (/yonetim/ ya da /manage/; derlenen hangisiyse). Altında
+// dosyası olmayan, uzantısız her adres index.html (.htaccess'teki kural). 5.x'in /panel/'i render.php'de 301 alır.
+if (preg_match('#^/(yonetim|manage)/#', $path, $admin) && ! preg_match('#\.[a-z0-9]+$#i', $path) && ! is_file($root.$path) && is_file($root.'/'.$admin[1].'/index.html')) {
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-cache, no-store, must-revalidate');
-    readfile($root.'/panel/index.html');
-
-    return true;
-}
-// 3. Arayüz Portalı tek sayfa: yalnızca app/index.html derlenmişse /app/* SPA olarak sunulur.
-if (is_file($root.'/app/index.html') && ($path === '/app' || str_starts_with($path, '/app/')) && ! preg_match('#\.[a-z0-9]+$#i', $path) && ! is_file($root.$path)) {
-    if ($path === '/app') {
-        header('Location: /app/', true, 301);
-
-        return true;
-    }
-    header('Content-Type: text/html; charset=utf-8');
-    header('Cache-Control: no-cache, no-store, must-revalidate');
-    readfile($root.'/app/index.html');
+    readfile($root.'/'.$admin[1].'/index.html');
 
     return true;
 }
@@ -114,8 +102,9 @@ if (in_array($path, ['/km-manifest.json', '/km-blocks.json'], true) || preg_matc
 
     return true;
 }
-// Gerçek klasörler (assets, media, panel, _ui ve derlendiyse app) ve dosyalar doğrudan; eğik çizgisiz gelirse tamamlanır.
-$static = (bool) preg_match('#^/(assets|media|panel|_ui)(/|$)#', $path) || (is_file($root.'/app/index.html') && (bool) preg_match('#^/app(/|$)#', $path));
+// Gerçek klasörler (assets, media, yönetim, _ui ve derlendiyse app) ve dosyalar doğrudan; eğik çizgisiz gelirse
+// tamamlanır. panel/'de yalnızca SDK dosyası kalır (dosyası olmayan eski adresi render.php yönlendirir).
+$static = (bool) preg_match('#^/(assets|media|yonetim|manage|_ui)(/|$)#', $path) || (is_file($root.'/app/index.html') && (bool) preg_match('#^/app(/|$)#', $path));
 if ($static && is_dir($root.$path) && ! str_ends_with($path, '/')) {
     header('Location: '.$path.'/', true, 301);
 

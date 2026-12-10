@@ -7,8 +7,11 @@
  * (sözlüğe derin birleşir) ve aşağıdakiler.
  */
 
-/** Sunucu tarafındaki deneme türleri (KODMOB_E2E_TYPES; config/kodmob.php e2e_types). */
-export const TYPES = ['Tests\\Support\\Portfolio\\ProjectType', 'Tests\\Support\\Portfolio\\ServiceType', 'Tests\\Support\\Portfolio\\ReferenceType'];
+/**
+ * Sunucu tarafındaki deneme türleri (KODMOB_E2E_TYPES; config/kodmob.php e2e_types). İlanlar üye girişli tür
+ * (tests/Support/Taxonomy/AdType; app'te Kayıtlarım, 6.0 aşama 4b2).
+ */
+export const TYPES = ['Tests\\Support\\Portfolio\\ProjectType', 'Tests\\Support\\Portfolio\\ServiceType', 'Tests\\Support\\Portfolio\\ReferenceType', 'Tests\\Support\\Taxonomy\\AdType'];
 
 const page = (name) => ({ template: `pages/${name}/index.njk`, script: `pages/${name}/main.js` });
 
@@ -20,6 +23,6 @@ export const ROUTES = [
 
 /** Başlangıç profilinin site.config.js `SITE`'ına eklenenler. */
 export const SITE = {
-    contentTypes: ['projects', 'services', 'references'],
+    contentTypes: ['projects', 'services', 'references', 'ads'],
     vocab: { projectCategories: 'projects.categories' },
 };

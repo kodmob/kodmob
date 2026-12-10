@@ -15,7 +15,8 @@ import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
 import { TableNodes } from './richtext-table.js';
-import { defaultLocale } from './meta.js';
+import { defaultLocale } from './content-meta.js';
+import { t } from '../shell/i18n.js';
 
 /**
  * Eski (WordPress) içerikteki blok yorumları (<!-- wp:… -->) ve bloklar arasındaki satır sonları
@@ -47,9 +48,9 @@ export function kmRichText(get, set, locale = () => 'tr') {
                     }),
                     Image.configure({ HTMLAttributes: { loading: 'lazy', decoding: 'async' } }),
                     ...TableNodes,
-                    Placeholder.configure({ placeholder: 'Yazmaya başlayın… Başlık için araç çubuğunu ya da "## " kısayolunu kullanın.' }),
+                    Placeholder.configure({ placeholder: t('editor.rte.placeholder') }),
                 ],
-                editorProps: { attributes: { class: 'prose rte-content', 'aria-label': 'Yazı içeriği', 'aria-multiline': 'true', role: 'textbox' } },
+                editorProps: { attributes: { class: 'prose rte-content', 'aria-label': t('editor.rte.content'), 'aria-multiline': 'true', role: 'textbox' } },
                 onUpdate: ({ editor: e }) => set(e.isEmpty ? '' : e.getHTML()),
                 onTransaction: () => {
                     this.tick++;
@@ -79,7 +80,7 @@ export function kmRichText(get, set, locale = () => 'tr') {
 
         link() {
             const previous = editor.getAttributes('link').href || '';
-            const url = window.prompt('Bağlantı adresi (boş bırakırsanız bağlantı kaldırılır):', previous);
+            const url = window.prompt(t('editor.rte.linkPrompt'), previous);
             if (url === null) return;
             const chain = editor.chain().focus().extendMarkRange('link');
             url.trim() === '' ? chain.unsetLink().run() : chain.setLink({ href: url.trim() }).run();

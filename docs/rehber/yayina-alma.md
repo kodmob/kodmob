@@ -49,7 +49,7 @@ php /home/<kullanıcı>/…/kodmob-core/artisan schedule:run
 
 ## Oldu mu?
 
-- Site açılıyor, `/panel/`'den giriş yapılıyor.
+- Site açılıyor, `/yonetim/`'den (İngilizce varsayılan dilli sitede `/manage/`) giriş yapılıyor.
 - Panelde **Sistem Sağlığı › Kurulum** kırmızı değil (SSH varsa: `php artisan kodmob:deploy --check`).
 - Panelde **Sistem Sağlığı** kırmızı uyarı göstermiyor; cron kurduysan bir dakika sonra "Arka plan: çalışıyor".
 - Arama motorlarına açmak için `kodmob-frontend/.env.production`'da `SITE_INDEXABLE=true` (yoksa bütün sayfalar

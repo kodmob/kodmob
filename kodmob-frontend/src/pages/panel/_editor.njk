@@ -11,34 +11,34 @@
   <div>
     {# ============================================================ üst çubuk #}
     <div class="pn-bar">
-      <a :href="$href('list', { type: type })" class="btn-icon" :aria-label="meta.label + ' listesine dön'"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></a>
+      <a :href="$href('list', { type: type })" class="btn-icon" :aria-label="$t('editor.back', { name: meta.label })"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></a>
       <div class="min-w-0 flex-1">
         <p class="pn-bar-title" x-text="title || (id ? meta.singular : meta.newLabel)"></p>
         <p class="pn-bar-meta">
           <span class="badge" :class="status[item.status]?.badge" x-text="status[item.status]?.label"></span>
-          <span x-show="item.modified" x-text="'Son kayıt ' + relative(item.modified)"></span>
-          <span class="pn-dirty" x-show="dirty" x-cloak>● Kaydedilmedi</span>
+          <span x-show="item.modified" x-text="$t('editor.lastSaved', { when: relative(item.modified) })"></span>
+          <span class="pn-dirty" x-show="dirty" x-cloak>● <span x-t="editor.unsaved"></span></span>
         </p>
       </div>
-      <a :href="builderUrl" class="btn btn-secondary btn-sm" x-show="builderUrl" x-cloak data-testid="editor-builder"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-pen-tool"/></svg> Sayfa düzenleyicide aç</a>
-      <a :href="publicUrl" target="_blank" rel="noopener" class="btn btn-ghost btn-sm max-sm:hidden" x-show="publicUrl && !dirty" x-cloak><svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"/></svg> Sitede gör</a>
+      <a :href="builderUrl" class="btn btn-secondary btn-sm" x-show="builderUrl" x-cloak data-testid="editor-builder"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-pen-tool"/></svg> <span x-t="editor.openBuilder"></span></a>
+      <a :href="publicUrl" target="_blank" rel="noopener" class="btn btn-ghost btn-sm max-sm:hidden" x-show="publicUrl && !dirty" x-cloak><svg class="icon icon-sm" aria-hidden="true"><use href="#i-external"/></svg> <span x-t="editor.viewOnSite"></span></a>
       <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
-        <button type="button" class="btn btn-ghost btn-sm" @click="open = !open" :aria-expanded="open" title="Çeviri için JSON dışa / içe aktar"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"/></svg> JSON</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="open = !open" :aria-expanded="open" x-t:title="editor.jsonTitle"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-code"/></svg> JSON</button>
         <div class="pn-menu right-0 w-72" x-show="open" x-cloak x-transition.origin.top.right>
           <button type="button" class="menu-item" @click="open = false; exportJson()">
             <svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"/></svg>
-            <span x-text="'Dışa aktar · ' + (schema.localized.length ? locales[tab] : (locales[item.locale] || 'Yazı'))"></span>
+            <span x-text="$t('editor.exportTo', { name: schema.localized.length ? locales[tab] : (locales[item.locale] || $t('editor.post')) })"></span>
           </button>
           <button type="button" class="menu-item" @click="open = false; openImport()">
             <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"/></svg>
-            <span>İçe aktar (boş alanları doldur)…</span>
+            <span x-t="editor.importMenu"></span>
           </button>
         </div>
       </div>
-      <button type="button" class="btn-icon text-danger" x-show="id && $store.session.can('km_delete_content')" @click="remove()" aria-label="Sil" title="Sil"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>
-      <button type="button" class="btn btn-primary" @click="save()" :disabled="saving" title="Kaydet (Ctrl+S)">
+      <button type="button" class="btn-icon text-danger" x-show="id && $store.session.can('km_delete_content')" @click="remove()" x-t:aria-label="ui.delete" x-t:title="ui.delete"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>
+      <button type="button" class="btn btn-primary" @click="save()" :disabled="saving" x-t:title="editor.saveShortcut">
         <svg class="icon icon-sm animate-spin" aria-hidden="true" x-show="saving" x-cloak><use href="#i-loader"/></svg>
-        <span x-text="saving ? 'Kaydediliyor…' : 'Kaydet'">Kaydet</span>
+        <span x-text="saving ? $t('ui.saving') : $t('ui.save')"></span>
       </button>
     </div>
 
@@ -47,7 +47,7 @@
       <div class="pn-editor-main">
         <template x-if="schema.localized.length">
           <section class="card">
-            <div class="pn-locale-tabs" role="tablist" aria-label="Dil" data-testid="locale-tabs">
+            <div class="pn-locale-tabs" role="tablist" x-t:aria-label="editor.language" data-testid="locale-tabs">
               <template x-for="code in addedLocales()" :key="code">
                 <button type="button" role="tab" class="pn-locale-tab" :aria-selected="tab === code" @click="tab = code" :data-locale="code">
                   <img class="flag" :src="'/assets/img/flags/' + code + '.svg'" alt="" width="20" height="14">
@@ -56,12 +56,12 @@
                 </button>
               </template>
               <div class="relative pb-2" x-show="missingLocales().length" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
-                <button type="button" class="btn btn-ghost btn-sm" @click="open = !open" :aria-expanded="open" data-testid="locale-add"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> Dil ekle</button>
+                <button type="button" class="btn btn-ghost btn-sm" @click="open = !open" :aria-expanded="open" data-testid="locale-add"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> <span x-t="languages.add"></span></button>
                 <div class="pn-menu right-auto left-0" x-show="open" x-cloak x-transition.origin.top.left>
                   <template x-for="code in missingLocales()" :key="code">
                     <button type="button" class="menu-item" @click="open = false; openAdder(code)" :data-locale="code">
                       <img class="flag" :src="'/assets/img/flags/' + code + '.svg'" alt="" width="20" height="14">
-                      <span x-text="locales[code] + (localeInactive(code) ? ' (sitede kapalı)' : '')"></span>
+                      <span x-text="locales[code] + (localeInactive(code) ? ' (' + $t('editor.offOnSite') + ')' : '')"></span>
                     </button>
                   </template>
                 </div>
@@ -69,33 +69,33 @@
               <div class="ml-auto" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
                 <button type="button" class="btn btn-ghost btn-sm" @click="open = !open" :aria-expanded="open" :disabled="translating === tab">
                   <svg class="icon icon-sm" :class="translating === tab && 'animate-spin'" aria-hidden="true"><use :href="translating === tab ? '#i-loader' : '#i-copy'"/></svg>
-                  <span x-text="translating === tab ? 'Çevriliyor…' : 'Dil işlemleri'"></span>
+                  <span x-text="translating === tab ? $t('editor.translating') : $t('editor.languageActions')"></span>
                 </button>
                 <div class="pn-menu" x-show="open" x-cloak x-transition.origin.top.right>
                   <template x-for="code in addedLocales().filter((c) => c !== tab)" :key="'copy-' + code">
-                    <button type="button" class="menu-item" @click="open = false; copyFrom(code)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"/></svg> <span x-text="locales[code] + ' içeriğini kopyala'"></span></button>
+                    <button type="button" class="menu-item" @click="open = false; copyFrom(code)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"/></svg> <span x-text="$t('editor.copyFrom', { name: locales[code] })"></span></button>
                   </template>
                   <template x-for="code in (translatorReady() ? addedLocales().filter((c) => c !== tab) : [])" :key="'ai-' + code">
-                    <button type="button" class="menu-item" @click="open = false; translateInto(code)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sparkles"/></svg> <span x-text="locales[code] + ' dilinden Jarvis ile çevir'"></span></button>
+                    <button type="button" class="menu-item" @click="open = false; translateInto(code)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sparkles"/></svg> <span x-text="$t('editor.translateFrom', { name: locales[code] })"></span></button>
                   </template>
-                  <button type="button" class="menu-item" x-show="localeStale(tab)" @click="open = false; markCurrent(tab)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg> <span>Güncel say</span></button>
-                  <button type="button" class="menu-item text-danger" x-show="addedLocales().length > 1" @click="open = false; removeLocale(tab)" data-testid="locale-remove"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg> <span x-text="locales[tab] + ' dilini kaldır'"></span></button>
+                  <button type="button" class="menu-item" x-show="localeStale(tab)" @click="open = false; markCurrent(tab)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg> <span x-t="editor.markCurrent"></span></button>
+                  <button type="button" class="menu-item text-danger" x-show="addedLocales().length > 1" @click="open = false; removeLocale(tab)" data-testid="locale-remove"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg> <span x-text="$t('editor.removeLanguage', { name: locales[tab] })"></span></button>
                 </div>
               </div>
             </div>
             <p class="pn-locale-note" x-show="localeStale(tab)" data-testid="locale-stale">
               <svg class="icon icon-sm shrink-0" aria-hidden="true"><use href="#i-alert"/></svg>
-              <span class="flex-1" x-text="'Güncellenmeli: ' + locales[sourceLocale()] + ' metni bu çeviriden sonra değişti.'"></span>
-              <button type="button" class="btn btn-secondary btn-sm" x-show="translatorReady()" @click="translateInto(sourceLocale())" :disabled="translating === tab">Jarvis ile güncelle</button>
-              <button type="button" class="btn btn-ghost btn-sm" @click="markCurrent(tab)">Güncel say</button>
+              <span class="flex-1" x-text="$t('editor.staleNote', { name: locales[sourceLocale()] })"></span>
+              <button type="button" class="btn btn-secondary btn-sm" x-show="translatorReady()" @click="translateInto(sourceLocale())" :disabled="translating === tab" x-t="editor.updateWithJarvis"></button>
+              <button type="button" class="btn btn-ghost btn-sm" @click="markCurrent(tab)" x-t="editor.markCurrent"></button>
             </p>
             <p class="pn-locale-note" x-show="schema.localeKey && !localeFilled(tab)">
               <svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg>
-              <span>Bu dilde başlık boş: kaydetmek için başlık yazın ya da dili kaldırın.</span>
+              <span x-t="editor.emptyTitle"></span>
             </p>
             <p class="pn-locale-note is-muted" x-show="localeFilled(tab) && !localePublished(tab)">
               <svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg>
-              <span x-text="locales[tab] + ' taslak: bu dilin sitesinde görünmez. Hazır olunca sağdaki Diller bölümünden yayına alın.'"></span>
+              <span x-text="$t('editor.localeDraft', { name: locales[tab] })"></span>
             </p>
             <template x-for="g in localizedGroups" :key="tab + g.name">
               <div class="pn-group">
@@ -109,10 +109,10 @@
             </template>
             <template x-for="g in galleries()" :key="'cap-' + tab + g.name">
               <div class="pn-group" x-show="item[g.name].length">
-                <h3 class="pn-group-title">Galeri açıklamaları</h3>
+                <h3 class="pn-group-title" x-t="editor.galleryCaptions"></h3>
                 <div class="pn-captions">
                   <template x-for="(img, i) in item[g.name]" :key="img.id + '-' + i">
-                    <label class="pn-caption"><img :src="img.src" alt=""><input class="input" x-model="item.i18n[tab][g.captions][i]" :placeholder="(i + 1) + '. görselin açıklaması'"></label>
+                    <label class="pn-caption"><img :src="img.src" alt=""><input class="input" x-model="item.i18n[tab][g.captions][i]" :placeholder="$t('editor.imageCaption', { n: i + 1 })"></label>
                   </template>
                 </div>
               </div>
@@ -135,26 +135,26 @@
       {# ============================================================ sağ: yayın + ortak alanlar #}
       <aside class="pn-editor-side">
         <section class="card pn-group-card">
-          <h3 class="pn-group-title">Yayın durumu</h3>
+          <h3 class="pn-group-title" x-t="editor.publishState"></h3>
           <label class="pn-switch">
             <input type="checkbox" class="peer sr-only" x-model="published" :disabled="!$store.session.can('km_publish_content')">
             <span class="pn-switch-track" aria-hidden="true"></span>
-            <span><span class="field-label block" x-text="published ? 'Yayında' : 'Taslak'"></span><span class="field-help" x-text="published ? 'Kaydedince sitede görünür.' : 'Sitede görünmez; hazır olunca açın.'"></span></span>
+            <span><span class="field-label block" x-text="published ? $t('editor.live') : $t('editor.draft')"></span><span class="field-help" x-text="published ? $t('editor.liveHelp') : $t('editor.draftHelp')"></span></span>
           </label>
-          <p class="text-sm text-ink-2" x-show="!$store.session.can('km_publish_content')" x-cloak>Yayınlama yetkiniz yok: kaydettikleriniz taslak kalır, Editör ya da Yönetici yayınlar.</p>
+          <p class="text-sm text-ink-2" x-show="!$store.session.can('km_publish_content')" x-cloak x-t="editor.noPublish"></p>
           {# Üyenin kaydı (types.js `members`): sahip, bitiş, onay / ret #}
           <template x-if="item.owner">
             <div class="flex flex-col gap-3 border-t border-line pt-4" data-testid="member-review">
-              <p class="text-sm"><span class="field-label">Üye</span> · <span x-text="item.owner.name"></span></p>
-              <p class="text-sm text-ink-2" x-show="item.expires_at" x-text="(item.status === 'expired' ? 'Süresi doldu: ' : 'Yayında kalma: ') + new Date(item.expires_at).toLocaleDateString('tr-TR')"></p>
-              <p class="text-sm text-ink-2" x-show="item.status === 'rejected' && item.review_note" x-text="'Ret gerekçesi: ' + item.review_note"></p>
+              <p class="text-sm"><span class="field-label" x-t="editor.member"></span> · <span x-text="item.owner.name"></span></p>
+              <p class="text-sm text-ink-2" x-show="item.expires_at" x-text="$t(item.status === 'expired' ? 'editor.expired' : 'editor.expires', { date: new Date(item.expires_at).toLocaleDateString('tr-TR') })"></p>
+              <p class="text-sm text-ink-2" x-show="item.status === 'rejected' && item.review_note" x-text="$t('editor.rejectReasonValue', { note: item.review_note })"></p>
               <template x-if="item.status === 'pending' && $store.session.can('km_publish_content')">
                 <div class="flex flex-col gap-2">
-                  <label class="field-label" for="f-review-note">Ret gerekçesi</label>
-                  <textarea id="f-review-note" class="input" rows="2" maxlength="500" x-model="reviewNote" placeholder="Reddederseniz üyeye gösterilir"></textarea>
+                  <label class="field-label" for="f-review-note" x-t="editor.rejectReason"></label>
+                  <textarea id="f-review-note" class="input" rows="2" maxlength="500" x-model="reviewNote" x-t:placeholder="editor.rejectReasonPlaceholder"></textarea>
                   <div class="flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-primary btn-sm" @click="review(true)" :disabled="reviewing" data-testid="review-approve">Onayla ve yayınla</button>
-                    <button type="button" class="btn btn-secondary btn-sm" @click="review(false)" :disabled="reviewing" data-testid="review-reject">Reddet</button>
+                    <button type="button" class="btn btn-primary btn-sm" @click="review(true)" :disabled="reviewing" data-testid="review-approve" x-t="editor.approve"></button>
+                    <button type="button" class="btn btn-secondary btn-sm" @click="review(false)" :disabled="reviewing" data-testid="review-reject" x-t="editor.reject"></button>
                   </div>
                 </div>
               </template>
@@ -163,7 +163,7 @@
           {# Kendi sayfası olan türde: son 30 günün görüntülenmesi (kodmob-core ContentStats; bot sayılmaz) #}
           <template x-if="item.views">
             <div class="flex flex-col gap-2 border-t border-line pt-4" data-testid="views">
-              <p class="text-sm"><span class="field-label">Görüntülenme</span> · <span x-text="item.views.total.toLocaleString('tr-TR') + ' (son ' + item.views.days + ' gün)'"></span></p>
+              <p class="text-sm"><span class="field-label" x-t="editor.views"></span> · <span x-text="item.views.total.toLocaleString('tr-TR') + ' ' + $t('editor.lastDays', { count: item.views.days })"></span></p>
               <div class="pn-spark" aria-hidden="true">
                 <template x-for="(n, i) in item.views.daily" :key="i"><span :style="{ '--h': Math.round(100 * n / Math.max(1, ...item.views.daily)) + '%' }" :title="n"></span></template>
               </div>
@@ -171,32 +171,32 @@
           </template>
           <template x-if="hasLanguages()">
             <div class="flex flex-col gap-2 border-t border-line pt-4" data-testid="locale-status">
-              <p class="field-label">Diller</p>
+              <p class="field-label" x-t="editor.languages"></p>
               <ul class="pn-langs">
                 <template x-for="code in addedLocales()" :key="code">
                   <li class="pn-lang" :data-locale="code">
                     <img class="flag" :src="'/assets/img/flags/' + code + '.svg'" alt="" width="20" height="14">
                     <button type="button" class="min-w-0 flex-1 truncate text-left text-sm font-medium text-ink" @click="tab = code" x-text="locales[code]"></button>
-                    <span class="badge badge-warning" x-show="localeStale(code)">Güncellenmeli</span>
-                    <label class="pn-switch" :title="localePublished(code) ? 'Bu dilde yayında' : 'Bu dil taslak'">
-                      <input type="checkbox" class="peer sr-only" :checked="localePublished(code)" @change="setLocalePublished(code, $event.target.checked)" :disabled="!$store.session.can('km_publish_content')" :aria-label="locales[code] + ' yayında'">
+                    <span class="badge badge-warning" x-show="localeStale(code)" x-t="editor.stale"></span>
+                    <label class="pn-switch" :title="localePublished(code) ? $t('editor.liveInLanguage') : $t('editor.languageDraft')">
+                      <input type="checkbox" class="peer sr-only" :checked="localePublished(code)" @change="setLocalePublished(code, $event.target.checked)" :disabled="!$store.session.can('km_publish_content')" :aria-label="$t('languages.isLive', { name: locales[code] })">
                       <span class="pn-switch-track" aria-hidden="true"></span>
                     </label>
                   </li>
                 </template>
               </ul>
-              <p class="field-help">Kayıt yayındayken yalnızca açık diller sitede görünür.</p>
+              <p class="field-help" x-t="editor.languagesHelp"></p>
             </div>
           </template>
         </section>
         <template x-if="type === 'posts'">
           <section class="card pn-group-card" data-testid="post-translations">
-            <h3 class="pn-group-title">Diller</h3>
-            <p class="text-sm text-ink-2" x-show="!item.id">Kaydettikten sonra yazının diğer dillerdeki karşılıklarını buradan oluşturabilirsiniz.</p>
+            <h3 class="pn-group-title" x-t="editor.languages"></h3>
+            <p class="text-sm text-ink-2" x-show="!item.id" x-t="editor.postLanguagesHelp"></p>
             <p class="pn-locale-note m-0" x-show="postStale()">
               <svg class="icon icon-sm shrink-0" aria-hidden="true"><use href="#i-alert"/></svg>
-              <span class="flex-1">Güncellenmeli: kaynak yazı bu çeviriden sonra değişti.</span>
-              <button type="button" class="btn btn-ghost btn-sm" @click="markPostCurrent()">Güncel say</button>
+              <span class="flex-1" x-t="editor.postStale"></span>
+              <button type="button" class="btn btn-ghost btn-sm" @click="markPostCurrent()" x-t="editor.markCurrent"></button>
             </p>
             <ul class="pn-langs" x-show="item.id">
               <template x-for="t in postTranslations()" :key="t.code">
@@ -206,36 +206,36 @@
                     <span class="block truncate text-sm font-medium text-ink" x-text="t.id ? t.title : locales[t.code]"></span>
                     <span class="flex flex-wrap gap-1 text-xs text-muted">
                       <span x-text="locales[t.code]" x-show="t.id"></span>
-                      <span x-show="!t.id">Çevirisi yok</span>
-                      <span x-show="t.source">· kaynak</span>
-                      <span x-show="t.current">· bu yazı</span>
+                      <span x-show="!t.id" x-t="editor.noTranslation"></span>
+                      <span x-show="t.source" x-text="'· ' + $t('editor.source')"></span>
+                      <span x-show="t.current" x-text="'· ' + $t('editor.thisPost')"></span>
                     </span>
                   </span>
                   <template x-if="t.id">
                     <span class="flex shrink-0 items-center gap-1">
-                      <span class="badge badge-warning" x-show="t.stale && !(t.current && item.translation_current)">Güncellenmeli</span>
+                      <span class="badge badge-warning" x-show="t.stale && !(t.current && item.translation_current)" x-t="editor.stale"></span>
                       <span class="badge" :class="status[t.status]?.badge" x-text="status[t.status]?.label"></span>
-                      <a :href="$href('editor', { type: 'posts', id: t.id })" class="btn-icon" x-show="!t.current" :aria-label="locales[t.code] + ' yazısını düzenle'"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-pencil"/></svg></a>
+                      <a :href="$href('editor', { type: 'posts', id: t.id })" class="btn-icon" x-show="!t.current" :aria-label="$t('editor.editPost', { name: locales[t.code] })"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-pencil"/></svg></a>
                     </span>
                   </template>
                   <template x-if="!t.id">
                     <div class="relative shrink-0" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
                       <button type="button" class="btn btn-secondary btn-sm" @click="open = !open" :aria-expanded="open" :disabled="!!translating">
                         <svg class="icon icon-sm animate-spin" aria-hidden="true" x-show="translating === t.code" x-cloak><use href="#i-loader"/></svg>
-                        <span x-text="translating === t.code ? 'Oluşturuluyor…' : 'Oluştur'"></span>
+                        <span x-text="translating === t.code ? $t('editor.creating') : $t('editor.create')"></span>
                       </button>
                       <div class="pn-menu right-0 w-64" x-show="open" x-cloak x-transition.origin.top.right>
-                        <button type="button" class="menu-item" @click="open = false; createPostTranslation(t.code, 'copy')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"/></svg> <span>Bu yazıdan kopyala</span></button>
-                        <button type="button" class="menu-item" x-show="translatorReady()" @click="open = false; createPostTranslation(t.code, 'ai')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sparkles"/></svg> <span>Jarvis ile çevir</span></button>
-                        <button type="button" class="menu-item" @click="open = false; createPostTranslation(t.code, 'empty')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> <span>Boş yazı</span></button>
-                        <button type="button" class="menu-item" @click="open = false; openLinker(t.code)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg> <span>Var olan yazıyı bağla…</span></button>
+                        <button type="button" class="menu-item" @click="open = false; createPostTranslation(t.code, 'copy')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"/></svg> <span x-t="editor.copyThisPost"></span></button>
+                        <button type="button" class="menu-item" x-show="translatorReady()" @click="open = false; createPostTranslation(t.code, 'ai')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sparkles"/></svg> <span x-t="editor.translateJarvis"></span></button>
+                        <button type="button" class="menu-item" @click="open = false; createPostTranslation(t.code, 'empty')"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> <span x-t="editor.emptyPost"></span></button>
+                        <button type="button" class="menu-item" @click="open = false; openLinker(t.code)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"/></svg> <span x-t="editor.linkExisting"></span></button>
                       </div>
                     </div>
                   </template>
                 </li>
               </template>
             </ul>
-            <button type="button" class="btn btn-ghost btn-sm self-start text-danger" x-show="item.id && groupSize() > 1" @click="unlinkPost()">Bu yazıyı gruptan ayır</button>
+            <button type="button" class="btn btn-ghost btn-sm self-start text-danger" x-show="item.id && groupSize() > 1" @click="unlinkPost()" x-t="editor.unlink"></button>
           </section>
         </template>
         <template x-if="item && (meta.record === 'post' || hasPage) && $store.session.me?.seo?.enabled">
@@ -251,7 +251,7 @@
             </div>
           </section>
         </template>
-        <p class="px-1 text-xs text-muted">Kısayol: <kbd class="pn-kbd">Ctrl</kbd> + <kbd class="pn-kbd">S</kbd> kaydeder.</p>
+        <p class="px-1 text-xs text-muted"><span x-t="editor.shortcut"></span> <kbd class="pn-kbd">Ctrl</kbd> + <kbd class="pn-kbd">S</kbd> <span x-t="editor.shortcutSaves"></span></p>
       </aside>
     </div>
   </div>
@@ -265,27 +265,27 @@
         <section class="pn-modal max-w-lg" role="dialog" aria-modal="true" aria-labelledby="adder-title" @keydown.escape.window="adder.busy || (adder.open = false)" data-testid="locale-adder">
           <header class="pn-modal-head">
             <img class="flag" :src="'/assets/img/flags/' + adder.code + '.svg'" alt="" width="20" height="14">
-            <h2 id="adder-title" class="h3" x-text="locales[adder.code] + ' ekle'"></h2>
-            <button type="button" class="btn-icon ml-auto" @click="adder.open = false" :disabled="!!adder.busy" aria-label="Kapat"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+            <h2 id="adder-title" class="h3" x-text="$t('editor.addTitle', { name: locales[adder.code] })"></h2>
+            <button type="button" class="btn-icon ml-auto" @click="adder.open = false" :disabled="!!adder.busy" x-t:aria-label="ui.close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
           </header>
           <div class="flex flex-col gap-3 p-5">
-            <label class="check pn-choice" x-show="localeFilled(adder.code)"><input type="radio" name="adder-mode" value="keep" x-model="adder.mode"><span><strong>Kayıtlı metinle geri ekle</strong><span class="field-help block">Bu dil daha önce kaldırılmış; metinleri duruyor.</span></span></label>
-            <label class="check pn-choice" x-show="addedLocales().length"><input type="radio" name="adder-mode" value="copy" x-model="adder.mode"><span><strong>Başka dilden kopyala</strong><span class="field-help block">Metinler kopyalanır, siz çevirirsiniz. Adres kopyalanmaz.</span></span></label>
-            <label class="check pn-choice" x-show="addedLocales().length && translatorReady()"><input type="radio" name="adder-mode" value="ai" x-model="adder.mode"><span><strong>Jarvis ile çevir</strong><span class="field-help block">Metinler Claude ile çevrilir; kaydetmeden önce gözden geçirin.</span></span></label>
-            <label class="check pn-choice"><input type="radio" name="adder-mode" value="empty" x-model="adder.mode"><span><strong>Boş başla</strong><span class="field-help block">Alanları kendiniz doldurursunuz.</span></span></label>
+            <label class="check pn-choice" x-show="localeFilled(adder.code)"><input type="radio" name="adder-mode" value="keep" x-model="adder.mode"><span><strong x-t="editor.adder.keep"></strong><span class="field-help block" x-t="editor.adder.keepHelp"></span></span></label>
+            <label class="check pn-choice" x-show="addedLocales().length"><input type="radio" name="adder-mode" value="copy" x-model="adder.mode"><span><strong x-t="editor.adder.copy"></strong><span class="field-help block" x-t="editor.adder.copyHelp"></span></span></label>
+            <label class="check pn-choice" x-show="addedLocales().length && translatorReady()"><input type="radio" name="adder-mode" value="ai" x-model="adder.mode"><span><strong x-t="editor.translateJarvis"></strong><span class="field-help block" x-t="editor.adder.aiHelp"></span></span></label>
+            <label class="check pn-choice"><input type="radio" name="adder-mode" value="empty" x-model="adder.mode"><span><strong x-t="editor.adder.empty"></strong><span class="field-help block" x-t="editor.adder.emptyHelp"></span></span></label>
             <div class="field" x-show="['copy', 'ai'].includes(adder.mode) && addedLocales().length > 1">
-              <label class="field-label" for="adder-from">Kaynak dil</label>
+              <label class="field-label" for="adder-from" x-t="editor.sourceLanguage"></label>
               <select id="adder-from" class="input" x-model="adder.from">
                 <template x-for="code in addedLocales()" :key="code"><option :value="code" x-text="locales[code]" :selected="code === adder.from"></option></template>
               </select>
             </div>
-            <p class="text-sm text-ink-2">Yeni dil <strong>taslak</strong> eklenir; gözden geçirip yayına alın. <strong>Kaydet</strong>'e basana kadar hiçbir şey yazılmaz.</p>
+            <p class="text-sm text-ink-2"><span x-t="editor.adder.note"></span> <span x-t="editor.nothingWritten"></span></p>
           </div>
           <footer class="pn-modal-foot">
-            <button type="button" class="btn btn-ghost" @click="adder.open = false" :disabled="!!adder.busy">Vazgeç</button>
+            <button type="button" class="btn btn-ghost" @click="adder.open = false" :disabled="!!adder.busy" x-t="ui.cancel"></button>
             <button type="button" class="btn btn-primary" @click="addLocale()" :disabled="!!adder.busy" data-testid="locale-adder-ok">
               <svg class="icon icon-sm animate-spin" aria-hidden="true" x-show="adder.busy" x-cloak><use href="#i-loader"/></svg>
-              <span x-text="adder.busy ? 'Çevriliyor…' : 'Ekle'"></span>
+              <span x-text="adder.busy ? $t('editor.translating') : $t('editor.add')"></span>
             </button>
           </footer>
         </section>
@@ -300,23 +300,23 @@
       <div class="pn-modal-wrap">
         <section class="pn-modal max-w-lg" role="dialog" aria-modal="true" aria-labelledby="linker-title" @keydown.escape.window="linker.open = false">
           <header class="pn-modal-head">
-            <h2 id="linker-title" class="h3" x-text="locales[linker.code] + ' yazısını bağla'"></h2>
-            <button type="button" class="btn-icon ml-auto" @click="linker.open = false" aria-label="Kapat"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+            <h2 id="linker-title" class="h3" x-text="$t('editor.linkTitle', { name: locales[linker.code] })"></h2>
+            <button type="button" class="btn-icon ml-auto" @click="linker.open = false" x-t:aria-label="ui.close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
           </header>
           <div class="flex flex-col gap-3 p-5">
-            <p class="text-sm text-ink-2">Seçtiğiniz yazı bu yazının çevirisi olur: sitede dil değiştirici iki yazıyı birbirine bağlar.</p>
+            <p class="text-sm text-ink-2" x-t="editor.linkHelp"></p>
             <span class="skeleton h-10" x-show="linker.busy && !linker.posts.length"></span>
-            <p class="text-sm text-muted" x-show="!linker.busy && !linker.posts.length" x-text="locales[linker.code] + ' yazı yok.'"></p>
+            <p class="text-sm text-muted" x-show="!linker.busy && !linker.posts.length" x-text="$t('editor.noPosts', { name: locales[linker.code] })"></p>
             <div class="field" x-show="linker.posts.length">
-              <label class="field-label" for="linker-post">Yazı</label>
+              <label class="field-label" for="linker-post" x-t="editor.post"></label>
               <select id="linker-post" class="input" x-model.number="linker.postId">
-                <template x-for="p in linker.posts" :key="p.id"><option :value="p.id" x-text="p.title + ((p.languages?.length || 1) > 1 ? ' (başka bir grupta)' : '')" :selected="p.id === linker.postId"></option></template>
+                <template x-for="p in linker.posts" :key="p.id"><option :value="p.id" x-text="p.title + ((p.languages?.length || 1) > 1 ? ' (' + $t('editor.inOtherGroup') + ')' : '')" :selected="p.id === linker.postId"></option></template>
               </select>
             </div>
           </div>
           <footer class="pn-modal-foot">
-            <button type="button" class="btn btn-ghost" @click="linker.open = false">Vazgeç</button>
-            <button type="button" class="btn btn-primary" @click="linkPost()" :disabled="linker.busy || !linker.postId">Bağla</button>
+            <button type="button" class="btn btn-ghost" @click="linker.open = false" x-t="ui.cancel"></button>
+            <button type="button" class="btn btn-primary" @click="linkPost()" :disabled="linker.busy || !linker.postId" x-t="editor.link"></button>
           </footer>
         </section>
       </div>
@@ -330,27 +330,27 @@
       <div class="pn-modal-wrap">
         <section class="pn-modal max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="import-title" @keydown.escape.window="importer.open = false">
           <header class="pn-modal-head">
-            <h2 id="import-title" class="h3">JSON içe aktar</h2>
-            <button type="button" class="btn-icon ml-auto" @click="importer.open = false" aria-label="Kapat"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+            <h2 id="import-title" class="h3" x-t="editor.importTitle"></h2>
+            <button type="button" class="btn-icon ml-auto" @click="importer.open = false" x-t:aria-label="ui.close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
           </header>
           <div class="flex flex-col gap-4 overflow-y-auto p-5">
-            <p class="text-sm text-ink-2">Dışa aktardığınız JSON'un çevrilmiş halini yapıştırın ya da dosyasını seçin. Hedef dildeki boş alanlar ve görsel alt metinleri doldurulur; <strong>Kaydet</strong>'e basana kadar hiçbir şey yazılmaz.</p>
+            <p class="text-sm text-ink-2"><span x-t="editor.importHelp"></span> <span x-t="editor.nothingWritten"></span></p>
             <div class="flex flex-wrap items-end gap-3">
               <div class="field min-w-40 flex-1" x-show="schema.localized.length">
-                <label class="field-label" for="import-locale">Hedef dil</label>
+                <label class="field-label" for="import-locale" x-t="editor.targetLanguage"></label>
                 <select id="import-locale" class="input" x-model="importer.locale">
                   <template x-for="code in addedLocales()" :key="code"><option :value="code" x-text="locales[code]" :selected="code === importer.locale"></option></template>
                 </select>
               </div>
-              <label class="btn btn-secondary"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"/></svg> Dosya seç<input type="file" accept="application/json,.json" class="sr-only" @change="importFile($event.target.files); $event.target.value = ''"></label>
+              <label class="btn btn-secondary"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"/></svg> <span x-t="editor.chooseFile"></span><input type="file" accept="application/json,.json" class="sr-only" @change="importFile($event.target.files); $event.target.value = ''"></label>
             </div>
             <textarea class="input font-mono text-xs" rows="12" x-model="importer.text" placeholder='{ "format": "kodmob-record", "fields": { … } }' aria-label="JSON"></textarea>
-            <label class="check"><input type="checkbox" x-model="importer.overwrite"> <span>Dolu alanların da üzerine yaz</span></label>
+            <label class="check"><input type="checkbox" x-model="importer.overwrite"> <span x-t="editor.overwrite"></span></label>
             <p class="pn-alert" x-show="importer.error" x-text="importer.error" role="alert"></p>
           </div>
           <footer class="pn-modal-foot">
-            <button type="button" class="btn btn-ghost" @click="importer.open = false">Vazgeç</button>
-            <button type="button" class="btn btn-primary" @click="applyImport()" :disabled="!importer.text.trim()">Uygula</button>
+            <button type="button" class="btn btn-ghost" @click="importer.open = false" x-t="ui.cancel"></button>
+            <button type="button" class="btn btn-primary" @click="applyImport()" :disabled="!importer.text.trim()" x-t="editor.apply"></button>
           </footer>
         </section>
       </div>

@@ -1,0 +1,115 @@
+{# App › İçerik › Kayıtlarım (4b2; K69): türün yetkisi olmayan kişinin, üye girişli türdeki kendi kayıtları ve kısa formu.
+   Liste ve form aynı bileşen (app/entries.js `kmEntries`), adres içerik sayfalarınınki. #}
+<div class="pn-page" x-data="kmEntries(r.type, r.id, r.view)" data-testid="app-entries">
+  <template x-if="loading">
+    <div class="card card-body space-y-2"><span class="skeleton h-5 w-64"></span><span class="skeleton h-5 w-48"></span></div>
+  </template>
+
+  {# Kayıtlar #}
+  <template x-if="!loading && !failed && !editing">
+    <section class="card pn-group-card" data-testid="entries-list">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-sm text-muted" x-text="quotaText" data-testid="entries-quota"></span>
+        <a :href="newUrl" class="btn btn-primary btn-sm ml-auto" x-show="schema.verified" data-testid="entries-new">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> <span x-t="app.entry.new"></span>
+        </a>
+      </div>
+      <p class="text-sm text-ink-2" x-show="!schema.verified" x-cloak>
+        <span x-t="app.entry.unverified"></span> <a class="link" :href="verifyUrl" x-t="app.overview.verify"></a>
+      </p>
+      <p class="text-sm text-ink-2" x-show="schema.review" x-cloak x-t="app.entry.review"></p>
+      <p class="text-sm text-ink-2" x-show="daysText" x-cloak x-text="daysText"></p>
+
+      <p class="text-sm text-muted" x-show="!items.length" x-t="app.entry.empty" data-testid="entries-empty"></p>
+      <ul class="flex flex-col divide-y divide-line" x-show="items.length">
+        <template x-for="item in items" :key="item.id">
+          <li class="flex flex-wrap items-center gap-3 py-3" :data-status="item.status" data-testid="entries-item">
+            <img :src="item.image?.src" alt="" class="h-12 w-16 rounded-control object-cover" x-show="item.image" loading="lazy">
+            <span class="min-w-0 flex-1">
+              <a :href="editUrl(item)" class="block truncate font-medium text-ink hover:underline" x-text="item.title || '—'"></a>
+              <span class="block text-xs text-muted" x-show="item.expires_at && item.status === 'publish'" x-text="$t('app.entry.until', { date: dateText(item.expires_at) })"></span>
+              <span class="block text-xs text-danger" x-show="item.note" x-text="item.note"></span>
+            </span>
+            <span class="badge" :class="statusBadge(item.status)" x-text="statusLabel(item.status)"></span>
+            <a :href="item.url" class="text-sm text-primary hover:underline" x-show="item.url" x-t="app.entry.viewOnSite" target="_blank" rel="noopener"></a>
+            <a :href="editUrl(item)" class="text-sm text-primary hover:underline" x-text="item.status === 'expired' ? $t('app.entry.renew') : $t('app.entry.edit')"></a>
+            <button type="button" class="text-sm text-danger hover:underline" @click="remove(item)" x-t="app.entry.delete" data-testid="entries-delete"></button>
+          </li>
+        </template>
+      </ul>
+    </section>
+  </template>
+
+  {# Kısa form #}
+  <template x-if="!loading && !failed && editing">
+    <form class="card pn-group-card" @submit.prevent="save('publish')" novalidate data-testid="entries-form">
+      <div class="flex flex-wrap items-center gap-2">
+        <a :href="listUrl" class="btn-icon" x-t:aria-label="app.entry.back"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></a>
+        <h3 class="pn-group-title flex-1" x-text="heading"></h3>
+        <span class="badge" :class="record && statusBadge(record.status)" x-show="record" x-text="record && statusLabel(record.status)"></span>
+      </div>
+      <p class="text-sm text-danger" x-show="record?.note" x-cloak x-text="record?.note"></p>
+      <p class="text-sm text-ink-2" x-show="!schema.verified" x-cloak>
+        <span x-t="app.entry.unverified"></span> <a class="link" :href="verifyUrl" x-t="app.overview.verify"></a>
+      </p>
+
+      <template x-for="field in schema.fields" :key="field.name">
+        <div class="field" :data-field="field.name">
+          <span class="field-label" x-text="field.label + (field.required ? ' *' : '')" x-show="field.type !== 'bool'"></span>
+          <template x-if="['text', 'url', 'date', 'int', 'money'].includes(field.type)">
+            <input class="input" :type="field.type === 'url' ? 'url' : field.type === 'date' ? 'datetime-local' : field.type === 'int' ? 'number' : 'text'"
+              :inputmode="field.type === 'money' ? 'decimal' : null" :maxlength="field.max || null" x-model="form[field.name]"
+              :aria-invalid="!!errorOf(field)" :aria-label="field.label" :name="field.name">
+          </template>
+          <template x-if="['textarea', 'html', 'list'].includes(field.type)">
+            <textarea class="input" rows="4" x-model="form[field.name]" :aria-invalid="!!errorOf(field)" :aria-label="field.label" :name="field.name"></textarea>
+          </template>
+          <template x-if="field.type === 'bool'">
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="h-4 w-4 accent-primary" x-model="form[field.name]"> <span x-text="field.help || field.label"></span></label>
+          </template>
+          <template x-if="field.type === 'select'">
+            <select class="input" x-model="form[field.name]" :aria-label="field.label" :name="field.name">
+              <option value="">—</option>
+              <template x-for="o in field.options" :key="o.value"><option :value="o.value" x-text="o.label" :selected="form[field.name] === o.value"></option></template>
+            </select>
+          </template>
+          <template x-if="['multiselect', 'terms'].includes(field.type)">
+            <div class="flex flex-wrap gap-2">
+              <template x-for="o in field.options" :key="o.value">
+                <button type="button" class="pn-chip" :aria-pressed="(form[field.name] || []).includes(o.value)" @click="toggleChoice(field, o.value)"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg><span x-text="o.label"></span></button>
+              </template>
+            </div>
+          </template>
+          <template x-if="['image', 'gallery'].includes(field.type)">
+            <div class="flex flex-col gap-2">
+              <div class="flex flex-wrap gap-2">
+                <template x-for="(img, i) in imagesOf(field)" :key="img.id">
+                  <span class="relative">
+                    <img :src="img.src" :alt="img.alt || ''" class="h-20 w-28 rounded-control object-cover" loading="lazy">
+                    <button type="button" class="btn-icon absolute end-1 top-1 bg-surface/90" @click="removeImage(field, i)" x-t:aria-label="app.entry.removeImage"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+                  </span>
+                </template>
+              </div>
+              <label class="btn btn-secondary btn-sm w-max cursor-pointer" :aria-busy="uploading">
+                <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" :multiple="field.type === 'gallery'" @change="upload(field, $event)" :disabled="uploading || !schema.verified">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"/></svg>
+                <span x-text="uploading ? $t('app.entry.uploading') : $t('app.entry.addImage')"></span>
+              </label>
+            </div>
+          </template>
+          <span class="field-help" x-show="field.help && field.type !== 'bool'" x-text="field.help"></span>
+          <span class="field-error" x-show="errorOf(field)" x-text="errorOf(field)"></span>
+        </div>
+      </template>
+
+      <p class="text-sm text-ink-2" x-show="schema.review" x-cloak x-t="app.entry.review"></p>
+      <p class="text-sm text-warning" x-show="full && !(record && ['publish', 'pending'].includes(record.status))" x-cloak x-text="quotaText"></p>
+      <div class="flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary btn-sm" :disabled="busy || uploading || !schema.verified" data-testid="entries-submit"
+          x-text="schema.review ? $t('app.entry.submitReview') : $t('app.entry.submit')"></button>
+        <button type="button" class="btn btn-secondary btn-sm" @click="save('draft')" :disabled="busy || uploading || !schema.verified" x-t="app.entry.draft"></button>
+        <a :href="listUrl" class="btn btn-ghost btn-sm" x-t="app.entry.cancel"></a>
+      </div>
+    </form>
+  </template>
+</div>

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Core\Content\ContentRepository;
 use App\Core\Content\Types;
 use App\Core\Security\Capability;
 use App\Core\Security\Roles;
@@ -91,9 +92,13 @@ class TranslationsTest extends TestCase
     {
         $p = $this->project(['tr' => ['status' => 'publish']], ['tr' => ['title' => 'Tarla']]);
         Roles::setCaps('author', [Capability::ACCESS_PANEL, Capability::MANAGE_POSTS, 'km_manage_projects']);
+        $author = $this->as('author');
+        // Yazar kendi kapsamında (ContentScope): kayıt onun olmalı.
+        DB::table('contents')->where('id', $p['id'])->update(['owner_type' => 'user', 'owner_id' => $this->userId('author')]);
+        ContentRepository::forget();
         $p['locales']['en'] = ['status' => 'publish'];
         $p['i18n']['en']['title'] = 'Field';
-        $this->putJson('/v1/admin/content/projects/'.$p['id'], $p, $this->as('author'))->assertOk()
+        $this->putJson('/v1/admin/content/projects/'.$p['id'], $p, $author)->assertOk()
             ->assertJsonPath('locales.en.status', 'draft')->assertJsonPath('locales.tr.status', 'publish');
     }
 

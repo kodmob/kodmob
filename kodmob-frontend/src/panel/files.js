@@ -1,3 +1,4 @@
+import { t } from '../shell/i18n.js';
 /**
  * Panelde dosya alışverişi: JSON indirme ve seçilen dosyayı okuma.
  *
@@ -24,6 +25,6 @@ export async function readJson(source) {
     try {
         return JSON.parse(text);
     } catch {
-        throw new Error('Geçerli bir JSON değil. Dosyanın ya da yapıştırdığınız metnin tamamını kontrol edin.');
+        throw new Error(t('files.invalidJson'));
     }
 }

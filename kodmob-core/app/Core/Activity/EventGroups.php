@@ -3,6 +3,7 @@
 namespace App\Core\Activity;
 
 use App\Core\Content\Types;
+use App\Core\Http\MessageCatalog;
 use App\Core\Security\Capability;
 
 /**
@@ -18,7 +19,7 @@ final class EventGroups
     public const GROUPS = [
         // İçerik türlerinin olayları (project., service.… kayıt adıyla) ayrıca kayıttan: of().
         'content' => ['label' => 'İçerik', 'prefixes' => ['post.', 'content.', 'media.', 'records.']],
-        'site' => ['label' => 'Site', 'prefixes' => ['texts.', 'settings.', 'seo.', 'languages.']],
+        'site' => ['label' => 'Site', 'prefixes' => ['texts.', 'settings.', 'seo.', 'languages.', 'site_pages.', 'layouts.', 'blocks.', 'announcements.']],
         'jarvis' => ['label' => 'Jarvis', 'prefixes' => ['jarvis.']],
         'users' => ['label' => 'Kullanıcılar', 'prefixes' => ['users.', 'user.', 'roles.', 'role.']],
         'security' => ['label' => 'Güvenlik', 'prefixes' => ['auth.', 'security.', 'sessions.', 'profile.']],
@@ -58,10 +59,10 @@ final class EventGroups
     public const DEPARTMENTS = [
         Capability::MANAGE_POSTS => ['content'],
         Capability::MANAGE_MEDIA => ['content'],
-        Capability::MANAGE_TEXTS => ['site'],
         Capability::MANAGE_SEO => ['site'],
         Capability::MANAGE_LANGUAGES => ['site'],
         Capability::MANAGE_SETTINGS => ['site'],
+        Capability::MANAGE_ANNOUNCEMENTS => ['site'],
         Capability::MANAGE_AI => ['jarvis'],
         Capability::VIEW_USERS => ['users'],
         Capability::MANAGE_USERS => ['users'],
@@ -88,7 +89,7 @@ final class EventGroups
 
     public static function label(string $key): string
     {
-        return self::groups()[$key]['label'] ?? self::OTHER_LABEL;
+        return MessageCatalog::text(self::groups()[$key]['label'] ?? self::OTHER_LABEL);
     }
 
     /** @return list<array{value:string,label:string}> */
@@ -96,9 +97,9 @@ final class EventGroups
     {
         $out = [];
         foreach (self::groups() as $key => $group) {
-            $out[] = ['value' => $key, 'label' => $group['label']];
+            $out[] = ['value' => $key, 'label' => MessageCatalog::text($group['label'])];
         }
-        $out[] = ['value' => self::OTHER, 'label' => self::OTHER_LABEL];
+        $out[] = ['value' => self::OTHER, 'label' => MessageCatalog::text(self::OTHER_LABEL)];
 
         return $out;
     }

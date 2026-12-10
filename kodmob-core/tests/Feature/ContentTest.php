@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Core\Settings\SettingDefinition;
+use App\Modules\Content\PageTexts;
 use Tests\TestCase;
 
 class ContentTest extends TestCase
@@ -86,15 +87,15 @@ class ContentTest extends TestCase
         new SettingDefinition('x.y', 'string', '', 'X', scope: 'galaxy');
     }
 
+    /** Kayıtlı sayfa metinleri (ContentPageTexts): panel sayfası 6.0'da kalktı, kayıt ve sitedeki etkisi sürer. */
     public function test_page_texts(): void
     {
-        $h = $this->admin();
-        $this->assertSame('Varsayılan başlık', $this->getJson('/v1/admin/texts', $h)->json('texts')['home.hero.title']['tr']);
-
-        $this->putJson('/v1/admin/texts', ['values' => ['tr' => ['home.hero.title' => 'Yeni <b>başlık</b>', 'bilinmeyen' => 'x']]], $h)
-            ->assertOk()->assertExactJson(['values' => ['tr' => ['home.hero.title' => 'Yeni başlık']]]);
-        // Boş metin sözlükteki hale döndürür (ConvertEmptyStringsToNull kapalı olmalı).
-        $this->putJson('/v1/admin/texts', ['values' => ['tr' => ['home.hero.title' => '']]], $h)->assertOk();
-        $this->assertEmpty((array) $this->getJson('/v1/admin/texts', $h)->json('values'));
+        $this->assertSame('Varsayılan başlık', PageTexts::definitions()['home.hero.title']['tr']);
+        $this->assertSame(['tr' => ['home.hero.title' => 'Yeni başlık']], PageTexts::save(['tr' => ['home.hero.title' => 'Yeni <b>başlık</b>', 'bilinmeyen' => 'x']]));
+        // Boş metin sözlükteki hale döndürür.
+        PageTexts::save(['tr' => ['home.hero.title' => '']]);
+        $this->assertEmpty(PageTexts::overrides());
+        // Panelin uçları yok (metinler Sayfa düzenleyicinin bloklarında).
+        $this->getJson('/v1/admin/texts', $this->admin())->assertNotFound();
     }
 }

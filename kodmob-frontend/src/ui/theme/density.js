@@ -1,3 +1,4 @@
+import { t } from '../../shell/i18n.js';
 /**
  * Panelin yoğunluğu: `comfortable` (rahat; dokunmatiğe uygun büyük alanlar) ya da `compact` (sık; masaüstü programı
  * ölçüsü: küçük satır ve alanlar, sistem yazı tipi, tam genişlik; styles/panel/compact.css).
@@ -54,7 +55,7 @@ export function kmDensity() {
         },
 
         get label() {
-            return this.density === 'compact' ? 'Görünüm: sık' : 'Görünüm: rahat';
+            return this.density === 'compact' ? t('ui.densityCompact') : t('ui.densityComfortable');
         },
     };
 }

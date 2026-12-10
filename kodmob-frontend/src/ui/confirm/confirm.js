@@ -18,7 +18,11 @@
  * Tek pencere `shell/overlays.html` içinde durur; aynı anda tek onay açılır.
  */
 import { t } from '../../i18n/client.js';
+import { has, t as uiText } from '../../shell/i18n.js';
 import { iconHref as icon } from '../icon.js';
+
+/** Varsayılan düğme: yönetimde ve app'te kabuğun sözlüğü (kişinin dili), sitede sitenin sözlüğü (sayfanın dili). */
+const label = (name) => (has(`ui.${name}`) ? uiText(`ui.${name}`) : t(`confirm.${name}`));
 
 export function createConfirmStore() {
     let resolver = null;
@@ -46,7 +50,7 @@ export function createConfirmStore() {
             return this.tone === 'danger' ? 'bg-danger-soft text-danger' : 'bg-primary-soft text-primary';
         },
 
-        ask({ title, message = '', summary = [], confirmText = t('confirm.ok'), cancelText = t('confirm.cancel'), tone = 'primary', option = null, field = null }) {
+        ask({ title, message = '', summary = [], confirmText = label('ok'), cancelText = label('cancel'), tone = 'primary', option = null, field = null }) {
             if (resolver) resolver(false);
             Object.assign(this, { title, message, summary, confirmText, cancelText, tone, option, field, open: true });
             return new Promise((resolve) => {

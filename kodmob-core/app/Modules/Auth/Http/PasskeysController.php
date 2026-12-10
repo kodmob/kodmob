@@ -10,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Profilim › Geçiş anahtarları (kişi yalnızca kendininkini yönetir; docs/done-giris-kurtarma-raporu.md):
+ * Hesabım › Giriş yöntemleri › Geçiş anahtarları (app; K55) (kişi yalnızca kendininkini yönetir; docs/done-giris-kurtarma-raporu.md):
  *
  *   GET    /me/passkeys            liste
  *   POST   /me/passkeys/options    kayıt seçenekleri (navigator.credentials.create)

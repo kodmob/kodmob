@@ -1,0 +1,8 @@
+{
+    "key": "account",
+    "label": "Üyelik",
+    "description": "Herkesin girişi: giriş yöntemleri, girişten sonraki adımlar (iki adımlı doğrulama, e-posta doğrulama, onay), kayıt ve hesap.",
+    "kind": "core",
+    "namespace": "App\\Modules\\Account",
+    "module": "AccountModule"
+}

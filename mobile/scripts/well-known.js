@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const DEFAULT_APPLINK_EXCLUDE = ['/panel/*', '/wp-admin/*', '/wp-login.php', '/wp-json/*', '/wp-content/*', '/api/*', '/sitemap*', '/feed/*', '/.well-known/*'];
+const DEFAULT_APPLINK_EXCLUDE = ['/yonetim/*', '/manage/*', '/panel/*', '/wp-admin/*', '/wp-login.php', '/wp-json/*', '/wp-content/*', '/api/*', '/sitemap*', '/feed/*', '/.well-known/*'];
 const FINGERPRINT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
 
 /** Uygulamanın açtığı alan adları (joker hariç). */

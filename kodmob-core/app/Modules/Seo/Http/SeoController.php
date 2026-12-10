@@ -3,10 +3,13 @@
 namespace App\Modules\Seo\Http;
 
 use App\Core\Activity\Activity;
+use App\Core\Content\ContentScope;
 use App\Core\Content\Locales;
+use App\Core\Content\Types;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Http\Controller;
 use App\Core\Http\ListQuery;
+use App\Core\Security\Capability;
 use App\Core\Support\Options;
 use App\Core\Support\Paths;
 use App\Modules\Seo\Seo;
@@ -108,13 +111,16 @@ final class SeoController extends Controller
         return SeoAnalyzer::analyze($in + ['suffix' => SeoContent::titleSuffix($locale)]);
     }
 
-    public function meta(string $type, int $id): array
+    public function meta(Request $request, string $type, int $id): array
     {
+        $this->scoped($request, $type, $id);
+
         return SeoMeta::admin($type, $id);
     }
 
     public function saveMeta(Request $request, string $type, int $id): array
     {
+        $this->scoped($request, $type, $id);
         $changes = SeoMeta::save($type, $id, $this->input($request));
         Activity::type('seo.meta_updated');
         Activity::subject($type, $id, (string) ($type === 'post' ? DB::table('posts')->where('id', $id)->value('title') : DB::table('contents')->where('id', $id)->value('title')));
@@ -124,6 +130,15 @@ final class SeoController extends Controller
         }
 
         return SeoMeta::admin($type, $id);
+    }
+
+    /** Kaydın SEO alanları içerik yetkisiyle açıldıysa kayıt kişinin kapsamında olmalı (ContentScope); SEO yetkisi hepsini açar. */
+    private function scoped(Request $request, string $type, int $id): void
+    {
+        $content = Types::byKind($type);
+        if ($content !== null && ! $request->user()->can(Capability::MANAGE_SEO)) {
+            ContentScope::assert($request->user(), $content, $id);
+        }
     }
 
     public function pages(): array

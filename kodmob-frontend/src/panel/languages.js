@@ -6,7 +6,6 @@
  * - Diller: kayıt (kodmob-core `languages`): adlar, hreflang, Open Graph, yedek dil, yayına alma,
  *   sıralama, yeni dil (pasif), silme (pasif ve içeriksiz). Önek ve varsayılan dil derlemeden
  *   gelir (karar A); burada yalnızca gösterilir.
- * - Metinler: sayfa metinleri (ayrı görünüm, panel/texts.js; `km_manage_texts`).
  * - Adresler: derlemedeki rota × dil tablosu, eski adresler (301) ve adres geçmişi (salt okunur).
  * - Ziyaretçi: 404 sayfasındaki "sık ziyaret edilenler" (dil başına).
  * - Sağlık: sorun listesi; her satırda düzeltme bağlantısı.
@@ -20,23 +19,23 @@ import { fmt } from '../domain/format.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
 import { fieldErrors } from '../domain/errors.js';
+import { t } from '../shell/i18n.js';
 
 export const LANGUAGE_TABS = [
-    { key: 'overview', label: 'Genel bakış', icon: 'grid', can: 'km_manage_languages' },
-    { key: 'list', label: 'Diller', icon: 'globe', can: 'km_manage_languages' },
-    { key: 'texts', label: 'Metinler', icon: 'book', can: 'km_manage_texts', route: 'texts' },
-    { key: 'urls', label: 'Adresler', icon: 'link', can: 'km_manage_languages' },
-    { key: 'visitor', label: 'Ziyaretçi', icon: 'users', can: 'km_manage_languages' },
-    { key: 'health', label: 'Sağlık', icon: 'activity', can: 'km_manage_languages' },
+    { key: 'overview', label: t('languages.tab.overview'), icon: 'grid', can: 'km_manage_languages' },
+    { key: 'list', label: t('languages.tab.list'), icon: 'globe', can: 'km_manage_languages' },
+    { key: 'urls', label: t('languages.tab.urls'), icon: 'link', can: 'km_manage_languages' },
+    { key: 'visitor', label: t('languages.tab.visitor'), icon: 'users', can: 'km_manage_languages' },
+    { key: 'health', label: t('languages.tab.health'), icon: 'activity', can: 'km_manage_languages' },
 ];
 
-/** Sekme çubuğu (Çoklu Dil ve Metinler görünümlerinde ortak; _languages-tabs.njk). */
+/** Sekme çubuğu (Çoklu Dil; _languages-tabs.njk). */
 export function kmLanguageTabs() {
     return {
         tabs: LANGUAGE_TABS,
-        /** Seçili sekme: Metinler ayrı rota; diğerlerinde Çoklu Dil görünümünün sekmesi (üst kapsamdaki `tab`). */
-        selected(r) {
-            return r?.view === 'texts' ? 'texts' : this.tab || 'overview';
+        /** Seçili sekme: Çoklu Dil görünümünün sekmesi (üst kapsamdaki `tab`). */
+        selected() {
+            return this.tab || 'overview';
         },
         tabHref(t) {
             return t.route ? href(t.route) : href('languages', { tab: t.key === 'overview' ? null : t.key });
@@ -48,9 +47,9 @@ export function kmLanguageTabs() {
 }
 
 const LEVELS = {
-    error: { label: 'Hata', badge: 'badge-danger', icon: 'alert-circle', tone: 'text-danger' },
-    warning: { label: 'Uyarı', badge: 'badge-warning', icon: 'alert', tone: 'text-warning' },
-    info: { label: 'Bilgi', badge: 'badge-neutral', icon: 'info', tone: 'text-muted' },
+    error: { label: t('languages.level.error'), badge: 'badge-danger', icon: 'alert-circle', tone: 'text-danger' },
+    warning: { label: t('languages.level.warning'), badge: 'badge-warning', icon: 'alert', tone: 'text-warning' },
+    info: { label: t('languages.level.info'), badge: 'badge-neutral', icon: 'info', tone: 'text-muted' },
 };
 
 const blankLanguage = () => ({ code: '', name: '', native: '', short: '', hreflang: '', og: '', intl: '', fallback: '', flag: '' });
@@ -79,15 +78,11 @@ export function kmLanguages(route = {}) {
 
         /** Adres geçmişi satırı → kaydın düzenleyicisi ("Proje #3", "Yazı #12"). */
         historyLink(h) {
-            const [type, t] = typeByRecord(h.type) || [];
-            return { href: type ? href('editor', { type, id: h.record_id }) : null, label: `${t?.singular || h.type} #${h.record_id}` };
+            const [type, info] = typeByRecord(h.type) || [];
+            return { href: type ? href('editor', { type, id: h.record_id }) : null, label: `${info?.singular || h.type} #${h.record_id}` };
         },
 
         async init() {
-            if (!this.$store.session.can('km_manage_languages')) {
-                navigate(href('texts'), { replace: true });
-                return;
-            }
             this._onRoute = (e) => this.show(e.detail?.tab || 'overview');
             window.addEventListener('km-route', this._onRoute);
             await this.loadSettings();
@@ -132,9 +127,9 @@ export function kmLanguages(route = {}) {
             const next = !this.settings.values[key];
             if (key === 'i18n.enabled' && !next) {
                 const ok = await confirmAction({
-                    title: 'Tek dilli moda geçilsin mi?',
-                    message: 'Yalnızca varsayılan dil yayında kalır; diğer dillerin adresleri varsayılan dile yönlenir, dil seçici ve hreflang kalkar. İçerik ve çeviriler silinmez, açınca geri gelir.',
-                    confirmText: 'Tek dilli moda geç',
+                    title: t('languages.singleConfirm'),
+                    message: t('languages.singleConfirmText'),
+                    confirmText: t('languages.singleConfirmOk'),
                     tone: 'danger',
                 });
                 if (!ok) return;
@@ -143,7 +138,7 @@ export function kmLanguages(route = {}) {
             try {
                 await api.saveSettings({ [key]: next });
                 this.settings.values = { ...this.settings.values, [key]: next };
-                toast.success(key === 'i18n.enabled' ? (next ? 'Çoklu dil açıldı.' : 'Tek dilli mod açıldı.') : (next ? 'Dil önerisi bandı açıldı.' : 'Dil önerisi bandı kapandı.'));
+                toast.success(key === 'i18n.enabled' ? (next ? t('languages.multiEnabled') : t('languages.singleEnabled')) : (next ? t('languages.bannerEnabled') : t('languages.bannerDisabled')));
             } catch (error) {
                 toast.error(error);
                 return;
@@ -188,7 +183,7 @@ export function kmLanguages(route = {}) {
                 await api.updateLanguage(this.editing.code, body);
                 this.editing = null;
                 await Promise.all([this.loadList(), this.$store.session.load()]);
-                toast.success('Dil kaydedildi.');
+                toast.success(t('languages.saved'));
             } catch (error) {
                 this.editErrors = fieldErrors(error);
                 if (!Object.keys(this.editErrors).length) toast.error(error);
@@ -201,14 +196,14 @@ export function kmLanguages(route = {}) {
             if (l.default) return;
             const next = !l.active;
             if (next && !this.builtIn(l.code)) {
-                toast.info(`${l.name} sitenin derlemesinde yok; önce dil derlemeye eklenmeli (build).`);
+                toast.info(t('languages.notBuiltToast', { name: l.name }));
                 return;
             }
             if (!next) {
                 const ok = await confirmAction({
-                    title: `${l.name} yayından kaldırılsın mı?`,
-                    message: 'Bu dilin adresleri varsayılan dile yönlenir; site haritası, hreflang ve dil seçiciden çıkar. İçerik silinmez.',
-                    confirmText: 'Yayından kaldır',
+                    title: t('languages.unpublishTitle', { name: l.name }),
+                    message: t('languages.unpublishText'),
+                    confirmText: t('languages.unpublish'),
                     tone: 'danger',
                 });
                 if (!ok) return;
@@ -216,7 +211,7 @@ export function kmLanguages(route = {}) {
             try {
                 await api.updateLanguage(l.code, { active: next });
                 await Promise.all([this.loadList(), this.$store.session.load()]);
-                toast.success(next ? `${l.name} yayında.` : `${l.name} yayından kaldırıldı.`);
+                toast.success(next ? t('languages.published', { name: l.name }) : t('languages.unpublished', { name: l.name }));
             } catch (error) {
                 toast.error(error);
             }
@@ -248,7 +243,7 @@ export function kmLanguages(route = {}) {
                 const created = await api.createLanguage(body);
                 this.adding = null;
                 await Promise.all([this.loadList(), this.$store.session.load()]);
-                toast.success(`${created.name} eklendi (pasif). İçerikte çevirebilir, derlemeye eklenince yayına alabilirsiniz.`);
+                toast.success(t('languages.added', { name: created.name }));
             } catch (error) {
                 this.addErrors = fieldErrors(error);
                 if (!Object.keys(this.addErrors).length) toast.error(error);
@@ -258,12 +253,12 @@ export function kmLanguages(route = {}) {
         },
 
         async remove(l) {
-            const ok = await confirmAction({ title: `${l.name} silinsin mi?`, message: 'Yalnızca pasif ve içeriği olmayan dil silinebilir.', confirmText: 'Sil', tone: 'danger' });
+            const ok = await confirmAction({ title: t('languages.deleteTitle', { name: l.name }), message: t('languages.deleteText'), confirmText: t('ui.delete'), tone: 'danger' });
             if (!ok) return;
             try {
                 await api.deleteLanguage(l.code);
                 await Promise.all([this.loadList(), this.$store.session.load()]);
-                toast.success(`${l.name} silindi.`);
+                toast.success(t('languages.deleted', { name: l.name }));
             } catch (error) {
                 toast.error(error);
             }
@@ -288,7 +283,7 @@ export function kmLanguages(route = {}) {
             this.popularSaving = true;
             try {
                 this.popular = (await api.saveLanguagesVisitor(this.popular)).popular || {};
-                toast.success('404 bağlantıları kaydedildi.');
+                toast.success(t('languages.popularSaved'));
             } catch (error) {
                 toast.error(error);
             } finally {

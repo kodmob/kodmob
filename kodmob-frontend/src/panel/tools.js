@@ -23,11 +23,12 @@ import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
 import { localSource } from '../ui/grid/local-source.js';
 import { flashAfterReload, runtimePagesChanged } from './runtime-pages.js';
+import { t } from '../shell/i18n.js';
 
 const TABS = [
-    { key: 'installed', label: 'Kurulu', icon: 'package', hint: 'Sitenizde kullandığınız özellikler. Kapattığınızda menüsü ve sitedeki sayfaları gizlenir; bilgileri silinmez, yeniden açınca geri gelir.' },
-    { key: 'discover', label: 'Keşfet', icon: 'compass', hint: 'Sitenize yeni özellik ekleyin (mağaza, bülten, alan adı arama…). Resmi araçlar ve topluluk paketleri tek tıkla, derlemesiz kurulur; elinizdeki paketi "Zip’ten yükle" ile kurun.' },
-    { key: 'blocks', label: 'Sayfa blokları', icon: 'layers', hint: 'Sayfalarınıza ekleyebileceğiniz hazır bölümler (karşılama, sık sorulanlar, yorumlar…). Kitaplığa eklediğiniz blok Sayfa düzenleyicide "Ekle" listesinde çıkar.' },
+    { key: 'installed', label: t('tools.tab.installed'), icon: 'package', hint: t('tools.tab.installedHint') },
+    { key: 'discover', label: t('tools.tab.discover'), icon: 'compass', hint: t('tools.tab.discoverHint') },
+    { key: 'blocks', label: t('tools.tab.blocks'), icon: 'layers', hint: t('tools.tab.blocksHint') },
 ];
 
 /** Tabloların adları (grid-reload olayı bunlarla). */
@@ -37,15 +38,15 @@ const GRIDS = { installed: 'tools-installed', discover: 'tools-discover', blocks
 const ICONS = { blog: 'pencil', jarvis: 'sparkles', sms: 'message', sites: 'layers' };
 
 const STATE = {
-    on: { label: 'Açık', tone: 'success' },
-    waiting: { label: 'Bekliyor', tone: 'warning' },
-    off: { label: 'Kapalı', tone: 'muted' },
+    on: { label: t('ui.on'), tone: 'success' },
+    waiting: { label: t('tools.state.waiting'), tone: 'warning' },
+    off: { label: t('ui.off'), tone: 'muted' },
 };
 
 const AVAILABILITY = {
-    ready: { label: 'Her projede hazır', tone: 'neutral', title: 'Düzenleyicide her zaman eklenebilir' },
-    library: { label: 'Kitaplıkta', tone: 'success', title: 'Düzenleyicide eklenebilir' },
-    offer: { label: 'Eklenebilir', tone: 'muted', title: 'Kitaplığa ekleyince düzenleyicide çıkar' },
+    ready: { label: t('tools.avail.ready'), tone: 'neutral', title: t('tools.avail.readyTitle') },
+    library: { label: t('tools.avail.library'), tone: 'success', title: t('tools.avail.libraryTitle') },
+    offer: { label: t('tools.avail.offer'), tone: 'muted', title: t('tools.avail.offerTitle') },
 };
 
 export function kmTools(route = {}) {
@@ -106,8 +107,8 @@ export function kmTools(route = {}) {
             try {
                 this.apply(await api.toolsCatalogRefresh());
                 this.reload('discover');
-                if (this.catalogSource?.error) toast.warning(`Katalog okunamadı (${this.catalogSource.error}); son kopya gösteriliyor.`);
-                else toast.success('Katalog güncellendi.');
+                if (this.catalogSource?.error) toast.warning(t('tools.catalogFailed', { error: this.catalogSource.error }));
+                else toast.success(t('tools.catalogUpdated'));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -166,7 +167,7 @@ export function kmTools(route = {}) {
         // ------------------------------------------------------------ tablolar
         buildGrids() {
             const self = this;
-            const title = { key: 'label', label: 'Ad', strong: true, sortable: true, card: 'title' };
+            const title = { key: 'label', label: t('users.col.name'), strong: true, sortable: true, card: 'title' };
             const paging = { pageSize: 10, pageSizes: [10, 20, 50], sort: { key: 'label', order: 'asc' } };
 
             this.installedGrid = {
@@ -174,29 +175,29 @@ export function kmTools(route = {}) {
                 rowKey: 'key',
                 ...paging,
                 source: (q) => localSource(self.installed.map((t) => ({ ...t, state: self.stateKey(t) })), { search: ['label', 'description'], facets: ['state'] })(q),
-                empty: { title: 'Kurulu araç yok', text: 'Keşfet sekmesinden sitenize özellik ekleyin.', icon: 'package' },
+                empty: { title: t('tools.noInstalled'), text: t('tools.noInstalledText'), icon: 'package' },
                 columns: [
-                    { key: 'icon', label: 'Simge', format: 'image', icon: (r) => self.icon(r), export: false },
-                    { ...title, sub: (r) => [r.description, r.requires.length ? `${self.labels(r.requires)} aracına takılır.` : '', r.source === 'extension' ? self.meta(r) : '', self.updates[r.key] ? `Yeni sürüm: v${self.updates[r.key]}` : ''].filter(Boolean).join(' ') },
-                    { key: 'kind', label: 'Tür', chips: (r) => self.kindChips(r), card: 'spec', hideBelow: 'lg' },
+                    { key: 'icon', label: t('tools.icon'), format: 'image', icon: (r) => self.icon(r), export: false },
+                    { ...title, sub: (r) => [r.description, r.requires.length ? t('tools.requires', { tools: self.labels(r.requires) }) : '', r.source === 'extension' ? self.meta(r) : '', self.updates[r.key] ? t('tools.newVersion', { version: self.updates[r.key] }) : ''].filter(Boolean).join(' ') },
+                    { key: 'kind', label: t('tools.kind'), chips: (r) => self.kindChips(r), card: 'spec', hideBelow: 'lg' },
                     {
-                        key: 'state', label: 'Bu projede', card: 'spec',
+                        key: 'state', label: t('tools.inProject'), card: 'spec',
                         toggle: {
                             on: (r) => self.switchedOn(r),
                             text: (r) => STATE[r.state].label,
                             // Temel yapı profilden açılıp kapanır; ipucu nedenini söyler.
-                            locked: (r) => (r.kind === 'base' && r.source !== 'extension' ? 'Temel yapı: projenin profilinden açılıp kapanır' : self.busy !== null),
+                            locked: (r) => (r.kind === 'base' && r.source !== 'extension' ? t('tools.baseLocked') : self.busy !== null),
                         },
                     },
                 ],
                 filters: [
-                    { key: 'q', type: 'search', placeholder: 'Araç adı ya da açıklama' },
-                    { key: 'state', type: 'tabs', label: 'Durum', options: Object.entries(STATE).map(([value, s]) => ({ value, label: s.label })) },
+                    { key: 'q', type: 'search', placeholder: t('tools.search') },
+                    { key: 'state', type: 'tabs', label: t('grid.status'), options: Object.entries(STATE).map(([value, s]) => ({ value, label: s.label })) },
                 ],
                 rowActions: [
-                    { key: 'update', label: 'Güncelle', icon: 'download', tone: 'primary', inline: true, when: (r) => r.source === 'extension' && self.installable && !!self.updates[r.key] },
-                    { key: 'uninstall', label: 'Projeden çıkar', icon: 'trash', tone: 'danger', when: (r) => r.added },
-                    { key: 'remove-package', label: 'Paketi kaldır', icon: 'trash', tone: 'danger', when: (r) => r.source === 'extension' && self.installable },
+                    { key: 'update', label: t('tools.update'), icon: 'download', tone: 'primary', inline: true, when: (r) => r.source === 'extension' && self.installable && !!self.updates[r.key] },
+                    { key: 'uninstall', label: t('tools.uninstall'), icon: 'trash', tone: 'danger', when: (r) => r.added },
+                    { key: 'remove-package', label: t('tools.removePackage'), icon: 'trash', tone: 'danger', when: (r) => r.source === 'extension' && self.installable },
                 ],
             };
 
@@ -208,24 +209,24 @@ export function kmTools(route = {}) {
                     ...self.available.map((t) => ({ ...t, id: `core-${t.key}`, origin: 'official' })),
                     ...self.catalog.map((t) => ({ ...t, id: `pkg-${t.key}`, origin: 'community' })),
                 ], { search: ['label', 'description', 'author'], facets: ['origin'] })(q),
-                empty: { title: 'Eklenecek araç yok', text: 'Çatının bütün araçları bu projede kurulu; Keşfet kataloğunda da yeni paket yok.', icon: 'compass' },
+                empty: { title: t('tools.nothingToAdd'), text: t('tools.nothingToAddText'), icon: 'compass' },
                 columns: [
-                    { key: 'icon', label: 'Simge', format: 'image', icon: (r) => (r.origin === 'community' ? 'package' : self.icon(r)), export: false },
+                    { key: 'icon', label: t('tools.icon'), format: 'image', icon: (r) => (r.origin === 'community' ? 'package' : self.icon(r)), export: false },
                     { ...title, sub: (r) => [r.description, self.discoverNote(r)].filter(Boolean).join(' ') },
-                    { key: 'origin', label: 'Kaynak', chips: (r) => self.originChips(r), card: 'spec' },
-                    { key: 'setup', label: 'Kurulum', muted: true, cell: (r) => (r.origin === 'official' || self.installable ? 'Tek tıkla, derlemesiz' : self.adminOnly ? 'Yönetici kurar' : 'Ana projeden kurulur'), hideBelow: 'xl', card: false },
+                    { key: 'origin', label: t('tools.source'), chips: (r) => self.originChips(r), card: 'spec' },
+                    { key: 'setup', label: t('tools.setup'), muted: true, cell: (r) => (r.origin === 'official' || self.installable ? t('tools.oneClick') : self.adminOnly ? t('tools.adminInstalls') : t('tools.mainInstalls')), hideBelow: 'xl', card: false },
                 ],
                 filters: [
-                    { key: 'q', type: 'search', placeholder: 'Araç adı, açıklama ya da yazar' },
-                    { key: 'origin', type: 'tabs', label: 'Kaynak', options: [{ value: 'official', label: 'Çatı' }, { value: 'community', label: 'Keşfet' }] },
+                    { key: 'q', type: 'search', placeholder: t('tools.searchDiscover') },
+                    { key: 'origin', type: 'tabs', label: t('tools.source'), options: [{ value: 'official', label: t('tools.framework') }, { value: 'community', label: t('tools.tab.discover') }] },
                 ],
                 rowActions: [
-                    { key: 'install', label: 'Projeye ekle', icon: 'plus', tone: 'primary', inline: true, when: (r) => r.origin === 'official' },
-                    { key: 'buy', label: 'Satın al', icon: 'cart', tone: 'primary', inline: true, when: (r) => r.origin === 'community' && !!r.commercial?.purchase_url },
-                    { key: 'package', label: 'Kur', icon: 'download', tone: 'primary', inline: true, when: (r) => r.origin === 'community' && self.installable && r.compatible !== false && r.downloadable !== false && !r.licensed },
+                    { key: 'install', label: t('tools.addToProject'), icon: 'plus', tone: 'primary', inline: true, when: (r) => r.origin === 'official' },
+                    { key: 'buy', label: t('tools.buy'), icon: 'cart', tone: 'primary', inline: true, when: (r) => r.origin === 'community' && !!r.commercial?.purchase_url },
+                    { key: 'package', label: t('tools.install'), icon: 'download', tone: 'primary', inline: true, when: (r) => r.origin === 'community' && self.installable && r.compatible !== false && r.downloadable !== false && !r.licensed },
                     // Ücretli paket: satın alınca gelen lisans anahtarıyla; kod lisans sunucusundan iner.
-                    { key: 'license', label: 'Anahtarla kur', icon: 'key', inline: true, when: (r) => r.origin === 'community' && self.installable && r.compatible !== false && !!r.licensed },
-                    { key: 'repository', label: 'Kaynak kodu', icon: 'external', when: (r) => r.origin === 'community' && !!r.repository },
+                    { key: 'license', label: t('tools.installWithKey'), icon: 'key', inline: true, when: (r) => r.origin === 'community' && self.installable && r.compatible !== false && !!r.licensed },
+                    { key: 'repository', label: t('tools.sourceCode'), icon: 'external', when: (r) => r.origin === 'community' && !!r.repository },
                 ],
             };
 
@@ -235,22 +236,22 @@ export function kmTools(route = {}) {
                 rowKey: 'type',
                 ...paging,
                 source: (q) => localSource(self.blocks.map((b) => ({ ...b, availability: self.availability(b) })), { search: ['label', 'description'], facets: ['category'] })(q),
-                empty: { title: 'Blok yok', text: 'Bu derlemede sayfa düzenleyicinin blokları yok.', icon: 'layers' },
+                empty: { title: t('tools.noBlocks'), text: t('tools.noBlocksText'), icon: 'layers' },
                 columns: [
-                    { key: 'preview', label: 'Önizleme', format: 'image', thumb: 'wide', icon: (r) => r.icon, export: false },
+                    { key: 'preview', label: t('tools.preview'), format: 'image', thumb: 'wide', icon: (r) => r.icon, export: false },
                     { ...title, sub: (r) => r.description },
                     // Kartta yok: kategori üstteki sekmelerde.
-                    { key: 'category', label: 'Kategori', cell: (r) => self.categoryLabel(r.category), card: false, hideBelow: 'lg' },
-                    { key: 'availability', label: 'Durum', chips: (r) => [AVAILABILITY[r.availability]], card: 'spec' },
+                    { key: 'category', label: t('tools.category'), cell: (r) => self.categoryLabel(r.category), card: false, hideBelow: 'lg' },
+                    { key: 'availability', label: t('grid.status'), chips: (r) => [AVAILABILITY[r.availability]], card: 'spec' },
                 ],
                 filters: [
-                    { key: 'q', type: 'search', placeholder: 'Blok adı ya da açıklama' },
-                    ...(categories.length > 1 ? [{ key: 'category', type: 'tabs', label: 'Kategori', options: categories.map(([value, label]) => ({ value, label })) }] : []),
+                    { key: 'q', type: 'search', placeholder: t('tools.searchBlocks') },
+                    ...(categories.length > 1 ? [{ key: 'category', type: 'tabs', label: t('tools.category'), options: categories.map(([value, label]) => ({ value, label })) }] : []),
                 ],
                 rowActions: [
-                    { key: 'add', label: 'Kitaplığa ekle', icon: 'plus', tone: 'primary', inline: true, when: (r) => !r.core && !r.inLibrary },
-                    { key: 'use', label: 'Düzenleyicide kullan', icon: 'pencil', inline: true, when: (r) => r.core || r.inLibrary },
-                    { key: 'remove', label: 'Kitaplıktan çıkar', icon: 'minus', tone: 'danger', when: (r) => !r.core && r.inLibrary },
+                    { key: 'add', label: t('tools.addToLibrary'), icon: 'plus', tone: 'primary', inline: true, when: (r) => !r.core && !r.inLibrary },
+                    { key: 'use', label: t('tools.useInEditor'), icon: 'pencil', inline: true, when: (r) => r.core || r.inLibrary },
+                    { key: 'remove', label: t('tools.removeFromLibrary'), icon: 'minus', tone: 'danger', when: (r) => !r.core && r.inLibrary },
                 ],
             };
         },
@@ -278,31 +279,31 @@ export function kmTools(route = {}) {
 
         kindChips(item) {
             const chips = [item.kind === 'base'
-                ? { label: 'Temel', tone: 'neutral', title: 'Projenin profilinden açılıp kapanır' }
-                : { label: 'Araç', tone: 'primary', title: 'Buradan açılıp kapanır' }];
-            if (item.source === 'extension') chips.push({ label: 'Paket', tone: 'muted', title: 'Kurulu paket (kodmob-core/extensions; Keşfet)' });
+                ? { label: t('tools.base'), tone: 'neutral', title: t('tools.baseTitle') }
+                : { label: t('tools.tool'), tone: 'primary', title: t('tools.toolTitle') }];
+            if (item.source === 'extension') chips.push({ label: t('tools.package'), tone: 'muted', title: t('tools.packageTitle') });
             return chips;
         },
 
         originChips(item) {
-            if (item.origin === 'official') return [{ label: 'Çatı', tone: 'success', title: 'Çatıyla gelir; tek tıkla eklenir' }];
+            if (item.origin === 'official') return [{ label: t('tools.framework'), tone: 'success', title: t('tools.frameworkTitle') }];
             return [
-                { label: 'Keşfet', tone: 'primary', title: 'Keşfet kataloğu (github.com/kodmob/kodmob-explore)' },
-                item.commercial ? { label: this.commercialBadge(item.commercial), tone: 'warning', title: 'Ücretli modül' } : null,
-                item.verified ? { label: 'Doğrulanmış', tone: 'success', title: 'İncelenen sürüm' } : null,
-                item.compatible === false ? { label: 'Uyumsuz', tone: 'warning', title: `Uyumlu çatı: ${item.kodmob}` } : null,
+                { label: t('tools.tab.discover'), tone: 'primary', title: t('tools.discoverTitle') },
+                item.commercial ? { label: this.commercialBadge(item.commercial), tone: 'warning', title: t('tools.paidTitle') } : null,
+                item.verified ? { label: t('tools.verified'), tone: 'success', title: t('tools.verifiedTitle') } : null,
+                item.compatible === false ? { label: t('tools.incompatible'), tone: 'warning', title: t('tools.compatible', { version: item.kodmob }) } : null,
             ];
         },
 
         /** "Ücretli · 1000 ₺ · 20 $ · 20 €" (+ "/ay", "/yıl"; tek seferlikte "tek sefer"). */
         commercialBadge(c) {
-            const per = { monthly: '/ay', yearly: '/yıl', once: '' }[c.period] ?? '';
+            const per = { monthly: t('tools.perMonth'), yearly: t('tools.perYear'), once: '' }[c.period] ?? '';
             const prices = c.prices && Object.keys(c.prices).length ? c.prices : { [c.currency]: c.price };
             const amounts = Object.entries(prices).map(([code, value]) => {
                 const num = Number(value);
                 return `${Number.isInteger(num) ? String(num) : num.toFixed(2)} ${{ TRY: '₺', USD: '$', EUR: '€' }[code] || code}${per}`;
             });
-            return ['Ücretli', ...amounts, c.period === 'once' ? 'tek sefer' : ''].filter(Boolean).join(' · ');
+            return [t('tools.paid'), ...amounts, c.period === 'once' ? t('tools.once') : ''].filter(Boolean).join(' · ');
         },
 
         openPurchase(row) {
@@ -321,7 +322,7 @@ export function kmTools(route = {}) {
         discoverNote(item) {
             if (item.origin === 'community') return this.meta(item);
             const extra = this.missingRequires(item);
-            return [extra.length ? `${this.labels(extra)} aracına takılır; birlikte eklenir.` : '', this.pagesNote(item)].filter(Boolean).join(' ');
+            return [extra.length ? t('tools.requiresAdd', { tools: this.labels(extra) }) : '', this.pagesNote(item)].filter(Boolean).join(' ');
         },
 
         availability(block) {
@@ -335,7 +336,7 @@ export function kmTools(route = {}) {
             try {
                 Object.assign(block, await api.toggleBlock(block.type, !block.inLibrary));
                 this.reload('blocks');
-                toast.success(block.inLibrary ? `${block.label} kitaplığa eklendi; Sayfa düzenleyici › Ekle'de.` : `${block.label} kitaplıktan çıkarıldı (sayfalardaki kalır).`);
+                toast.success(block.inLibrary ? t('tools.blockAdded', { name: block.label }) : t('tools.blockRemoved', { name: block.label }));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -351,23 +352,23 @@ export function kmTools(route = {}) {
         async installPackage(row, withKey = false) {
             if (this.busy) return;
             const update = row.source === 'extension';
-            const field = withKey ? { label: 'Lisans anahtarı (KML1…)', type: 'text', value: '' } : null;
+            const field = withKey ? { label: t('tools.licenseKey'), type: 'text', value: '' } : null;
             const ok = await confirmAction(withKey ? {
-                title: `${row.label} lisans anahtarıyla kurulsun mu?`,
-                message: 'Satın alınca e-postayla gelen anahtarı girin. Paket lisans sunucusundan indirilir, bütünlüğü doğrulanır ve hemen çalışır; anahtar bu kurulumda şifreli saklanır, güncellemede yeniden sorulmaz.',
-                confirmText: 'Kur',
+                title: t('tools.licenseTitle', { name: row.label }),
+                message: t('tools.licenseText'),
+                confirmText: t('tools.install'),
                 field,
             } : {
-                title: update ? `${row.label} güncellensin mi?` : `${row.label} kurulsun mu?`,
+                title: update ? t('tools.updateTitle', { name: row.label }) : t('tools.installTitle', { name: row.label }),
                 message: update
-                    ? `v${this.updates[row.key]} topluluk kataloğundan indirilip kurulur; ayarları ve verisi korunur.`
-                    : `Paket topluluk kataloğundan indirilir, bütünlüğü doğrulanır ve hemen çalışır. ${row.verified ? 'İncelenmiş (doğrulanmış) bir sürüm.' : 'Doğrulanmamış bir paket: yalnızca güvendiğiniz yazarın paketini kurun.'} Bütün projelerde kurulu olur; her proje Kurulu sekmesinden kapatabilir.`,
-                confirmText: update ? 'Güncelle' : 'Kur',
+                    ? t('tools.updateText', { version: this.updates[row.key] })
+                    : [t('tools.installText'), row.verified ? t('tools.verifiedText') : t('tools.unverifiedText'), t('tools.installAll')].join(' '),
+                confirmText: update ? t('tools.update') : t('tools.install'),
             });
             if (!ok) return;
             const license = field ? field.value.trim() : '';
             if (field && !license) {
-                toast.error('Lisans anahtarı girilmedi.');
+                toast.error(t('tools.noKey'));
                 return;
             }
             this.busy = `package:${row.key}`;
@@ -376,8 +377,8 @@ export function kmTools(route = {}) {
                 this.apply(res);
                 this.reload(['installed', 'discover']);
                 const failed = res.installed?.failed || [];
-                if (failed.length) toast.warning(`${row.label} kuruldu; şu projelerde tabloları kurulamadı: ${failed.join(', ')} (Projeler › Tabloları güncelle).`);
-                else await this.done(update ? `${row.label} v${res.installed.version} sürümüne güncellendi.` : `${row.label} kuruldu; Kurulu sekmesinde.`);
+                if (failed.length) toast.warning(t('tools.installedPartly', { name: row.label, sites: failed.join(', ') }));
+                else await this.done(update ? t('tools.updated', { name: row.label, version: res.installed.version }) : t('tools.installed', { name: row.label }));
             } catch (error) {
                 toast.error(error);
                 return;
@@ -396,9 +397,9 @@ export function kmTools(route = {}) {
             event.target.value = '';
             if (!file || this.busy) return;
             const ok = await confirmAction({
-                title: `${file.name} yüklensin mi?`,
-                message: 'Paket sunucuda çatıyla aynı yetkiyle çalışır (veritabanı, dosyalar): yalnızca güvendiğiniz kaynaktan gelen paketi yükleyin. Paket bütün projelere kurulur, tabloları kurulur; her proje Kurulu sekmesinden kapatabilir.',
-                confirmText: 'Yükle ve kur',
+                title: t('tools.uploadTitle', { name: file.name }),
+                message: t('tools.uploadText'),
+                confirmText: t('tools.uploadInstall'),
             });
             if (!ok) return;
             this.busy = 'upload';
@@ -411,8 +412,8 @@ export function kmTools(route = {}) {
                     if (error.code !== 'km_package_installed' || !pkg) throw error;
                     const again = await confirmAction({
                         title: `${pkg.label} zaten kurulu`,
-                        message: `Kurulu sürüm v${pkg.installed}, yüklenen v${pkg.version}. Kurulu paket bununla değiştirilsin mi? Ayarları ve verisi korunur.`,
-                        confirmText: 'Değiştir',
+                        message: t('tools.replaceText', { installed: pkg.installed, version: pkg.version }),
+                        confirmText: t('tools.replace'),
                     });
                     if (!again) return;
                     res = await api.uploadPackage(file, true);
@@ -421,8 +422,8 @@ export function kmTools(route = {}) {
                 this.reload(['installed', 'discover']);
                 const done = res.installed;
                 const failed = done.failed || [];
-                if (failed.length) toast.warning(`Paket kuruldu; şu projelerde tabloları kurulamadı: ${failed.join(', ')} (Projeler › Tabloları güncelle).`);
-                else await this.done(done.updated ? `Paket v${done.version} sürümüne güncellendi.` : 'Paket kuruldu; Kurulu sekmesinde.');
+                if (failed.length) toast.warning(t('tools.packageInstalledPartly', { sites: failed.join(', ') }));
+                else await this.done(done.updated ? t('tools.packageUpdated', { version: done.version }) : t('tools.packageInstalled'));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -434,9 +435,9 @@ export function kmTools(route = {}) {
         async removePackage(row) {
             if (this.busy) return;
             const ok = await confirmAction({
-                title: `${row.label} kaldırılsın mı?`,
-                message: 'Paketin dosyaları bütün projelerden silinir; tabloları ve verisi kalır, yeniden kurulunca geri gelir.',
-                confirmText: 'Kaldır',
+                title: t('tools.removeTitle', { name: row.label }),
+                message: t('tools.removeText'),
+                confirmText: t('tools.remove'),
                 tone: 'danger',
             });
             if (!ok) return;
@@ -444,7 +445,7 @@ export function kmTools(route = {}) {
             try {
                 this.apply(await api.removePackage(row.key));
                 this.reload(['installed', 'discover']);
-                await this.done(`${row.label} kaldırıldı.`);
+                await this.done(t('tools.removed', { name: row.label }));
             } catch (error) {
                 toast.error(error);
                 return;
@@ -475,9 +476,9 @@ export function kmTools(route = {}) {
 
         /** Durumun açıklaması (rozetin ipucu). */
         state(item) {
-            if (item.enabled) return 'Bu projede açık';
-            if (item.waiting) return `${this.labels(item.requires)} kapalı olduğu için çalışmıyor`;
-            return 'Bu projede kapalı';
+            if (item.enabled) return t('tools.onHere');
+            if (item.waiting) return t('tools.waitingFor', { tools: this.labels(item.requires) });
+            return t('tools.offHere');
         },
 
         /** Eklenince birlikte gelecek (kurulu olmayan) takıldığı araçlar: Oteller → Rezervasyon, Mağaza. */
@@ -495,7 +496,7 @@ export function kmTools(route = {}) {
 
         /** Sitedeki sayfaları (araç açıkken görünür): "Mağaza, Sepet, Ödeme…" yerine sayısı. */
         pagesNote(item) {
-            return item.pages?.length ? `Sitede ${item.pages.length} sayfası açılır.` : '';
+            return item.pages?.length ? t('tools.pagesNote', { count: item.pages.length }) : '';
         },
 
         /**
@@ -518,9 +519,9 @@ export function kmTools(route = {}) {
             const extra = this.missingRequires(item);
             if (extra.length) {
                 const ok = await confirmAction({
-                    title: `${item.label} eklensin mi?`,
-                    message: `${item.label}, ${this.labels(extra)} aracına takılı; birlikte eklenir. Menüleri ve yetkileri bu projede açılır.`,
-                    confirmText: 'Ekle',
+                    title: t('tools.addTitle', { name: item.label }),
+                    message: t('tools.addWithText', { name: item.label, tools: this.labels(extra) }),
+                    confirmText: t('media.add'),
                 });
                 if (!ok) return;
             }
@@ -535,16 +536,16 @@ export function kmTools(route = {}) {
                 this.busy = null;
             }
             this.reload(['installed', 'discover']);
-            await this.done(`${item.label} eklendi${extra.length ? ` (birlikte: ${this.labels(extra)})` : ''}. Kurulu sekmesinde açılıp kapanır.`);
+            await this.done(extra.length ? t('tools.addedWith', { name: item.label, tools: this.labels(extra) }) : t('tools.added', { name: item.label }));
         },
 
         /** Panelden eklenmiş aracı çıkarır (verisi silinmez; yeniden eklenince geri gelir). */
         async uninstall(item) {
             if (this.busy || !item) return;
             const ok = await confirmAction({
-                title: `${item.label} çıkarılsın mı?`,
-                message: 'Menüsü, yetkileri ve sitedeki sayfaları bu projede kapanır; verisi silinmez, yeniden eklenince geri gelir.',
-                confirmText: 'Çıkar',
+                title: t('tools.uninstallTitle', { name: item.label }),
+                message: t('tools.uninstallText'),
+                confirmText: t('tools.uninstallConfirm'),
                 tone: 'danger',
             });
             if (!ok) return;
@@ -558,7 +559,7 @@ export function kmTools(route = {}) {
                 this.busy = null;
             }
             this.reload(['installed', 'discover']);
-            await this.done(`${item.label} çıkarıldı.`);
+            await this.done(t('tools.uninstalled', { name: item.label }));
         },
 
 
@@ -568,10 +569,10 @@ export function kmTools(route = {}) {
             if (!on) {
                 const linked = this.items.filter((i) => item.dependents.includes(i.key) && i.enabled);
                 const ok = await confirmAction({
-                    title: `${item.label} kapatılsın mı?`,
-                    message: 'Menüsü, yetkileri ve işlemleri bu projede kapanır; verisi silinmez, yeniden açınca geri gelir.'
-                        + (linked.length ? ` Ona takılı ${this.labels(linked.map((i) => i.key))} de çalışmaz.` : ''),
-                    confirmText: 'Kapat',
+                    title: t('tools.offTitle', { name: item.label }),
+                    message: t('tools.offText')
+                        + (linked.length ? ` ${t('tools.linkedStop', { tools: this.labels(linked.map((i) => i.key)) })}` : ''),
+                    confirmText: t('ui.close'),
                     tone: 'danger',
                 });
                 if (!ok) return;
@@ -588,7 +589,7 @@ export function kmTools(route = {}) {
             // Ona takılı araçların durumu da değişir; menü ve yetkiler oturum bilgisinden (/me) gelir.
             if (item.dependents.length) await this.load();
             this.reload('installed');
-            await this.done(on ? `${item.label} açıldı.` : `${item.label} kapatıldı.`);
+            await this.done(on ? t('tools.turnedOn', { name: item.label }) : t('tools.turnedOff', { name: item.label }));
         },
     };
 }

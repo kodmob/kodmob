@@ -82,7 +82,7 @@ final class PushSubscriptions
             throw ValidationException::field('owner', 'Geçersiz abonelik sahibi.');
         }
         if (! Fcm::configured()) {
-            throw new DomainException('km_push_fcm_off', 'Bu sitede telefon bildirimleri ayarlı değil (Sistem Ayarları › Anlık bildirim).', 409);
+            throw new DomainException('km_push_fcm_off', 'Bu sitede telefon bildirimleri ayarlı değil (Duyurular › Ayarlar).', 409);
         }
         self::store($ownerType, $ownerId, 'fcm', (string) $clean['token'], '', '', $userAgent);
     }

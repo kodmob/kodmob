@@ -5,6 +5,8 @@ namespace App\Modules\System;
 use App\Core\Activity\Activity;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Http\Controller;
+use App\Core\Http\UiLanguage;
+use App\Core\Support\PanelUrl;
 use App\Modules\Auth\Services\UserPreferences;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class PanelLanguageController extends Controller
 {
-    public const PREFERENCE = 'panel_language';
+    public const PREFERENCE = UiLanguage::PREFERENCE;
 
     public function dictionary(string $code): array
     {
@@ -34,7 +36,8 @@ final class PanelLanguageController extends Controller
         if (! PanelLanguage::exists($code)) {
             throw ValidationException::field('code', 'Bu dil kurulu değil.');
         }
-        $code === 'tr' ? UserPreferences::forget($request->user(), self::PREFERENCE) : UserPreferences::set($request->user(), self::PREFERENCE, $code);
+        // Yönetimin diliyle aynıysa (sitenin varsayılanı) saklanmaz: site dilini değiştirirse kişiye de geçer.
+        $code === PanelUrl::locale() ? UserPreferences::forget($request->user(), self::PREFERENCE) : UserPreferences::set($request->user(), self::PREFERENCE, $code);
 
         return ['code' => $code];
     }

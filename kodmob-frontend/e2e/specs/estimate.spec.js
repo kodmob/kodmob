@@ -15,7 +15,7 @@ test('Teklif hesaplayıcı: panelde fiyat, sitede hesap, iletişim formuna taş�
     await login(page);
 
     // Panel: Kurumsal sitenin TRY taban fiyatı ve "Yapay zekâ çözümü" sitede kapalı.
-    await page.goto('/panel/teklif-hesaplayici');
+    await page.goto('/yonetim/teklif-hesaplayici');
     const panel = page.locator('[data-testid=estimate]');
     await panel.getByLabel('Kurumsal web sitesi TRY en az').fill('70000');
     await panel.locator('label.pn-switch:has(input[aria-label="Yapay zekâ çözümü sitede görünsün"])').click();

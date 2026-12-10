@@ -4,15 +4,56 @@
  */
 import { onlyLocales } from './route-locales.js';
 import { legalRoutes } from './legal.js';
+import { panelBaseFor } from '../src/panel/routes.js';
+import { AUTH_ROUTE_NAMES, authPath } from '../src/auth/paths.js';
 
 const page = (name) => ({ template: `pages/${name}/index.njk`, script: `/pages/${name}/main.js` });
 
+/**
+ * Yönetim (gizli adres, giriş gerekir; rotanın adı `panel`): klasörü sitenin varsayılan dilinden, Türkçe sitede
+ * `/yonetim/`, diğerlerinde `/manage/` (K35; src/panel/routes.js). Kabuk Türkçe derlenir (`tr`), arayüz dili kişinin
+ * seçimi; içerik kendi uçlarından gelir.
+ */
+export const panelRoute = (defaultLocale = 'tr') => ({ name: 'panel', paths: { tr: `${panelBaseFor(defaultLocale)}/` }, prefix: false, ...page('panel'), sitemap: false, noindex: true });
+
 export const FRAMEWORK_ROUTES = [
-    // Yönetim paneli (gizli adres, giriş gerekir). Türkçe; içerik kendi uçlarından gelir.
-    { name: 'panel', paths: { tr: '/panel/' }, prefix: false, ...page('panel'), sitemap: false, noindex: true },
     // Panel bileşen vitrini (panel stil paketi; ortak tablo, rozetler, formlar, katmanlar). Yalnızca geliştirmede.
     { name: 'uiPanel', paths: { tr: '/_ui/panel/' }, prefix: false, ...page('_ui-panel'), titleKey: 'ui.title', dev: true, sitemap: false, noindex: true },
 ];
+
+/**
+ * Giriş sayfaları (6.0, K14; src/auth/paths.js): kök dizinde, her dilde; yalın kabuk (layouts/auth.njk, K50), tek şablon
+ * ve tek betik. Sayfanın kartı `auth/cards/<rota>.njk`: proje profilinde aynı yolla bir kartı ya da kabuğu değiştirir
+ * (akış src/auth/pages.js'te sabit). Arama motorlarına kapalı.
+ */
+export const authRoutes = (codes, defaultLocale = 'tr') => AUTH_ROUTE_NAMES.map((name) => ({
+    name,
+    paths: Object.fromEntries(codes.map((code) => [code, authPath(name, code)])),
+    ...page('auth'),
+    titleKey: `auth.${name}.title`,
+    // Yönetimin kökü (girişten sonra; sitenin varsayılan dilinden, K35): kabuk <body data-manage>.
+    data: () => ({ manageBase: `${panelBaseFor(defaultLocale)}/` }),
+    sitemap: false,
+    noindex: true,
+    // Dil seçici sayfanın öbür dildeki karşılığına (dizinlenmese de); adresteki sorgu (`?next=`) korunur.
+    langSwitch: true,
+}));
+
+/**
+ * Herkese açık profil (6.0, K59, K65): her dilde `/uye/:slug/` (Türkçe) ya da `/member/:slug/`, önünde dilin öneki.
+ * Veriyi sunucu verir (kodmob-core Modules\Account\PublicProfile; PageData::provide): kişi, bölümleri, başlık ve
+ * dizinlenme. Düğmeler `profile.actions` yuvasında (paketler: Mesaj gönder, Engelle, Şikâyet et). Site haritasında yok;
+ * düzenleyicide adı sayfanın başlığından (`entry: false`: bir listenin kayıt sayfası değil).
+ */
+export const profileRoute = (codes) => ({
+    name: 'profile',
+    dynamic: 'user',
+    entry: false,
+    paths: Object.fromEntries(codes.map((code) => [code, code === 'tr' ? '/uye/:slug/' : '/member/:slug/'])),
+    ...page('profile'),
+    titleKey: 'profile.title',
+    sitemap: false,
+});
 
 /**
  * Blok sayfaları (panelden açılan, içeriği Sayfa düzenleyicinin blokları; kodmob-core Site\Pages\PageType): her dilde
@@ -37,29 +78,33 @@ export const moduleShellRoute = (codes) => ({
 });
 
 /**
- * 3. Arayüz Portalı (Üye & Uygulama Portalı; varsayılan /app/): yalnızca `site.config.js` `portal` açıkken
- * derlenir. Arama motorlarına kapalı tek sayfa SPA kabuğu.
+ * App (6.0; K5, K23, K52): oturumu olan herkesin çalışma alanı. Kökü her dilde `app`, önünde dilin öneki (`/app/`,
+ * `/en/app/`); her dil için derlenir, arayüz dili adresin dili. `spa`: kökün altındaki her adres bu sayfa (sunucu
+ * kodmob-core Router, render.php; adres src/app/routes.js'te çözülür). Arama motorlarına kapalı, site haritasında yok.
  */
-export const portalRoute = (portal) => {
-    if (!portal?.enabled) return [];
-    return [{
-        name: 'portal',
-        paths: { tr: portal.basePath || '/app/' },
-        prefix: false,
-        ...page('portal'),
-        sitemap: false,
-        noindex: true,
-    }];
-};
+export const appRoute = (codes, defaultLocale = 'tr') => ({
+    name: 'app',
+    paths: Object.fromEntries(codes.map((code) => [code, '/app/'])),
+    ...page('app'),
+    titleKey: 'meta.siteName',
+    // Yönetimin kökü (yönetebilen kişiye "Yönetime git"; sitenin varsayılan dilinden, K35).
+    data: () => ({ manageBase: `${panelBaseFor(defaultLocale)}/` }),
+    spa: true,
+    sitemap: false,
+    noindex: true,
+});
 
 /**
- * Profilin rotalarından sonra gelenler: panel, portal, modül kabuğu, yasal belgeler (vite/legal.js; `legal`: readLegal'in
+ * Profilin rotalarından sonra gelenler: panel, app, giriş sayfaları, herkese açık profil, modül kabuğu, yasal belgeler (vite/legal.js; `legal`: readLegal'in
  * çıktısı), blok sayfası en sonda. Araçların (paketlerin) site sayfaları derlemeye girmez: sunucu çalışma anında katar
  * (kodmob-core Site\Render\ModulePages).
  */
-export const frameworkRoutes = (codes, existing = [], { legal = {}, portal = null } = {}) => [
+export const frameworkRoutes = (codes, existing = [], { legal = {}, defaultLocale = 'tr' } = {}) => [
+    panelRoute(defaultLocale),
     ...FRAMEWORK_ROUTES,
-    ...portalRoute(portal),
+    appRoute(codes, defaultLocale),
+    ...authRoutes(codes, defaultLocale),
+    profileRoute(codes),
     moduleShellRoute(codes),
     ...legalRoutes(codes, legal, existing),
     blockPageRoute(codes),

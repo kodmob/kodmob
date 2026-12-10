@@ -2,6 +2,7 @@
 
 namespace App\Core\Database;
 
+use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Schema\Blueprint;
@@ -91,5 +92,21 @@ final class Sql
     public static function driver(?ConnectionInterface $db = null): string
     {
         return ($db ?? DB::connection())->getDriverName();
+    }
+
+    /**
+     * Kimliği verilerek yazılan satırlardan sonra (kopyalama, geri yükleme) sayaç en büyük kimliğin üstüne. Yalnızca
+     * PostgreSQL'de gerekir; MySQL ve SQLite kendisi alır.
+     */
+    public static function resetSequence(string $table, ?Connection $db = null): void
+    {
+        $db ??= DB::connection();
+        if (self::driver($db) !== 'pgsql' || ! $db->getSchemaBuilder()->hasColumn($table, 'id')) {
+            return;
+        }
+        $sequence = $db->selectOne('select pg_get_serial_sequence(?, ?) as s', [$table, 'id'])->s ?? null;
+        if ($sequence) {
+            $db->statement("select setval(?, coalesce((select max(id) from \"{$table}\"), 0) + 1, false)", [$sequence]);
+        }
     }
 }

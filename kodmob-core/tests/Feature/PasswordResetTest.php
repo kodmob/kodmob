@@ -144,7 +144,7 @@ class PasswordResetTest extends TestCase
         $this->assertSame(0, DB::table('refresh_tokens')->where('user_id', $user->id)->count(), 'oturumlar kapandı');
         $this->postJson('/v1/auth/token', ['username' => 'yonetici', 'password' => 'yeni-guclu-sifre-42'])->assertOk();
         $this->postJson('/v1/auth/token', ['username' => 'yonetici', 'password' => 'gizli-sifre-123'])->assertStatus(403);
-        Mail::assertSent(SiteMail::class, fn (SiteMail $m) => $m->subjectLine === 'Panel şifreniz değiştirildi');
+        Mail::assertSent(SiteMail::class, fn (SiteMail $m) => $m->subjectLine === 'Şifreniz değiştirildi');
         $this->assertDatabaseHas('security_events', ['type' => 'password_reset', 'username' => 'yonetici']);
         $this->assertDatabaseHas('events', ['event_type' => 'auth.password_reset']);
     }

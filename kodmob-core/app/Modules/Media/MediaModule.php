@@ -3,6 +3,8 @@
 namespace App\Modules\Media;
 
 use App\Core\Hooks\Boots;
+use App\Core\Hooks\ErasesPersonalData;
+use App\Core\Hooks\ProvidesPersonalData;
 use App\Core\Hooks\ProvidesSettings;
 use App\Core\Module;
 use App\Core\Settings\SettingDefinition;
@@ -13,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  * Görseller: yükleme, ara boyutlar (srcset), çok dilli alt metin.
  * Uçlar: MediaController (/admin/media).
  */
-final class MediaModule extends Module implements Boots, ProvidesSettings
+final class MediaModule extends Module implements Boots, ErasesPersonalData, ProvidesPersonalData, ProvidesSettings
 {
     public const WEBP = 'media.webp';
 
@@ -46,5 +48,22 @@ final class MediaModule extends Module implements Boots, ProvidesSettings
 
             return $out;
         });
+    }
+
+    /** Kişinin yüklediği görseller (dosya adı, tür, tarih; KVKK, K58). */
+    public function personalData(int $userId): array
+    {
+        return ['media' => DB::table('media')->where('user_id', $userId)->orderBy('id')->get(['path', 'file', 'mime', 'created_at'])
+            ->map(static fn ($row) => ['file' => (string) $row->file, 'mime' => (string) $row->mime, 'created_at' => $row->created_at, 'url' => MediaLibrary::url((array) $row, (string) $row->file)])->all()];
+    }
+
+    /**
+     * Hiçbir yerde kullanılmayan yüklemeleri hemen silinir; başka yerde (çöpteki kaydında, sayfada) kullanılanlar kişiden
+     * ayrılır ve kullanılmaz olunca Medya'nın temizliğiyle gider.
+     */
+    public function erasePersonalData(int $userId): void
+    {
+        MediaUsage::purge(PHP_INT_MAX, static fn ($query) => $query->where('user_id', $userId), '+1 minute');
+        DB::table('media')->where('user_id', $userId)->update(['user_id' => null]);
     }
 }

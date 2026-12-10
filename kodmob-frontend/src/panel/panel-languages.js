@@ -3,11 +3,13 @@
  *
  * - `kmPanelLanguages` (Sistem Ayarları › Panel dili): kurulu diller ve ne kadarının çevrildiği; frontend-lang.json
  *   dışa aktarma (yeni dil ya da eksikleri tamamlamak için), doldurulan dosyayı içe aktarma, dili kaldırma.
- * - `kmPanelLanguagePicker` (Profilim): kişinin panel dili; seçince sayfa yenilenir (metinler o dille çizilir).
+ * - `kmPanelLanguagePicker` (kullanıcı menüsü; 6.0, K55): kişinin panel dili; seçince sayfa yenilenir (metinler o dille
+ *   çizilir).
  */
 import { api } from './api.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
+import { rememberLanguage, t } from '../shell/i18n.js';
 
 export function kmPanelLanguages() {
     return {
@@ -59,7 +61,7 @@ export function kmPanelLanguages() {
                 data.append('file', file);
                 const res = await api.panelLanguageImport(data);
                 this.summary = res;
-                toast.success(`${res.name}: ${res.strings} metin, ${res.messages} mesaj içe aktarıldı.`);
+                toast.success(t('panelLang.imported', { name: res.name, strings: res.strings, messages: res.messages }));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -68,10 +70,10 @@ export function kmPanelLanguages() {
         },
 
         async remove(lang) {
-            if (!(await confirmAction({ title: `${lang.name} kaldırılsın mı?`, message: 'Bu dili seçmiş kişilerin paneli Türkçe olur. Dosyası varsa yeniden içe aktarılabilir.', confirmText: 'Kaldır', tone: 'danger' }))) return;
+            if (!(await confirmAction({ title: t('panelLang.removeTitle', { name: lang.name }), message: t('panelLang.removeText'), confirmText: t('ui.remove'), tone: 'danger' }))) return;
             try {
                 this.summary = await api.panelLanguageDelete(lang.code);
-                toast.success('Dil kaldırıldı.');
+                toast.success(t('panelLang.removed'));
             } catch (error) {
                 toast.error(error);
             }
@@ -93,6 +95,7 @@ export function kmPanelLanguagePicker() {
             if (code === this.current) return;
             try {
                 await api.panelLanguageChoose(code);
+                rememberLanguage(code);
                 window.location.reload();
             } catch (error) {
                 toast.error(error);

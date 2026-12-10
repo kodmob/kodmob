@@ -5,7 +5,8 @@
  *   sayfası (/offline.html) gösterilir.
  * - Adında sürüm izi olan dosyalar (/assets/…-<iz>.js|css|woff2…) bir kez indirilir, sonra cihazdan açılır.
  * - API istekleri, panel verisi ve medya hiç saklanmaz.
- * - Anlık bildirim (Web Push, Core\Push): başlık, metin ve tıklayınca açılacak adres; aynı `tag` öncekinin yerine geçer.
+ * - Anlık bildirim (Web Push, Core\Push): başlık, metin ve tıklayınca açılacak adres (aynı yüzeyin açık penceresinde:
+ *   yönetim ya da app); aynı `tag` öncekinin yerine geçer.
  *
  * Sürüm değişince eski önbellek silinir (VERSION).
  */
@@ -73,8 +74,15 @@ self.addEventListener('notificationclick', (event) => {
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
             const same = windows.find((w) => w.url === target);
             if (same) return same.focus();
-            const panel = target.includes('/panel/') && windows.find((w) => w.url.includes('/panel/'));
-            if (panel) return panel.focus().then(() => panel.navigate(target));
+            // Aynı yüzeyin açık penceresi bildirimin adresine gider: yönetim (/yonetim/, /manage/; 5.x'in /panel/'i) ya da
+            // app (/app/, /en/app/; kişisel bildirimler).
+            const surfaceOf = (url) => {
+                const root = /^https?:\/\/[^/]+\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(yonetim|manage|panel|app)\//.exec(url)?.[1];
+                return root ? (root === 'app' ? 'app' : 'manage') : null;
+            };
+            const surface = surfaceOf(target);
+            const open = surface && windows.find((w) => surfaceOf(w.url) === surface);
+            if (open) return open.focus().then(() => open.navigate(target));
             return self.clients.openWindow(target);
         }),
     );

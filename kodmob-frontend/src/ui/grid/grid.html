@@ -5,38 +5,38 @@
   <div class="flex flex-wrap items-center gap-2 p-3 md:p-4">
     <template x-if="searchFilter">
       <label class="relative min-w-0 flex-1 basis-60">
-        <span class="sr-only" x-text="searchFilter.label || 'Ara'"></span>
+        <span class="sr-only" x-text="searchFilter.label || $t('ui.search')"></span>
         <svg class="icon pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden="true"><use href="#i-search"/></svg>
         <input type="search" class="input min-h-11 pl-10" x-model="q" @input="onSearchInput()" @keydown.enter.prevent="refresh()"
-          :placeholder="searchFilter.placeholder || 'Ara'" autocomplete="off" enterkeyhint="search">
+          :placeholder="searchFilter.placeholder || $t('ui.search')" autocomplete="off" enterkeyhint="search">
       </label>
     </template>
 
     {# Telefonda düğmeler yan yana sığsın diye aralık dardır; sığmazsa alt satıra geçer (yatay taşma olmaz). #}
     <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-      <button type="button" class="btn min-h-11 px-3 sm:px-4" :class="selectMode ? 'btn-primary' : 'btn-secondary'" x-show="canSelect" x-cloak @click="toggleSelectMode()" :aria-pressed="selectMode" data-testid="grid-select" title="Kayıtları seçip toplu işlem yap">
+      <button type="button" class="btn min-h-11 px-3 sm:px-4" :class="selectMode ? 'btn-primary' : 'btn-secondary'" x-show="canSelect" x-cloak @click="toggleSelectMode()" :aria-pressed="selectMode" data-testid="grid-select" x-t:title="grid.selectHint">
         <svg class="icon" aria-hidden="true"><use href="#i-check-circle"/></svg>
-        <span>Seç</span>
+        <span x-t="grid.select"></span>
       </button>
-      <button type="button" class="btn min-h-11 px-3" :class="grouping ? 'btn-primary' : 'btn-secondary'" x-show="canToggleGroup" x-cloak @click="setGrouping(!grouping)" :aria-pressed="grouping" data-testid="grid-group" title="Aynı gruptaki kayıtları bir arada göster">
+      <button type="button" class="btn min-h-11 px-3" :class="grouping ? 'btn-primary' : 'btn-secondary'" x-show="canToggleGroup" x-cloak @click="setGrouping(!grouping)" :aria-pressed="grouping" data-testid="grid-group" x-t:title="grid.groupHint">
         <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>
-        <span class="hidden sm:inline">Grupla</span>
+        <span class="hidden sm:inline" x-t="grid.group"></span>
       </button>
       <template x-if="panelFilters.length">
         <button type="button" class="btn btn-secondary min-h-11" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen">
           <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
-          <span>Filtreler</span>
+          <span x-t="grid.filters"></span>
           <span class="num rounded-full bg-primary-strong px-1.5 text-xs text-white" x-show="chips.length" x-text="chips.length"></span>
         </button>
       </template>
 
       <div class="relative" @click.outside="columnsMenu = false" @keydown.escape="columnsMenu = false">
-        <button type="button" class="btn btn-secondary min-h-11 px-3" @click="columnsMenu = !columnsMenu" :aria-expanded="columnsMenu" aria-label="Sütunları göster/gizle" title="Sütunlar">
+        <button type="button" class="btn btn-secondary min-h-11 px-3" @click="columnsMenu = !columnsMenu" :aria-expanded="columnsMenu" x-t:aria-label="grid.columnsHint" x-t:title="grid.columns">
           <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
-          <span class="hidden sm:inline">Görünüm</span>
+          <span class="hidden sm:inline" x-t="grid.view"></span>
         </button>
         <div class="absolute top-full right-0 z-30 mt-2 w-60 rounded-card border border-line bg-surface p-2 shadow-pop" x-show="columnsMenu" x-cloak x-transition.opacity.duration.100ms>
-          <p class="px-2 pt-1 pb-1 text-xs font-semibold tracking-wider text-muted uppercase">Sütunlar</p>
+          <p class="px-2 pt-1 pb-1 text-xs font-semibold tracking-wider text-muted uppercase" x-t="grid.columns"></p>
           <template x-for="col in columns" :key="col.key">
             <label class="flex min-h-10 cursor-pointer items-center gap-3 rounded-control px-2 text-sm hover:bg-surface-subtle">
               <input type="checkbox" class="h-4.5 w-4.5 accent-primary" :checked="!isHidden(col)" @change="toggleColumn(col)">
@@ -47,21 +47,21 @@
       </div>
 
       {# Genel Sil: silinen kayıtları gösterir; orada satır işlemi "Geri Yükle" olur. #}
-      <button type="button" class="btn min-h-11 px-3" :class="showHidden ? 'btn-danger' : 'btn-secondary'" x-show="canShowHidden || showHidden" x-cloak @click="toggleHidden()" :aria-pressed="showHidden" title="Silinen kayıtları göster / gizle" data-testid="grid-hidden">
+      <button type="button" class="btn min-h-11 px-3" :class="showHidden ? 'btn-danger' : 'btn-secondary'" x-show="canShowHidden || showHidden" x-cloak @click="toggleHidden()" :aria-pressed="showHidden" x-t:title="grid.deletedHint" data-testid="grid-hidden">
         <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
-        <span class="hidden sm:inline">Silinenler</span>
+        <span class="hidden sm:inline" x-t="grid.deleted"></span>
       </button>
 
-      <button type="button" class="btn btn-secondary min-h-11 px-3" x-show="canExport" @click="exportCsv()" :disabled="exporting || !total" title="Filtrelenmiş listeyi CSV olarak indir">
+      <button type="button" class="btn btn-secondary min-h-11 px-3" x-show="canExport" @click="exportCsv()" :disabled="exporting || !total" x-t:title="grid.exportHint">
         <svg class="icon" :class="exporting && 'animate-spin'" aria-hidden="true"><use :href="exporting ? '#i-loader' : '#i-download'"/></svg>
-        <span class="hidden sm:inline">CSV</span>
+        <span class="hidden sm:inline" x-t="grid.csv"></span>
       </button>
     </div>
   </div>
 
   {# Durum sekmeleri (sayılarıyla) #}
   <template x-if="tabFilter">
-    <div class="-mt-1 overflow-x-auto px-3 pb-3 md:px-4" role="tablist" :aria-label="tabFilter.label || 'Durum'">
+    <div class="-mt-1 overflow-x-auto px-3 pb-3 md:px-4" role="tablist" :aria-label="tabFilter.label || $t('grid.status')">
       <div class="flex w-max gap-1.5">
         <template x-for="tab in tabs()" :key="'tab:' + tab.value">
           <button type="button" role="tab" :aria-selected="isTab(tab.value)" @click="setFilter(tabFilter.key, tab.value)" :data-grid-tab="tab.value"
@@ -83,21 +83,21 @@
           <span class="field-label" x-text="f.label"></span>
           <template x-if="f.type === 'select'">
             <select class="input min-h-11" :value="values[f.key] ?? ''" @change="setFilter(f.key, $event.target.value)" :aria-label="f.label">
-              <option value="">Tümü</option>
+              <option value="" x-t="ui.all"></option>
               <template x-for="o in optionsFor(f)" :key="o.value"><option :value="o.value" x-text="o.label" :selected="String(values[f.key] ?? '') === String(o.value)"></option></template>
             </select>
           </template>
           <template x-if="f.type === 'date-range'">
             <div class="grid grid-cols-2 gap-2">
-              <input type="date" class="input min-h-11" :value="values[f.key + '_from'] ?? ''" @change="setFilter(f.key + '_from', $event.target.value)" :aria-label="f.label + ' başlangıç'">
-              <input type="date" class="input min-h-11" :value="values[f.key + '_to'] ?? ''" @change="setFilter(f.key + '_to', $event.target.value)" :aria-label="f.label + ' bitiş'">
+              <input type="date" class="input min-h-11" :value="values[f.key + '_from'] ?? ''" @change="setFilter(f.key + '_from', $event.target.value)" :aria-label="$t('grid.rangeFrom', { label: f.label })">
+              <input type="date" class="input min-h-11" :value="values[f.key + '_to'] ?? ''" @change="setFilter(f.key + '_to', $event.target.value)" :aria-label="$t('grid.rangeTo', { label: f.label })">
             </div>
           </template>
           {# Sayı aralığı (columnFilters: number, tl, percent): en az / en çok; değer girişten çıkınca ya da Enter'da uygulanır. #}
           <template x-if="f.type === 'number-range'">
             <div class="grid grid-cols-2 gap-2">
-              <input type="number" step="any" inputmode="decimal" class="input min-h-11 text-right" placeholder="en az" :value="values[f.key + '_from'] ?? ''" @change="setFilter(f.key + '_from', $event.target.value)" :aria-label="f.label + ' en az'">
-              <input type="number" step="any" inputmode="decimal" class="input min-h-11 text-right" placeholder="en çok" :value="values[f.key + '_to'] ?? ''" @change="setFilter(f.key + '_to', $event.target.value)" :aria-label="f.label + ' en çok'">
+              <input type="number" step="any" inputmode="decimal" class="input min-h-11 text-right" x-t:placeholder="grid.min" :value="values[f.key + '_from'] ?? ''" @change="setFilter(f.key + '_from', $event.target.value)" :aria-label="f.label + $t('grid.min')">
+              <input type="number" step="any" inputmode="decimal" class="input min-h-11 text-right" x-t:placeholder="grid.max" :value="values[f.key + '_to'] ?? ''" @change="setFilter(f.key + '_to', $event.target.value)" :aria-label="f.label + $t('grid.max')">
             </div>
           </template>
         </div>
@@ -114,41 +114,41 @@
       </template>
     </p>
     <template x-for="chip in chips" :key="chip.key">
-      <button type="button" class="badge badge-primary min-h-8 gap-1.5 pr-1.5 text-[0.8125rem]" @click="removeChip(chip)" :aria-label="chip.label + ' filtresini kaldır'">
+      <button type="button" class="badge badge-primary min-h-8 gap-1.5 pr-1.5 text-[0.8125rem]" @click="removeChip(chip)" :aria-label="$t('grid.removeFilter', { label: chip.label })">
         <span x-text="chip.label"></span>
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg>
       </button>
     </template>
-    <button type="button" class="text-sm font-medium text-primary hover:underline" @click="clearAll()">Tümünü temizle</button>
+    <button type="button" class="text-sm font-medium text-primary hover:underline" @click="clearAll()" x-t="grid.clearAll"></button>
   </div>
 
   {# Silinenler: bu tabloda silinen kayıtlar; geri yüklenince her yerde geri gelir. #}
   <div class="border-t border-line bg-surface-subtle px-3 py-3 md:px-4" x-show="showHidden" x-cloak data-testid="grid-hidden-list">
-    <p class="text-sm font-semibold text-ink">Silinen kayıtlar</p>
-    <p class="mt-1 text-sm text-ink-2" x-show="!hiddenRows.length">Bu tabloda silinen kayıt yok.</p>
+    <p class="text-sm font-semibold text-ink" x-t="grid.deletedRecords"></p>
+    <p class="mt-1 text-sm text-ink-2" x-show="!hiddenRows.length" x-t="grid.noDeleted"></p>
     <ul class="mt-2 divide-y divide-line rounded-control border border-line bg-surface" x-show="hiddenRows.length">
       <template x-for="h in hiddenRows" :key="h.id">
         <li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
           <span class="min-w-0 truncate font-medium text-ink" x-text="h.label || ('#' + h.object_id)"></span>
           <span class="text-xs text-muted" x-text="hiddenMeta(h)"></span>
-          <button type="button" class="btn btn-secondary btn-sm ml-auto" @click="restoreHidden(h)">Geri Yükle</button>
+          <button type="button" class="btn btn-secondary btn-sm ml-auto" @click="restoreHidden(h)" x-t="grid.restore"></button>
         </li>
       </template>
     </ul>
   </div>
 
   {# Toplu işlem çubuğu #}
-  <div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-primary/20 bg-primary-soft px-3 py-2.5 md:px-4" role="toolbar" aria-label="Toplu işlemler" x-show="selectMode" x-cloak data-testid="grid-bulk-bar">
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-primary/20 bg-primary-soft px-3 py-2.5 md:px-4" role="toolbar" x-t:aria-label="grid.bulkActions" x-show="selectMode" x-cloak data-testid="grid-bulk-bar">
     <label class="flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-primary-ink">
-      <input type="checkbox" class="h-5 w-5 accent-primary" :checked="allSelected" @change="toggleAll()" data-testid="grid-select-all"> Hepsini seç
+      <input type="checkbox" class="h-5 w-5 accent-primary" :checked="allSelected" @change="toggleAll()" data-testid="grid-select-all"> <span x-t="grid.selectAll"></span>
     </label>
-    <span class="text-sm text-primary-ink" x-text="selected.length ? selected.length + ' kayıt seçildi' : 'Kayıt seçin'" data-testid="grid-selected-count"></span>
+    <span class="text-sm text-primary-ink" x-text="selected.length ? $t('grid.selected', { count: selected.length }) : $t('grid.selectRecords')" data-testid="grid-selected-count"></span>
     {# Telefonda: "Seçimi bitir" üst satırda, "Toplu İşlem" altta tam genişlikte. #}
-    <button type="button" class="btn btn-ghost btn-sm ml-auto sm:order-last sm:ml-0" @click="toggleSelectMode()">Seçimi bitir</button>
+    <button type="button" class="btn btn-ghost btn-sm ml-auto sm:order-last sm:ml-0" @click="toggleSelectMode()" x-t="grid.endSelect"></button>
     <div class="relative w-full sm:ml-auto sm:w-auto" @click.outside="bulkMenuOpen = false" @keydown.escape.stop="bulkMenuOpen = false">
       <button type="button" class="btn btn-primary btn-sm w-full whitespace-nowrap sm:w-auto" :disabled="!selected.length || bulkBusy" @click="bulkMenuOpen = !bulkMenuOpen" :aria-expanded="bulkMenuOpen" aria-haspopup="menu" data-testid="grid-bulk-menu">
         <svg class="icon icon-sm animate-spin" x-show="bulkBusy" x-cloak aria-hidden="true"><use href="#i-loader"/></svg>
-        Toplu İşlem <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        <span x-t="grid.bulk"></span> <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
       </button>
       <div class="absolute top-full right-0 z-30 mt-1 w-full min-w-56 overflow-hidden rounded-control border border-line bg-surface py-1 shadow-pop sm:w-auto" role="menu" x-show="bulkMenuOpen" x-cloak x-transition.opacity.duration.100ms>
         <template x-for="action in bulkMenu" :key="action.key">
@@ -165,16 +165,16 @@
   <p class="grid-hint" x-show="reorderHint" x-cloak data-testid="grid-reorder-hint">
     <svg class="icon icon-sm shrink-0" aria-hidden="true"><use href="#i-info"/></svg>
     <span class="flex-1" x-text="reorderHint"></span>
-    <button type="button" class="font-medium text-primary hover:underline" @click="sortForReorder()">Sıraya göre göster</button>
+    <button type="button" class="font-medium text-primary hover:underline" @click="sortForReorder()" x-t="grid.sortByOrder"></button>
   </p>
 
   {# Canlı güncelleme şeridi: "1 yeni kayıt · 1 güncelleme" (sayılı) ya da "Liste değişti". Tablo kendiliğinden kaymaz. #}
   <template x-if="live">
     <button type="button" class="grid-live-bar" x-show="liveVisible" x-cloak x-transition.opacity.duration.150ms
-      @click="applyLive()" :aria-label="liveText + ' — yüklemek için tıklayın'" data-grid-live>
+      @click="applyLive()" :aria-label="liveText + ' — ' + $t('grid.clickToLoad')" data-grid-live>
       <span class="grid-live-dot" aria-hidden="true"></span>
       <span class="font-semibold" x-text="liveText"></span>
-      <span class="underline decoration-dotted underline-offset-2 opacity-80">yüklemek için tıklayın</span>
+      <span class="underline decoration-dotted underline-offset-2 opacity-80" x-t="grid.clickToLoad"></span>
       <svg class="icon icon-sm ml-auto" aria-hidden="true"><use href="#i-refresh"/></svg>
     </button>
   </template>
@@ -182,8 +182,8 @@
   {# Hata #}
   <template x-if="error">
     <div class="flex flex-col items-start gap-3 border-t border-line p-4 sm:flex-row sm:items-center" role="alert">
-      <span class="flex flex-1 items-center gap-2 text-sm text-danger"><svg class="icon" aria-hidden="true"><use href="#i-alert-circle"/></svg><span x-text="error.message || 'Liste yüklenemedi.'"></span></span>
-      <button type="button" class="btn btn-secondary btn-sm" @click="load()">Tekrar Dene</button>
+      <span class="flex flex-1 items-center gap-2 text-sm text-danger"><svg class="icon" aria-hidden="true"><use href="#i-alert-circle"/></svg><span x-text="error.message || $t('grid.loadFailed')"></span></span>
+      <button type="button" class="btn btn-secondary btn-sm" @click="load()" x-t="ui.retry"></button>
     </div>
   </template>
 
@@ -193,9 +193,9 @@
       <table class="w-full border-collapse text-sm" :class="dense && 'grid-dense'">
         <thead class="sticky top-0 z-10 bg-surface-subtle">
           <tr class="border-b border-line text-left text-[0.8125rem] text-ink-2">
-            <th class="w-10 pr-0 pl-3" x-show="reorderable"><span class="sr-only">Sıra</span></th>
+            <th class="w-10 pr-0 pl-3" x-show="reorderable"><span class="sr-only" x-t="grid.order"></span></th>
             <th class="w-12 px-4" x-show="selectMode">
-              <input type="checkbox" class="h-4.5 w-4.5 accent-primary" :checked="allSelected" @change="toggleAll()" aria-label="Sayfadaki bütün kayıtları seç">
+              <input type="checkbox" class="h-4.5 w-4.5 accent-primary" :checked="allSelected" @change="toggleAll()" x-t:aria-label="grid.selectPage">
             </th>
             <template x-for="col in visibleColumns" :key="col.key">
               <th scope="col" class="h-11 px-4 font-medium whitespace-nowrap" :class="cellClass(col)" :aria-sort="ariaSort(col)">
@@ -208,7 +208,7 @@
                 <template x-if="!col.sortable"><span :class="col.format === 'image' && 'sr-only'" x-text="col.label"></span></template>
               </th>
             </template>
-            <th class="w-px px-4 text-right font-medium whitespace-nowrap" x-show="hasActions"><span class="sr-only">İşlemler</span></th>
+            <th class="w-px px-4 text-right font-medium whitespace-nowrap" x-show="hasActions"><span class="sr-only" x-t="grid.actions"></span></th>
           </tr>
         </thead>
 
@@ -239,10 +239,10 @@
               x-show="!isGroupCollapsed(row)" @keydown="onRowKey($event, row)" @click="onRowClick($event, row)" @contextmenu="onRowMenu($event, row)" @dragover.prevent="dragOver(row)" @drop.prevent="drop(row)" :data-key="keyOf(row)">
               <td class="w-10 pr-0 pl-3" x-show="reorderable" @click.stop>
                 <button type="button" class="grid-handle" draggable="true" @dragstart="dragStart(row, $event)" @dragend="dragEnd()" @keydown="onHandleKey($event, row)" :data-handle="keyOf(row)" :disabled="reorderBusy"
-                  aria-label="Sırayı değiştir: sürükleyin ya da ok tuşlarını kullanın" title="Sürükleyerek ya da ↑ ↓ tuşlarıyla sırala"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-menu"/></svg></button>
+                  x-t:aria-label="grid.dragHandle" x-t:title="grid.dragTitle"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-menu"/></svg></button>
               </td>
               <td class="px-4" x-show="selectMode" @click.stop>
-                <input type="checkbox" class="h-4.5 w-4.5 accent-primary" :checked="isSelected(row)" @change="toggleRow(row)" aria-label="Kaydı seç">
+                <input type="checkbox" class="h-4.5 w-4.5 accent-primary" :checked="isSelected(row)" @change="toggleRow(row)" x-t:aria-label="grid.selectRow">
               </td>
               <template x-for="col in visibleColumns" :key="col.key">
                 <td class="px-4 py-2" :class="cellClass(col)">
@@ -284,7 +284,7 @@
                     <button type="button" class="btn btn-sm" :class="actionClass(action)" @click="run(action, row)" :data-action="action.key" x-text="action.label"></button>
                   </template>
                   <template x-if="menuActions(row).length">
-                    <button type="button" class="btn-icon h-9 w-9" @click="toggleMenu(row, $event)" :aria-expanded="isMenuOpen(row)" aria-label="Diğer işlemler" title="Diğer işlemler">
+                    <button type="button" class="btn-icon h-9 w-9" @click="toggleMenu(row, $event)" :aria-expanded="isMenuOpen(row)" x-t:aria-label="grid.moreActions" x-t:title="grid.moreActions">
                       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
                     </button>
                   </template>
@@ -319,7 +319,7 @@
             <span class="num shrink-0 text-xs font-normal text-muted" x-text="startsGroup(index) ? groupSummary(index) : ''"></span>
           </button>
           <div class="flex gap-3 px-3 py-3" :class="{ 'bg-primary-soft/60': isSelected(row), 'row-fresh': isFresh(row), 'cursor-pointer': rowClick && !selectMode }" x-show="!isGroupCollapsed(row)" @click="!selectMode && onRowClick($event, row)">
-            <input type="checkbox" class="mt-1 h-5 w-5 shrink-0 accent-primary" x-show="selectMode" :checked="isSelected(row)" @change="toggleRow(row)" aria-label="Kaydı seç">
+            <input type="checkbox" class="mt-1 h-5 w-5 shrink-0 accent-primary" x-show="selectMode" :checked="isSelected(row)" @change="toggleRow(row)" x-t:aria-label="grid.selectRow">
             <template x-if="cardImage">
               <span class="grid shrink-0 place-items-center overflow-hidden rounded-control bg-surface-subtle text-muted" :class="thumbClass(cardImage, true)">
                 <template x-if="imageSrc(cardImage, row)"><img :src="imageSrc(cardImage, row)" alt="" class="h-full w-full object-cover" :class="cardImage.thumb === 'wide' && 'object-top'" loading="lazy"></template>
@@ -371,15 +371,15 @@
             </template>
             {# Telefonda sıralama: yukarı / aşağı #}
             <span class="mr-auto flex items-center gap-1" x-show="reorderable">
-              <button type="button" class="btn-icon h-10 w-10" @click="moveBy(row, -1)" :disabled="reorderBusy || index === 0" aria-label="Yukarı taşı"><svg class="icon icon-sm -rotate-90" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
-              <button type="button" class="btn-icon h-10 w-10" @click="moveBy(row, 1)" :disabled="reorderBusy || index === viewRows.length - 1" aria-label="Aşağı taşı"><svg class="icon icon-sm rotate-90" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+              <button type="button" class="btn-icon h-10 w-10" @click="moveBy(row, -1)" :disabled="reorderBusy || index === 0" x-t:aria-label="grid.moveUp"><svg class="icon icon-sm -rotate-90" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+              <button type="button" class="btn-icon h-10 w-10" @click="moveBy(row, 1)" :disabled="reorderBusy || index === viewRows.length - 1" x-t:aria-label="grid.moveDown"><svg class="icon icon-sm rotate-90" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
             </span>
             <template x-for="action in inlineActions(row)" :key="action.key">
               <button type="button" class="btn btn-sm" :class="actionClass(action)" @click="run(action, row)" x-text="action.label"></button>
             </template>
             <template x-if="menuActions(row).length">
               <button type="button" class="btn btn-secondary btn-sm" @click="toggleMenu(row, $event)" :aria-expanded="isMenuOpen(row)" aria-haspopup="menu" data-testid="card-more">
-                Diğer <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                <span x-t="ui.more"></span> <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
               </button>
             </template>
             <div class="fixed z-50 w-52 rounded-card border border-line bg-surface p-1.5 text-left shadow-pop" :style="menuPos" x-show="isMenuOpen(row)" x-cloak role="menu" data-testid="card-menu">
@@ -402,7 +402,7 @@
       <span class="grid h-12 w-12 place-items-center rounded-full bg-surface-subtle text-muted"><svg class="icon icon-lg" aria-hidden="true"><use :href="'#i-' + (emptyState.icon || 'layers')"/></svg></span>
       <p class="mt-3 font-semibold text-ink" x-text="emptyTitle"></p>
       <p class="mt-1 max-w-sm text-sm text-ink-2" x-show="emptyText" x-text="emptyText"></p>
-      <button type="button" class="btn btn-secondary mt-4" x-show="emptyByFilter" @click="clearAll()">Filtreleri temizle</button>
+      <button type="button" class="btn btn-secondary mt-4" x-show="emptyByFilter" @click="clearAll()" x-t="grid.clearFilters"></button>
     </div>
   </template>
 
@@ -416,13 +416,13 @@
     </div>
     <div class="flex items-center gap-2 md:ml-auto">
       <label class="hidden items-center gap-2 text-sm text-ink-2 sm:flex">
-        Sayfada
+        <span x-t="grid.perPage"></span>
         <select class="input min-h-9 w-20 py-0 text-sm" :value="perPage" @change="setPerPage($event.target.value)">
           <template x-for="n in pageSizes" :key="n"><option :value="n" x-text="n" :selected="n === perPage"></option></template>
         </select>
       </label>
-      <nav class="ml-auto flex items-center gap-1 md:ml-0" aria-label="Sayfalar">
-        <button type="button" class="btn-icon h-10 w-10" @click="go(page - 1)" :disabled="page <= 1" aria-label="Önceki sayfa"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+      <nav class="ml-auto flex items-center gap-1 md:ml-0" x-t:aria-label="grid.pager">
+        <button type="button" class="btn-icon h-10 w-10" @click="go(page - 1)" :disabled="page <= 1" x-t:aria-label="grid.prev"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
         <template x-for="(p, i) in pageWindow" :key="i">
           <span>
             <template x-if="p === null"><span class="px-1 text-muted">…</span></template>
@@ -432,7 +432,7 @@
             </template>
           </span>
         </template>
-        <button type="button" class="btn-icon h-10 w-10" @click="go(page + 1)" :disabled="page >= pages" aria-label="Sonraki sayfa"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+        <button type="button" class="btn-icon h-10 w-10" @click="go(page + 1)" :disabled="page >= pages" x-t:aria-label="grid.next"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
       </nav>
     </div>
   </div>

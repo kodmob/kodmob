@@ -9,6 +9,7 @@
 import { http } from '../../services/http.js';
 import { toast } from '../toast.js';
 import { confirmAction } from '../confirm/confirm.js';
+import { t } from '../../shell/i18n.js';
 
 export const GEO_EXTENSIONS = ['ncn', 'csv', 'txt', 'geojson', 'json', 'kml', 'gpx'];
 
@@ -41,7 +42,7 @@ export function kmAttachments({ type, id, canEdit = true } = {}) {
         },
 
         get base() {
-            return `/admin/attachments/${type}/${id}`;
+            return `/attachments/${type}/${id}`;
         },
 
         get accept() {
@@ -76,11 +77,11 @@ export function kmAttachments({ type, id, canEdit = true } = {}) {
             for (const file of list) {
                 const ext = file.name.split('.').pop().toLowerCase();
                 if (!this.extensions.includes(ext)) {
-                    toast.error(`${file.name}: bu dosya türüne izin verilmiyor.`);
+                    toast.error(t('files.typeNotAllowed', { name: file.name }));
                     continue;
                 }
                 if (this.maxBytes && file.size > this.maxBytes) {
-                    toast.error(`${file.name}: dosya çok büyük (en çok ${formatBytes(this.maxBytes)}).`);
+                    toast.error(t('files.tooBig', { name: file.name, size: formatBytes(this.maxBytes) }));
                     continue;
                 }
                 const job = { name: file.name, size: file.size };
@@ -99,7 +100,7 @@ export function kmAttachments({ type, id, canEdit = true } = {}) {
         },
 
         async blob(item) {
-            const res = await http.download(`/admin/attachments/file/${item.id}`, undefined, { timeout: 300000 });
+            const res = await http.download(`/attachments/file/${item.id}`, undefined, { timeout: 300000 });
             return res.blob();
         },
 
@@ -129,9 +130,9 @@ export function kmAttachments({ type, id, canEdit = true } = {}) {
         },
 
         async remove(item) {
-            if (!(await confirmAction({ title: 'Dosya silinsin mi?', message: `"${item.name}" kalıcı olarak silinir.`, confirmText: 'Sil', tone: 'danger' }))) return;
+            if (!(await confirmAction({ title: t('files.deleteTitle'), message: t('files.deleteText', { name: item.name }), confirmText: t('ui.delete'), tone: 'danger' }))) return;
             try {
-                await http.delete(`/admin/attachments/file/${item.id}`);
+                await http.delete(`/attachments/file/${item.id}`);
                 this.items = this.items.filter((i) => i.id !== item.id);
                 this.$dispatch('attachments-changed', { type, id, count: this.items.length });
             } catch (error) {

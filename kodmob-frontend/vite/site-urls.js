@@ -19,7 +19,7 @@
 export const PREFIX = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/;
 
 /** Hiçbir dilin öneki olamaz: sitenin kendi klasörleri (kodmob-core LanguageService::RESERVED ile aynı). */
-export const RESERVED = ['panel', 'api', 'media', 'assets', 'ui', 'sitemap', 'robots', 'llms', 'feed', 'index', 'static'];
+export const RESERVED = ['panel', 'api', 'media', 'assets', 'ui', 'sitemap', 'robots', 'llms', 'feed', 'index', 'static', 'yonetim', 'manage', 'app'];
 
 /** Kabukların klasörü (dist kökünde; doğrudan erişilemez). */
 export const SHELLS = '_pages';

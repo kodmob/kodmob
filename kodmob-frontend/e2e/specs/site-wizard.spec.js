@@ -14,7 +14,7 @@ test('sihirbaz: öneri, kurulum, yeni sitede logo ve renk', async ({ page, reque
     const domain = `klinik-${id}.localhost`;
 
     await login(page);
-    await page.goto('/panel/siteler');
+    await page.goto('/yonetim/siteler');
     await page.click('[data-testid=site-new]');
     await expect(page.locator('[data-testid=wizard]')).toBeVisible();
     await page.fill('[data-testid=site-name]', `Gülümse Klinik ${id}`);

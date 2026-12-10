@@ -18,15 +18,16 @@ import { createStage } from './builder/stage.js';
 import { startDrag } from './builder/drag.js';
 import * as M from './builder/model.js';
 import { fmt } from '../domain/format.js';
+import { t } from '../shell/i18n.js';
 
 const DEVICES = [
-    { key: 'desktop', label: 'Masaüstü', icon: 'monitor', width: 0 },
-    { key: 'tablet', label: 'Tablet', icon: 'smartphone', width: 820 },
-    { key: 'mobile', label: 'Telefon', icon: 'smartphone', width: 390 },
+    { key: 'desktop', label: t('builder.desktop'), icon: 'monitor', width: 0 },
+    { key: 'tablet', label: t('builder.tablet'), icon: 'smartphone', width: 820 },
+    { key: 'mobile', label: t('builder.phone'), icon: 'smartphone', width: 390 },
 ];
 
 /** Jarvis'in hazır istekleri (seçili blok). */
-const PROMPTS = ['Daha kısa ve net yaz', 'Daha samimi bir dille yaz', 'Kurumsal ve güven veren bir dille yaz', 'Satışa yönelik, harekete geçiren yaz'];
+const PROMPTS = [t('builder.prompt.shorter'), t('builder.prompt.friendlier'), t('builder.prompt.corporate'), t('builder.prompt.sales')];
 
 const CLIPBOARD = 'km-builder-clipboard';
 const SAVE_DELAY = 700;
@@ -239,10 +240,10 @@ export function kmBuilder() {
             const url = this.pageUrl();
             if (!url) {
                 this.frameNote = this.page?.dynamic
-                    ? 'Bu kayıt sayfası şablonunu görmek için bu dilde yayında bir kayıt olmalı. Önce bir kayıt yayınlayın.'
+                    ? t('builder.note.noRecord')
                     : this.page?.record
-                      ? 'Bu sayfanın bu dilde başlığı yok. Sayfa ayarlarından bu dili ekleyin.'
-                      : 'Bu sayfa bu dilde yok.';
+                      ? t('builder.note.noTitle')
+                      : t('builder.note.missing');
                 return;
             }
             this.frameNote = '';
@@ -462,10 +463,10 @@ export function kmBuilder() {
         },
 
         get status() {
-            if (this.saving || this.pendingCount) return 'Kaydediliyor…';
-            if (this.draftZones.length) return 'Taslak kaydedildi';
-            if (this.pageIsDraft) return 'Sayfa yayında değil';
-            return 'Yayında';
+            if (this.saving || this.pendingCount) return t('ui.saving');
+            if (this.draftZones.length) return t('builder.status.draftSaved');
+            if (this.pageIsDraft) return t('builder.status.pageDraft');
+            return t('editor.live');
         },
 
         /** Yayınla düğmesinin sayısı: taslak bölgeler (+ taslaktaki blok sayfası). */
@@ -524,7 +525,7 @@ export function kmBuilder() {
             if (!def.inLibrary) {
                 try {
                     Object.assign(def, await api.toggleBlock(type, true));
-                    toast.success(`${def.label} kitaplığa eklendi.`);
+                    toast.success(t('builder.addedToLibrary', { name: def.label }));
                 } catch (error) {
                     toast.error(error);
                     return;
@@ -565,7 +566,7 @@ export function kmBuilder() {
             this.queueSave(hit.zone);
             const next = this.layout[hit.zone][index] || this.layout[hit.zone][index - 1];
             this.selected = next ? { zone: hit.zone, id: next.id } : null;
-            toast.info('Blok kaldırıldı. Geri almak için Ctrl+Z.');
+            toast.info(t('builder.removed'));
             this.overlay();
         },
 
@@ -591,7 +592,7 @@ export function kmBuilder() {
             this.replace(hit.zone, { ...block, hidden: !block.hidden });
             stage?.setHidden(hit.zone, hit.id, !block.hidden);
             this.queueSave(hit.zone);
-            toast.info(block.hidden ? 'Blok yeniden görünür.' : 'Blok gizlendi: sitede görünmez, burada soluk.');
+            toast.info(block.hidden ? t('builder.shown') : t('builder.hidden'));
         },
 
         /** Bloğu taşır (aynı ya da başka bölge). */
@@ -625,7 +626,7 @@ export function kmBuilder() {
             if (!block) return;
             try {
                 localStorage.setItem(CLIPBOARD, JSON.stringify(block));
-                toast.success(`${this.label(block)} kopyalandı; başka bir yere Ctrl+V ile yapıştırın.`);
+                toast.success(t('builder.copied', { name: this.label(block) }));
             } catch {
                 // Tarayıcı depolaması kapalı.
             }
@@ -739,7 +740,7 @@ export function kmBuilder() {
         get linkPages() {
             return [
                 ...this.pages.filter((p) => !p.dynamic && !p.records && !p.record).map((p) => ({ value: `route:${p.name}`, label: p.label })),
-                ...this.pages.filter((p) => p.record).map((p) => ({ value: `page:${p.record.id}`, label: `${p.label} · blok sayfası` })),
+                ...this.pages.filter((p) => p.record).map((p) => ({ value: `page:${p.record.id}`, label: t('builder.blockPageValue', { name: p.label }) })),
             ];
         },
 
@@ -811,7 +812,7 @@ export function kmBuilder() {
 
         get libraryCategories() {
             const used = new Set(this.usable.map((d) => d.category));
-            return [{ key: 'all', label: 'Tümü' }, ...Object.entries(this.categories).filter(([key]) => used.has(key)).map(([key, label]) => ({ key, label }))];
+            return [{ key: 'all', label: t('ui.all') }, ...Object.entries(this.categories).filter(([key]) => used.has(key)).map(([key, label]) => ({ key, label }))];
         },
 
         /** Kartın küçük resmi yoksa ikonlu yer tutucu. */
@@ -898,9 +899,9 @@ export function kmBuilder() {
                 }
                 const pages = res.pages || [];
                 if (pages.length) this.pages = this.pages.map((p) => (pages.includes(p.record?.id) ? { ...p, record: { ...p.record, status: 'publish' } } : p));
-                if (this.pageIsDraft) toast.warning('Sayfayı yayına alma yetkiniz yok: bölümler yayınlandı, sayfa taslakta kaldı.');
-                else if (pages.length) toast.success('Sayfa yayında. Ziyaretçiler adresinden açabilir.');
-                else toast.success(res.published.length ? `Yayınlandı: ${res.published.length} bölge. Ziyaretçiler yeni hali görüyor.` : 'Yayınlanacak değişiklik yok.');
+                if (this.pageIsDraft) toast.warning(t('builder.noPublishRight'));
+                else if (pages.length) toast.success(t('builder.pageLive'));
+                else toast.success(res.published.length ? t('builder.publishedZones', { count: res.published.length }) : t('builder.nothingToPublish'));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -913,9 +914,9 @@ export function kmBuilder() {
             const zones = this.draftZones;
             if (!zones.length) return;
             const ok = await confirmAction({
-                title: 'Yayınlanmamış değişiklikler atılsın mı?',
-                message: `${zones.length} bölgedeki taslak silinir; sayfalar yayındaki haline döner. Bu geri alınamaz.`,
-                confirmText: 'Taslakları at',
+                title: t('builder.discardTitle'),
+                message: t('builder.discardText', { count: zones.length }),
+                confirmText: t('builder.discardOk'),
                 tone: 'danger',
             });
             if (!ok) return;
@@ -931,7 +932,7 @@ export function kmBuilder() {
                 this.canUndo = this.canRedo = false;
                 this.$store.panel.dirty = false;
                 this.openPage({ keepScroll: true });
-                toast.success('Taslaklar atıldı.');
+                toast.success(t('builder.discarded'));
             } catch (error) {
                 toast.error(error);
             }
@@ -959,7 +960,7 @@ export function kmBuilder() {
                 this.layout[zone] = res.draft.map(M.normalizeBlock);
                 this.revisions.open = false;
                 await this.renderZone(zone);
-                toast.success('Eski hal taslağa alındı; beğendiyseniz Yayınla.');
+                toast.success(t('builder.restored'));
             } catch (error) {
                 toast.error(error);
             }
@@ -1019,7 +1020,7 @@ export function kmBuilder() {
                 this.canUndo = this.canRedo = false;
                 this.pageName = name;
                 this.openPage();
-                toast.success('Sayfa açıldı (taslak). Bölüm ekleyin; hazır olunca Yayınla.');
+                toast.success(t('builder.pageCreated'));
             } catch (error) {
                 this.newPage.errors = error?.fields || {};
                 if (!error?.fields) toast.error(error);
@@ -1066,7 +1067,7 @@ export function kmBuilder() {
                 this.renderBlock(sel.zone, sel.id, { now: true });
                 this.ai.prompt = '';
                 this.rev++;
-                toast.success('Jarvis metni yazdı. Beğenmezseniz Ctrl+Z.');
+                toast.success(t('builder.aiWrote'));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -1088,7 +1089,7 @@ export function kmBuilder() {
                 this.replace(sel.zone, next);
                 this.queueSave(sel.zone);
                 this.rev++;
-                toast.success(`Çevrildi: ${Object.keys(res.i18n || {}).map((c) => c.toUpperCase()).join(', ')}. Dil düğmesinden bakabilirsiniz.`);
+                toast.success(t('builder.translated', { codes: Object.keys(res.i18n || {}).map((c) => c.toUpperCase()).join(', ') }));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -1115,7 +1116,7 @@ export function kmBuilder() {
                 const needs = blocks.flatMap((b) => this.def(b.type)?.needs || []);
                 if (!(await this.needsReload({ needs }))) await this.renderZone(at.zone);
                 if (blocks[0]) this.select({ zone: at.zone, id: blocks[0].id });
-                toast.success(`Jarvis ${blocks.length} bölüm ekledi (taslak). Beğenmezseniz Ctrl+Z.`);
+                toast.success(t('builder.suggested', { count: blocks.length }));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -1130,7 +1131,7 @@ export function kmBuilder() {
             const k = event.key.toLowerCase();
             if (mod && k === 's') {
                 event.preventDefault();
-                this.flush().then(() => toast.success('Taslak kaydedildi.'));
+                this.flush().then(() => toast.success(t('builder.draftSaved')));
                 return;
             }
             if (typing) return;

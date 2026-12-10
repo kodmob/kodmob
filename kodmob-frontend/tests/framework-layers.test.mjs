@@ -31,13 +31,9 @@ const EXTENSIONS = path.join(ROOT, 'kodmob-core', 'extensions');
 const KNOWN = {
     'panel/meta.js': { keys: ['briefs'], why: 'PACKAGE_PAGES: çatının metinlerinde adı geçen paket sayfası (sekme sırası, mobil alt menü adayı); paket yoksa görünmez' },
     'panel/operations.js': { keys: ['briefs'], why: 'varsayılan Hızlı İşlemler (PACKAGE_PAGES); paket yoksa görünmez' },
-    'panel/guide.js': { keys: ['briefs'], why: 'Talepler rehberinin yetkisi (PACKAGE_PAGES)' },
-    'panel/guides/talepler.html': { keys: ['briefs'], why: 'rehber Talepler sayfasına bağlanır; paket yoksa bağlantı düz metin (PACKAGE_PAGES)' },
     'pages/_ui-panel/index.njk': { keys: ['briefs'], why: 'geliştirici vitrin sayfası: menü rozetinin örneği Talepler\'in rozeti' },
     'panel/overview.js': { keys: ['tasks'], why: 'Genel bakış\'ta "Yeni görev" düğmesi (yetki ve sayfa yoksa görünmez)' },
-    'portal/app.js': { keys: ['members'], why: 'üye arayüzü (portal): oturum, giriş, kayıt ve sayfalar Üyelik\'in uçlarında' },
-    'ui/site/member.js': { keys: ['members'], why: 'sitenin üye bileşeni (başlıktaki hesap, oturum, okunmamışlar) Üyelik\'in uçlarında' },
-    'ui/site/bottom-nav.js': { keys: ['messages'], why: 'sitenin alt menüsünde Mesajlar rozeti' },
+    'ui/site/bottom-nav.js': { keys: ['messages'], why: 'sitenin alt menüsünde Mesajlar rozeti (paketin okunmamış ucu)' },
     'ui/map/map.js': { keys: ['maps'], why: 'harita bileşeninin altlık adresleri ve CSP izni Harita paketinin ucundan' },
 };
 

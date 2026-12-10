@@ -14,7 +14,8 @@ use Illuminate\Mail\Mailables\Envelope;
 /**
  * Sitenin bütün e-postaları için tek şablon (resources/views/mail/site*.blade.php): site adıyla
  * başlık, paragraflar, isteğe bağlı bilgi tablosu ve düğme; HTML ve düz metin birlikte gider.
- * Metinler çağıranın dilindedir (ziyaretçiye giden: sitenin sözlüğünden; panele giden: Türkçe).
+ * Metinler çağıranın dilindedir: ziyaretçiye giden sitenin sözlüğünden; panel kullanıcısına giden alıcının panel dilinde
+ * (`UiLanguage::using(UiLanguage::of($user), fn () => new SiteMail(MessageCatalog::text(…), …, mailLocale: …))`).
  *
  *   new SiteMail('Talebinizi aldık', ["Merhaba Ayşe,", "…"], locale: 'en')
  *   new SiteMail('Yeni talep', [$mesaj], facts: ['E-posta' => 'a@b.c'], action: ['label' => 'Panelde aç', 'url' => $url])

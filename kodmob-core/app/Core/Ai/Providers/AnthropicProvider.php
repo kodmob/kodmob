@@ -13,6 +13,7 @@ use Anthropic\Core\Exceptions\RateLimitException;
 use App\Core\Ai\AiHttp;
 use App\Core\Ai\AiProvider;
 use App\Core\Exceptions\DomainException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Text;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -103,7 +104,7 @@ final class AnthropicProvider implements AiProvider
             throw new DomainException('km_ai_rate_limited', 'Claude hız sınırına takıldı; biraz sonra "Yeniden dene"ye basın.', 429);
         } catch (BadRequestException $e) {
             Log::warning('[Kodmob AI] Claude 400: '.$e->getMessage());
-            throw new DomainException('km_ai_bad_request', 'Claude isteği reddetti: '.mb_substr($e->getMessage(), 0, 300), 422);
+            throw new DomainException('km_ai_bad_request', MessageCatalog::format('Claude isteği reddetti: {error}', ['error' => mb_substr($e->getMessage(), 0, 300)]), 422);
         } catch (APITimeoutException|APIConnectionException) {
             throw new DomainException('km_ai_unreachable', 'Claude API\'ye ulaşılamadı (bağlantı ya da zaman aşımı). Yeniden deneyin.', 503);
         } catch (APIStatusException $e) {

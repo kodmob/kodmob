@@ -15,10 +15,10 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 /**
  * Dosya ekleri (panel; yetki kaydın kuralından: Attachments::subject):
  *
- *   GET    /admin/attachments/{type}/{id}       kaydın dosyaları + izinli türler, en büyük boyut
- *   POST   /admin/attachments/{type}/{id}       dosya ekle (multipart `file`)
- *   GET    /admin/attachments/file/{aid}        indir (her zaman ek olarak; tarayıcıda çalışmaz)
- *   DELETE /admin/attachments/file/{aid}        sil
+ *   GET    /attachments/{type}/{id}       kaydın dosyaları + izinli türler, en büyük boyut
+ *   POST   /attachments/{type}/{id}       dosya ekle (multipart `file`)
+ *   GET    /attachments/file/{aid}        indir (her zaman ek olarak; tarayıcıda çalışmaz)
+ *   DELETE /attachments/file/{aid}        sil
  */
 final class FilesController extends Controller
 {

@@ -3,6 +3,7 @@
 namespace App\Core\Extensions;
 
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Modules;
 use App\Core\Sites\SiteRegistry;
 use App\Core\Sites\Sites;
@@ -48,22 +49,22 @@ final class ToolInstaller
             $tool = ToolManifest::read($dir, false);
             $key = $tool->key();
             if (! empty($tool->data['shell'])) {
-                throw ValidationException::field('source', "{$tool->data['label']}: bu ücretli paketin vitrin kopyası (kodu yok); satın alınca lisans anahtarıyla kurulur.");
+                throw ValidationException::field('source', MessageCatalog::format('{name}: bu ücretli paketin vitrin kopyası (kodu yok); satın alınca lisans anahtarıyla kurulur.', ['name' => $tool->data['label']]));
             }
             if (preg_match(ToolManifest::KEY, $source) && ! is_dir($source) && ! is_file($source) && $key !== $source) {
-                throw ValidationException::field('source', "İndirilen paket başka bir paket ({$key}); kurulmadı.");
+                throw ValidationException::field('source', MessageCatalog::format('İndirilen paket başka bir paket ({key}); kurulmadı.', ['key' => $key]));
             }
             if (Extensions::reserved($key)) {
-                throw ValidationException::field('key', "\"{$key}\" çatının bir modülü; paket kurulamaz.");
+                throw ValidationException::field('key', MessageCatalog::format('"{key}" çatının bir modülü; paket kurulamaz.', ['key' => $key]));
             }
             $version = (string) config('kodmob.version');
             if (! $tool->compatible($version)) {
-                throw ValidationException::field('kodmob', "Paket çatının {$version} sürümüyle uyumsuz ({$tool->data['kodmob']}).");
+                throw ValidationException::field('kodmob', MessageCatalog::format('Paket çatının {version} sürümüyle uyumsuz ({needs}).', ['version' => $version, 'needs' => $tool->data['kodmob']]));
             }
             $target = rtrim($root, '/\\').'/'.$key;
             $exists = is_dir($target);
             if ($exists && ! $update) {
-                throw ValidationException::field('key', "{$tool->data['label']} zaten kurulu ({$target}); güncellemek için --update.");
+                throw ValidationException::field('key', MessageCatalog::format('{name} zaten kurulu ({dir}); güncellemek için --update.', ['name' => $tool->data['label'], 'dir' => $target]));
             }
             if (realpath($dir) === realpath($target)) {
                 throw ValidationException::field('source', 'Paket zaten kurulu olduğu klasörde.');
@@ -109,10 +110,10 @@ final class ToolInstaller
         try {
             $tool = ToolManifest::read(self::locate(self::unzip($zip, $temp.'/paket')), false);
             if (Extensions::reserved($tool->key())) {
-                throw ValidationException::field('file', "\"{$tool->key()}\" çatının bir modülü; paket olarak kurulamaz.");
+                throw ValidationException::field('file', MessageCatalog::format('"{key}" çatının bir modülü; paket olarak kurulamaz.', ['key' => $tool->key()]));
             }
             if (! empty($tool->data['shell'])) {
-                throw ValidationException::field('file', "{$tool->data['label']}: bu ücretli paketin vitrin kopyası (kodu yok); satın alınca lisans anahtarıyla kurulur.");
+                throw ValidationException::field('file', MessageCatalog::format('{name}: bu ücretli paketin vitrin kopyası (kodu yok); satın alınca lisans anahtarıyla kurulur.', ['name' => $tool->data['label']]));
             }
             $installed = Extensions::loaded()[$tool->key()] ?? null;
 
@@ -180,9 +181,15 @@ final class ToolInstaller
         }
         $dependents = Modules::dependents($key);
         if ($dependents !== []) {
-            throw ValidationException::field('key', sprintf('%s kaldırılamaz: önce ona takılı %s kaldırılmalı.', $tool?->data['label'] ?? $key, implode(', ', $dependents)));
+            throw ValidationException::field('key', MessageCatalog::format('{name} kaldırılamaz: önce ona takılı {dependents} kaldırılmalı.', ['name' => $tool?->data['label'] ?? $key, 'dependents' => implode(', ', $dependents)]));
         }
-        File::deleteDirectory($dir);
+        if (is_link($dir)) {
+            // Kaynağa bağlantı (çatının deposu, tools/paketler.mjs bagla): yalnızca bağlantı kalkar; deleteDirectory
+            // bağlantının içine girip kaynağı silerdi. Linux'ta unlink, Windows'ta dizin bağlantısı rmdir ile kalkar.
+            @unlink($dir) || @rmdir($dir);
+        } else {
+            File::deleteDirectory($dir);
+        }
         Extensions::forget();
         PackageLicenses::forget($key);
     }
@@ -201,7 +208,7 @@ final class ToolInstaller
         @unlink($file);
         $zip = new ZipArchive;
         if ($zip->open($file, ZipArchive::CREATE) !== true) {
-            throw ValidationException::field('out', "Zip yazılamadı: {$file}");
+            throw ValidationException::field('out', MessageCatalog::format('Zip yazılamadı: {file}', ['file' => $file]));
         }
         $base = rtrim(str_replace('\\', '/', (string) realpath($dir)), '/');
         $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($base, \FilesystemIterator::SKIP_DOTS));
@@ -240,35 +247,35 @@ final class ToolInstaller
             return [self::unzip($source, $temp.'/paket'), null];
         }
         if (! preg_match(ToolManifest::KEY, $source)) {
-            throw ValidationException::field('source', "Klasör, zip ya da katalogdaki bir anahtar olmalı: {$source}");
+            throw ValidationException::field('source', MessageCatalog::format('Klasör, zip ya da katalogdaki bir anahtar olmalı: {source}', ['source' => $source]));
         }
         if ($catalog === null) {
             Marketplace::refresh(true);
         }
         $entry = Marketplace::find($source, $catalog);
         if ($entry === null) {
-            throw ValidationException::field('source', "Katalogda yok: {$source} (klasör ya da zip ile kurulabilir).");
+            throw ValidationException::field('source', MessageCatalog::format('Katalogda yok: {source} (klasör ya da zip ile kurulabilir).', ['source' => $source]));
         }
         $used = null;
         if (PackageLicenses::required($entry)) {
             $used = trim((string) $license) !== '' ? trim((string) $license) : PackageLicenses::key($source);
             if ($used === null) {
-                throw ValidationException::field('license', "{$entry['label']} ücretli: satın alın ({$entry['commercial']['purchase_url']}), gelen lisans anahtarıyla kurun (panelde Anahtarla kur; komutla --license=).");
+                throw ValidationException::field('license', MessageCatalog::format('{name} ücretli: satın alın ({url}), gelen lisans anahtarıyla kurun (panelde Anahtarla kur; komutla --license=).', ['name' => $entry['label'], 'url' => $entry['commercial']['purchase_url']]));
             }
             $grant = PackageLicenses::grant($entry, $used);
             [$url, $sha, $from] = [$grant['url'], $grant['sha256'], 'lisans sunucusunun verdiğiyle'];
         } else {
             if (! str_starts_with($entry['download'], 'https://') || ! preg_match('/^[0-9a-f]{64}$/', $entry['sha256'])) {
-                throw ValidationException::field('source', "Katalog kaydı eksik: {$source} (https indirme adresi ve sha256 gerekli).");
+                throw ValidationException::field('source', MessageCatalog::format('Katalog kaydı eksik: {source} (https indirme adresi ve sha256 gerekli).', ['source' => $source]));
             }
             [$url, $sha, $from] = [$entry['download'], $entry['sha256'], 'katalogdakiyle'];
         }
         $response = Http::timeout(60)->get($url);
         if (! $response->successful()) {
-            throw ValidationException::field('source', "Paket indirilemedi ({$response->status()}): {$url}");
+            throw ValidationException::field('source', MessageCatalog::format('Paket indirilemedi ({status}): {url}', ['status' => $response->status(), 'url' => $url]));
         }
         if (! hash_equals($sha, hash('sha256', $response->body()))) {
-            throw ValidationException::field('source', "İndirilen paketin özeti {$from} aynı değil; kurulmadı.");
+            throw ValidationException::field('source', MessageCatalog::format('İndirilen paketin özeti {from} aynı değil; kurulmadı.', ['from' => $from]));
         }
         File::ensureDirectoryExists($temp);
         file_put_contents($zip = $temp.'/paket.zip', $response->body());
@@ -280,14 +287,14 @@ final class ToolInstaller
     {
         $zip = new ZipArchive;
         if ($zip->open($file) !== true) {
-            throw ValidationException::field('source', "Zip açılamadı: {$file}");
+            throw ValidationException::field('source', MessageCatalog::format('Zip açılamadı: {file}', ['file' => $file]));
         }
         // Zip'teki yol klasör dışına çıkamaz (../, mutlak yol).
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $name = str_replace('\\', '/', (string) $zip->getNameIndex($i));
             if (preg_match('#(^|/)\.\.(/|$)#', $name) || str_starts_with($name, '/') || preg_match('#^[A-Za-z]:#', $name)) {
                 $zip->close();
-                throw ValidationException::field('source', "Pakette geçersiz yol: {$name}");
+                throw ValidationException::field('source', MessageCatalog::format('Pakette geçersiz yol: {name}', ['name' => $name]));
             }
         }
         File::ensureDirectoryExists($dir);
@@ -308,7 +315,7 @@ final class ToolInstaller
         if (count($subs) === 1) {
             return $subs[0];
         }
-        throw ValidationException::field('source', 'Pakette '.ToolManifest::FILE.' bulunamadı.');
+        throw ValidationException::field('source', MessageCatalog::format('Pakette {file} bulunamadı.', ['file' => ToolManifest::FILE]));
     }
 
     private static function copy(string $from, string $to): void

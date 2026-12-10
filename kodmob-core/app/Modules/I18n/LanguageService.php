@@ -8,6 +8,7 @@ use App\Core\Content\PageCache;
 use App\Core\Exceptions\ConflictException;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Clock;
 use App\Core\Support\SiteManifest;
 use App\Core\Support\Text;
@@ -35,7 +36,7 @@ final class LanguageService
     public const CODE = '/^[a-z]{2,3}(-[a-z0-9]{2,8})?$/';
 
     /** Hiçbir dilin öneki olamaz: sitenin kendi klasörleri ve dosyaları. */
-    public const RESERVED = ['panel', 'api', 'media', 'assets', 'ui', 'sitemap', 'robots', 'llms', 'feed', 'index', 'static'];
+    public const RESERVED = ['panel', 'api', 'media', 'assets', 'ui', 'sitemap', 'robots', 'llms', 'feed', 'index', 'static', 'yonetim', 'manage', 'app'];
 
     /** Panelden değişebilen alanlar (önek ve varsayılan dil derlemeden gelir). */
     private const FIELDS = ['name', 'native', 'short', 'hreflang', 'og', 'intl', 'dir', 'fallback', 'flag', 'active'];
@@ -190,7 +191,7 @@ final class LanguageService
         }
         $usage = self::usage($code);
         if ($usage > 0) {
-            throw new ConflictException('km_language_used', sprintf('%s dilinde %d içerik var; silmek yerine pasif bırakın (içerik korunur).', $language['name'], $usage), ['count' => $usage]);
+            throw new ConflictException('km_language_used', MessageCatalog::format('{language} dilinde {count} içerik var; silmek yerine pasif bırakın (içerik korunur).', ['language' => $language['name'], 'count' => $usage]), ['count' => $usage]);
         }
         foreach (Languages::all() as $other) {
             if ($other['fallback'] === $code) {

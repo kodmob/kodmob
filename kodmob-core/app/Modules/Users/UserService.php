@@ -8,12 +8,13 @@ use App\Core\Http\Field;
 use App\Core\Http\Schema;
 use App\Core\Security\Roles;
 use App\Core\Support\Clock;
+use App\Modules\Account\Registration;
 use App\Modules\Auth\Models\User;
 use App\Modules\Auth\Services\PasswordPolicy;
 use App\Modules\Auth\Services\Sessions;
 
 /**
- * Ortak çoklu kullanıcı yönetimi (Kullanıcılar sayfası ve Profilim).
+ * Ortak çoklu kullanıcı yönetimi (Kullanıcılar sayfası ve Hesabım).
  *
  * Kurallar:
  * - Yönetici rolündeki hesabı yalnızca Yönetici ekler, düzenler, pasife alır.
@@ -64,6 +65,11 @@ final class UserService
             }
         }
         $user->fill($values);
+        // Numara değişince doğrulaması düşer: doğrulanmış telefon giriş kimliğidir (K57), yazılan yeni numara değil.
+        if (isset($changes['phone'])) {
+            $user->phone_verified_at = null;
+            $user->pending_phone = null;
+        }
 
         $password = (string) ($input['password'] ?? '');
         if ($password !== '') {
@@ -96,7 +102,12 @@ final class UserService
     public function activate(User $user, User $actor): void
     {
         $this->assertCanManage($actor, $user);
+        $pending = (string) $user->status === User::PENDING;
         $user->fill(['status' => User::ACTIVE, 'deactivated_at' => null])->save();
+        if ($pending) {
+            // Onaylı kayıtta etkinleştirmek onaydır: kişi e-postayla haber alır.
+            Registration::approved($user);
+        }
     }
 
     public function assertCanManage(User $actor, User $user): void

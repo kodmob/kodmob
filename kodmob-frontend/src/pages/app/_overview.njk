@@ -1,0 +1,55 @@
+{# App › Genel bakış (3f2): selamlama, doğrulanmamış e-posta uyarısı, kısayollar (Hesabım, site, yönetim). Genel bakış
+   yetkisi olana (yönetime giremeyen personel de; K88) içerik ve iş kartları: yönetimin kart görünümü, app yüzeyi (4e, K87). #}
+<div class="pn-page" data-testid="app-overview">
+  <div class="pn-hero">
+    <div class="min-w-0">
+      <h2 class="pn-hero-title" x-text="$t('app.overview.hello', { name: $store.session.me?.display_name || $store.panel.user?.name || '' })"></h2>
+      <p class="pn-hero-text" x-t="app.overview.intro"></p>
+    </div>
+  </div>
+  <template x-if="$store.session.me && !$store.session.me.email_verified">
+    <div class="flex flex-col gap-2 rounded-control border border-warning bg-warning-soft px-4 py-3 text-sm text-warning-ink sm:flex-row sm:items-center" role="alert" data-testid="app-unverified">
+      <svg class="icon icon-sm shrink-0" aria-hidden="true"><use href="#i-alert"/></svg>
+      <p class="flex-1" x-t="app.overview.unverified"></p>
+      <a :href="verifyUrl" class="btn btn-secondary btn-sm shrink-0" x-t="app.overview.verify"></a>
+    </div>
+  </template>
+  <template x-if="$store.session.can('km_view_overview')">
+    <div class="contents" x-data="kmOverview({ surface: 'app' })" data-testid="app-widgets">
+      <div class="flex flex-wrap gap-2" x-show="canTasks || addTypes.length">
+        <template x-if="canTasks">
+          <a :href="newTaskHref()" class="btn btn-primary" data-testid="overview-new-task"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> <span x-t="overview.newTask"></span></a>
+        </template>
+        <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false" x-show="addTypes.length">
+          <button type="button" class="btn" :class="canTasks ? 'btn-secondary' : 'btn-primary'" @click="open = !open" :aria-expanded="open" aria-haspopup="menu" data-testid="overview-add">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-pencil"/></svg> <span x-t="overview.addContent"></span> <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </button>
+          <div class="pn-menu right-0" x-show="open" x-cloak x-transition.opacity.duration.100ms role="menu">
+            <template x-for="t in addTypes" :key="t.key">
+              <a :href="$href('editor', { type: t.key, id: 0 })" class="pn-menu-item" role="menuitem" @click="open = false">
+                <svg class="icon icon-sm text-muted" aria-hidden="true"><use :href="'#i-' + t.icon"/></svg> <span x-text="t.label"></span>
+              </a>
+            </template>
+          </div>
+        </div>
+      </div>
+      {% include "pages/panel/_overview-widgets.njk" %}
+    </div>
+  </template>
+  <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <a :href="$href('accountProfile')" class="card flex items-center gap-3 p-4 hover:border-primary" data-testid="app-card-account">
+      <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span>
+      <span class="min-w-0"><span class="block font-semibold text-ink" x-t="app.nav.account"></span><span class="block text-sm text-ink-2" x-t="app.overview.accountText"></span></span>
+    </a>
+    <a :href="siteUrl" class="card flex items-center gap-3 p-4 hover:border-primary">
+      <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></span>
+      <span class="min-w-0"><span class="block font-semibold text-ink" x-t="app.toSite"></span><span class="block text-sm text-ink-2" x-text="project.name"></span></span>
+    </a>
+    <template x-if="canManage">
+      <a :href="manageUrl" class="card flex items-center gap-3 p-4 hover:border-primary" data-testid="app-card-manage">
+        <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="#i-cog"/></svg></span>
+        <span class="min-w-0"><span class="block font-semibold text-ink" x-t="app.toManage"></span><span class="block text-sm text-ink-2" x-t="app.overview.manageText"></span></span>
+      </a>
+    </template>
+  </div>
+</div>

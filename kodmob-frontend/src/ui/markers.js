@@ -19,7 +19,8 @@ export function widgetLoader(load) {
     let pending = null;
     return async (Alpine, html) => {
         if (!SITE_WIDGETS.test(html)) return html;
-        pending ||= load().then((m) => {
+        pending ||= load().then(async (m) => {
+            await m.setup?.(Alpine);
             Object.entries(m.components).forEach(([name, factory]) => Alpine.data(name, factory));
             return m;
         }).catch((error) => {

@@ -5,21 +5,28 @@
  * kısa parçalarda çalıştırır; yanıt "bekliyor" dönerse ekran kendisi sürdürür (`/continue`).
  *
  * Sağlayıcı, anahtar, model, düşünme düzeyi ve web araması Ayarlar > Yapay zekâ'da (system.js kmAi).
+ *
+ * İki yüzeyde (6.0, K21, K92): yönetimde `/yonetim/jarvis`, app'te `/app/jarvis`; adresler yüzeyin (shell/nav.js).
+ * App'te araçlar kişinin çalışma alanıyla sınırlı (sunucu süzer, SkillRegistry::allowed).
  */
-import { hasRoute, href, replaceUrl } from './routes.js';
+import { hasRoute, href, replaceUrl } from '../shell/nav.js';
 import { api } from './api.js';
 import { fmt } from '../domain/format.js';
 import { markdown } from './markdown.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
+import { t } from '../shell/i18n.js';
 
 const SUGGESTIONS = [
-    '.si uzantısında 2 harfli boş ad kaldı mı? Tam tarama başlat.',
-    'kodmob, jarvis ve kodlab için .si ve .com boş mu?',
-    '.si için okunuşu kolay 4–5 harfli 20 ad öner ve kontrol et.',
-    'Sitede kaç yeni talep var, son içerikler neler?',
+    t('jarvis.suggest.scan'),
+    t('jarvis.suggest.check'),
+    t('jarvis.suggest.ideas'),
+    t('jarvis.suggest.site'),
 ];
 const MAX_CONTINUE = 6;
+
+/** Adresin sohbet kimliği (app'te metin gelir). */
+const num = (value) => (value ? Number(value) || null : null);
 
 export function kmJarvis(initialId = null) {
     return {
@@ -47,11 +54,12 @@ export function kmJarvis(initialId = null) {
 
         async init() {
             this._route = (e) => {
-                if (e.detail.view === 'jarvis' && e.detail.id && e.detail.id !== this.current?.id) this.open(e.detail.id);
+                const id = num(e.detail.id);
+                if (e.detail.view === 'jarvis' && id && id !== this.current?.id) this.open(id);
             };
             window.addEventListener('km-route', this._route);
             await Promise.all([this.loadAi(), this.loadList()]);
-            const id = initialId || this.conversations[0]?.id || null;
+            const id = num(initialId) || this.conversations[0]?.id || null;
             if (id) await this.open(id, false);
         },
 
@@ -71,7 +79,7 @@ export function kmJarvis(initialId = null) {
         /** Sağlayıcı ve anahtar Ayarlar > Yapay zekâ'da (km_manage_ai); yetkisi olmayana bilgi verilir. */
         openSettings() {
             if (!this.$store.session.can('km_manage_ai')) {
-                toast.info('Yapay zekâ ayarlarını Ayarlar > Yapay zekâ sayfasında yetkili kişi yapar.');
+                toast.info(t('jarvis.settingsByAdmin'));
                 return;
             }
             window.dispatchEvent(new CustomEvent('km-navigate', { detail: { url: href('settings', { tab: 'ai' }) } }));
@@ -128,7 +136,7 @@ export function kmJarvis(initialId = null) {
         },
 
         async remove(conversation) {
-            if (!(await confirmAction({ title: 'Sohbet silinsin mi?', message: `"${conversation.title}" kalıcı olarak silinir.`, confirmText: 'Sil', tone: 'danger' }))) return;
+            if (!(await confirmAction({ title: t('jarvis.deleteTitle'), message: t('files.deleteText', { name: conversation.title }), confirmText: t('ui.delete'), tone: 'danger' }))) return;
             try {
                 await api.conversationDelete(conversation.id);
                 this.conversations = this.conversations.filter((c) => c.id !== conversation.id);
@@ -246,7 +254,7 @@ export function kmJarvis(initialId = null) {
             this.deciding = action.id;
             try {
                 this.apply(await api.jarvisDecide(action.id, approve));
-                toast.success(approve ? 'Onaylandı; işlem İşlem Geçmişi\'ne sizin adınızla yazıldı.' : 'Reddedildi; işlem yapılmadı.');
+                toast.success(approve ? t('jarvis.approved') : t('jarvis.rejected'));
                 if (this.pending) await this.continueRun(true);
             } catch (error) {
                 toast.error(error);
@@ -257,8 +265,8 @@ export function kmJarvis(initialId = null) {
 
         /** Araç kartının tek satırlık özeti: becerinin görünümünden (sunucu, Jarvis PresentsResult). */
         toolSummary(part) {
-            if (part.result === null) return this.actionFor(part) ? 'onayınızı bekliyor' : 'çalışıyor…';
-            if (part.is_error) return typeof part.result === 'string' ? part.result : 'Hata';
+            if (part.result === null) return this.actionFor(part) ? t('jarvis.awaiting') : t('jarvis.running');
+            if (part.is_error) return typeof part.result === 'string' ? part.result : t('jarvis.error');
             return part.view?.summary || '';
         },
 

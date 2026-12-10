@@ -3,7 +3,7 @@
  * onay kartı; Görevler (liste, pano, çekmece), Takvim, Onaylar. Görüntüler .e2e/shots/ altına (açık ve koyu tema).
  */
 import { test, expect } from '@playwright/test';
-import { apiClient, consoleErrors, login, openMenu, requires, stamp } from '../helpers.js';
+import { apiClient, consoleErrors, login, requires, stamp } from '../helpers.js';
 
 const day = (offset) => {
     const d = new Date();
@@ -34,6 +34,9 @@ test('görevler: genel bakış kartları, liste, pano, takvim, onay', async ({ p
 
     await page.setViewportSize({ width: 1440, height: 1000 });
     await login(page);
+    // İş kartları app'in Genel bakış'ında (4e, K87; yönetiminki sistemin özeti).
+    await expect(page.locator('[data-widget=my-tasks]')).toHaveCount(0);
+    await page.goto('/app/');
     await expect(page.locator('[data-testid=kpis] [data-widget=tasks-active]')).toBeVisible();
     await expect(page.locator('[data-widget=my-tasks]')).toContainText(created[0].title);
     await expect(page.locator('[data-widget=task-deadlines]')).toContainText(created[1].title);
@@ -47,9 +50,8 @@ test('görevler: genel bakış kartları, liste, pano, takvim, onay', async ({ p
     await expect(item).toHaveClass(/is-done/);
     expect((await api.get(`/admin/tasks/${created[1].id}`)).json.status).toBe('done');
 
-    // Menü: İş yönetimi grubu, Görevler rozetiyle.
-    await openMenu(page);
-    await page.locator('aside nav a[data-nav=tasks]').first().click();
+    // Görevler app'te (4d2, 4e: yönetimin menüsünde yok).
+    await page.goto('/app/gorevler');
     await expect(page.locator('[data-testid=tasks-grid]')).toContainText(created[0].title);
     await shot(page, 'tasks-list');
     await page.locator('[data-testid=tasks-board-toggle]').click();
@@ -66,13 +68,11 @@ test('görevler: genel bakış kartları, liste, pano, takvim, onay', async ({ p
     expect(await page.locator('[data-testid=task-drawer] .pn-drawer-head svg use').first().evaluate((u) => u.getBBox().width)).toBeGreaterThan(0);
     await page.keyboard.press('Escape');
 
-    await openMenu(page);
-    await page.locator('aside nav a[data-nav=tasks-calendar]').first().click();
+    await page.goto('/app/takvim');
     await expect(page.locator('[data-testid=calendar]')).toContainText(created[0].title.slice(0, 20));
     await shot(page, 'tasks-calendar');
 
-    await openMenu(page);
-    await page.locator('aside nav a[data-nav=tasks-approvals]').first().click();
+    await page.goto('/app/onaylar');
     const row = page.locator('[data-testid=approvals] li', { hasText: created[2].title });
     await shot(page, 'tasks-approvals');
     await row.locator('[data-testid=approve]').click();
@@ -81,8 +81,7 @@ test('görevler: genel bakış kartları, liste, pano, takvim, onay', async ({ p
 
     // Koyu tema ve dar ekran.
     await page.emulateMedia({ colorScheme: 'dark' });
-    await openMenu(page);
-    await page.locator('aside nav a[data-section=overview]').first().click();
+    await page.goto('/app/');
     await expect(page.locator('[data-testid=kpis]')).toBeVisible();
     await shot(page, 'overview-dark');
     await page.emulateMedia({ colorScheme: 'light' });
@@ -90,5 +89,29 @@ test('görevler: genel bakış kartları, liste, pano, takvim, onay', async ({ p
     await shot(page, 'overview-mobile');
 
     for (const t of created) await api.del(`/admin/tasks/${t.id}`);
+    expect(errors()).toEqual([]);
+});
+
+test('Görevler app\'te de (6.0 aşama 4d2, K81): liste, görevin adresi, takvim ve onay İş bölümünde', async ({ page, request }) => {
+    await requires(request, { modules: ['tasks'] });
+    const errors = consoleErrors(page);
+    const api = await apiClient(request);
+    const tag = stamp();
+    const task = (await api.post('/admin/tasks', { title: `App görevi ${tag}`, due_at: day(0) })).json;
+    const review = (await api.post('/admin/tasks', { title: `App onayı ${tag}`, due_at: day(1), approval: true })).json;
+    expect((await api.post(`/admin/tasks/${review.id}/status`, { status: 'done' })).json.status).toBe('review');
+
+    await login(page);
+    await page.goto('/app/gorevler');
+    await expect(page.locator('[data-testid=tasks-grid]')).toContainText(task.title, { timeout: 20000 });
+    await expect(page.locator('aside nav a[data-section=work]').first()).toBeAttached();
+    await page.goto(`/app/gorevler/${task.id}`);
+    await expect(page.locator('[data-testid=task-title]')).toHaveValue(task.title, { timeout: 20000 });
+    await page.goto('/app/takvim');
+    await expect(page.locator('[data-testid=calendar]')).toContainText(task.title.slice(0, 20), { timeout: 20000 });
+    await page.goto('/app/onaylar');
+    const row = page.locator('[data-testid=approvals] li', { hasText: review.title });
+    await row.locator('[data-testid=approve]').click();
+    await expect(row).toHaveCount(0);
     expect(errors()).toEqual([]);
 });

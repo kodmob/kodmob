@@ -12,8 +12,8 @@
  *   `php artisan kodmob:module` ile eklenir (buraya da yazar).
  * - `zones`: sayfa düzenleyicinin bölgelerindeki ilk bloklar (`{ type, data }`; `@anahtar` sözlükten). Panelde
  *   yayınlanan düzen bunların yerine geçer (vite/blocks.js, docs/done-onyuz-raporu.md).
- * - `userMenu`, `bottomNav`: sağ üstteki kullanıcı menüsü ve mobil alt menü (Site üyeliği `members` açıkken; biçim
- *   kodmob-frontend/vite/site-nav.js), ör. `userMenu: { quick: ['messages', 'profile'] }`,
+ * - `userMenu`, `bottomNav`: sağ üstteki kullanıcı menüsü ve mobil alt menü (bağlantılar app'e; biçim
+ *   kodmob-frontend/vite/site-nav.js), ör. `userMenu: { quick: ['notifications', 'messages'] }`,
  *   `bottomNav: [{ route: 'home', label: '@nav.home', icon: 'home' }, { account: true, label: 'Hesabım' }]`.
  * - `builtWith`: alt bilgideki "Bu proje Kodmob Core ile geliştirildi" rozeti (varsayılan açık; `false` kapatır).
  * - `fonts.preload`: <head>'de önceden yüklenen yazı tipleri (kök-göreli .woff2; ör. temanın `public/tema/fonts/…`).
@@ -43,6 +43,13 @@ export const SITE = {
             { type: 'steps', data: { eyebrow: '@home.process.eyebrow', title: '@home.process.title', titleAccent: '@home.process.titleAccent', steps: '@home.process.steps' } },
             { type: 'posts', data: { eyebrow: '@home.blog.eyebrow', title: '@home.blog.title', cta: '@home.blog.cta' } },
             { type: 'cta', data: { title: '@home.cta.title', titleAccent: '@home.cta.titleAccent', lead: '@home.cta.lead', button: '@home.cta.primary' } },
+        ],
+        'contact.main': [
+            { type: 'contact', data: { eyebrow: '@contact.hero.eyebrow', title: '@contact.hero.title', titleAccent: '@contact.hero.titleAccent', lead: '@contact.hero.lead', infoTitle: '@contact.info.title', emailLabel: '@contact.info.email', phoneLabel: '@contact.info.phone', addressLabel: '@contact.info.address' } },
+        ],
+        'blog.main': [
+            { type: 'hero', data: { compact: true, align: 'start', eyebrow: '@blog.hero.eyebrow', title: '@blog.hero.title', titleAccent: '@blog.hero.titleAccent', lead: '@blog.hero.lead', primary: '', secondary: '' } },
+            { type: 'post-list', data: { all: '@blog.all', filterLabel: '@blog.filterLabel', empty: '@blog.empty', rss: '@blog.rss' } },
         ],
     },
 };

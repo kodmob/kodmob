@@ -8,6 +8,7 @@ use App\Core\Extensions\Marketplace;
 use App\Core\Extensions\ToolInstaller;
 use App\Core\Extensions\ToolManifest;
 use App\Core\Extensions\ToolScaffold;
+use App\Core\Http\MessageCatalog;
 use App\Core\Modules;
 use App\Core\Security\Capability;
 use App\Core\Settings\SettingsRegistry;
@@ -46,6 +47,24 @@ class ExtensionsTest extends TestCase
         unset($_ENV['KODMOB_EXTENSIONS'], $_SERVER['KODMOB_EXTENSIONS']);
         Extensions::forget();
         parent::tearDown();
+    }
+
+    public function test_package_dictionary_translates_names(): void
+    {
+        // 6.0, K96: paketin metinlerinin İngilizcesi kendi messages.en.json'unda; sayfa adı isteğin dilinde.
+        $file = self::FIXTURES.'/merhaba/messages.en.json';
+        file_put_contents($file, json_encode([MessageCatalog::code('Merhaba') => 'Hello', MessageCatalog::code('Merhaba sayfası.') => '']));
+        MessageCatalog::forget();
+        try {
+            $admin = $this->admin();
+            $this->getJson('/v1/extensions', $admin + ['X-Kodmob-Lang' => 'en'])->assertOk()->assertJsonPath('pages.0.label', 'Hello');
+            $this->getJson('/v1/extensions', $admin + ['X-Kodmob-Lang' => 'tr'])->assertOk()->assertJsonPath('pages.0.label', 'Merhaba');
+            $this->assertSame('Hello', MessageCatalog::text('Merhaba', 'en'));
+            $this->assertArrayHasKey(MessageCatalog::code('Merhaba aracı: ne işe yaradığını bir cümleyle yazın.'), MessageCatalog::package(Extensions::loaded()['merhaba']));
+        } finally {
+            @unlink($file);
+            MessageCatalog::forget();
+        }
     }
 
     public function test_installed_tool_is_a_module_with_capability_setting_and_routes(): void
@@ -101,6 +120,8 @@ class ExtensionsTest extends TestCase
         // `..` güvenlik katmanında 403, denetleyiciye ulaşırsa 404.
         $this->assertContains($this->get('/v1/extensions/merhaba/panel/../kodmob-tool.json')->status(), [403, 404]);
         $this->get('/v1/extensions/merhaba/panel/merhaba.php')->assertNotFound();
+        // Rehber klasörü (4f2b, K91) denetleyiciye ulaşır: dosya yoksa paketin 404'ü.
+        $this->getJson('/v1/extensions/merhaba/guides/yok.html')->assertNotFound()->assertJsonPath('code', 'km_not_found');
         $this->putJson('/v1/system/tools/merhaba', ['enabled' => false], $this->admin())->assertOk();
         // Kapalı paketin sayfası listede yok.
         $this->assertNotContains('merhaba', array_column($this->getJson('/v1/extensions')->json('pages') ?? [], 'key'));
@@ -239,6 +260,38 @@ class ExtensionsTest extends TestCase
         $this->assertDirectoryDoesNotExist($this->temp.'/resmi');
     }
 
+    /** Çatıya katılan paket (6.0: Site üyeliği, K65): eski kurulumdaki kopyası yüklenmez, nedeni görünür; yeniden kurulamaz. */
+    public function test_retired_package_is_not_loaded(): void
+    {
+        ToolScaffold::create($this->temp, 'uyelik', 'Site üyeliği');
+        rename($this->temp.'/uyelik', $this->temp.'/members');
+        $this->rewrite($this->temp.'/members', ['key' => 'members']);
+        config(['kodmob.extensions_path' => $this->temp]);
+        Extensions::forget();
+
+        $this->assertArrayNotHasKey('members', Extensions::loaded());
+        $this->assertStringContainsString('çatıya katıldı', Extensions::problems()['members'] ?? '');
+        $this->assertTrue(Extensions::reserved('members'), 'yeniden kurulamaz');
+        $this->expectException(ValidationException::class);
+        ToolScaffold::create($this->temp.'/yeni', 'members', 'Site üyeliği');
+    }
+
+    public function test_removing_a_linked_package_keeps_its_source(): void
+    {
+        // Çatının deposunda paketler kaynağa bağlantıdır (tools/paketler.mjs bagla): kaldırınca yalnızca bağlantı gider.
+        ToolScaffold::create($this->temp.'/kaynak', 'bagli', 'Bağlı deneme');
+        File::ensureDirectoryExists($this->temp.'/kurulu');
+        if (! @symlink($this->temp.'/kaynak/bagli', $this->temp.'/kurulu/bagli')) {
+            $this->markTestSkipped('Bu sistemde PHP sembolik bağlantı açamıyor (Windows; CI Linux\'ta çalışır).');
+        }
+        config(['kodmob.extensions_path' => $this->temp.'/kurulu']);
+        Extensions::forget();
+
+        $this->deleteJson('/v1/system/tools/bagli/package', [], $this->admin())->assertOk();
+        $this->assertFalse(is_link($this->temp.'/kurulu/bagli'));
+        $this->assertFileExists($this->temp.'/kaynak/bagli/kodmob-tool.json');
+    }
+
     public function test_manifest_rules_and_version_constraints(): void
     {
         $this->assertTrue(ToolManifest::satisfies('>=2.4 <3', '2.4.0'));
@@ -257,6 +310,85 @@ class ExtensionsTest extends TestCase
         } catch (ValidationException $e) {
             $this->assertSame(['author', 'version', 'namespace'], array_keys($e->details()['fields']));
         }
+    }
+
+    public function test_app_pages_in_the_manifest(): void
+    {
+        // App'in sayfası (6.0, K63): adres ve ad Türkçe / İngilizce'ye düzgünleşir, şablon dil başına olabilir.
+        File::copyDirectory(self::FIXTURES.'/merhaba', $dir = $this->temp.'/merhaba');
+        File::ensureDirectoryExists($dir.'/app');
+        foreach (['app/merhaba.js', 'app/merhaba.tr.html', 'app/tek.html'] as $file) {
+            file_put_contents($dir.'/'.$file, '');
+        }
+        $page = ['key' => 'merhaba', 'path' => ['tr' => 'merhaba', 'en' => 'hello'], 'label' => ['tr' => 'Merhaba', 'en' => 'Hello'], 'icon' => 'star', 'script' => 'app/merhaba.js', 'template' => 'app/merhaba.{lang}.html'];
+        $this->rewrite($dir, ['app' => [$page, ['key' => 'tek', 'path' => 'tek', 'label' => 'Tek', 'can' => 'verified', 'section' => 'account', 'menu' => false, 'script' => 'app/merhaba.js', 'template' => 'app/tek.html']]]);
+        $tool = ToolManifest::read($dir);
+        $this->assertSame([['tr' => 'merhaba', 'en' => 'hello'], 'merhaba', '', true, 50], [$tool->appPages[0]['path'], $tool->appPages[0]['section'], $tool->appPages[0]['can'], $tool->appPages[0]['menu'], $tool->appPages[0]['order']]);
+        $this->assertSame([['tr' => 'tek', 'en' => 'tek'], ['tr' => 'Tek'], 'account', 'verified', false], [$tool->appPages[1]['path'], $tool->appPages[1]['label'], $tool->appPages[1]['section'], $tool->appPages[1]['can'], $tool->appPages[1]['menu']]);
+
+        // App'in kendi sayfası ve adresi, olmayan dosya, geçersiz koşul, iki kez aynı adres reddedilir.
+        $bad = [
+            ['key' => 'overview'] + $page,
+            ['path' => 'hesabim/merhaba'] + $page,
+            ['path' => 'hesabim', 'section' => 'account'] + $page,
+            ['path' => 'bildirimler/merhaba', 'section' => 'account'] + $page,
+            ['template' => 'app/yok.html'] + $page,
+            ['script' => 'panel/merhaba.js'] + $page,
+            ['can' => 'org.owner'] + $page,
+        ];
+        foreach ($bad as $i => $entry) {
+            $this->rewrite($dir, ['app' => [$entry]]);
+            try {
+                ToolManifest::read($dir);
+                $this->fail("geçersiz app sayfası okunmamalı ({$i})");
+            } catch (ValidationException $e) {
+                $this->assertSame(['app'], array_keys($e->details()['fields']), (string) $i);
+            }
+        }
+        // Hesabım'ın sekmesi: hesabim/… yalnızca o bölüme giren sayfaya.
+        $this->rewrite($dir, ['app' => [['path' => ['tr' => 'hesabim/merhaba', 'en' => 'account/hello'], 'section' => 'account'] + $page]]);
+        $this->assertSame('account/hello', ToolManifest::read($dir)->appPages[0]['path']['en']);
+        $this->rewrite($dir, ['app' => [$page, ['key' => 'ikinci', 'path' => 'hello'] + $page]]);
+        $this->expectException(ValidationException::class);
+        ToolManifest::read($dir);
+    }
+
+    public function test_guides_in_the_manifest(): void
+    {
+        // Kılavuz'un rehberi (6.0, K20, K91): yüzeyi, metinleri dil → metin; dosya guides/ altında, Türkçesi zorunlu.
+        File::copyDirectory(self::FIXTURES.'/merhaba', $dir = $this->temp.'/merhaba');
+        File::ensureDirectoryExists($dir.'/guides');
+        file_put_contents($dir.'/guides/merhaba.tr.html', '<h2 id="a">A</h2>');
+        file_put_contents($dir.'/guides/tek.html', '<h2 id="a">A</h2>');
+        $guide = ['key' => 'merhaba', 'surface' => 'app', 'title' => 'Merhaba', 'summary' => ['tr' => 'Özet', 'en' => 'Summary'], 'can' => 'km_use_merhaba|km_view_overview', 'minutes' => 3, 'file' => 'guides/merhaba.{lang}.html'];
+        $this->rewrite($dir, ['guides' => [$guide, ['key' => 'yonetim', 'title' => 'Y', 'summary' => 'Ö', 'file' => 'guides/tek.html']]]);
+        $tool = ToolManifest::read($dir);
+        $this->assertSame(['app', ['tr' => 'Merhaba'], ['tr' => 'Özet', 'en' => 'Summary'], 3, 'guides/merhaba.{lang}.html'], [$tool->guides[0]['surface'], $tool->guides[0]['title'], $tool->guides[0]['summary'], $tool->guides[0]['minutes'], $tool->guides[0]['file']]);
+        $this->assertSame(['manage', 'book', 'info', 5, '', null], [$tool->guides[1]['surface'], $tool->guides[1]['icon'], $tool->guides[1]['tone'], $tool->guides[1]['minutes'], $tool->guides[1]['can'], $tool->guides[1]['audience']]);
+
+        $bad = [
+            ['key' => 'Büyük'] + $guide,
+            ['surface' => 'site'] + $guide,
+            ['title' => ''] + $guide,
+            ['summary' => ['en' => 'Only English']] + $guide,
+            ['file' => 'panel/merhaba.html'] + $guide,
+            ['file' => 'guides/yok.{lang}.html'] + $guide,
+            ['can' => 'verified'] + $guide,
+            ['tone' => 'pink'] + $guide,
+            ['minutes' => 0] + $guide,
+        ];
+        foreach ($bad as $i => $entry) {
+            $this->rewrite($dir, ['guides' => [$entry]]);
+            try {
+                ToolManifest::read($dir);
+                $this->fail("geçersiz rehber okunmamalı ({$i})");
+            } catch (ValidationException $e) {
+                $this->assertSame(['guides'], array_keys($e->details()['fields']), (string) $i);
+            }
+        }
+        $this->rewrite($dir, ['guides' => [$guide, $guide]]);
+        $this->expectException(ValidationException::class);
+        ToolManifest::read($dir);
     }
 
     public function test_scaffold_matches_the_fixture_and_passes_check(): void

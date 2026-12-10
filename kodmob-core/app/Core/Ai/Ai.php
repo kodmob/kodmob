@@ -6,6 +6,7 @@ use App\Core\Ai\Providers\AnthropicProvider;
 use App\Core\Ai\Providers\GeminiProvider;
 use App\Core\Ai\Providers\OpenAiProvider;
 use App\Core\Exceptions\DomainException;
+use App\Core\Http\MessageCatalog;
 
 /**
  * Yapay zekâ için tek giriş noktası (Jarvis sohbeti, içerik çevirisi, ileride başka modüller).
@@ -39,7 +40,7 @@ final class Ai
     {
         $key ??= AiSettings::get()['provider'];
 
-        return self::all()[$key] ?? throw new DomainException('km_ai_unknown_provider', 'Bilinmeyen yapay zekâ sağlayıcısı: '.$key, 422);
+        return self::all()[$key] ?? throw new DomainException('km_ai_unknown_provider', MessageCatalog::format('Bilinmeyen yapay zekâ sağlayıcısı: {key}', ['key' => $key]), 422);
     }
 
     public static function available(): bool
@@ -58,7 +59,7 @@ final class Ai
         $active = AiSettings::active();
         $provider = self::provider($active['provider']);
         if ($active['api_key'] === '') {
-            throw new DomainException('km_ai_not_configured', $provider->label().' için API anahtarı girilmemiş. Ayarlar > Yapay zekâ\'dan ekleyin.', 422);
+            throw new DomainException('km_ai_not_configured', MessageCatalog::format('{provider} için API anahtarı girilmemiş. Ayarlar > Yapay zekâ\'dan ekleyin.', ['provider' => MessageCatalog::text($provider->label())]), 422);
         }
         $options = $extra + [
             'api_key' => $active['api_key'],

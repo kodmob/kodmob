@@ -5,6 +5,8 @@ namespace App\Modules\Users;
 use App\Core\Activity\Activity;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Http\Controller;
+use App\Core\Http\MessageCatalog;
+use App\Core\Http\UiLanguage;
 use App\Core\Security\Capability;
 use App\Core\Security\Roles;
 use Illuminate\Http\JsonResponse;
@@ -36,14 +38,15 @@ final class RolesController extends Controller
         }
         $groups = [];
         foreach (Capability::all() as $key => $cap) {
-            $groups[$cap['group']][] = ['key' => $key, 'label' => $cap['label'], 'locked' => in_array($key, Capability::LOCKED, true)];
+            // Yetkinin adı ve grubu isteğin dilinde (K41).
+            $groups[MessageCatalog::text($cap['group'])][] = ['key' => $key, 'label' => MessageCatalog::text($cap['label']), 'locked' => in_array($key, Capability::LOCKED, true)];
         }
 
         // Projenin gizlediği hazır rol (config/project.php `roles`) kullanıcısı varsa görünür: yetkisi düzenlenebilsin.
         $shown = array_filter(Roles::all(), static fn (array $r) => ! $r['hidden'] || isset($users[$r['slug']]));
 
         return [
-            'roles' => array_values(array_map(static fn (array $r) => $r + [
+            'roles' => array_values(array_map(static fn (array $r) => Roles::shown($r) + [
                 'users' => ($users[$r['slug']]['active'] ?? 0),
                 'passive_users' => ($users[$r['slug']]['passive'] ?? 0),
             ], $shown)),
@@ -58,7 +61,7 @@ final class RolesController extends Controller
         Activity::subject('role', 0, $role['label']);
         Activity::with(['slug' => $role['slug'], 'fields' => []]);
 
-        return $this->created($role);
+        return $this->created(Roles::shown($role));
     }
 
     public function update(Request $request, string $slug): array
@@ -68,7 +71,7 @@ final class RolesController extends Controller
         Activity::subject('role', 0, $role['label']);
         Activity::with(['slug' => $slug, 'fields' => []]);
 
-        return $role;
+        return Roles::shown($role);
     }
 
     public function caps(Request $request, string $slug): array
@@ -79,7 +82,8 @@ final class RolesController extends Controller
         }
         $before = Roles::get($slug)['caps'] ?? [];
         $role = Roles::setCaps($slug, $input['caps']);
-        $labels = Capability::all();
+        // Kayıt Türkçe (okunurken çevrilir); içerik türünün yetki adı isteğin dilinde kurulduğundan Türkçesiyle.
+        $labels = UiLanguage::using('tr', static fn () => Capability::all());
         $name = static fn (array $keys) => array_values(array_map(static fn ($k) => $labels[$k]['label'] ?? $k, $keys));
         Activity::type('roles.updated');
         Activity::subject('role', 0, $role['label']);
@@ -91,7 +95,7 @@ final class RolesController extends Controller
             'fields' => [],
         ]);
 
-        return $role;
+        return Roles::shown($role);
     }
 
     public function menu(Request $request, string $slug): array
@@ -106,7 +110,7 @@ final class RolesController extends Controller
         Activity::subject('role', 0, $role['label']);
         Activity::with(['slug' => $slug, 'reset' => $groups === null, 'fields' => []]);
 
-        return $role;
+        return Roles::shown($role);
     }
 
     public function destroy(string $slug): Response

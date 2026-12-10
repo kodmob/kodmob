@@ -18,22 +18,26 @@ import { fmt } from '../domain/format.js';
 import { downloadJson, readJson, today } from './files.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
+import { t, uiLanguage } from '../shell/i18n.js';
 
-const LABELS = { ...Object.fromEntries(Object.entries(TYPES).map(([name, t]) => [name, t.singular.toLocaleLowerCase('tr')])), settings: 'ayar', texts: 'sayfa metni', languages: 'dil', seo: 'yönlendirme', slugs: 'eski adres' };
-const summary = (counts) => Object.entries(counts || {}).map(([key, n]) => `${n} ${LABELS[key] || key}`).join(', ');
+/** Yedekteki sayıların adları: içerik türleri türün adıyla, ötekiler sözlükte (çoğul). */
+const COUNTS = { settings: 'backup.count.settings', texts: 'backup.count.texts', languages: 'backup.count.languages', seo: 'backup.count.seo', slugs: 'backup.count.slugs' };
+const summary = (counts) => Object.entries(counts || {})
+    .map(([key, n]) => (COUNTS[key] ? t(COUNTS[key], { count: n }) : `${n} ${TYPES[key]?.singular.toLocaleLowerCase(uiLanguage()) || key}`))
+    .join(', ');
 /** Dosya adındaki neden (20261015-171428-geri-yukleme-oncesi.json) okunur hale gelir. */
-const REASONS = { 'geri-yukleme-oncesi': 'Geri yükleme öncesi (otomatik)' };
+const REASONS = { 'geri-yukleme-oncesi': t('backup.beforeRestore') };
 
 /** Yedekteki kişisel kayıtların adları (records; eski yedekte yok). */
 export const personalIn = (backup) => Object.values(backup?.records || {}).filter((r) => r.personal).map((r) => `${r.label} (${r.count})`);
 
 /** Geri yüklemede "kişisel kayıtlar da" kutusu; işaretsiz başlar (sitedeki yeni siparişler silinmesin). */
 export const personalOption = (labels) =>
-    labels.length ? { label: 'Kişisel kayıtları da geri yükle', hint: `${labels.join(', ')}: sitedekilerin yerine yedektekiler yazılır.`, checked: false } : null;
+    labels.length ? { label: t('backup.personalRestore'), hint: t('backup.personalRestoreHint', { list: labels.join(', ') }), checked: false } : null;
 
 /** Geri yükleme raporundaki kişisel kayıt notu. */
 export const recordsNote = (records) =>
-    records?.restored?.length ? ` Kişisel kayıtlar: ${records.restored.join(', ')}.` : records?.skipped?.length ? ' Kişisel kayıtlar değişmedi.' : '';
+    records?.restored?.length ? ` ${t('backup.recordsNote', { list: records.restored.join(', ') })}` : records?.skipped?.length ? ` ${t('backup.recordsUnchanged')}` : '';
 
 export function kmBackup() {
     return {
@@ -63,7 +67,7 @@ export function kmBackup() {
 
         label(name) {
             const reason = String(name).replace(/^\d{8}-\d{6}-?/, '').replace(/\.json$/, '');
-            return REASONS[reason] || reason.replace(/-/g, ' ') || 'Yedek';
+            return REASONS[reason] || reason.replace(/-/g, ' ') || t('backup.backup');
         },
 
         async download() {
@@ -71,7 +75,7 @@ export function kmBackup() {
             try {
                 const backup = await api.backup(this.withPersonal);
                 downloadJson(backup, `kodmob-yedek-${today()}.json`);
-                toast.success(`Yedek indirildi: ${summary(backup.counts)}.`);
+                toast.success(t('backup.downloaded', { summary: summary(backup.counts) }));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -115,12 +119,12 @@ export function kmBackup() {
         async restoreArchive(file) {
             const encrypted = /\.kmbak$/i.test(file.name);
             const option = personalOption(this.personal);
-            const field = encrypted ? { label: 'Yedek şifresi', type: 'password', value: '' } : null;
+            const field = encrypted ? { label: t('backup.passphrase'), type: 'password', value: '' } : null;
             const ok = await confirmAction({
-                title: 'Yedekten geri yüklensin mi?',
-                message: 'Sitedeki bütün içerik ve ayarlar yedektekilerle değişir; görseller de yedekten gelir. Öncesinde mevcut durum yedek listesine kaydedilir.',
-                summary: [{ label: 'Dosya', value: file.name }, { label: 'Boyut', value: this.size(file.size) }],
-                confirmText: 'Geri yükle',
+                title: t('backup.restoreTitle'),
+                message: t('backup.restoreZipText'),
+                summary: [{ label: t('backup.file'), value: file.name }, { label: t('backup.size'), value: this.size(file.size) }],
+                confirmText: t('backup.restore'),
                 tone: 'danger',
                 option,
                 field,
@@ -133,7 +137,7 @@ export function kmBackup() {
             this.busy = 'restore';
             try {
                 this.report = await api.restoreFile(form);
-                toast.success(`Geri yüklendi: ${summary(this.report.counts)}.${recordsNote(this.report.records)}`);
+                toast.success(t('backup.restored', { summary: summary(this.report.counts) }) + recordsNote(this.report.records));
                 await this.loadSnapshots();
             } catch (error) {
                 toast.error(error);
@@ -144,19 +148,19 @@ export function kmBackup() {
 
         async restoreBackup(backup, fileName) {
             if (backup.format !== 'kodmob-backup') {
-                toast.error('Bu dosya bir Kodmob yedeği değil.');
+                toast.error(t('backup.notBackup'));
                 return;
             }
             const option = personalOption(personalIn(backup));
             const ok = await confirmAction({
-                title: 'Yedekten geri yüklensin mi?',
-                message: 'Sitedeki bütün projeler, hizmetler, referanslar, yazılar ve ayarlar yedektekilerle değiştirilir. Öncesinde mevcut durum yedek listesine kaydedilir; oradan geri dönebilirsiniz.',
+                title: t('backup.restoreTitle'),
+                message: t('backup.restoreJsonText'),
                 summary: [
-                    { label: 'Dosya', value: fileName },
-                    { label: 'Tarih', value: backup.created ? new Date(backup.created).toLocaleString('tr-TR') : '—' },
-                    { label: 'İçerik', value: summary(backup.counts) || '—' },
+                    { label: t('backup.file'), value: fileName },
+                    { label: t('backup.date'), value: backup.created ? new Date(backup.created).toLocaleString('tr-TR') : '—' },
+                    { label: t('backup.content'), value: summary(backup.counts) || '—' },
                 ],
-                confirmText: 'Geri yükle',
+                confirmText: t('backup.restore'),
                 tone: 'danger',
                 option,
             });
@@ -165,7 +169,7 @@ export function kmBackup() {
             try {
                 this.report = await api.restore(backup, !!option?.checked);
                 const failed = this.report.media.failed.length;
-                toast[failed ? 'warning' : 'success'](`Geri yüklendi: ${summary(this.report.counts)}.${failed ? ` ${failed} görsel bulunamadı.` : ''}${recordsNote(this.report.records)}`);
+                toast[failed ? 'warning' : 'success'](t('backup.restored', { summary: summary(this.report.counts) }) + (failed ? ` ${t('backup.imagesMissing', { count: failed })}` : '') + recordsNote(this.report.records));
                 await this.loadSnapshots();
             } catch (error) {
                 toast.error(error);

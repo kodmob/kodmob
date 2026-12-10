@@ -60,7 +60,7 @@ try {
     await pencere.click('#kaydet');
 
     // 2. Panel yöneticiyle açık; Geliştirici rolü varsa çekirdek sayfaları menüde yok.
-    await bekle(() => pencere.url().includes('/panel/'), 'panel');
+    await bekle(() => /\/(yonetim|manage)\//.test(pencere.url()), 'panel');
     // Menü (başlatıcı) kapalı gelebilir (tanıtım turu yoksa): düğmeyle açılır.
     const dugme = pencere.locator('[data-testid=launcher-toggle]').first();
     await dugme.waitFor({ timeout: 60_000 });
@@ -90,7 +90,7 @@ try {
 
     // 5. Yeniden açılış: sihirbaz yok, panel (oturum sürer).
     ({ uyg, pencere } = await ac());
-    await bekle(() => pencere.url().includes('/panel/'), 'ikinci açılışta panel');
+    await bekle(() => /\/(yonetim|manage)\//.test(pencere.url()), 'ikinci açılışta panel');
     // Oturum açık: başlatıcı düğmesi yalnızca girişli panelde; menü kapalı gelir (2. adımdaki gibi düğmeyle açılır).
     const dugme2 = pencere.locator('[data-testid=launcher-toggle]').first();
     await dugme2.waitFor({ timeout: 60_000 });

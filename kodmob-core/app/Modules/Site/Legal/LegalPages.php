@@ -6,6 +6,7 @@ use App\Core\Content\Locales;
 use App\Core\Content\PageCache;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\UiLanguage;
 use App\Core\Modules;
 use App\Core\Support\Clock;
 use App\Core\Support\HtmlSanitizer;
@@ -97,10 +98,11 @@ final class LegalPages
             }
             $out[] = [
                 'name' => $name,
-                'title' => LegalDocs::title($doc, Locales::default()),
-                'description' => LegalDocs::description($doc, Locales::default()),
+                // Adı, açıklaması ve grubu panelin dilinde (belgenin tanımında o dil yoksa sitenin varsayılanı; K41).
+                'title' => LegalDocs::title($doc, UiLanguage::current()),
+                'description' => LegalDocs::description($doc, UiLanguage::current()),
                 'group' => (string) ($doc['group'] ?? 'general'),
-                'groupLabel' => LegalDocs::groupLabel((string) ($doc['group'] ?? 'general'), 'tr'),
+                'groupLabel' => LegalDocs::groupLabel((string) ($doc['group'] ?? 'general'), UiLanguage::current()),
                 'module' => $doc['module'] ?? null,
                 'locales' => $locales,
             ];

@@ -37,6 +37,9 @@ abstract class Module
         'portalGroups' => Hooks\ProvidesPortalGroups::class,
         'portalPages' => Hooks\ProvidesPortalPages::class,
         'panelNotices' => Hooks\ProvidesPanelNotices::class,
+        'loginMethods' => Hooks\ProvidesLoginMethods::class,
+        'personalData' => Hooks\ProvidesPersonalData::class,
+        'erasePersonalData' => Hooks\ErasesPersonalData::class,
         'boot' => Hooks\Boots::class,
         'schedule' => Hooks\Schedules::class,
     ];

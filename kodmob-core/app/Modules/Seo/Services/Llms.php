@@ -59,7 +59,7 @@ final class Llms
             $out[] = '';
             $out[] = '### '.$pagesTitle;
             foreach ($m['routes'] as $route) {
-                if ($route['locale'] !== $locale || empty($route['path']) || empty($route['sitemap']) || ! empty($pages[$route['name']][$locale]['noindex']) || Renderer::moduleOff($route)) {
+                if ($route['locale'] !== $locale || empty($route['path']) || empty($route['sitemap']) || ! empty($pages[$route['name']][$locale]['noindex']) || Renderer::routeOff($route)) {
                     continue;
                 }
                 [$title, $description] = PageMeta::defaults($router, $route);

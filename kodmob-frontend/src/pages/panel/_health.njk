@@ -2,21 +2,21 @@
 <div class="pn-page" x-data="kmHealth">
   <div class="pn-bar">
     <div class="min-w-0 flex-1">
-      <p class="pn-bar-title">Sistem Sağlığı</p>
-      <p class="pn-bar-meta"><span>Sunucu, güvenlik, hız, veritabanı, depolama, arka plan ve yedek. Sorun büyümeden görmek için.</span></p>
+      <p class="pn-bar-title" x-t="pages.health"></p>
+      <p class="pn-bar-meta"><span x-t="health.intro"></span></p>
     </div>
     <span class="badge" x-show="report" x-cloak :class="levelBadge(report?.level)" x-text="overallText" data-testid="health-level"></span>
-    <button type="button" class="btn btn-secondary" @click="send()" :disabled="sending || loading" title="Sağlık özetini rapor alıcısına e-postayla gönderir" data-testid="health-report">
+    <button type="button" class="btn btn-secondary" @click="send()" :disabled="sending || loading" x-t:title="health.reportTitle" data-testid="health-report">
       <svg class="icon icon-sm" :class="sending && 'animate-spin'" aria-hidden="true"><use :href="sending ? '#i-loader' : '#i-send'"/></svg>
-      <span x-text="sending ? 'Gönderiliyor…' : 'Bildir'">Bildir</span>
+      <span x-text="sending ? $t('users.sending') : $t('health.report')"></span>
     </button>
     <button type="button" class="btn btn-ghost" @click="load()" :disabled="loading">
-      <svg class="icon icon-sm" :class="loading && 'animate-spin'" aria-hidden="true"><use href="#i-refresh"/></svg> Yenile
+      <svg class="icon icon-sm" :class="loading && 'animate-spin'" aria-hidden="true"><use href="#i-refresh"/></svg> <span x-t="security.refresh"></span>
     </button>
   </div>
   <p class="pn-hint -mt-2" x-show="report && !report.report_to" x-cloak>
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg>
-    <span>Rapor alıcısı yok: "Bildir" ve aylık rapor için <a :href="recipientSetting" class="font-medium text-primary hover:underline">Sistem Ayarları › Genel</a>'ndan e-posta adresini yazın.</span>
+    <span><span x-t="health.noRecipientBefore"></span> <a :href="recipientSetting" class="font-medium text-primary hover:underline" x-t="health.recipientLink"></a><span x-t="health.noRecipientAfter"></span></span>
   </p>
 
   <template x-if="loading && !report">
@@ -26,7 +26,7 @@
   <template x-if="error">
     <div class="card border-danger/30"><div class="card-body flex items-start gap-3">
       <span class="tone-icon tone-danger"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg></span>
-      <div><p class="font-semibold text-ink">Sağlık verisi alınamadı</p><p class="mt-0.5 text-sm text-ink-2" x-text="error"></p></div>
+      <div><p class="font-semibold text-ink" x-t="health.loadFailed"></p><p class="mt-0.5 text-sm text-ink-2" x-text="error"></p></div>
     </div></div>
   </template>
 
@@ -34,9 +34,9 @@
   <template x-if="report">
     <section class="card" data-testid="health-findings">
       <div class="card-header">
-        <h2 class="card-title flex items-center gap-2"><svg class="icon icon-sm" :class="findings.length ? 'text-warning' : 'text-success'" aria-hidden="true"><use :href="findings.length ? '#i-alert' : '#i-check-circle'"/></svg> Bulgular <span class="num text-sm font-normal text-muted" x-text="'(' + findings.length + ')'"></span></h2>
+        <h2 class="card-title flex items-center gap-2"><svg class="icon icon-sm" :class="findings.length ? 'text-warning' : 'text-success'" aria-hidden="true"><use :href="findings.length ? '#i-alert' : '#i-check-circle'"/></svg> <span x-t="health.findings"></span> <span class="num text-sm font-normal text-muted" x-text="'(' + findings.length + ')'"></span></h2>
       </div>
-      <p class="card-body text-sm text-success" x-show="!findings.length">Dikkat gerektiren bir bulgu yok.</p>
+      <p class="card-body text-sm text-success" x-show="!findings.length" x-t="health.noFindings"></p>
       <ul class="divide-y divide-line" x-show="findings.length">
         <template x-for="(f, i) in findings" :key="i">
           <li class="flex flex-col gap-1 px-4 py-3 text-sm sm:flex-row sm:items-start sm:gap-3 md:px-5">
@@ -100,33 +100,33 @@
   {# ============================================================ hata kodları #}
   <section class="card" data-testid="health-errors">
     <div class="card-header flex-wrap gap-2">
-      <h2 class="card-title flex items-center gap-2"><svg class="icon icon-sm text-danger" aria-hidden="true"><use href="#i-alert-circle"/></svg> Hata kodları <span class="num text-sm font-normal text-muted" x-text="'(' + errors.length + ')'"></span></h2>
+      <h2 class="card-title flex items-center gap-2"><svg class="icon icon-sm text-danger" aria-hidden="true"><use href="#i-alert-circle"/></svg> <span x-t="health.errors"></span> <span class="num text-sm font-normal text-muted" x-text="'(' + errors.length + ')'"></span></h2>
       <div class="ml-auto flex flex-wrap items-center gap-2" x-show="errors.length" x-cloak>
-        <input type="search" class="input h-9 w-48" x-model="query" placeholder="Kod ara (DB-…)" aria-label="Hata kodu ara" data-testid="health-error-search">
-        <button type="button" class="btn btn-ghost btn-sm" @click="clearErrors()">Temizle</button>
+        <input type="search" class="input h-9 w-48" x-model="query" x-t:placeholder="health.searchPlaceholder" x-t:aria-label="health.searchLabel" data-testid="health-error-search">
+        <button type="button" class="btn btn-ghost btn-sm" @click="clearErrors()" x-t="health.clear"></button>
       </div>
     </div>
-    <p class="card-body text-sm text-ink-2" x-show="!errors.length">Kayıtlı hata yok. Panelde ya da sitede beklenmeyen bir hata olursa mesajda bir kod yazar (ör. DB-3F9A1C); kullanıcı o kodu iletince ayrıntısı burada aranır.</p>
+    <p class="card-body text-sm text-ink-2" x-show="!errors.length" x-t="health.noErrors"></p>
     <ul class="divide-y divide-line" x-show="errors.length" x-cloak>
       <template x-for="e in shownErrors" :key="e.ref">
         <li class="px-4 py-3 text-sm md:px-5" :data-error="e.ref">
           <p class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span class="font-mono font-semibold text-ink" x-text="e.ref"></span>
             <span class="num text-ink-2" x-text="fmt.dateTime(e.at)"></span>
-            <span class="text-ink-2" x-text="e.user_name || 'Ziyaretçi'"></span>
+            <span class="text-ink-2" x-text="e.user_name || $t('health.visitor')"></span>
             <span class="font-mono text-xs text-muted" x-text="e.request"></span>
           </p>
           <p class="mt-1 font-medium break-words text-danger" x-text="e.error"></p>
           <details class="mt-1">
-            <summary class="cursor-pointer text-xs text-primary">Ayrıntı (kodda yeri ve SQL)</summary>
+            <summary class="cursor-pointer text-xs text-primary" x-t="health.errorDetail"></summary>
             <p class="mt-1 font-mono text-xs text-ink-2" x-text="e.context"></p>
             <pre class="mt-1 max-h-48 overflow-auto rounded-control bg-surface-subtle p-2 text-xs break-all whitespace-pre-wrap text-ink" x-show="e.query" x-text="e.query"></pre>
           </details>
         </li>
       </template>
-      <li class="px-4 py-3 text-sm text-ink-2 md:px-5" x-show="errors.length && !shownErrors.length">Bu kodla kayıt yok.</li>
+      <li class="px-4 py-3 text-sm text-ink-2 md:px-5" x-show="errors.length && !shownErrors.length" x-t="health.noMatch"></li>
     </ul>
   </section>
 
-  <p class="text-xs text-muted" x-show="report" x-cloak x-text="'Son güncelleme: ' + fmt.dateTime(report?.generated_at)"></p>
+  <p class="text-xs text-muted" x-show="report" x-cloak x-text="$t('health.updatedAt', { date: fmt.dateTime(report?.generated_at) })"></p>
 </div>

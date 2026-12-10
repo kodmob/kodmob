@@ -20,12 +20,12 @@ test('SMS ve e-posta: ayar, deneme, kullanıcıya ve topluca gönderim', async (
     // SMS kapalıyken Kullanıcılar'da SMS düğmesi yok.
     expect((await api.put('/system/sms', { provider: 'off' })).status).toBe(200);
     await login(page);
-    await page.goto(`/panel/kullanicilar/${people[0].id}`);
+    await page.goto(`/yonetim/kullanicilar/${people[0].id}`);
     await expect(page.locator('[data-testid=user-mail]')).toBeVisible();
     await expect(page.locator('[data-testid=user-sms]')).toBeHidden();
 
     // Ayarlar > SMS: deneme yöntemi, deneme gönderimi kayda düşer (numara maskeli).
-    await page.goto('/panel/sistem-ayarlari/sms');
+    await page.goto('/yonetim/sistem-ayarlari/sms');
     await page.selectOption('[data-testid=sms-provider]', 'log');
     await page.click('[data-testid=sms-save]');
     await expect(page.locator('[aria-live=polite] [role=status]').filter({ hasText: 'SMS ayarları kaydedildi' }).first()).toBeVisible();
@@ -60,7 +60,7 @@ test('SMS ve e-posta: ayar, deneme, kullanıcıya ve topluca gönderim', async (
     await expect.poll(async () => (await api.get('/system/sms')).json.fallback).toBe('off');
 
     // Kullanıcının yan panelinden SMS: sayaç, emoji uyarısı, gönderim.
-    await page.goto(`/panel/kullanicilar/${people[0].id}`);
+    await page.goto(`/yonetim/kullanicilar/${people[0].id}`);
     await page.click('[data-testid=user-sms]');
     const compose = page.locator('[data-testid=compose]');
     await compose.locator('[data-testid=compose-message]').fill('Toplantı yarın 10:00’da 😀');
@@ -82,7 +82,7 @@ test('SMS ve e-posta: ayar, deneme, kullanıcıya ve topluca gönderim', async (
     await expect.poll(async () => (await api.get('/system/mail')).json.log.filter((r) => r.subject === `Duyuru ${tag}`).map((r) => `${r.recipient}:${r.status}`)).toEqual([`${people[0].email}:sent`]);
 
     // Toplu SMS: telefonu olmayan atlanır (pencerede söylenir).
-    await page.goto(`/panel/kullanicilar?q=${tag}`);
+    await page.goto(`/yonetim/kullanicilar?q=${tag}`);
     await expect(page.getByRole('cell', { name: `Burak ${tag}` })).toBeVisible();
     await page.click('[data-testid=grid-select]');
     await page.click('[data-testid=grid-select-all]');

@@ -1,6 +1,7 @@
 /**
- * Yönetim paneli kökü (`<body x-data="kmPanel">`): oturum, adres yönlendirmesi,
- * rol bazlı menü ve kaydedilmemiş değişiklik koruması.
+ * Yönetim paneli kökü (`<body x-data="kmPanel">`): oturum, adres yönlendirmesi ve rol bazlı menü. Gezinme,
+ * kaydedilmemiş değişiklik koruması, menü yardımcıları ve çıkış ortak kabukta (src/shell/surface.js, K51; app de
+ * kullanır); burada yönetimin adres tablosu, menüsü ve oturum açılışı.
  *
  * Adresler `/panel/…` yollarıdır (History API; rota tablosu routes.js): /panel/ genel
  * bakış · /panel/projeler liste · /panel/projeler/yeni · /panel/projeler/12 düzenle ·
@@ -9,29 +10,29 @@
  * Bilinmeyen adres "Sayfa bulunamadı" görünümüdür. Eski `/panel/#/…` adresleri (e-postalar,
  * yer imleri) açılışta yenisine çevrilir.
  *
- * Gezinme: paneldeki `<a href="/panel/…">` tıklamaları sayfa yenilenmeden açılır (Ctrl/Cmd ya
- * da orta tık yeni sekme; sunucu her panel adresine panel/index.html verir). Görünümler
- * `navigate()` / `replaceUrl()` (routes.js) kullanır. Her görünüm kendi bileşenidir
- * (panel/*.js); `route.key` değişince yeniden kurulur, aynı anahtarda kalan değişiklik
- * (sekme, sohbet, sorgu) görünümü kurmaz, `km-route` olayı gider.
+ * Gezinme (surface.js): paneldeki `<a href="/panel/…">` tıklamaları sayfa yenilenmeden açılır; sunucu her panel
+ * adresine panel/index.html verir. Görünümler `navigate()` / `replaceUrl()` (routes.js) kullanır. Her görünüm kendi
+ * bileşenidir (panel/*.js).
  *
  * Menü rolün menüsünden (Roller ve İzinler > Yan Menü) ya da varsayılandan kurulur ve
  * yetkiye göre süzülür ($store.session). Yetkisi olmayan sayfa adresle açılırsa
  * "Yetkiniz yok" ekranı çıkar. Asıl yetki sunucudadır: oturum düşerse istek 401 alır,
- * http.js yenilemeyi dener, olmazsa aynı adreste giriş ekranı açılır.
+ * http.js yenilemeyi dener, olmazsa sitenin giriş sayfası açılır (bu adrese dönmek üzere).
  */
 import { auth } from '../services/auth.js';
+import { pageUrl } from '../auth/flow.js';
+import { pageInfo } from '../i18n/client.js';
 import { registerServiceWorker } from '../services/sw.js';
 import { listenNativeTaps } from '../services/native-push.js';
-import { usePanelLanguage } from './i18n.js';
+import { switchLanguage, t, uiLanguage, useImportedLanguage } from '../shell/i18n.js';
+import { compose, surface } from '../shell/surface.js';
 import { storage } from '../services/storage.js';
 import { STORAGE_KEYS } from '../services/config.js';
-import { confirmAction } from '../ui/confirm/confirm.js';
 import { loadShellParts } from './runtime-pages.js';
-import { fmt } from '../domain/format.js';
 import { TYPES, BOTTOM_CANDIDATES, PAGES, buildSections, pageByView } from './meta.js';
-import { MENU } from './project.js';
-import { match, isPanelPath, toPanelUrl, href, setPanelLocale } from './routes.js';
+import { MENU, PROJECT_PAGES } from './project.js';
+import { match, isPanelPath, toPanelUrl } from './routes.js';
+import { accountUrl, appTarget } from './account-link.js';
 import { api } from './api.js';
 import { isLazyView, loadView, preloadViews } from './views.js';
 import { toast } from '../ui/toast.js';
@@ -66,7 +67,12 @@ export function createPanelStore() {
 const here = () => window.location.pathname + window.location.search;
 const parse = (url) => {
     const [pathname, search = ''] = String(url).split('?');
-    return match(pathname, search);
+    const route = match(pathname, search);
+    // Profilim app'e taşındı (6.0, K55): eski adres (/yonetim/profilim) app'in Hesabım'ına (shell/surface.js go).
+    if (route.view === 'profile') return { ...route, external: accountUrl('accountProfile') };
+    // Yönetimden kalkan sayfalar (4e, K85): içerik listesi ve kaydı, Medya, app'te açılan paket sayfaları.
+    const away = appTarget(route, PROJECT_PAGES);
+    return away ? { ...route, external: away } : route;
 };
 
 /**
@@ -76,34 +82,12 @@ const parse = (url) => {
 function canonicalStart() {
     const legacy = window.location.hash.startsWith('#/') ? toPanelUrl(window.location.hash) : null;
     const url = legacy || here();
+    const away = parse(url).external;
+    if (away) window.location.replace(away + (legacy ? '' : window.location.hash));
     const target = parse(url).canonical || url;
     if (target !== here() + window.location.hash) history.replaceState(null, '', target);
     return target;
 }
-
-/**
- * Görünüm dosyası inmediğinde bir kez yenileme bayrağı (sekme oturumunda). Argümansız: okur
- * (false = yok, null = depolama kullanılamıyor); true/false: yazar/siler, başarıyı döner.
- */
-function reloadFlag(value) {
-    const key = 'km_view_reload';
-    try {
-        if (value === undefined) return sessionStorage.getItem(key) === '1';
-        if (value) sessionStorage.setItem(key, '1');
-        else sessionStorage.removeItem(key);
-        return true;
-    } catch {
-        return null;
-    }
-}
-
-const LEAVE = {
-    title: 'Kaydedilmemiş değişiklikler var',
-    message: 'Sayfadan çıkarsanız yaptığınız değişiklikler kaybolur.',
-    confirmText: 'Çık, kaydetme',
-    cancelText: 'Sayfada kal',
-    tone: 'danger',
-};
 
 /** Projeler arası geçiş anahtarı (`?gecis=`; kodmob-core Auth\Services\Handoff): okunur ve adresten hemen silinir (geçmişte kalmasın). */
 function takePass() {
@@ -120,70 +104,48 @@ export function kmPanel() {
     // Yeni sekmede açılan ayar bağlantısı (/panel/ayarlar/e-posta#ayar=mail.host); adres kanonikleşmeden önce.
     const startSpot = spotlightFromHash(window.location.hash);
     const start = canonicalStart();
-    return {
+    const shell = surface({
+        parse,
+        toUrl: toPanelUrl,
+        isOwnPath: isPanelPath,
+        views: { isLazy: isLazyView, load: loadView, preload: preloadViews },
+        navKey: 'km_nav_closed',
+        menuTabs: () => MENU.tabs,
+    });
+    return compose(shell, {
         authed: auth.hasSession(),
+        /** App'in Hesabım'ı (kullanıcı menüsü; K55). */
+        accountUrl: accountUrl(),
+        /** App'in Genel bakışı (üst bar ve kullanıcı menüsü; 4e, K85). */
+        appHome: accountUrl('overview'),
         route: parse(start),
-        navOpen: false,
         types: TYPES,
         lastUrl: start,
-        now: new Date(),
-        fmt,
-        /** İndirilmiş görünümler (views.js): görünüm bileşenleri kaydedilmeden açılmaz. */
-        loadedViews: {},
         /** Modüllerin üst bar parçaları (`panel_shell.topbar`): [{ tool, html }]. */
         shellTopbar: [],
 
         init() {
-            window.addEventListener('popstate', () => this.onPop());
-            window.addEventListener('km-navigate', (event) => this.go(event.detail.url, { replace: event.detail.replace }));
-            // Görünüm adresi kendisi değiştirdi (sekme, sohbet, süzgeç): yalnızca hatırlanır.
-            window.addEventListener('km-url-replaced', (event) => {
-                this.lastUrl = event.detail;
-                // Görünüm yeniden kurulmadan adres değişti (ör. yeni kayıt kaydedildi: /yeni → /12): her sayfadaki
-                // parçalar (km-page) yeni adresi öğrensin; görünümün kendi rotası değişmez.
-                window.dispatchEvent(new CustomEvent('km-page', { detail: parse(event.detail) }));
-            });
-            window.addEventListener('km-signed-out', () => this.signedOut());
+            // 6.0: giriş sitenin sayfasında. E-postadaki eski şifre yenileme bağlantısı (`?sifirla=`) yenileme sayfasına;
+            // oturum yoksa (ve projeler arası geçiş anahtarı da yoksa) giriş sayfasına, bu adrese dönmek üzere.
+            const reset = new URLSearchParams(window.location.search).get('sifirla');
+            if (reset && pageInfo().routes?.authReset) {
+                window.location.replace(pageUrl('authReset', { token: reset }));
+                return;
+            }
+            if (!pass && !this.authed) {
+                this.toLogin();
+                return;
+            }
+            this.initSurface();
             // Kılavuz turu (panel/tour.js): menü adımlarında başlatıcı açılır.
             window.addEventListener('km-tour-nav', (event) => {
                 this.navOpen = !!event.detail?.drawer;
             });
-            document.addEventListener('click', (event) => this.onLinkClick(event));
-            window.addEventListener('beforeunload', (event) => {
-                if (this.$store.panel.dirty) {
-                    event.preventDefault();
-                    event.returnValue = '';
-                }
-            });
-            setInterval(() => (this.now = new Date()), 30000);
-            // Görünüm giriş ekranı açıkken de iner; girişten sonra beklenmez.
+            // Görünüm oturum açılırken de iner; oturumdan sonra beklenmez.
             this.ensureView(this.route.view);
             if (pass) this.handoff(pass);
             else if (this.authed) this.start();
             if (startSpot) spotlight(startSpot);
-        },
-
-        /** Adresteki görünüm açılabilir mi (modülü indi ve bileşenleri kaydedildi). */
-        get viewReady() {
-            return !isLazyView(this.route.view) || !!this.loadedViews[this.route.view];
-        },
-
-        async ensureView(view) {
-            if (this.loadedViews[view] || !isLazyView(view)) return;
-            try {
-                await loadView(window.Alpine, view);
-                this.loadedViews = { ...this.loadedViews, [view]: true };
-                reloadFlag(false);
-                preloadViews(window.Alpine);
-            } catch {
-                // Yeni sürüm yüklendi, eski dosya adları artık yok: sayfa bir kez yenilenir
-                // (bayrak yazılamıyorsa yenilenmez; sonsuz döngü olmasın).
-                if (reloadFlag() === false && reloadFlag(true)) {
-                    window.location.reload();
-                    return;
-                }
-                toast.error('Sayfa yüklenemedi. Bağlantınızı kontrol edip sayfayı yenileyin.');
-            }
         },
 
         /** Oturum açıkken: kullanıcı ve yetkiler, rozetler, nabız. */
@@ -191,12 +153,14 @@ export function kmPanel() {
             const panel = this.$store.panel;
             try {
                 await this.$store.session.load();
-                panel.user = { name: this.$store.session.me.display_name, email: this.$store.session.me.email };
-                // Kişinin panel dili (Profilim; Türkçe dışındaysa sözlük iner, ekran çevrilir).
-                usePanelLanguage(this.$store.session.me.panel_language);
-                // Adres slug'ları da panel diline göredir (routes.js; tr → Türkçe, diğer → İngilizce). Açılıştaki adres
-                // oturum yüklenmeden (varsayılan dil) çözülmüştü; dil Türkçe değilse ve eşleşmediyse yeniden çözülür.
-                setPanelLocale(this.$store.session.me.panel_language);
+                panel.user = { name: this.$store.session.me.display_name, email: this.$store.session.me.email, avatar: this.$store.session.me.avatar || '' };
+                // Kişinin arayüz dili (kullanıcı menüsü; K24, K55): açılıştaki dilden farklıysa sayfa bir kez yenilenir (menü adları yeni dille).
+                // İçe aktarılan dilin çevirileri oturumla iner, çatının sözlüğünün üstüne yazılır (shell/i18n.js).
+                const language = this.$store.session.me.panel_language || uiLanguage();
+                if (switchLanguage(language)) return;
+                useImportedLanguage(language, api.panelLanguageStrings);
+                // Adresler kişinin dilinden değil sitenin varsayılan dilinden (routes.js, K35). Açılıştaki adres oturumdan
+                // önce çözülmüştü; eşleşmediyse (oturumla gelen sayfa) yeniden çözülür.
                 if (this.route.view === 'notFound') {
                     const re = parse(window.location.pathname + window.location.search);
                     if (re.view !== 'notFound') {
@@ -207,16 +171,22 @@ export function kmPanel() {
                 // Proje ikonu (Proje Ayarları › Kimlik) sekme simgesi olur.
                 const icon = this.$store.session.me.project?.icon;
                 if (icon) document.querySelector('link[rel="icon"]')?.setAttribute('href', icon);
-                // Zorunlu iki adımlı doğrulama (Güvenlik › Ayarlar): açılana kadar yalnızca Profilim.
+                // Zorunlu iki adımlı doğrulama (Güvenlik › Ayarlar): açılana kadar yalnızca hesabı, app'in Giriş
+                // yöntemleri sayfası (K55; uyarıyı orada app gösterir).
                 if (this.$store.session.me.two_factor?.required) {
-                    toast.warning('Bu hesap için iki adımlı doğrulama zorunlu. Profilim › İki adımlı doğrulama\'dan açın.', { duration: 10000 });
-                    if (this.route.view !== 'profile') this.go(href('profile'), { replace: true });
+                    window.location.replace(accountUrl('accountSignIn'));
+                    return;
                 } else if (this.route.view === 'overview' && !this.allowed) {
                     // Genel bakış yetkisi yoksa açılış sayfası menüdeki ilk sayfa.
                     this.go(this.homeUrl, { replace: true });
                 }
-            } catch {
-                /* 401 ise http.js giriş ekranına döner */
+            } catch (error) {
+                // 401: http.js giriş sayfasına gönderir. 403: oturum açık ama yönetime giremeyen kişi (Üye; 6.0):
+                // giriş sayfası açıklamayla açılır, oturum kapanmaz (sitede sürer), başka hesapla girilebilir.
+                if (error?.status === 403 && error.code === 'km_forbidden') {
+                    this.toLogin({ denied: 1 });
+                    return;
+                }
             }
             await panel.refreshBadges();
             this.$store.pulse.start();
@@ -230,68 +200,6 @@ export function kmPanel() {
             this.$watch(() => panel.badgePulse.map((kind) => this.$store.pulse.version(kind)).filter(Boolean).join(','), whenChanged(() => panel.refreshBadges()));
             // Rol değişince (Roller ve İzinler) menü ve yetkiler tazelenir.
             this.$watch(() => this.$store.pulse.version('role'), whenChanged(() => this.$store.session.load().catch(() => {})));
-        },
-
-        // ------------------------------------------------------------ gezinme
-        /** Panel içi bağlantı: aynı sekmede, değiştirici tuşsuz sol tık → sayfa yenilenmeden. */
-        onLinkClick(event) {
-            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            const link = event.target.closest?.('a[href]');
-            if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
-            const url = new URL(link.href, window.location.href);
-            if (url.origin !== window.location.origin || !isPanelPath(url.pathname)) return;
-            // Ayar bağlantısı (#ayar=anahtar): sayfa açılır, alan bulunup gösterilir (ui/spotlight.js).
-            const spot = spotlightFromHash(url.hash);
-            // Aynı sayfadaki çapa (#bölüm) tarayıcıya kalır; eski `#/…` bağlantısı çevrilir.
-            if (url.hash && !spot && !url.hash.startsWith('#/') && url.pathname + url.search === here()) return;
-            event.preventDefault();
-            if (spot && url.pathname + url.search === here()) return spotlight(spot);
-            this.go(url.hash.startsWith('#/') ? url.hash : url.pathname + url.search).then(() => spot && spotlight(spot));
-        },
-
-        async confirmLeave() {
-            if (!this.$store.panel.dirty) return true;
-            if (!(await confirmAction(LEAVE))) return false;
-            this.$store.panel.dirty = false;
-            return true;
-        },
-
-        /** Adrese git (görünümlerden `navigate()`, bağlantılardan). `replace`: geçmişe kayıt ekleme. */
-        async go(url, { replace = false } = {}) {
-            const target = toPanelUrl(url);
-            const route = parse(target);
-            const next = route.canonical || target;
-            if (next === this.lastUrl && next === here()) return;
-            if (!(await this.confirmLeave())) return;
-            history[replace ? 'replaceState' : 'pushState'](null, '', next);
-            this.apply(next, route);
-        },
-
-        /** Geri / ileri: adres zaten değişti; vazgeçilirse önceki adrese dönülür. */
-        async onPop() {
-            const next = here();
-            if (next === this.lastUrl) return;
-            if (!(await this.confirmLeave())) {
-                history.pushState(null, '', this.lastUrl);
-                return;
-            }
-            this.apply(next, parse(next));
-        },
-
-        apply(next, route) {
-            this.lastUrl = next;
-            this.ensureView(route.view);
-            // Aynı ekran içinde adres değişti (ör. sohbet seçimi, sekme): görünüm yeniden kurulmaz, haber verilir.
-            if (route.key === this.route.key) {
-                this.route = { ...this.route, ...route };
-                window.dispatchEvent(new CustomEvent('km-route', { detail: route }));
-            } else {
-                this.route = route;
-                window.scrollTo({ top: 0 });
-            }
-            this.navOpen = false;
-            // Her sayfa değişiminde (modüllerin her sayfadaki parçaları dinler: hangi kayıt / sayfa).
-            window.dispatchEvent(new CustomEvent('km-page', { detail: this.route }));
         },
 
         /** Modüllerin her sayfadaki parçaları: bileşenler kaydedilir, üst bar parçası yuvaya girer (index.njk). */
@@ -312,9 +220,9 @@ export function kmPanel() {
             return !page || this.$store.session.can(page.can);
         },
 
-        /** Genel bakış yetkisi olmayanın açılış sayfası: menüsündeki ilk bölüm. */
+        /** Genel bakış yetkisi olmayanın açılış sayfası: menüsündeki ilk bölüm; menüsü yoksa (işi app'te; 4e) app. */
         get homeUrl() {
-            return this.sections[0]?.href || href('profile');
+            return this.sections[0]?.href || accountUrl('overview');
         },
 
         // ------------------------------------------------------------ menü
@@ -346,66 +254,14 @@ export function kmPanel() {
             return this.sections.find((s) => s.key === this.currentPage?.section) || null;
         },
 
-        /** Bölümün sekmeleri; seyrek sayfadaysanız (ör. Roller) o da sekme olarak eklenir. Tek sayfalık bölümde yok. */
-        get sectionTabs() {
-            const section = this.currentSection;
-            // Sekme şeridi varsayılan kapalı; proje açar (profilin panel.js MENU.tabs: true).
-            if (!section || !MENU.tabs) return [];
-            const tabs = section.pages.some((p) => p.key === this.currentPage.key) ? section.pages : [...section.pages, this.currentPage];
-            return tabs.length > 1 ? tabs : [];
-        },
-
-        /**
-         * Üst barda logonun sağındaki sayfa adı (bağlantısız; telefonda logonun yerine). Genel bakışta ve tam ekran
-         * sayfada yok (logo ve proje adı yeter).
-         */
-        get pageTitle() {
-            const r = this.route;
-            if (!r || r.view === 'overview' || this.currentPage?.fullscreen) return '';
-            return this.title || '';
-        },
-
-        isSectionActive(section) {
-            return section.key === this.currentPage?.section;
-        },
-
-        // ------------------------------------------------------------ yan menü grupları
-        /** Kapalı gruplar (bu tarayıcıda; varsayılan hepsi açık). */
-        navClosed: (() => {
-            try {
-                return JSON.parse(localStorage.getItem('km_nav_closed') || '[]');
-            } catch {
-                return [];
-            }
-        })(),
-
-        /** Grup açık mı: etkin sayfanın grubu her zaman açık. */
-        navOpenFor(section) {
-            return this.isSectionActive(section) || !this.navClosed.includes(section.key);
-        },
-
-        /** Grubun tercihini çevirir (etkin grup yine açık görünür; başka sayfaya geçince tercih geçerli olur). */
-        toggleNav(key) {
-            this.navClosed = this.navClosed.includes(key) ? this.navClosed.filter((k) => k !== key) : [...this.navClosed, key];
-            try {
-                localStorage.setItem('km_nav_closed', JSON.stringify(this.navClosed));
-            } catch {
-                // depolama kapalı: bu oturumda geçerli
-            }
-        },
-
         /** Menüdeki grup adı (bölüm adının uzun hali). */
         navLabel(section) {
-            return { content: 'İçerik yönetimi', settings: 'Sistem' }[section.key] || section.label;
-        },
-
-        sectionBadge(section) {
-            return section.pages.reduce((sum, p) => sum + (Number(this.badgeFor(p)) || 0), 0);
+            return { content: t('sections.contentLong'), settings: t('sections.settingsLong') }[section.key] || section.label;
         },
 
         get bottomNav() {
             const list = BOTTOM_CANDIDATES.filter((i) => this.$store.session.can(i.can)).slice(0, 4);
-            return [...list, { action: 'menu', label: 'Menü', icon: 'apps' }];
+            return [...list, { action: 'menu', label: t('shell.menu'), icon: 'apps' }];
         },
 
         isActive(item) {
@@ -416,19 +272,11 @@ export function kmPanel() {
             return !!item.view && (this.route.view === item.view || pageByView(this.route.view)?.parent === item.key);
         },
 
-        badgeFor(item) {
-            return this.$store.panel.badges[item.badge || item.key] || 0;
-        },
-
-        runBottom(item) {
-            if (item.action === 'menu') this.navOpen = !this.navOpen;
-        },
-
         get title() {
             const r = this.route;
             if (r.view === 'list') return TYPES[r.type].label;
-            if (r.view === 'editor') return r.id ? `${TYPES[r.type].singular} düzenle` : TYPES[r.type].newLabel;
-            if (r.view === 'notFound') return 'Sayfa bulunamadı';
+            if (r.view === 'editor') return r.id ? t('shell.editRecord', { name: TYPES[r.type].singular }) : TYPES[r.type].newLabel;
+            if (r.view === 'notFound') return t('pages.notFound');
             return pageByView(r.view)?.label || 'Panel';
         },
 
@@ -441,18 +289,15 @@ export function kmPanel() {
             return this.sections.flatMap((s) => s.pages).map((p) => [p, score(p)]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([p]) => p);
         },
 
-        get initials() {
-            return fmt.initials(this.$store.panel.user?.name || 'K');
-        },
-
         // ------------------------------------------------------------ oturum
-        /** Ana projeden tek oturumla geçiş: anahtar oturuma çevrilir; geçersizse giriş ekranı (ya da var olan oturum). */
+        /** Ana projeden tek oturumla geçiş: anahtar oturuma çevrilir; geçersizse var olan oturum ya da giriş sayfası. */
         async handoff(token) {
             try {
                 this.signedIn(await auth.handoff(token));
             } catch (error) {
                 toast.error(error.message);
                 if (this.authed) this.start();
+                else setTimeout(() => this.toLogin(), 1800);
             }
         },
 
@@ -461,12 +306,12 @@ export function kmPanel() {
             try {
                 window.location.assign((await api.handoffSite(project.key)).url);
             } catch (error) {
-                toast.error(error.message || 'Projeye geçilemedi.');
+                toast.error(error.message || t('shell.switchFailed'));
                 setTimeout(() => window.location.assign(project.panel), 1800);
             }
         },
 
-        /** Giriş başarılı: kullanıcı bilgisi saklanır, panel açılır. */
+        /** Oturum açıldı (projeler arası geçiş): kullanıcı bilgisi saklanır, panel açılır. */
         signedIn(data) {
             const user = { name: data.user_display_name, email: data.user_email };
             storage.setJSON(STORAGE_KEYS.SESSION, user);
@@ -474,22 +319,5 @@ export function kmPanel() {
             this.authed = true;
             this.start();
         },
-
-        async logout() {
-            if (this.$store.panel.dirty && !(await confirmAction({ title: 'Kaydedilmemiş değişiklikler var', message: 'Çıkış yaparsanız değişiklikler kaybolur.', confirmText: 'Çıkış yap', tone: 'danger' }))) {
-                return;
-            }
-            this.$store.panel.dirty = false;
-            await auth.logout();
-            this.signedOut();
-        },
-
-        /** Oturum kapandı (bu sekmede çıkış ya da başka sekmede çıkış: `km-signed-out`). */
-        signedOut() {
-            this.$store.pulse.stop();
-            this.$store.session.clear();
-            this.authed = false;
-            this.$store.panel.user = null;
-        },
-    };
+    });
 }

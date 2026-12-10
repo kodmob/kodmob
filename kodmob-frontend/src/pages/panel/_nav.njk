@@ -1,7 +1,7 @@
 {# Uygulama başlatıcının içi (index.njk `aside.pn-launcher`): en üstte sürüm, proje seçici, bölümler. #}
 <div class="flex shrink-0 items-center justify-between gap-2 px-5 pt-3.5">
   <p class="pn-launcher-ver" data-testid="panel-version">kodmob panel<span x-show="$store.session.me?.version" x-text="' · v' + $store.session.me?.version"></span></p>
-  <button type="button" class="btn-icon -mr-2 h-8 w-8 rounded-full" @click="navOpen = false" aria-label="Menüyü kapat">
+  <button type="button" class="btn-icon -mr-2 h-8 w-8 rounded-full" @click="navOpen = false" x-t:aria-label="nav.close">
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg>
   </button>
 </div>
@@ -10,16 +10,16 @@
    paneli kendi adresinde açılır (orada ayrıca giriş yapılır; kullanıcılar proje başına ayrı). #}
 <div class="relative shrink-0 px-3 pt-1.5 pb-1" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.stop="open = false" data-testid="project-switcher" data-tour="project">
   <button type="button" class="flex w-full items-center gap-2.5 rounded-[1.25rem] px-2 py-2 text-left text-ink transition-colors hover:bg-surface-subtle"
-    @click="open = !open" :aria-expanded="open" aria-haspopup="menu" aria-label="Proje seçici">
+    @click="open = !open" :aria-expanded="open" aria-haspopup="menu" x-t:aria-label="nav.projectSwitcher">
     <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary-strong text-sm font-bold text-white" x-text="(project.name || 'k').charAt(0).toLocaleUpperCase('tr')">k</span>
     <span class="flex min-w-0 flex-1 flex-col leading-tight">
       <span class="truncate text-[0.9375rem] font-semibold tracking-tight" x-text="project.name" data-testid="project-name">kodmob</span>
-      <span class="truncate text-[0.6875rem] text-muted" x-text="project.main ? 'Ana proje' : 'Proje'">Proje</span>
+      <span class="truncate text-[0.6875rem] text-muted" x-text="$t(project.main ? 'nav.mainProject' : 'nav.project')"></span>
     </span>
     <svg class="icon icon-sm shrink-0 text-muted transition-transform" :class="open && 'rotate-180'" aria-hidden="true"><use href="#i-chevron-down"/></svg>
   </button>
   <div class="absolute inset-x-3 top-full z-50 mt-1 rounded-card border border-line bg-surface p-1 text-ink shadow-pop" x-show="open" x-cloak x-transition.opacity.duration.100ms role="menu">
-    <p class="px-3 pt-2 pb-1 text-[0.6875rem] font-semibold tracking-wider text-muted uppercase">Projeler</p>
+    <p class="px-3 pt-2 pb-1 text-[0.6875rem] font-semibold tracking-wider text-muted uppercase" x-t="pages.sites"></p>
     <span class="flex min-h-9 items-center gap-2.5 rounded-control bg-surface-subtle px-3 text-sm font-medium" aria-current="true">
       <svg class="icon icon-sm text-primary" aria-hidden="true"><use href="#i-check"/></svg><span class="truncate" x-text="project.name"></span>
     </span>
@@ -32,20 +32,20 @@
     <template x-if="canManageProjects">
       <div class="mt-1 border-t border-line pt-1">
         <a :href="$href('sites', {}, { yeni: 1 })" class="flex min-h-9 items-center gap-2.5 rounded-control px-3 text-sm font-medium text-primary hover:bg-surface-subtle" role="menuitem" @click="open = false; navOpen = false" data-testid="project-new">
-          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> Yeni proje
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> <span x-t="nav.newProject"></span>
         </a>
         <a :href="$href('sites')" class="flex min-h-9 items-center gap-2.5 rounded-control px-3 text-sm hover:bg-surface-subtle" role="menuitem" @click="open = false; navOpen = false">
-          <svg class="icon icon-sm text-muted" aria-hidden="true"><use href="#i-cog"/></svg> Projeleri yönet
+          <svg class="icon icon-sm text-muted" aria-hidden="true"><use href="#i-cog"/></svg> <span x-t="nav.manageProjects"></span>
         </a>
       </div>
     </template>
-    <p class="px-3 py-2 text-xs text-muted" x-show="!canManageProjects">Bu kurulumdaki diğer projeleri ana projenin yöneticisi görür.</p>
+    <p class="px-3 py-2 text-xs text-muted" x-show="!canManageProjects" x-t="nav.othersHidden"></p>
   </div>
 </div>
 
 {# Bölümler: açılır gruplar, içinde sayfaları döşeme (rozetleriyle). Genel bakış tek bağlantı. Açık / kapalı grup bu
    tarayıcıda hatırlanır (app.js navClosed); etkin sayfanın grubu her zaman açık. Bölümün sayfaları içerikte sekme olarak da durur. #}
-<nav class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-1 pb-3" aria-label="Ana menü">
+<nav class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-1 pb-3" x-t:aria-label="nav.main">
   <ul class="flex flex-col">
     <template x-for="section in sections" :key="section.key">
       <li :class="section.key !== 'overview' && 'pn-nav-group'">

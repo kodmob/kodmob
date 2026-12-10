@@ -32,9 +32,14 @@ export function kmLangSwitch() {
             return isLive(code);
         },
 
-        /** `@click="choose($event)"` — dil tercihini hatırlar; gezinmeyi bağlantı yapar. */
+        /**
+         * `@click="choose($event)"` — dil tercihini hatırlar; gezinmeyi bağlantı yapar. `<body data-keep-query>` olan sayfada
+         * (giriş sayfaları: `?next=`) adresin sorgusu öbür dile taşınır.
+         */
         choose(event) {
-            rememberLang(event.currentTarget.getAttribute('hreflang') || '');
+            const link = event.currentTarget;
+            rememberLang(link.getAttribute('hreflang') || '');
+            if ('keepQuery' in document.body.dataset && window.location.search && !link.href.includes('?')) link.href += window.location.search;
         },
     };
 }

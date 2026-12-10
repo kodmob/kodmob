@@ -5,6 +5,7 @@ namespace App\Core\Health;
 use App\Core\Database\DatabaseStats;
 use App\Core\Extensions\Extensions;
 use App\Core\Hooks\ProvidesHealth;
+use App\Core\Http\MessageCatalog;
 use App\Core\Jobs\Background;
 use App\Core\Mail\MailLog;
 use App\Core\Modules;
@@ -27,6 +28,9 @@ use Throwable;
  *
  * Kart: başlık, ikon, satırlar (etiket, değer), isteğe bağlı liste, bulgular (warn / critical / info)
  * ve ilgili panel sayfası. Kartın düzeyi bulgularının en kötüsüdür; genel düzey kartların en kötüsü.
+ *
+ * Metinler isteğin dilinde (6.0, K41): sabit olan `MessageCatalog::text(…)`, sayı ya da ad geçen
+ * `MessageCatalog::format(…)` ile yazılır (katalog ikisini de toplar).
  */
 final class Health
 {
@@ -46,7 +50,7 @@ final class Health
             try {
                 array_push($sections, ...$source());
             } catch (Throwable $e) {
-                $sections[] = self::section($key, $key, 'alert', [], [self::flag('critical', 'Bu kart okunamadı: '.mb_substr($e->getMessage(), 0, 200))], ['order' => 90]);
+                $sections[] = self::section($key, $key, 'alert', [], [self::flag('critical', MessageCatalog::format('Bu kart okunamadı: {error}', ['error' => mb_substr($e->getMessage(), 0, 200)]))], ['order' => 90]);
             }
         }
         usort($sections, static fn ($a, $b) => $a['order'] <=> $b['order']);
@@ -105,16 +109,16 @@ final class Health
     private static function server(): array
     {
         $url = (string) config('app.url');
-        $optional = array_column(array_filter(Modules::view(), static fn ($m) => $m['enabled']), 'label');
+        $optional = array_map(static fn ($label) => MessageCatalog::text((string) $label), array_column(array_filter(Modules::view(), static fn ($m) => $m['enabled']), 'label'));
 
-        return self::section('server', 'Sunucu', 'monitor', [
-            ['Adres', (string) (parse_url($url, PHP_URL_HOST) ?: $url).(str_starts_with($url, 'https://') ? ' · HTTPS' : ' · HTTP')],
-            ['Ortam', app()->environment('production') ? 'Canlı (production)' : (string) app()->environment()],
-            ['Sürüm', 'Kodmob '.config('kodmob.version').' · Laravel '.app()->version().' · PHP '.PHP_VERSION],
-            ['Sunucu', mb_substr((string) ($_SERVER['SERVER_SOFTWARE'] ?? PHP_SAPI), 0, 80)],
-            ['Saat dilimi', (string) config('app.timezone')],
-            ['Site', Sites::isMain() ? 'Ana site' : 'Alt site · '.Sites::key()],
-            ['İsteğe bağlı modüller', $optional ? implode(', ', $optional) : 'Hiçbiri'],
+        return self::section('server', MessageCatalog::text('Sunucu'), 'monitor', [
+            [MessageCatalog::text('Adres'), (string) (parse_url($url, PHP_URL_HOST) ?: $url).(str_starts_with($url, 'https://') ? ' · HTTPS' : ' · HTTP')],
+            [MessageCatalog::text('Ortam'), app()->environment('production') ? MessageCatalog::text('Canlı (production)') : (string) app()->environment()],
+            [MessageCatalog::text('Sürüm'), 'Kodmob '.config('kodmob.version').' · Laravel '.app()->version().' · PHP '.PHP_VERSION],
+            [MessageCatalog::text('Sunucu'), mb_substr((string) ($_SERVER['SERVER_SOFTWARE'] ?? PHP_SAPI), 0, 80)],
+            [MessageCatalog::text('Saat dilimi'), (string) config('app.timezone')],
+            [MessageCatalog::text('Site'), Sites::isMain() ? MessageCatalog::text('Ana site') : MessageCatalog::text('Alt site').' · '.Sites::key()],
+            [MessageCatalog::text('İsteğe bağlı modüller'), $optional ? implode(', ', $optional) : MessageCatalog::text('Hiçbiri')],
         ], [], ['order' => 10]);
     }
 
@@ -127,24 +131,24 @@ final class Health
         $on = is_array($opcache) && ! empty($opcache['opcache_enabled']);
         $hit = $on ? round((float) ($opcache['opcache_statistics']['opcache_hit_rate'] ?? 0), 1) : null;
         if (! $on) {
-            $flags[] = self::flag('warn', 'OPcache kapalı: PHP her istekte yeniden derleniyor.', 'Hosting panelinin PHP ayarlarından OPcache\'i açın.');
+            $flags[] = self::flag('warn', MessageCatalog::text('OPcache kapalı: PHP her istekte yeniden derleniyor.'), MessageCatalog::text('Hosting panelinin PHP ayarlarından OPcache\'i açın.'));
         }
         $memory = (string) ini_get('memory_limit');
         if ($memory !== '-1' && self::bytes($memory) < 128 * 1048576) {
-            $flags[] = self::flag('warn', "PHP bellek sınırı düşük ({$memory}).", 'Hosting panelinden memory_limit\'i en az 256M yapın.');
+            $flags[] = self::flag('warn', MessageCatalog::format('PHP bellek sınırı düşük ({limit}).', ['limit' => $memory]), MessageCatalog::text('Hosting panelinden memory_limit\'i en az 256M yapın.'));
         }
         $upload = min(self::bytes((string) ini_get('upload_max_filesize')), self::bytes((string) ini_get('post_max_size')));
         if ($upload < 8 * 1048576) {
-            $flags[] = self::flag('warn', 'En büyük yükleme '.self::mb($upload).': büyük görseller yüklenemez.', 'upload_max_filesize ve post_max_size en az 16M olmalı.');
+            $flags[] = self::flag('warn', MessageCatalog::format('En büyük yükleme {size}: büyük görseller yüklenemez.', ['size' => self::mb($upload)]), MessageCatalog::text('upload_max_filesize ve post_max_size en az 16M olmalı.'));
         }
         [$pages, $pageBytes] = self::dir(Paths::pageCache(), 20000);
 
-        return self::section('speed', 'Hız', 'zap', [
-            ['OPcache', $on ? "Açık · %{$hit} isabet" : 'Kapalı'],
-            ['Önbellek', (string) config('cache.default')],
-            ['Sayfa önbelleği', number_format($pages, 0, ',', '.').' sayfa · '.self::mb($pageBytes)],
-            ['Bellek sınırı', $memory],
-            ['En büyük yükleme', self::mb($upload)],
+        return self::section('speed', MessageCatalog::text('Hız'), 'zap', [
+            ['OPcache', $on ? MessageCatalog::format('Açık · %{rate} isabet', ['rate' => $hit]) : MessageCatalog::text('Kapalı')],
+            [MessageCatalog::text('Önbellek'), (string) config('cache.default')],
+            [MessageCatalog::text('Sayfa önbelleği'), MessageCatalog::format('{count} sayfa', ['count' => number_format($pages, 0, ',', '.')]).' · '.self::mb($pageBytes)],
+            [MessageCatalog::text('Bellek sınırı'), $memory],
+            [MessageCatalog::text('En büyük yükleme'), self::mb($upload)],
         ], $flags, ['order' => 30]);
     }
 
@@ -155,28 +159,28 @@ final class Health
         try {
             $s = DatabaseStats::summary();
         } catch (Throwable $e) {
-            return self::section('database', 'Veritabanı', 'database', [], [self::flag('critical', 'Veritabanı okunamadı: '.mb_substr($e->getMessage(), 0, 200))], ['order' => 40]);
+            return self::section('database', MessageCatalog::text('Veritabanı'), 'database', [], [self::flag('critical', MessageCatalog::format('Veritabanı okunamadı: {error}', ['error' => mb_substr($e->getMessage(), 0, 200)]))], ['order' => 40]);
         }
         $flags = [];
         $pending = self::pendingMigrations();
         if ($pending) {
-            $flags[] = self::flag('critical', count($pending).' tablo güncellemesi bekliyor: yeni sürümün özellikleri hata verebilir.', 'Kurulum adresini (/api/v1/setup) açın ya da Siteler › Tabloları güncelle.');
+            $flags[] = self::flag('critical', MessageCatalog::format('{count} tablo güncellemesi bekliyor: yeni sürümün özellikleri hata verebilir.', ['count' => count($pending)]), MessageCatalog::text('Kurulum adresini (/api/v1/setup) açın ya da Siteler › Tabloları güncelle.'));
         }
         if ($s['free_bytes'] >= 200 * 1048576) {
-            $flags[] = self::flag('warn', 'Tablolarda '.self::mb($s['free_bytes']).' boş alan var.', 'phpMyAdmin\'de tabloları seçip "Optimize" ile geri kazanın.');
+            $flags[] = self::flag('warn', MessageCatalog::format('Tablolarda {size} boş alan var.', ['size' => self::mb($s['free_bytes'])]), MessageCatalog::text('phpMyAdmin\'de tabloları seçip "Optimize" ile geri kazanın.'));
         }
         $names = ['mysql' => 'MySQL', 'mariadb' => 'MariaDB', 'pgsql' => 'PostgreSQL', 'sqlite' => 'SQLite'];
         $rows = [
-            ['Sürücü', trim(($names[$s['driver']] ?? $s['driver']).' '.$s['version'])],
-            ['Boyut', ($s['bytes'] ? self::mb($s['bytes']).' · ' : '').$s['tables'].' tablo'],
-            ['Tablo güncellemeleri', $pending ? count($pending).' bekliyor' : 'Güncel'],
+            [MessageCatalog::text('Sürücü'), trim(($names[$s['driver']] ?? $s['driver']).' '.$s['version'])],
+            [MessageCatalog::text('Boyut'), ($s['bytes'] ? self::mb($s['bytes']).' · ' : '').MessageCatalog::format('{count} tablo', ['count' => $s['tables']])],
+            [MessageCatalog::text('Tablo güncellemeleri'), $pending ? MessageCatalog::format('{count} bekliyor', ['count' => count($pending)]) : MessageCatalog::text('Güncel')],
         ];
         if ($s['free_bytes'] > 0) {
-            $rows[] = ['Boş alan', self::mb($s['free_bytes'])];
+            $rows[] = [MessageCatalog::text('Boş alan'), self::mb($s['free_bytes'])];
         }
-        $items = array_map(static fn ($t) => [$t['table'], $t['bytes'] ? self::mb($t['bytes']) : '', number_format($t['rows'], 0, ',', '.').' satır'], $s['largest']);
+        $items = array_map(static fn ($t) => [$t['table'], $t['bytes'] ? self::mb($t['bytes']) : '', MessageCatalog::format('{count} satır', ['count' => number_format($t['rows'], 0, ',', '.')])], $s['largest']);
 
-        return self::section('database', 'Veritabanı', 'database', $rows, $flags, ['list' => ['title' => 'En büyük tablolar', 'items' => $items], 'order' => 40]);
+        return self::section('database', MessageCatalog::text('Veritabanı'), 'database', $rows, $flags, ['list' => ['title' => MessageCatalog::text('En büyük tablolar'), 'items' => $items], 'order' => 40]);
     }
 
     /**
@@ -211,27 +215,31 @@ final class Health
         [$backups, $backupBytes] = self::dir(Paths::backups(), 2000);
         [, $logBytes] = self::dir(storage_path('logs'), 500);
         if ($logBytes > 50 * 1048576) {
-            $flags[] = self::flag('warn', 'Sunucu günlükleri '.self::mb($logBytes).'.', 'storage/logs altındaki eski laravel.log dosyalarını silin; hata ayrıntısı için önce Hata kodları\'na bakın.');
+            $flags[] = self::flag('warn', MessageCatalog::format('Sunucu günlükleri {size}.', ['size' => self::mb($logBytes)]), MessageCatalog::text('storage/logs altındaki eski laravel.log dosyalarını silin; hata ayrıntısı için önce Hata kodları\'na bakın.'));
         }
         $free = @disk_free_space(storage_path());
         $total = @disk_total_space(storage_path());
         $rows = [
-            ['Görseller ve dosyalar', number_format($files, 0, ',', '.').' dosya · '.self::mb($bytes)],
-            ['Türler', "{$types['image']} görsel · {$types['pdf']} PDF · {$types['other']} diğer"],
-            ['Yedekler', number_format($backups, 0, ',', '.').' dosya · '.self::mb($backupBytes)],
-            ['Günlükler', self::mb($logBytes)],
+            [MessageCatalog::text('Görseller ve dosyalar'), MessageCatalog::format('{count} dosya', ['count' => number_format($files, 0, ',', '.')]).' · '.self::mb($bytes)],
+            [MessageCatalog::text('Türler'), implode(' · ', [
+                MessageCatalog::format('{count} görsel', ['count' => $types['image']]),
+                MessageCatalog::format('{count} PDF', ['count' => $types['pdf']]),
+                MessageCatalog::format('{count} diğer', ['count' => $types['other']]),
+            ])],
+            [MessageCatalog::text('Yedekler'), MessageCatalog::format('{count} dosya', ['count' => number_format($backups, 0, ',', '.')]).' · '.self::mb($backupBytes)],
+            [MessageCatalog::text('Günlükler'), self::mb($logBytes)],
         ];
         if (is_numeric($free) && is_numeric($total) && $total > 0) {
-            $rows[] = ['Disk boş / toplam', self::mb($free).' / '.self::mb($total)];
+            $rows[] = [MessageCatalog::text('Disk boş / toplam'), self::mb($free).' / '.self::mb($total)];
             $ratio = $free / $total;
             if ($ratio < 0.1) {
-                $flags[] = self::flag('critical', 'Disk boş alanı %10\'un altında.', 'Eski yedekleri indirip silin ya da hosting paketini büyütün.');
+                $flags[] = self::flag('critical', MessageCatalog::text('Disk boş alanı %10\'un altında.'), MessageCatalog::text('Eski yedekleri indirip silin ya da hosting paketini büyütün.'));
             } elseif ($ratio < 0.2) {
-                $flags[] = self::flag('warn', 'Disk boş alanı %20\'nin altında.');
+                $flags[] = self::flag('warn', MessageCatalog::text('Disk boş alanı %20\'nin altında.'));
             }
         }
 
-        return self::section('storage', 'Depolama', 'layers', $rows, $flags, ['note' => 'Görseller sitenin medya klasöründe ('.Paths::mediaUrl().'); yedekler ve günlükler sitenin depolamasında, web\'e kapalı.', 'order' => 50]);
+        return self::section('storage', MessageCatalog::text('Depolama'), 'layers', $rows, $flags, ['note' => MessageCatalog::format('Görseller sitenin medya klasöründe ({path}); yedekler ve günlükler sitenin depolamasında, web\'e kapalı.', ['path' => Paths::mediaUrl()]), 'order' => 50]);
     }
 
     /** @return array{0:int,1:int,2:array{image:int,pdf:int,other:int}} */
@@ -257,24 +265,24 @@ final class Health
         $flags = [];
         $status = Background::status();
         if (! $status['cron']['alive']) {
-            $flags[] = self::flag(app()->environment('production') ? 'warn' : 'info', 'Cron çalışmıyor: zamanlanmış işler (otomatik yedek, temizlik) yalnızca panel kullanıldıkça çalışır, başarısız e-postalar yeniden denenmez.', 'Hosting › Cron Jobs: her dakika php …/kodmob-core/artisan schedule:run');
+            $flags[] = self::flag(app()->environment('production') ? 'warn' : 'info', MessageCatalog::text('Cron çalışmıyor: zamanlanmış işler (otomatik yedek, temizlik) yalnızca panel kullanıldıkça çalışır, başarısız e-postalar yeniden denenmez.'), MessageCatalog::text('Hosting › Cron Jobs: her dakika php …/kodmob-core/artisan schedule:run'));
         }
         if ($status['failed'] > 0) {
-            $flags[] = self::flag('warn', "{$status['failed']} başarısız arka plan işi var.", 'Ayarlar › Arka plan\'dan yeniden deneyin ya da silin.');
+            $flags[] = self::flag('warn', MessageCatalog::format('{count} başarısız arka plan işi var.', ['count' => $status['failed']]), MessageCatalog::text('Ayarlar › Arka plan\'dan yeniden deneyin ya da silin.'));
         }
         $since = Clock::moment()->subDay();
         $failedMail = array_filter(MailLog::recent(50), static fn ($m) => $m['status'] !== 'sent' && Clock::carbon((string) $m['created_at'])->greaterThan($since));
         if ($failedMail) {
-            $flags[] = self::flag('warn', 'Son 24 saatte '.count($failedMail).' e-posta gönderilemedi: '.mb_substr((string) (reset($failedMail)['error'] ?? ''), 0, 160), 'Ayarlar › E-posta\'dan ayarları kontrol edip deneme gönderin.');
+            $flags[] = self::flag('warn', MessageCatalog::format('Son 24 saatte {count} e-posta gönderilemedi: {error}', ['count' => count($failedMail), 'error' => mb_substr((string) (reset($failedMail)['error'] ?? ''), 0, 160)]), MessageCatalog::text('Ayarlar › E-posta\'dan ayarları kontrol edip deneme gönderin.'));
         }
         $last = $status['cron']['last'];
 
-        return self::section('background', 'Arka plan', 'activity', [
-            ['Cron', $status['cron']['alive'] ? 'Çalışıyor' : ($last ? 'Durmuş · son '.Clock::local($last) : 'Hiç çalışmadı')],
-            ['Kuyruk', $status['connection'].' · '.$status['pending'].' bekleyen'],
-            ['Başarısız iş', (string) $status['failed']],
-            ['Gönderilemeyen e-posta (24 sa)', (string) count($failedMail)],
-        ], $flags, ['link' => ['route' => 'settings', 'tab' => 'jobs', 'label' => 'Arka plan'], 'order' => 60]);
+        return self::section('background', MessageCatalog::text('Arka plan'), 'activity', [
+            ['Cron', $status['cron']['alive'] ? MessageCatalog::text('Çalışıyor') : ($last ? MessageCatalog::format('Durmuş · son {time}', ['time' => Clock::local($last)]) : MessageCatalog::text('Hiç çalışmadı'))],
+            [MessageCatalog::text('Kuyruk'), $status['connection'].' · '.MessageCatalog::format('{count} bekleyen', ['count' => $status['pending']])],
+            [MessageCatalog::text('Başarısız iş'), (string) $status['failed']],
+            [MessageCatalog::text('Gönderilemeyen e-posta (24 sa)'), (string) count($failedMail)],
+        ], $flags, ['link' => ['route' => 'settings', 'tab' => 'jobs', 'label' => MessageCatalog::text('Arka plan')], 'order' => 60]);
     }
 
     // ---------------------------------------------------------------- kurulum
@@ -293,9 +301,9 @@ final class Health
             }
         }
         $by = array_column($checks, null, 'key');
-        $rows = [['Paket', (string) ($by['build']['detail'] ?? '')], ['Ortam', (string) ($by['app_env']['detail'] ?? '')]];
+        $rows = [[MessageCatalog::text('Paket'), (string) ($by['build']['detail'] ?? '')], [MessageCatalog::text('Ortam'), (string) ($by['app_env']['detail'] ?? '')]];
 
-        return self::section('deploy', 'Kurulum', 'package', $rows, $flags, ['note' => 'Yüklemeden sonra: php artisan kodmob:deploy (SSH yoksa kurulum adresi).', 'order' => 15]);
+        return self::section('deploy', MessageCatalog::text('Kurulum'), 'package', $rows, $flags, ['note' => MessageCatalog::text('Yüklemeden sonra: php artisan kodmob:deploy (SSH yoksa kurulum adresi).'), 'order' => 15]);
     }
 
     // ------------------------------------------------------------------ ortak

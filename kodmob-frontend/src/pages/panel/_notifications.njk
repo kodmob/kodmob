@@ -1,24 +1,24 @@
-{# Bildirimler. Mantık: panel/notifications-page.js. #}
+{# Bildirimler (yönetimde ve app'te; K56). Mantık: shell/notifications.js, yüzeyin bileşenleri panel/notifications.js ve app/notifications.js. #}
 <div class="pn-page" x-data="kmNotificationsPage(r)" data-testid="notifications-page">
-  {# Anlık bildirimler: bu cihazda (panel/notifications-page.js kmPush). #}
+  {# Anlık bildirimler: bu cihazda (kmPush). #}
   <div class="card card-body flex flex-wrap items-center gap-4" x-data="kmPush" data-testid="push-card" :data-state="state">
     <span class="tone-icon tone-primary h-10 w-10"><svg class="icon" aria-hidden="true"><use href="#i-smartphone"/></svg></span>
     <div class="min-w-0 flex-1">
-      <p class="font-semibold text-ink">Anlık bildirimler</p>
-      <p class="text-sm text-ink-2" x-show="state === 'on'">Bu cihazda açık: panel kapalıyken de bildirim gelir<span x-show="devices > 1" x-text="` (toplam ${devices} cihaz)`"></span>.</p>
-      <p class="text-sm text-ink-2" x-show="state === 'off' || state === 'loading'">Yeni talep, sipariş ya da biten iş olunca bu cihaza da bildirim gelsin.</p>
-      <p class="text-sm text-ink-2" x-show="state === 'denied'">Bu tarayıcıda bildirim izni kapalı. Adres çubuğundaki site ayarlarından "Bildirimler"i açıp sayfayı yenileyin.</p>
-      <p class="text-sm text-ink-2" x-show="state === 'unsupported'">Bu tarayıcı anlık bildirimi desteklemiyor (iPhone'da önce "Ana Ekrana Ekle" ile uygulamayı ekleyin).</p>
+      <p class="font-semibold text-ink" x-t="notifications.push.title"></p>
+      <p class="text-sm text-ink-2" x-show="state === 'on'" x-text="devices > 1 ? $t('notifications.push.onMany', { count: devices }) : $t('notifications.push.on')"></p>
+      <p class="text-sm text-ink-2" x-show="state === 'off' || state === 'loading'" x-t="notifications.push.offText"></p>
+      <p class="text-sm text-ink-2" x-show="state === 'denied'" x-t="notifications.push.denied"></p>
+      <p class="text-sm text-ink-2" x-show="state === 'unsupported'" x-t="notifications.push.unsupported"></p>
     </div>
     <div class="flex flex-wrap gap-2" x-show="available">
-      <button type="button" class="btn btn-primary btn-sm" x-show="state === 'off'" @click="enable()" :disabled="busy" data-testid="push-enable">Bu cihazda aç</button>
-      <button type="button" class="btn btn-secondary btn-sm" x-show="state === 'on'" @click="test()" :disabled="busy" data-testid="push-test">Deneme gönder</button>
-      <button type="button" class="btn btn-ghost btn-sm" x-show="state === 'on'" @click="disable()" :disabled="busy" data-testid="push-disable">Kapat</button>
+      <button type="button" class="btn btn-primary btn-sm" x-show="state === 'off'" @click="enable()" :disabled="busy" data-testid="push-enable" x-t="notifications.push.enable"></button>
+      <button type="button" class="btn btn-secondary btn-sm" x-show="state === 'on'" @click="test()" :disabled="busy" data-testid="push-test" x-t="notifications.push.test"></button>
+      <button type="button" class="btn btn-ghost btn-sm" x-show="state === 'on'" @click="disable()" :disabled="busy" data-testid="push-disable" x-t="notifications.push.disable"></button>
     </div>
   </div>
 
   <div class="pn-toolbar flex-wrap">
-    <div class="pn-tabs" role="tablist" aria-label="Durum" data-testid="notifications-status">
+    <div class="pn-tabs" role="tablist" x-t:aria-label="grid.status" data-testid="notifications-status">
       <template x-for="t in statusTabs" :key="t.key">
         <button type="button" role="tab" class="pn-tab" :aria-selected="status === t.key" @click="go({ status: t.key })" :data-status="t.key || 'all'">
           <span x-text="t.label"></span>
@@ -26,19 +26,19 @@
         </button>
       </template>
     </div>
-    <label class="sr-only" for="notifications-kind">Tür</label>
+    <label class="sr-only" for="notifications-kind" x-t="notifications.kind"></label>
     <select id="notifications-kind" class="input w-auto" x-model="kind" @change="go({ kind })" x-show="kinds.length > 1 || kind" data-testid="notifications-kind">
-      <option value="">Bütün türler</option>
+      <option value="" x-t="notifications.allKinds"></option>
       <template x-for="k in kinds" :key="k.key">
         <option :value="k.key" x-text="`${k.label} (${k.count})`" :selected="kind === k.key"></option>
       </template>
     </select>
     <div class="ms-auto flex flex-wrap gap-2">
       <button type="button" class="btn btn-secondary btn-sm" @click="markAll()" :disabled="busy || !unread" data-testid="notifications-read-all">
-        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg> Tümünü okundu say
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg> <span x-t="notifications.markAll"></span>
       </button>
       <button type="button" class="btn btn-ghost btn-sm text-danger" @click="remove(null)" :disabled="busy || total === unread && !status" data-testid="notifications-clear">
-        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg> Okunmuşları sil
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg> <span x-t="notifications.clearRead"></span>
       </button>
     </div>
   </div>
@@ -47,13 +47,13 @@
     {# Seçim çubuğu #}
     <div class="flex min-h-12 flex-wrap items-center gap-3 border-b border-line px-4 py-2" x-show="items.length">
       <label class="flex items-center gap-2 text-sm text-ink-2">
-        <input type="checkbox" class="h-4.5 w-4.5 accent-primary" :checked="allSelected" @change="toggleAll()" aria-label="Bu sayfadakilerin hepsini seç">
-        <span x-text="selected.length ? `${selected.length} seçili` : `${total} bildirim`"></span>
+        <input type="checkbox" class="h-4.5 w-4.5 accent-primary" :checked="allSelected" @change="toggleAll()" x-t:aria-label="notifications.selectPage">
+        <span x-text="selected.length ? $t('notifications.selected', { count: selected.length }) : $t('notifications.total', { count: total })"></span>
       </label>
       <div class="flex flex-wrap gap-2" x-show="selected.length" x-cloak data-testid="notifications-bulk">
-        <button type="button" class="btn btn-ghost btn-sm" @click="mark(selected, true)">Okundu say</button>
-        <button type="button" class="btn btn-ghost btn-sm" @click="mark(selected, false)">Okunmadı say</button>
-        <button type="button" class="btn btn-ghost btn-sm text-danger" @click="remove(selected)">Sil</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="mark(selected, true)" x-t="notifications.markRead"></button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="mark(selected, false)" x-t="notifications.markUnread"></button>
+        <button type="button" class="btn btn-ghost btn-sm text-danger" @click="remove(selected)" x-t="ui.delete"></button>
       </div>
     </div>
 
@@ -77,14 +77,14 @@
             <span class="mt-0.5 block text-sm text-ink-2" x-show="n.message" x-text="n.message"></span>
             <span class="mt-1 block text-xs text-muted">
               <time :datetime="n.created_at" :title="fmt.dateTime(n.created_at)" x-text="fmt.relative(n.created_at)"></time>
-              <span x-show="n.url"> · Açmak için tıklayın</span>
+              <span x-show="n.url"> · <span x-t="notifications.clickToOpen"></span></span>
             </span>
           </button>
           <div class="flex shrink-0 gap-1">
-            <button type="button" class="btn-icon" @click="mark([n.id], !n.is_read)" :aria-label="n.is_read ? 'Okunmadı say' : 'Okundu say'" :title="n.is_read ? 'Okunmadı say' : 'Okundu say'">
+            <button type="button" class="btn-icon" @click="mark([n.id], !n.is_read)" :aria-label="n.is_read ? $t('notifications.markUnread') : $t('notifications.markRead')" :title="n.is_read ? $t('notifications.markUnread') : $t('notifications.markRead')">
               <svg class="icon icon-sm" aria-hidden="true"><use :href="n.is_read ? '#i-mail' : '#i-check'"/></svg>
             </button>
-            <button type="button" class="btn-icon text-danger" @click="remove([n.id])" aria-label="Sil" title="Sil">
+            <button type="button" class="btn-icon text-danger" @click="remove([n.id])" x-t:aria-label="ui.delete" x-t:title="ui.delete">
               <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg>
             </button>
           </div>
@@ -94,5 +94,5 @@
 
     {% include "pages/panel/_pager.njk" %}
   </div>
-  <p class="text-xs text-muted">Bildirimler 90 gün saklanır.</p>
+  <p class="text-xs text-muted" x-t="notifications.retention"></p>
 </div>

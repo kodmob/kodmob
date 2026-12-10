@@ -4,7 +4,7 @@ namespace App\Modules\Auth\Http;
 
 use App\Core\Activity\Activity;
 use App\Core\Content\Languages;
-use App\Core\Content\Locales;
+use App\Core\Content\MediaPayload;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Health\Health;
 use App\Core\Hooks\ProvidesPanelNotices;
@@ -16,7 +16,6 @@ use App\Core\Sites\SiteRegistry;
 use App\Core\Sites\Sites;
 use App\Core\Support\Clock;
 use App\Core\Support\SiteManifest;
-use App\Core\Support\Text;
 use App\Modules\Auth\Models\User;
 use App\Modules\Auth\Services\PasswordPolicy;
 use App\Modules\Auth\Services\Sessions;
@@ -27,19 +26,19 @@ use App\Modules\Security\RequireTwoFactor;
 use App\Modules\Seo\Seo;
 use App\Modules\Site\ProjectIcon;
 use App\Modules\System\PanelLanguage;
-use App\Modules\Users\UserRepository;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Oturumdaki kullanıcı (Profilim):
+ * Oturumdaki kullanıcı. `GET /me` yönetimin açılış verisidir (yalnızca yönetime girebilene); ötekiler kişinin kendi
+ * hesabı, herkese açık (6.0, Hesabım app'te; K18, K55). Hesap bilgileri, e-posta ve fotoğraf Account\Http\MeController.
  *
- *   GET    /me                          kullanıcı, rol, yetkiler, rolün yan menüsü
- *   PUT    /me                          { display_name, email, phone }
+ *   GET    /me                          kullanıcı, rol, yetkiler, rolün yan menüsü (yönetim)
  *   PUT    /me/password                 { current_password, password, password_confirmation }
  *   GET    /me/sessions                 açık oturumlarım (bu cihaz işaretli)
  *   DELETE /me/sessions/{id}            bir oturumumu kapat
  *   POST   /me/sessions/end-others      bu cihaz dışındakileri kapat
+ *   POST   /me/two-factor/…             iki adımlı doğrulama (kurulum, onay, kapatma, yedek kodlar)
  */
 final class ProfileController extends Controller
 {
@@ -54,14 +53,13 @@ final class ProfileController extends Controller
             'display_name' => $user->display_name,
             'email' => $user->email,
             'phone' => (string) $user->phone,
-            'avatar_url' => UserRepository::avatar((string) $user->email),
+            // Kişinin fotoğrafı (Hesabım; yoksa baş harfler).
+            'avatar' => $user->avatar_id ? (MediaPayload::image((int) $user->avatar_id, 'thumbnail')['src'] ?? null) : null,
             'is_admin' => $user->isAdmin(),
-            'role' => ['slug' => (string) $user->role, 'label' => $role['label'] ?? (string) $user->role],
+            'role' => ['slug' => (string) $user->role, 'label' => $role ? Roles::shown($role)['label'] : (string) $user->role],
             'capabilities' => $user->capabilities(),
             // Açık isteğe bağlı modüller (Core\Modules); panel yetkiye bakar, bu tanılama ve uyarılar için.
             'modules' => Modules::keys(),
-            // Profilim > Yetkilerim: okunur adlarıyla, gruplu.
-            'capability_groups' => self::groups($user->capabilities()),
             'menu' => $role['menu'] ?? null,
             'password_changed_at' => Clock::local($user->getRawOriginal('password_changed_at')),
             'password_min' => PasswordPolicy::minLength(),
@@ -69,17 +67,16 @@ final class ProfileController extends Controller
             'seo' => Seo::state(),
             // Jarvis ile çeviri kullanılabilir mi (Claude anahtarı var mı); panel düğmeleri buna göre.
             'translator' => ContentTranslator::available(),
-            // Dil kaydı (panelde içerik dilleri ve adları).
-            // `live`: sitede şu an yayında (tek dilli modda yalnızca varsayılan dil).
-            'languages' => array_map(static fn (array $l) => array_intersect_key($l, array_flip(['code', 'name', 'native', 'short', 'active', 'default', 'dir', 'flag'])) + ['live' => in_array($l['code'], Locales::active(), true)], Languages::all()),
-            // Çok dilli panel: kişinin dili (yoksa Türkçe) ve kurulu diller (Profilim'deki seçim).
-            'panel_language' => PanelLanguage::exists($pl = (string) UserPreferences::get($user, 'panel_language')) ? ($pl ?: 'tr') : 'tr',
+            // Dil kaydı (panelde içerik dilleri ve adları; app'in /auth/me'sinde de).
+            'languages' => Languages::forPanel(),
+            // Çok dilli panel: kişinin dili (yoksa Türkçe) ve kurulu diller (kullanıcı menüsündeki seçim).
+            'panel_language' => PanelLanguage::preferred(UserPreferences::get($user, 'panel_language')),
             'panel_languages' => PanelLanguage::choices(),
             'version' => (string) config('kodmob.version'),
             // Proje seçici (menünün üstü): bu proje; ana projede, projeleri yöneten kişiye diğerleri.
             'project' => ['key' => Sites::key(), 'name' => SiteManifest::siteName(), 'main' => Sites::isMain(), 'icon' => ($v = ProjectIcon::version()) !== null ? '/api/v1/icon/32.png?v='.$v : null],
             'projects' => self::projects($request, $user),
-            // İki adımlı doğrulama (Profilim): açık mı, kalan yedek kod.
+            // İki adımlı doğrulama (Hesabım app'te): açık mı, kalan yedek kod; zorunluysa yönetim app'e gönderir.
             'two_factor' => ['enabled' => TwoFactor::enabled($user), 'recovery_left' => TwoFactor::enabled($user) ? TwoFactor::remainingRecoveryCodes($user) : 0, 'required' => RequireTwoFactor::pending($user)],
             // Bekleyen tablo güncellemesi: panelin her sayfasında üst uyarı (yalnızca Sistem Sağlığı'nı görebilene).
             'pending_updates' => in_array('km_view_health', $user->capabilities(), true) ? count(Health::pendingMigrations()) : 0,
@@ -204,43 +201,6 @@ final class ProfileController extends Controller
         return $user;
     }
 
-    public function update(Request $request): array
-    {
-        /** @var User $user */
-        $user = $request->user();
-        $input = $this->input($request);
-        $errors = [];
-        $name = mb_substr(Text::field($input['display_name'] ?? $user->display_name), 0, 120);
-        if (mb_strlen($name) < 2) {
-            $errors['display_name'] = 'Ad en az 2 karakter olmalı.';
-        }
-        $email = Text::email($input['email'] ?? $user->email);
-        if ($email === '') {
-            $errors['email'] = 'Geçerli bir e-posta adresi yazın.';
-        } elseif (User::query()->where('email', $email)->where('id', '<>', $user->id)->exists()) {
-            $errors['email'] = 'Bu e-posta başka bir kullanıcıda kayıtlı.';
-        }
-        $phone = trim(mb_substr(preg_replace('/[^\d+() \-]/', '', (string) ($input['phone'] ?? $user->phone)), 0, 30));
-        if ($errors) {
-            throw ValidationException::fields($errors);
-        }
-        $changes = [];
-        foreach (['display_name' => ['Ad', $name], 'email' => ['E-posta', $email], 'phone' => ['Telefon', $phone]] as $key => [$label, $value]) {
-            if ((string) $user->{$key} !== $value) {
-                $changes[$key] = ['label' => $label, 'from' => (string) $user->{$key}, 'to' => $value];
-            }
-        }
-        $user->fill(['display_name' => $name, 'email' => $email, 'phone' => $phone])->save();
-        Activity::type('profile.updated');
-        Activity::subject('user', (int) $user->id, (string) $user->display_name);
-        Activity::with(['changes' => $changes, 'fields' => []]);
-        if (! $changes) {
-            Activity::skip();
-        }
-
-        return $this->me($request);
-    }
-
     /** Şifre değişir; bu cihaz dışındaki oturumlar kapanır. */
     public function password(Request $request): array
     {
@@ -298,18 +258,5 @@ final class ProfileController extends Controller
     private function sid(Request $request): string
     {
         return (string) ($request->attributes->get('jwt')['sid'] ?? '');
-    }
-
-    /** @param list<string> $caps @return list<array{label:string,items:list<string>}> */
-    private static function groups(array $caps): array
-    {
-        $out = [];
-        foreach (Capability::all() as $key => $cap) {
-            if (in_array($key, $caps, true)) {
-                $out[$cap['group']][] = $cap['label'];
-            }
-        }
-
-        return array_map(static fn ($label, $items) => ['label' => $label, 'items' => $items], array_keys($out), array_values($out));
     }
 }

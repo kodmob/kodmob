@@ -11,8 +11,9 @@ import { api } from './api.js';
 import { toast } from '../ui/toast.js';
 import { DEFAULT_QUICK, ITEMS, QUICK_MAX, allowed, cardsFor, itemFor } from './operations.js';
 import { score, terms } from '../domain/search.js';
+import { t } from '../shell/i18n.js';
 
-const fullText = () => `Hızlı İşlemler'e en fazla ${QUICK_MAX} işlem eklenir. Önce birini çıkarın.`;
+const fullText = () => t('other.full', { count: QUICK_MAX });
 
 export function kmOther() {
     return {
@@ -69,12 +70,12 @@ export function kmOther() {
             const item = ITEMS.get(key);
             if (this.isQuick(key)) {
                 this.removeQuick(key);
-                toast.success(`${item.label} Hızlı İşlemler'den çıkarıldı.`);
+                toast.success(t('other.removed', { label: item.label }));
                 return;
             }
             if (this.quickFull) return toast.warning(fullText());
             this.setQuick([...this.quick.map((i) => i.key), key]);
-            toast.success(`${item.label} Hızlı İşlemler'e eklendi.`);
+            toast.success(t('other.added', { label: item.label }));
         },
 
         removeQuick(key) {
@@ -94,7 +95,7 @@ export function kmOther() {
         async resetQuick() {
             clearTimeout(this.saveTimer);
             this.quickKeys = [...DEFAULT_QUICK];
-            await this.send(() => api.resetQuickActions(), 'Hızlı İşlemler varsayılana döndü.');
+            await this.send(() => api.resetQuickActions(), t('other.reset'));
         },
 
         /** Sunucuya yazımlar sırayla gider: yolda olan kayıt, sonraki sıfırlamanın üstüne yazmaz. */
@@ -151,7 +152,7 @@ export function kmOther() {
             const keys = this.quick.map((i) => i.key).filter((k) => k !== key);
             keys.splice(Math.min(this.dropIndex ?? keys.length, keys.length), 0, key);
             this.setQuick(keys);
-            if (added) toast.success(`${ITEMS.get(key).label} Hızlı İşlemler'e eklendi.`);
+            if (added) toast.success(t('other.added', { label: ITEMS.get(key).label }));
             this.dragEnd();
         },
     };

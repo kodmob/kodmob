@@ -12,16 +12,17 @@ import { api } from './api.js';
 import { toast } from '../ui/toast.js';
 import { copyText } from '../ui/clipboard.js';
 import { localSource } from '../ui/grid/local-source.js';
+import { t } from '../shell/i18n.js';
 
 const METHOD_TONE = { get: 'primary', post: 'success', put: 'warning', patch: 'warning', delete: 'danger' };
 
 /** Geliştirme bilgisayarında çalışan komutlar (kodmob-core ve kodmob-frontend klasörlerinde). */
 const COMMANDS = [
-    { command: 'php artisan kodmob:tool new <ad>', text: 'Yeni araç paketi iskeleti (panel sayfası, ayar, uç, test).' },
-    { command: 'php artisan kodmob:add <anahtar|zip>', text: 'Topluluk aracını ya da paketi kurar.' },
-    { command: 'php artisan kodmob:module <ad> --label=…', text: 'Yeni içerik türü (panelde liste ve form, sitede sayfa).' },
-    { command: 'php artisan kodmob:contracts', text: 'Bu sayfadaki adres listesini ve OpenAPI belgesini koddan yeniden üretir.' },
-    { command: 'npm run blocks:previews', text: 'Sayfa bloklarının küçük resimlerini yerel siteden çeker (Araç Pazarı › Sayfa blokları).' },
+    { command: 'php artisan kodmob:tool new <ad>', text: t('developers.cmd.tool') },
+    { command: 'php artisan kodmob:add <anahtar|zip>', text: t('developers.cmd.add') },
+    { command: 'php artisan kodmob:module <ad> --label=…', text: t('developers.cmd.module') },
+    { command: 'php artisan kodmob:contracts', text: t('developers.cmd.contracts') },
+    { command: 'npm run blocks:previews', text: t('developers.cmd.previews') },
 ];
 
 export function kmDevelopers() {
@@ -69,18 +70,18 @@ export function kmDevelopers() {
                 pageSize: 20,
                 sort: { key: 'path', order: 'asc' },
                 source: (q) => localSource(rows, { search: ['path', 'summary', 'module', 'caps'], facets: ['auth', 'module', 'method'] })(q),
-                empty: { title: 'Adres yok', text: 'Aramayı değiştirin.', icon: 'code' },
+                empty: { title: t('developers.empty'), text: t('developers.emptyText'), icon: 'code' },
                 columns: [
-                    { key: 'method', label: 'Yöntem', chips: (r) => [{ label: r.method, tone: METHOD_TONE[r.method.toLowerCase()] || 'neutral' }], card: 'spec' },
-                    { key: 'path', label: 'Adres', mono: true, strong: true, sortable: true, card: 'title', sub: (r) => r.summary },
-                    { key: 'module', label: 'Modül', sortable: true, filterBy: 'module', card: 'spec', hideBelow: 'md' },
-                    { key: 'caps', label: 'Yetki', muted: true, cell: (r) => (r.auth === 'public' ? 'Herkese açık' : r.caps || 'Oturum'), hideBelow: 'lg', card: 'meta' },
+                    { key: 'method', label: t('developers.method'), chips: (r) => [{ label: r.method, tone: METHOD_TONE[r.method.toLowerCase()] || 'neutral' }], card: 'spec' },
+                    { key: 'path', label: t('developers.path'), mono: true, strong: true, sortable: true, card: 'title', sub: (r) => r.summary },
+                    { key: 'module', label: t('developers.module'), sortable: true, filterBy: 'module', card: 'spec', hideBelow: 'md' },
+                    { key: 'caps', label: t('developers.cap'), muted: true, cell: (r) => (r.auth === 'public' ? t('developers.public') : r.caps || t('developers.session')), hideBelow: 'lg', card: 'meta' },
                 ],
                 filters: [
-                    { key: 'q', type: 'search', placeholder: 'Adres, açıklama, modül ya da yetki' },
-                    { key: 'auth', type: 'tabs', label: 'Erişim', options: [{ value: 'panel', label: 'Panel (oturumla)' }, { value: 'public', label: 'Herkese açık' }] },
-                    { key: 'module', type: 'select', label: 'Modül' },
-                    { key: 'method', type: 'select', label: 'Yöntem' },
+                    { key: 'q', type: 'search', placeholder: t('developers.search') },
+                    { key: 'auth', type: 'tabs', label: t('developers.access'), options: [{ value: 'panel', label: t('developers.panel') }, { value: 'public', label: t('developers.public') }] },
+                    { key: 'module', type: 'select', label: t('developers.module') },
+                    { key: 'method', type: 'select', label: t('developers.method') },
                 ],
             };
         },
@@ -95,7 +96,7 @@ export function kmDevelopers() {
         },
 
         async copy(text) {
-            if (await copyText(text)) toast.success('Kopyalandı.');
+            if (await copyText(text)) toast.success(t('developers.copied'));
         },
     };
 }

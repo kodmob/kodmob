@@ -6,12 +6,14 @@ use App\Core\Content\EditableContent;
 use App\Core\Content\Fields;
 use App\Core\Content\Locales;
 use App\Core\Content\MediaPayload;
+use App\Core\Content\OwnedContent;
 use App\Core\Content\PageCache;
 use App\Core\Content\SlugHistory;
 use App\Core\Content\Translations;
 use App\Core\Exceptions\ConflictException;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Search\Searchable;
 use App\Core\Search\SearchQuery;
 use App\Core\Security\Capability;
@@ -42,7 +44,7 @@ use Illuminate\Support\Facades\DB;
  * dil bir alandır). Yayın tarihi ileriyse yazı "zamanlanmış"tır (`future`):
  * o ana kadar sitede görünmez.
  */
-final class BlogPosts implements EditableContent, Searchable
+final class BlogPosts implements EditableContent, OwnedContent, Searchable
 {
     /** Okuma hızı (kelime/dakika). */
     private const WPM = 200;
@@ -116,7 +118,34 @@ final class BlogPosts implements EditableContent, Searchable
 
     public function adminList(): array
     {
-        $rows = $this->all();
+        return $this->listRows($this->all());
+    }
+
+    /** Panel listesi, yalnızca kişinin yazıları (kapsam politikası; yazının sahibi yazarı). */
+    public function adminListOf(int $userId): array
+    {
+        return $this->listRows(array_values(array_filter($this->all(), static fn (array $p) => (int) $p['author_id'] === $userId)));
+    }
+
+    public function ownerOf(int $id): ?int
+    {
+        $author = $id ? DB::table('posts')->where('id', $id)->whereNull('deleted_at')->value('author_id') : null;
+
+        return $author ? (int) $author : null;
+    }
+
+    /** Yazarı olmayan yazının yazarı panelde ekleyen kişi olur (yeni yazının yazarı zaten ekleyen). */
+    public function claim(int $id, int $userId): void
+    {
+        DB::table('posts')->where('id', $id)->whereNull('author_id')->update(['author_id' => $userId]);
+    }
+
+    /**
+     * @param  list<array>  $rows
+     * @return list<array>
+     */
+    private function listRows(array $rows): array
+    {
         MediaLibrary::prime(array_map(static fn ($p) => (int) $p['cover_id'], $rows));
         $authors = UserNames::map(array_column($rows, 'author_id'));
         $groups = [];
@@ -221,7 +250,7 @@ final class BlogPosts implements EditableContent, Searchable
         }
         $existing = $this->group($group)[$locale] ?? null;
         if ($existing !== null) {
-            throw new ConflictException('km_translation_exists', sprintf('Bu yazının %s çevirisi zaten var: "%s".', Locales::labels()[$locale] ?? $locale, $existing['title']), ['id' => (int) $existing['id']]);
+            throw new ConflictException('km_translation_exists', MessageCatalog::format('Bu yazının {language} çevirisi zaten var: "{title}".', ['language' => Locales::labels()[$locale] ?? $locale, 'title' => $existing['title']]), ['id' => (int) $existing['id']]);
         }
         $texts = match ($mode) {
             'copy' => ['title' => $source['title'], 'excerpt' => $source['excerpt'], 'html' => $source['html']],
@@ -265,7 +294,7 @@ final class BlogPosts implements EditableContent, Searchable
         $locale = Locales::normalize($other['locale']);
         $taken = $this->group($group)[$locale] ?? null;
         if ($taken !== null && (int) $taken['id'] !== $otherId) {
-            throw new ConflictException('km_translation_exists', sprintf('Bu grupta %s yazı zaten var: "%s". Önce onu gruptan ayırın.', Locales::labels()[$locale] ?? $locale, $taken['title']));
+            throw new ConflictException('km_translation_exists', MessageCatalog::format('Bu grupta {language} yazı zaten var: "{title}". Önce onu gruptan ayırın.', ['language' => Locales::labels()[$locale] ?? $locale, 'title' => $taken['title']]));
         }
         $before = $this->groupIds([$otherId]);
         DB::table('posts')->whereIn('id', [$id, $otherId])->update(['translation_group' => $group]);

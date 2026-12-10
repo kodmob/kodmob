@@ -12,6 +12,7 @@ use App\Core\Hooks\ProvidesSettings;
 use App\Core\Hooks\ProvidesSteps;
 use App\Core\Hooks\ProvidesWidgets;
 use App\Core\Hooks\Schedules;
+use App\Core\Http\MessageCatalog;
 use App\Core\Module;
 use App\Core\Security\Capability;
 use App\Core\Settings\SettingDefinition;
@@ -85,11 +86,14 @@ final class SiteModule extends Module implements Boots, ProvidesContentTypes, Pr
     /** Genel bakış kartları (Core\Dashboard\Widgets): içerik sayıları ve son değişen kayıtlar. */
     public function widgets(): array
     {
-        $statuses = ['publish' => ['Yayında', 'success'], 'draft' => ['Taslak', 'neutral'], 'future' => ['Zamanlandı', 'info'], 'private' => ['Gizli', 'warning']];
+        $statuses = [
+            'publish' => [MessageCatalog::text('Yayında'), 'success'], 'draft' => [MessageCatalog::text('Taslak'), 'neutral'],
+            'future' => [MessageCatalog::text('Zamanlandı'), 'info'], 'private' => [MessageCatalog::text('Gizli'), 'warning'],
+        ];
 
         return [
             // İçerik türlerine kısayol: tür başına kayıt sayısı (tek sorgu; DashboardWidgets::counts), panelde ikonlu kart.
-            ['key' => 'content', 'label' => 'İçerik', 'icon' => 'layers', 'type' => 'shortcuts', 'size' => 'lg', 'order' => 10, 'can' => Types::capabilities(),
+            ['key' => 'content', 'surface' => 'app', 'label' => 'İçerik', 'icon' => 'layers', 'type' => 'shortcuts', 'size' => 'lg', 'order' => 10, 'can' => Types::capabilities(),
                 'description' => 'İçerik türleri ve kayıt sayıları; tıklayınca liste açılır.',
                 'data' => static function (array $ctx) {
                     $editable = Types::editable();
@@ -97,25 +101,25 @@ final class SiteModule extends Module implements Boots, ProvidesContentTypes, Pr
                     foreach (DashboardWidgets::counts($ctx['can']) as $name => $statuses) {
                         $published = $statuses['publish'] ?? 0;
                         $draft = $statuses['draft'] ?? 0;
-                        $items[] = ['type' => $name, 'label' => $editable[$name]->labels()[0], 'value' => array_sum($statuses),
-                            'sub' => $published.' yayında'.($draft ? " · {$draft} taslak" : ''), 'route' => 'list', 'params' => ['type' => $name]];
+                        $items[] = ['type' => $name, 'label' => MessageCatalog::text($editable[$name]->labels()[0]), 'value' => array_sum($statuses),
+                            'sub' => MessageCatalog::format('{count} yayında', ['count' => $published]).($draft ? ' · '.MessageCatalog::format('{count} taslak', ['count' => $draft]) : ''), 'route' => 'list', 'params' => ['type' => $name]];
                     }
 
                     return ['items' => $items];
                 }],
-            ['key' => 'recent', 'label' => 'Son değişenler', 'icon' => 'clock', 'type' => 'list', 'size' => 'md', 'order' => 20, 'can' => Types::capabilities(),
+            ['key' => 'recent', 'surface' => 'app', 'label' => 'Son değişenler', 'icon' => 'clock', 'type' => 'list', 'size' => 'md', 'order' => 20, 'can' => Types::capabilities(),
                 'description' => 'En son düzenlenen kayıtlar.',
                 'data' => static function () use ($statuses) {
                     $rows = [];
                     foreach (Types::editable() as $name => $type) {
                         foreach ($type->adminList() as $row) {
-                            $rows[] = ['type' => $name, 'singular' => $type->labels()[1]] + $row;
+                            $rows[] = ['type' => $name, 'singular' => MessageCatalog::text($type->labels()[1])] + $row;
                         }
                     }
                     usort($rows, static fn ($a, $b) => strcmp((string) $b['modified'], (string) $a['modified']));
 
-                    return ['empty' => 'Henüz kayıt yok.', 'items' => array_map(static fn ($r) => [
-                        'title' => (string) ($r['title'] ?: 'Adsız'), 'meta' => $r['singular'], 'time' => Clock::local((string) $r['modified']),
+                    return ['empty' => MessageCatalog::text('Henüz kayıt yok.'), 'items' => array_map(static fn ($r) => [
+                        'title' => (string) ($r['title'] ?: MessageCatalog::text('Adsız')), 'meta' => $r['singular'], 'time' => Clock::local((string) $r['modified']),
                         'badge' => $statuses[$r['status']] ?? null, 'route' => 'editor', 'params' => ['type' => $r['type'], 'id' => $r['id']],
                     ], array_slice($rows, 0, 6))];
                 }],

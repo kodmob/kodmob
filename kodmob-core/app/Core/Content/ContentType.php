@@ -4,6 +4,7 @@ namespace App\Core\Content;
 
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Search\Searchable;
 use App\Core\Search\SearchQuery;
 use App\Core\Support\Clock;
@@ -32,7 +33,7 @@ use Illuminate\Support\Facades\DB;
  * Alt sınıf alanlarını (`shared()`, `localized()`) ve ziyaretçi çıktısını
  * (`publicItem()`) tanımlar; kayıt, liste, sıralama, silme ve şema buradadır.
  */
-abstract class ContentType implements EditableContent, Searchable
+abstract class ContentType implements EditableContent, OwnedContent, Searchable
 {
     /** Kaydın durumları; sitede yalnızca `publish` görünür. */
     public const STATUSES = ['publish', 'draft', 'pending', 'rejected', 'expired'];
@@ -63,7 +64,7 @@ abstract class ContentType implements EditableContent, Searchable
             ->orderByDesc('updated_at')->limit($limit)->get(['id', 'title', 'status']);
 
         return $rows->map(fn ($r) => [
-            'id' => (int) $r->id, 'title' => (string) $r->title, 'subtitle' => $this->labels()[1], 'badge' => SearchQuery::statusBadge((string) $r->status),
+            'id' => (int) $r->id, 'title' => (string) $r->title, 'subtitle' => MessageCatalog::text($this->labels()[1]), 'badge' => SearchQuery::statusBadge((string) $r->status),
         ])->all();
     }
 
@@ -72,10 +73,13 @@ abstract class ContentType implements EditableContent, Searchable
         return 'km_manage_'.$this->name();
     }
 
-    /** Rol düzenleyicideki adı; Türkçe ek gerektiren tür üzerine yazar ("Projeleri ekleme…"). */
+    /**
+     * Rol düzenleyicideki adı, isteğin dilinde (6.0, K41). Türkçe ek gerektiren tür üzerine yazar ("Projeleri
+     * ekleme…"); onun İngilizcesi projenin `app/Project/messages.en.json`'unda.
+     */
     public function capabilityLabel(): string
     {
-        return $this->labels()[0].' ekleme ve düzenleme';
+        return MessageCatalog::format('{type} ekleme ve düzenleme', ['type' => MessageCatalog::text($this->labels()[0])]);
     }
 
     /**
@@ -145,7 +149,7 @@ abstract class ContentType implements EditableContent, Searchable
 
     public function get(int $id): Record
     {
-        return $this->find($id) ?? throw NotFoundException::message($this->labels()[1].' bulunamadı. Silinmiş olabilir.');
+        return $this->find($id) ?? throw NotFoundException::message(MessageCatalog::format('{type} bulunamadı. Silinmiş olabilir.', ['type' => MessageCatalog::text($this->labels()[1])]));
     }
 
     /** @return list<Record> */
@@ -159,7 +163,38 @@ abstract class ContentType implements EditableContent, Searchable
     /** Panel listesi: hafif satırlar. */
     public function adminList(): array
     {
-        $records = $this->records(false);
+        return $this->listRows($this->records(false));
+    }
+
+    /** Panel listesi, yalnızca kişinin kayıtları (kapsam politikası, ContentScope). */
+    public function adminListOf(int $userId): array
+    {
+        return $this->listRows(array_values(array_filter($this->records(false), static fn (Record $r) => $r->ownerType === 'user' && (int) $r->ownerId === $userId)));
+    }
+
+    /** Kaydın sahibi kişi (`owner_type = 'user'`); sahipsiz kayıt null. */
+    public function ownerOf(int $id): ?int
+    {
+        $record = $this->find($id);
+
+        return $record !== null && $record->ownerType === 'user' && $record->ownerId !== null ? (int) $record->ownerId : null;
+    }
+
+    /** Sahipsiz kaydın sahibi kişi olur (panelde ekleyen); sahibi olan kayıt değişmez. */
+    public function claim(int $id, int $userId): void
+    {
+        $record = $this->find($id);
+        if ($record !== null && $record->ownerType === null) {
+            ContentRepository::update($id, $this->postType(), ['owner_type' => 'user', 'owner_id' => $userId]);
+        }
+    }
+
+    /**
+     * @param  list<Record>  $records
+     * @return list<array>
+     */
+    private function listRows(array $records): array
+    {
         MediaLibrary::prime(array_map(fn (Record $r) => $this->listImage($r->data), $records));
         $owners = $this->memberEntry() === null ? [] : Owners::names(array_values(array_filter(array_map(
             static fn (Record $r) => $r->ownerType !== null ? ['type' => $r->ownerType, 'id' => (int) $r->ownerId] : null, $records))));
@@ -227,7 +262,7 @@ abstract class ContentType implements EditableContent, Searchable
 
     public function schema(): array
     {
-        [$plural, $singular] = $this->labels();
+        [$plural, $singular] = array_map(static fn ($label) => MessageCatalog::text($label), $this->labels());
 
         return [
             'type' => $this->postType(),
@@ -255,7 +290,7 @@ abstract class ContentType implements EditableContent, Searchable
         foreach ($this->shared() as $name => $field) {
             $data[$name] = Fields::clean($field, $input[$name] ?? Fields::blank($field));
             if (! empty($field['required']) && Fields::isEmpty($data[$name])) {
-                $errors[$name] = $field['label'].' gerekli.';
+                $errors[$name] = MessageCatalog::format('{label} gerekli.', ['label' => MessageCatalog::text($field['label'])]);
             }
         }
         foreach (Locales::all() as $locale) {

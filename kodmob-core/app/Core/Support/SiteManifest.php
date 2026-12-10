@@ -130,6 +130,36 @@ final class SiteManifest
         return $vocab === [] ? $key !== '' : array_key_exists($key, $vocab);
     }
 
+    /**
+     * Sitenin sayfasının adresi, istenen dilde (yoksa varsayılan dilde): derlemenin rotalarından (ör. giriş sayfaları
+     * `authReset`: `/sifre-yenile/`, `/en/reset-password/`). Derlemede yoksa boş.
+     */
+    public static function page(string $name, ?string $locale = null): string
+    {
+        return self::pageIn($name, $locale)[1];
+    }
+
+    /**
+     * `page()` gibi; adresin hangi dilde bulunduğunu da verir: `[dil, adres]` (istenen dil yoksa varsayılan dil).
+     * Adresin devamı o dilde yazılır (ör. app'in sayfaları: Account\AppUrl).
+     */
+    public static function pageIn(string $name, ?string $locale = null): array
+    {
+        $found = [];
+        foreach ((array) (self::data()['routes'] ?? []) as $route) {
+            if (($route['name'] ?? '') === $name && isset($route['path'])) {
+                $found[(string) ($route['locale'] ?? '')] = (string) $route['path'];
+            }
+        }
+        foreach ([$locale ?? '', Locales::default()] as $code) {
+            if (isset($found[$code])) {
+                return [$code, $found[$code]];
+            }
+        }
+
+        return [(string) (array_key_first($found) ?? Locales::default()), (string) (reset($found) ?: '')];
+    }
+
     /** Dilin ana sayfası: `/`, `/en/` (önek derlemeden). */
     public static function home(string $locale): string
     {

@@ -133,7 +133,7 @@ class SiteProfileTest extends TestCase
         Sites::forgetMemory();
 
         $panel = $this->get('/v1/manifest.webmanifest?app=panel')->json();
-        $this->assertSame(['Örnek Şirket · Panel', '/panel/', '/panel/'], [$panel['name'], $panel['start_url'], $panel['scope']]);
+        $this->assertSame(['Örnek Şirket · Panel', '/yonetim/', '/yonetim/'], [$panel['name'], $panel['start_url'], $panel['scope']]);
         $this->assertSame(['any', 'any', 'maskable', null], array_map(static fn ($i) => $i['purpose'] ?? null, $panel['icons']));
         $this->assertMatchesRegularExpression('#^/api/v1/icon/192\.png\?v=[0-9a-f]{10}$#', $panel['icons'][0]['src']);
         foreach ([32, 180, 192, 512] as $size) {

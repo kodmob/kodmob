@@ -4,6 +4,7 @@ namespace App\Modules\History;
 
 use App\Core\Content\Types;
 use App\Core\Extensions\Extensions;
+use App\Core\Http\MessageCatalog;
 use App\Core\Modules;
 use App\Core\Records\RecordKinds;
 use App\Core\Support\PanelUrl;
@@ -21,10 +22,12 @@ final class SubjectLinks
         'seo' => ['label' => 'SEO', 'route' => ['seo', []]],
         'user' => ['label' => 'Kullanıcı', 'route' => ['users', []], 'id' => 'id'],
         'role' => ['label' => 'Rol', 'route' => ['roles', []]],
+        'announcement' => ['label' => 'Duyuru', 'route' => ['announcements', []]],
         'conversation' => ['label' => 'Sohbet', 'route' => ['jarvis', []], 'id' => 'id'],
         'media' => ['label' => 'Görsel', 'route' => null],
         'settings' => ['label' => 'Ayarlar', 'route' => ['projectSettings', []]],
-        'texts' => ['label' => 'Sayfa metinleri', 'route' => ['texts', []]],
+        // Sayfa metinleri (eski kayıtlar): 6.0'dan beri metinler Sayfa düzenleyicide.
+        'texts' => ['label' => 'Sayfa metinleri', 'route' => ['builder', []]],
         'language' => ['label' => 'Dil', 'route' => ['languages', ['tab' => 'list']]],
         'tool' => ['label' => 'Araç', 'route' => ['tools', []]],
         'backup' => ['label' => 'Yedek', 'route' => ['settings', ['tab' => 'backup']]],
@@ -76,7 +79,7 @@ final class SubjectLinks
             'type' => $type,
             'id' => $id,
             'label' => $label !== '' ? $label : ($id > 0 ? '#'.$id : ''),
-            'type_label' => $def['label'] ?? $type,
+            'type_label' => MessageCatalog::text($def['label'] ?? $type),
             'url' => $url,
         ];
     }

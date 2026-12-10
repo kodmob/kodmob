@@ -19,6 +19,11 @@
  * (app.js) parçayı üst bardaki yuvaya koyar. Parça hangi sayfada olduğunu `km-page` olayından öğrenir.
  */
 import { expandMarkers } from '../ui/markers.js';
+import { addGuides } from '../shell/guide-registry.js';
+import { withIcons } from '../shell/runtime-view.js';
+
+// İkon çevirisi kabukla ortak (app de kullanır); testler buradan da alır.
+export { withIcons };
 
 let PAGES = [];
 let SHELL = [];
@@ -34,6 +39,11 @@ export function useRuntimePages(pages, types = {}) {
     TYPES = types;
 }
 
+/** Yalnızca paketlerin içerik türleri: app aynı listeden alır (app/runtime-pages.js; içerik görünümleri iki yüzeyde, K72). */
+export function useRuntimeTypes(types) {
+    TYPES = types && typeof types === 'object' && !Array.isArray(types) ? types : {};
+}
+
 /** Sunucunun listesi (bir kez; panelin giriş dosyası bekler). */
 export async function fetchRuntimePages() {
     if (typeof window === 'undefined' || typeof fetch !== 'function') return;
@@ -45,6 +55,7 @@ export async function fetchRuntimePages() {
             const body = await res.json();
             PAGES = body.pages || [];
             SHELL = body.shell || [];
+            addGuides(body.guides);
             TYPES = body.types && typeof body.types === 'object' && !Array.isArray(body.types) ? body.types : {};
         }
     } catch {
@@ -71,14 +82,26 @@ export function runtimeTypes(known = new Set()) {
  */
 export function runtimePages(known = new Set()) {
     return PAGES.filter((p) => !known.has(p.key)).map((p) => ({
-        key: p.key, path: p.path, label: p.label, icon: p.icon || 'package', section: p.section || 'content', can: p.can,
+        key: p.key, path: p.path, ...(p.en ? { en: p.en } : {}), label: p.label, icon: p.icon || 'package', section: p.section || 'content', can: p.can,
         guide: p.guide || '', hint: p.hint || '', tool: p.tool, group: 'project', runtime: true, tabs: p.tabs || null,
         ...(p.menu === false ? { menu: false } : {}),
+        // App'te açılan sayfa (`surface: app`, K81): 4e'den beri yönetimin menüsünde yok, adresi app'e gider (K85).
+        ...(p.surface === 'app' ? { surface: 'app', hidden: true } : {}),
         load: () => load(p),
     }));
 }
 
 async function load(page) {
+    const { components, template } = await loadPageParts(page);
+    TEMPLATES.set(page.key, template);
+    return components;
+}
+
+/**
+ * Paket sayfasının bileşenleri ve işaretleri genişlemiş şablonu (`{ components, template }`). App de kullanır: iş
+ * sayfası (`surface: app`, 6.0 aşama 4d, K81) iki yüzeyde aynı dosyalarla açılır.
+ */
+export async function loadPageParts(page) {
     if (page.style && !STYLES.has(page.style)) {
         STYLES.add(page.style);
         document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: page.style }));
@@ -97,25 +120,15 @@ async function load(page) {
     ]);
     // İşaretler bileşenlerin işaretlemesiyle (sitede de aynı kural: ui/markers.js).
     const markup = expandMarkers(html, { grid: gridHtml, calendar: calendarHtml, attachments: attachmentsHtml });
-    TEMPLATES.set(page.key, withIcons(markup));
-    return { ...grid, ...(richtext.kmRichText ? { kmRichText: richtext.kmRichText } : {}), ...module };
-}
-
-/**
- * İkon başvuruları: derlemede ikon seti ayrı dosyadır (`<html data-icons>`; vite/plugins.js iconSprite) ve çatının
- * şablonlarındaki `#i-…` oraya çevrilir. Modül şablonu çalışma anında gelir: aynı çeviri burada (Alpine ifadesindeki
- * `'#i-' + …` dahil). Geliştirmede set sayfaya gömülü, adres boş: başvuru olduğu gibi kalır.
- */
-export function withIcons(markup, base = typeof document !== 'undefined' ? document.documentElement.dataset.icons || '' : '') {
-    return base ? markup.replace(/(["'])#i-/g, `$1${base}#i-`) : markup;
+    return { components: { ...grid, ...(richtext.kmRichText ? { kmRichText: richtext.kmRichText } : {}), ...module }, template: withIcons(markup) };
 }
 
 /**
  * Panelin her sayfasındaki parçalar: `[{ tool, components, topbar }]`. Biri indirilemezse (ağ, bozuk paket) atlanır,
  * panel onsuz çalışır.
  */
-export async function loadShellParts() {
-    const parts = await Promise.all(SHELL.map(async (part) => {
+export async function loadShellParts(list = SHELL) {
+    const parts = await Promise.all((Array.isArray(list) ? list : []).map(async (part) => {
         try {
             if (part.style && !STYLES.has(part.style)) {
                 STYLES.add(part.style);

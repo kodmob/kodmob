@@ -6,6 +6,7 @@ use App\Core\Content\Types;
 use App\Core\Exceptions\ConflictException;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Clock;
 use App\Core\Support\Text;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,9 @@ final class Roles
     /** Kurulumu yapan / bakımını üstlenen: bütün yetkiler, çekirdek ayarları dahil (docs/gelistirici-rolu-raporu.md). */
     public const DEVELOPER = 'developer';
 
+    /** Siteye kayıt olan kişi (6.0, K8, K9): yeni kaydın varsayılan rolü; yönetimin yetkisi yok. */
+    public const MEMBER = 'member';
+
     /** Kilitli roller (yetkileri değiştirilemez); ikisi de yönetici sayılır (User::isAdmin). */
     public const ADMINS = [self::DEVELOPER, self::ADMIN];
 
@@ -54,37 +58,69 @@ final class Roles
         $grants = static fn (string $role, array $caps) => array_values(array_unique([...$caps, ...Capability::grantedTo($role)]));
 
         return self::forProject([
-            self::DEVELOPER => [
-                'label' => 'Sistem Yöneticisi',
-                'description' => 'Kurulumu yapan ve bakımını üstlenen: bütün sayfalar, çekirdek (sistem) ayarları dahil. Değiştirilemez.',
-                'caps' => '*',
-            ],
-            self::ADMIN => [
-                'label' => 'Yönetici',
-                'description' => 'İşletmenin yöneticisi: işin bütün ekranları, kullanıcılar ve Proje Ayarları. Çekirdek ayarları Sistem Yöneticisi\'nde. Değiştirilemez.',
-                'caps' => '*',
-            ],
-            'editor' => [
-                'label' => 'Editör',
-                'description' => 'Projeler, hizmetler, referanslar, blog, görseller, sayfa metinleri, SEO ve diller; talepleri görür.',
+            self::DEVELOPER => self::BUILT_IN[self::DEVELOPER] + ['caps' => '*'],
+            self::ADMIN => self::BUILT_IN[self::ADMIN] + ['caps' => '*'],
+            'editor' => self::BUILT_IN['editor'] + [
                 'caps' => $grants('editor', array_merge([Capability::ACCESS_PANEL, Capability::VIEW_OVERVIEW], $content, [
-                    Capability::PUBLISH_CONTENT, Capability::DELETE_CONTENT, Capability::MANAGE_MEDIA,
-                    Capability::MANAGE_TEXTS, Capability::EDIT_LAYOUT, Capability::MANAGE_SEO, Capability::MANAGE_LANGUAGES, Capability::USE_JARVIS,
+                    Capability::PUBLISH_CONTENT, Capability::DELETE_CONTENT, Capability::ALL_CONTENT, Capability::MANAGE_MEDIA,
+                    Capability::EDIT_LAYOUT, Capability::MANAGE_SEO, Capability::MANAGE_LANGUAGES, Capability::USE_JARVIS,
                 ])),
             ],
-            'author' => [
-                'label' => 'Yazar',
-                'description' => 'Blog yazısı yazar ve görsel yükler; yayınlamayı Editör ya da Yönetici yapar.',
+            'author' => self::BUILT_IN['author'] + [
                 'caps' => $grants('author', [Capability::ACCESS_PANEL, Capability::MANAGE_POSTS, Capability::MANAGE_MEDIA]),
             ],
-            'sales' => [
-                'label' => 'Satış',
-                'description' => 'Talepleri yönetir, teklif hesaplayıcı fiyatlarını düzenler.',
+            'sales' => self::BUILT_IN['sales'] + [
                 'caps' => $grants('sales', [
                     Capability::ACCESS_PANEL, Capability::VIEW_OVERVIEW, Capability::USE_JARVIS,
                 ]),
             ],
+            self::MEMBER => self::BUILT_IN[self::MEMBER] + ['caps' => $grants(self::MEMBER, [Capability::SUBMIT_CONTENT])],
         ]);
+    }
+
+    /** Hazır rollerin adı ve açıklaması (Türkçe kaynak; İngilizcesi mesaj kataloğunda, MessageCatalog). */
+    public const BUILT_IN = [
+        self::DEVELOPER => [
+            'label' => 'Sistem Yöneticisi',
+            'description' => 'Kurulumu yapan ve bakımını üstlenen: bütün sayfalar, çekirdek (sistem) ayarları dahil. Değiştirilemez.',
+        ],
+        self::ADMIN => [
+            'label' => 'Yönetici',
+            'description' => 'İşletmenin yöneticisi: işin bütün ekranları, kullanıcılar ve Proje Ayarları. Çekirdek ayarları Sistem Yöneticisi\'nde. Değiştirilemez.',
+        ],
+        'editor' => [
+            'label' => 'Editör',
+            'description' => 'Herkesin projeleri, hizmetleri, referansları ve blog yazıları; görseller, sayfa düzenleyici, SEO ve diller; talepleri görür.',
+        ],
+        'author' => [
+            'label' => 'Yazar',
+            'description' => 'Kendi blog yazılarını yazar ve görsel yükler; başkalarının yazılarını görmez. Yayınlamayı Editör ya da Yönetici yapar.',
+        ],
+        'sales' => [
+            'label' => 'Satış',
+            'description' => 'Talepleri yönetir, teklif hesaplayıcı fiyatlarını düzenler.',
+        ],
+        self::MEMBER => [
+            'label' => 'Üye',
+            'description' => 'Siteye kayıt olan kişi: kendi hesabı ve içerikleri. Yönetime giremez.',
+        ],
+    ];
+
+    /**
+     * Rolün ekrandaki adı ve açıklaması isteğin dilinde (6.0, K41): hazır rolün değiştirilmemiş adı çevrilir, kişinin
+     * yazdığı ad olduğu gibi kalır (katalogda yoktur). Çeviri yalnızca yanıtta: all() Türkçe kalır, kayda çeviri yazılmaz.
+     */
+    public static function shown(array $role): array
+    {
+        return ['label' => MessageCatalog::text((string) ($role['label'] ?? '')), 'description' => MessageCatalog::text((string) ($role['description'] ?? ''))] + $role;
+    }
+
+    /** Rolün ekrandaki adı (isteğin dilinde); rol yoksa anahtarı. */
+    public static function shownLabel(string $slug): string
+    {
+        $role = self::get($slug);
+
+        return $role ? self::shown($role)['label'] : $slug;
     }
 
     /**
@@ -259,7 +295,7 @@ final class Roles
         }
         $users = DB::table('users')->where('role', $slug)->count();
         if ($users > 0) {
-            throw new ConflictException('km_role_in_use', sprintf('Bu rolde %d kullanıcı var. Önce kullanıcılara başka rol verin.', $users));
+            throw new ConflictException('km_role_in_use', MessageCatalog::format('Bu rolde {count} kullanıcı var. Önce kullanıcılara başka rol verin.', ['count' => $users]));
         }
         DB::table('roles')->where('slug', $slug)->delete();
         self::forget();
@@ -322,10 +358,8 @@ final class Roles
     /** Bilinen yetkiler; panele giriş daima var, rol düzenleme yalnız Yönetici'de. @return list<string> */
     private static function cleanCaps(array $caps): array
     {
+        // Yönetime giriş zorlanmaz (6.0, 4e, K88): yetkisi olmayan rol app'te çalışır (içerik, görseller, iş sayfaları).
         $caps = array_values(array_intersect(Capability::keys(), array_map('strval', $caps)));
-        if (! in_array(Capability::ACCESS_PANEL, $caps, true)) {
-            array_unshift($caps, Capability::ACCESS_PANEL);
-        }
 
         return array_values(array_diff($caps, [Capability::MANAGE_ROLES]));
     }
@@ -334,7 +368,7 @@ final class Roles
     private static function cleanMenu(array $groups): array
     {
         if (count($groups) > self::MAX_GROUPS) {
-            throw ValidationException::field('groups', sprintf('Menüde en fazla %d grup olabilir.', self::MAX_GROUPS));
+            throw ValidationException::field('groups', MessageCatalog::format('Menüde en fazla {count} grup olabilir.', ['count' => self::MAX_GROUPS]));
         }
         $out = [];
         $seen = [];
@@ -351,7 +385,7 @@ final class Roles
             foreach ((array) ($group['items'] ?? []) as $item) {
                 $page = self::pageKey((string) $item);
                 if ($page === null) {
-                    throw ValidationException::field('groups', sprintf('"%s" geçerli bir panel sayfası değil.', mb_substr((string) $item, 0, 60)));
+                    throw ValidationException::field('groups', MessageCatalog::format('"{page}" geçerli bir panel sayfası değil.', ['page' => mb_substr((string) $item, 0, 60)]));
                 }
                 if (! isset($seen[$page])) {
                     $seen[$page] = true;
@@ -359,7 +393,7 @@ final class Roles
                 }
             }
             if (count($items) > self::MAX_ITEMS) {
-                throw ValidationException::field('groups', sprintf('%s grubunda en fazla %d sayfa olabilir.', $label, self::MAX_ITEMS));
+                throw ValidationException::field('groups', MessageCatalog::format('{group} grubunda en fazla {count} sayfa olabilir.', ['group' => $label, 'count' => self::MAX_ITEMS]));
             }
             if ($items) {
                 $out[] = ['key' => $key, 'label' => $label, 'items' => $items];

@@ -1,0 +1,44 @@
+<p class="lead">So that the site opens quickly even on shared hosting, pages are sent from a ready-made copy, files stay in the browser for a long time and images are made smaller. This guide explains what happens on its own, how to measure speed and what to do when traffic grows.</p>
+
+<h2 id="sayfa-onbellegi">Page cache</h2>
+<ul>
+  <li>When a visitor first opens a page, the server fills it in with the content and keeps a copy. Later visitors are sent this copy; the database isn't touched at all, which is why it stays fast under load.</li>
+  <li>The copy <strong>refreshes on its own</strong>: when a record, page text, setting, language or page layout changes, all copies are deleted; they're also rebuilt when a new version is uploaded or when a copy is more than 24 hours old. You never need to clear it by hand.</li>
+  <li>When the browser asks for the same page again and it hasn't changed, the server only says "not modified" (304); the page isn't downloaded again.</li>
+  <li>Page content is written on the server: it can be read with JavaScript turned off, and search engines and AI bots see the content directly.</li>
+</ul>
+
+<h2 id="dosyalar">Files and images</h2>
+<ul>
+  <li>Style, script and font files have a version mark in their names; the browser keeps them for a year, and since the name changes with a new version, the old one isn't used. Images are kept for 30 days. Text files are sent compressed (Brotli or gzip) by the server.</li>
+  <li>Smaller sizes of every uploaded image are made on their own; the browser picks the size that fits the screen. If <strong>WebP</strong> is on in <a data-route="projectSettings">Project settings</a> › Images, the sizes are also made as WebP (usually about a third smaller).</li>
+  <li>An image can be at most 10 MB. Shrinking a large phone photo once before uploading makes the upload faster; the sizes shown on the site are made smaller anyway.</li>
+  <li>The panel also loads in pieces: the first time it opens, only the menu and the shell arrive; each page's code downloads the first time you enter that page.</li>
+</ul>
+
+<h2 id="olcmek">Measuring speed</h2>
+<ol class="steps">
+  <li>Enter the site's address in <strong>PageSpeed Insights</strong> (or Chrome › Developer tools › Lighthouse) and look at the mobile result. Measure a second time: on the first request the page may still be being written to the cache.</li>
+  <li>The Speed card in <a data-route="health">System health</a> shows OPcache, PHP's memory and upload limits and how many pages are in the page cache; it says what to do about anything missing.</li>
+  <li>If only the panel is slow, it's usually the server's PHP version or OPcache; look at the finding in System health.</li>
+</ol>
+
+<h2 id="yuk-testi">Load testing</h2>
+<p>Before a campaign or an ad, a load test shows how many visitors the site can handle. Your developer runs it from their own computer (e.g. with tools such as <code>k6</code> or <code>ab</code>):</p>
+<ul>
+  <li>First the <strong>home page and frequently opened pages</strong> are tried: they come from the cache and handle many requests per second even on shared hosting.</li>
+  <li>Then work that <strong>doesn't go through the cache</strong>, such as form submissions and the cart: that's where the real limit is. When testing on the live site, don't create real orders or requests; a test sub-site (<a data-route="sites">Projects</a>) is the right place for this.</li>
+  <li>Follow your hosting provider's rules; some providers treat heavy traffic as an attack and block it temporarily.</li>
+</ul>
+
+<h2 id="olcek">When traffic grows</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Step</th><th>What it gives you</th></tr></thead>
+  <tbody>
+    <tr><td><strong>CDN</strong> (e.g. Cloudflare)</td><td>Files and images are served from servers close to the visitor. The pages themselves are checked against your site every time, so changes show straight away.</td></tr>
+    <tr><td><strong>VPS or cloud server</strong></td><td>Shared hosting's CPU and connection limits go away. PHP 8.4, OPcache on, cron every minute.</td></tr>
+    <tr><td><strong>PostgreSQL or MySQL</strong></td><td>SQLite is enough for a small site; for a site with a lot of writing (orders, requests, newsletter), move to a server database. Moving is a single command: <code>php artisan kodmob:db-move</code>.</td></tr>
+    <tr><td><strong>Redis</strong></td><td>Optional: if your developer sets <code>CACHE_STORE=redis</code> and <code>QUEUE_CONNECTION=redis</code> in <code>.env</code>, rate limiters and background jobs run from memory. The page cache stays in files and doesn't need Redis.</td></tr>
+  </tbody>
+</table></div>
+<p class="note note-info">Many projects run on one installation: each project has its own database and cache. When a project grows, it can be moved to its own database without affecting the others.</p>

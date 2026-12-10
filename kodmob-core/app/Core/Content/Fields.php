@@ -2,6 +2,7 @@
 
 namespace App\Core\Content;
 
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\HtmlSanitizer;
 use App\Core\Support\Text;
 use App\Modules\Media\MediaLibrary;
@@ -10,7 +11,7 @@ use App\Modules\Media\MediaLibrary;
  * İçerik alanlarının türleri: temizleme (panelden gelen veri), panel için
  * görsel genişletme ve şema çıktısı. İçerik türleri (projeler, hizmetler,
  * referanslar, blog) alanlarını bu türlerle tanımlar; panel formu aynı
- * şemadan çizilir (`GET /admin/schema/<tür>`).
+ * şemadan çizilir (`GET /schema/<tür>`).
  *
  * Alan tanımı:
  *   [
@@ -258,8 +259,17 @@ final class Fields
         $out = [];
         foreach ($fields as $name => $field) {
             $item = ['name' => $name] + $field;
+            // İsteğin dilinde (6.0, K41): ad, yardım, örnek, seçenekler ve bölümün adı. Ön yüz bölümü değişmeyen
+            // anahtarından tanır (`sectionKey`: tanımdaki Türkçe ad; yan sütundakiler Genel, Görseller, Yayın).
+            foreach (['label', 'help', 'placeholder'] as $key) {
+                if (isset($field[$key]) && is_string($field[$key])) {
+                    $item[$key] = MessageCatalog::text($field[$key]);
+                }
+            }
+            $item['sectionKey'] = (string) ($field['section'] ?? 'Genel');
+            $item['section'] = MessageCatalog::text($item['sectionKey']);
             if (isset($field['options'])) {
-                $item['options'] = array_map(static fn ($key, $label) => ['value' => (string) $key, 'label' => $label], array_keys($field['options']), $field['options']);
+                $item['options'] = array_map(static fn ($key, $label) => ['value' => (string) $key, 'label' => MessageCatalog::text((string) $label)], array_keys($field['options']), $field['options']);
             }
             if (isset($field['columns'])) {
                 $item['columns'] = self::schema($field['columns']);

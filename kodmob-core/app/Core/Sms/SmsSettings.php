@@ -4,6 +4,7 @@ namespace App\Core\Sms;
 
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Support\Options;
 use App\Core\Support\Secret;
 use App\Core\Support\Text;
@@ -95,8 +96,9 @@ final class SmsSettings
         foreach (SmsProviders::all() as $key => $provider) {
             $values = self::values($provider, $s);
             $providers[] = [
-                'key' => $key, 'label' => $provider->label(), 'help' => $provider->help(),
-                'fields' => array_map(static fn (array $f) => $f + ['required' => false, 'options' => [], 'help' => '', 'placeholder' => '', 'default' => ''], $provider->fields()),
+                // Panelde görünen metinler isteğin dilinde (6.0, K41).
+                'key' => $key, 'label' => MessageCatalog::text($provider->label()), 'help' => MessageCatalog::text($provider->help()),
+                'fields' => array_map(static fn (array $f) => self::shown($f + ['required' => false, 'options' => [], 'help' => '', 'placeholder' => '', 'default' => '']), $provider->fields()),
                 'values' => (object) array_filter($values, static fn ($k) => ! self::secret($provider, $k), ARRAY_FILTER_USE_KEY),
                 'secrets' => (object) array_map(static fn ($k) => $values[$k] !== '', array_combine(self::secretKeys($provider), self::secretKeys($provider)) ?: []),
             ];
@@ -112,6 +114,20 @@ final class SmsSettings
             'problem' => $s['provider'] === 'off' ? null : self::missing($s, $s['provider']),
             'fallback_problem' => $s['fallback'] === 'off' ? null : self::missing($s, $s['fallback']),
         ];
+    }
+
+    /** Sağlayıcı alanının panelde görünen metinleri (ad, yardım, örnek, seçenekler) isteğin dilinde. */
+    private static function shown(array $field): array
+    {
+        foreach (['label', 'help', 'placeholder'] as $key) {
+            $field[$key] = MessageCatalog::text((string) $field[$key]);
+        }
+        $field['options'] = array_map(static fn ($label) => MessageCatalog::text((string) $label), (array) $field['options']);
+        if (isset($field['message'])) {
+            $field['message'] = MessageCatalog::text((string) $field['message']);
+        }
+
+        return $field;
     }
 
     /**
@@ -159,12 +175,14 @@ final class SmsSettings
                     }
                     $value = $field['type'] === 'secret' ? mb_substr($value, 0, 500) : mb_substr(Text::field($value), 0, (int) ($field['max'] ?? 200));
                     if (($field['options'] ?? []) && ! array_key_exists($value, $field['options'])) {
-                        $errors["{$providerKey}.{$name}"] = $field['label'].': geçersiz seçim.';
+                        $errors["{$providerKey}.{$name}"] = MessageCatalog::format('{label}: geçersiz seçim.', ['label' => MessageCatalog::text($field['label'])]);
                     }
                     $values[$name] = $value;
                 }
                 if (($field['required'] ?? false) && $field['type'] !== 'secret' && ($values[$name] ?? '') === '') {
-                    $errors["{$providerKey}.{$name}"] = $field['message'] ?? $field['label'].' gerekli.';
+                    $errors["{$providerKey}.{$name}"] = isset($field['message'])
+                        ? MessageCatalog::text($field['message'])
+                        : MessageCatalog::format('{label} gerekli.', ['label' => MessageCatalog::text($field['label'])]);
                 }
             }
             $all[$providerKey] = $values;
@@ -223,12 +241,12 @@ final class SmsSettings
         }
         $provider = SmsProviders::get($key);
         if ($provider === null) {
-            return "SMS sağlayıcısı \"{$key}\" kurulu değil: geliştirme bilgisayarında `php artisan kodmob:add {$key}` (Araç Pazarı › Keşfet), ya da başka bir sağlayıcı seçin.";
+            return MessageCatalog::format('SMS sağlayıcısı "{key}" kurulu değil: geliştirme bilgisayarında `php artisan kodmob:add {key}` (Araç Pazarı › Keşfet), ya da başka bir sağlayıcı seçin.', ['key' => $key]);
         }
         $values = self::values($provider, $s);
         foreach ($provider->fields() as $field) {
             if (($field['required'] ?? false) && ($values[$field['key']] ?? '') === '') {
-                return $provider->label().' '.mb_strtolower($field['label']).' eksik (Sistem Ayarları › SMS).';
+                return MessageCatalog::format('{provider} {field} eksik (Sistem Ayarları › SMS).', ['provider' => MessageCatalog::text($provider->label()), 'field' => mb_strtolower(MessageCatalog::text($field['label']))]);
             }
         }
 

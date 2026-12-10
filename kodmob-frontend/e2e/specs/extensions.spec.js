@@ -11,30 +11,30 @@ test.skip(['starter', 'shop', 'tools'].includes(process.env.E2E_MODE), 'örnek p
 test('araç paketi: sayfası, ayarı, Araç Pazarı\'nda aç / kapat', async ({ page }) => {
     const errors = consoleErrors(page);
     await login(page);
-    await openFromMenu(page, 'content', '/panel/merhaba');
+    await openFromMenu(page, 'content', '/yonetim/merhaba');
     await expect(page.locator('[data-testid=tool-merhaba-message]')).toHaveText('Merhaba!');
 
     // Paketin ayarı Proje Ayarları'nda; değişince sayfası yeni metni okur.
     // Paketin grubu Proje Ayarları'nda kendi sekmesinde; ayar bağlantısı o sekmeyi açar.
-    await page.goto('/panel/proje-ayarlari#ayar=merhaba.greeting');
+    await page.goto('/yonetim/proje-ayarlari#ayar=merhaba.greeting');
     await page.fill('#set-merhaba\\.greeting', 'Selam, e2e!');
     await page.getByRole('button', { name: 'Kaydet' }).click();
     await expect(page.locator('[data-setting="merhaba.greeting"] input')).toHaveValue('Selam, e2e!');
-    await page.goto('/panel/merhaba');
+    await page.goto('/yonetim/merhaba');
     await expect(page.locator('[data-testid=tool-merhaba-message]')).toHaveText('Selam, e2e!');
 
     // Araç Pazarı: "Paket" rozeti ve sürümüyle; kapatılınca menüden kalkar, açılınca döner.
-    await page.goto('/panel/araclar');
+    await page.goto('/yonetim/araclar');
     const card = await gridRow(page, '[data-testid=tools-installed]', 'merhaba', 'Merhaba');
     await expect(card).toContainText('Paket');
     await expect(card).toContainText('v0.1.0 · Kodmob · MIT');
     await card.locator('label.grid-switch').click();
     await confirmYes(page);
     await expect(card).toContainText('Kapalı');
-    await expect(page.locator('aside a[href="/panel/merhaba"], [data-testid=section-tabs] a[href="/panel/merhaba"]')).toHaveCount(0);
+    await expect(page.locator('aside a[href="/yonetim/merhaba"], [data-testid=section-tabs] a[href="/yonetim/merhaba"]')).toHaveCount(0);
     await card.locator('label.grid-switch').click();
     await expect(card).toContainText('Açık');
-    await openFromMenu(page, 'content', '/panel/merhaba');
+    await openFromMenu(page, 'content', '/yonetim/merhaba');
     await expect(page.locator('[data-testid=tool-problem]')).toHaveCount(0);
     expect(errors()).toEqual([]);
 });

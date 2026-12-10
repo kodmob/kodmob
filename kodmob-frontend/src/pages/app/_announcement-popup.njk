@@ -1,0 +1,28 @@
+{# Duyurunun açılır penceresi (6.0, K39): giriş yapmış kişiye yayına giren her duyuru bir kez. Mantık: app/announcements.js. #}
+<template x-if="$store.session.me">
+  <div x-data="kmAnnouncementPopup">
+    <template x-if="current">
+      <div>
+        <div class="pn-modal-backdrop" @click="close()"></div>
+        <div class="pn-modal-wrap">
+          <section class="pn-modal max-w-lg" role="dialog" aria-modal="true" aria-labelledby="announcement-popup-title" @keydown.escape.window="close()" data-testid="announcement-popup">
+            <header class="pn-modal-head">
+              <span class="tone-icon tone-primary h-9 w-9"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-megaphone"/></svg></span>
+              <h2 id="announcement-popup-title" class="h3 min-w-0 flex-1" x-text="current.title"></h2>
+              <button type="button" class="btn-icon" @click="close()" x-t:aria-label="ui.close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+            </header>
+            <div class="flex flex-col gap-2 p-5">
+              <p class="text-xs text-muted" x-text="fmt.dateTime(current.starts_at)"></p>
+              <p class="text-sm whitespace-pre-line text-ink" x-text="current.body"></p>
+            </div>
+            <footer class="pn-modal-foot">
+              <a class="btn btn-ghost mr-auto" :href="$href('announcements')" @click="close()" x-t="announcements.app.all"></a>
+              <button type="button" class="btn btn-secondary" x-show="current.link" @click="close(true)" x-t="announcements.app.open"></button>
+              <button type="button" class="btn btn-primary" @click="close()" data-testid="announcement-popup-close" x-t="announcements.app.gotIt"></button>
+            </footer>
+          </section>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>

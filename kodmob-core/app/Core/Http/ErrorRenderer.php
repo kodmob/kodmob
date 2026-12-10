@@ -48,13 +48,23 @@ final class ErrorRenderer
             default => [500, 'km_internal_error', 'Beklenmeyen bir hata oluştu. İşlem kaydedilmedi, tekrar deneyin.', []],
         };
 
-        // Mesajın kodu (çok dilli panel çeviriyi bununla bulur; MessageCatalog), hata kaydı numarası eklenmeden önce.
+        // Mesajın kodu (çeviri bununla bulunur; MessageCatalog), hata kaydı numarası eklenmeden önce. Mesaj ve alan
+        // hataları isteğin dilinde (K41; UiLanguage).
         $messageCode = MessageCatalog::code($message);
+        $message = MessageCatalog::translate($messageCode, $message);
+        if (is_array($details['fields'] ?? null) && is_array($details['codes'] ?? null)) {
+            foreach ($details['fields'] as $field => $text) {
+                $fieldCode = $details['codes'][$field] ?? null;
+                if (is_string($text) && is_string($fieldCode)) {
+                    $details['fields'][$field] = MessageCatalog::translate($fieldCode, $text);
+                }
+            }
+        }
         // Beklenmeyen hata: kod alır, mesajda yazar; ayrıntısı Sistem Sağlığı › Hata kodları'nda (ErrorJournal).
         if (in_array($code, ['km_database_error', 'km_database_unavailable', 'km_database_outdated', 'km_internal_error'], true)) {
             $request = request();
             $details['ref'] = ErrorJournal::record($e, $request->user()?->getAuthIdentifier(), $request->method().' '.$request->path());
-            $message .= ' Hata kodu: '.$details['ref'];
+            $message .= (UiLanguage::current() === 'tr' ? ' Hata kodu: ' : ' Error code: ').$details['ref'];
         }
 
         if ($status >= 500 && config('app.debug')) {

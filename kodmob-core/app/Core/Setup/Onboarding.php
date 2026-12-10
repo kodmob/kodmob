@@ -3,6 +3,7 @@
 namespace App\Core\Setup;
 
 use App\Core\Hooks\ProvidesSteps;
+use App\Core\Http\MessageCatalog;
 use App\Core\Modules;
 
 /**
@@ -30,7 +31,8 @@ final class Onboarding
         usort($steps, static fn ($a, $b) => ($a['order'] ?? 50) <=> ($b['order'] ?? 50));
 
         return array_map(static fn ($s) => [
-            'key' => $s['key'], 'label' => $s['label'], 'hint' => $s['hint'] ?? '', 'done' => (bool) $s['done'],
+            // Adı ve ipucu isteğin dilinde (6.0, K41).
+            'key' => $s['key'], 'label' => MessageCatalog::text($s['label']), 'hint' => MessageCatalog::text($s['hint'] ?? ''), 'done' => (bool) $s['done'],
             'route' => $s['route'], 'params' => $s['params'] ?? [], 'tab' => $s['tab'] ?? null, 'anchor' => $s['anchor'] ?? null,
         ], $steps);
     }

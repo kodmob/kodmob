@@ -38,7 +38,7 @@ final class ContractTools
             new RouteSkill(
                 'content_list', 'İçerik listesi',
                 'Bir içerik türünün kayıtları (başlık, durum, adres, güncelleme). Tür: '.implode(', ', array_keys(Types::editable())).'.',
-                'GET', '/v1/admin/content/{type}',
+                'GET', '/v1/content/{type}',
                 ['type' => ['type' => 'string', 'enum' => array_keys(Types::editable())], 'q' => ['type' => 'string', 'description' => 'Başlıkta arama'], 'status' => ['type' => 'string', 'enum' => ['publish', 'draft', 'future']]],
                 ['type'],
                 pick: static fn (array $b) => ['total' => $b['total'] ?? null, 'items' => $items($b, ['id', 'title', 'status', 'slug', 'locale', 'locales', 'updated_at', 'date'])],
@@ -77,7 +77,7 @@ final class ContractTools
             new RouteSkill(
                 'post_translate', 'Yazıyı çevir',
                 'Bir blog yazısını yapay zekâyla başka bir dile çevirip taslak olarak ekler (yayına almaz). id yazının kimliği (content_list type=posts), locale hedef dil: '.implode(', ', Locales::all()).'.',
-                'POST', '/v1/admin/content/posts/{id}/translations',
+                'POST', '/v1/content/posts/{id}/translations',
                 ['id' => ['type' => 'integer'], 'locale' => ['type' => 'string', 'enum' => Locales::all()], 'mode' => ['type' => 'string', 'enum' => ['ai'], 'default' => 'ai']],
                 ['id', 'locale'],
                 write: true,

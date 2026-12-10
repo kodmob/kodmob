@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Core\Security\Capability;
+use App\Core\Security\Roles;
 use App\Modules\Notifications\NotificationService;
 use Tests\TestCase;
 
-/** Bildirimler sayfası: sayfalı liste, süzgeçler, okundu / okunmadı, silme; herkes yalnızca kendisininkini görür. */
+/** Bildirimler sayfası: sayfalı liste, süzgeçler, okundu / okunmadı, silme; herkes yalnızca kendisininkini görür; iki zil (K56). */
 class NotificationsTest extends TestCase
 {
     public function test_page_filters_by_status_and_kind(): void
@@ -58,5 +60,35 @@ class NotificationsTest extends TestCase
         $this->getJson('/v1/notifications?page=1', $admin)->assertJsonPath('total', 0);
 
         $this->assertSame(['Editörün'], array_column($this->getJson('/v1/notifications?page=1', $editor)->json('items'), 'title'));
+    }
+
+    public function test_system_notifications_ring_in_manage_personal_ones_in_the_app(): void
+    {
+        $admin = $this->admin();
+        $member = $this->as(Roles::MEMBER, 'uye');
+        $me = $this->userId('yonetici');
+        NotificationService::notifyCapable(Capability::MANAGE_USERS, 'account.pending', 'Yeni kayıt onay bekliyor');
+        $service = new NotificationService;
+        $service->create($me, 'task.assigned', 'Size görev atandı');
+        $service->create($this->userId('uye'), 'order.shipped', 'Siparişiniz kargoda');
+
+        $titles = fn (string $query, array $h) => array_column($this->getJson('/v1/notifications'.$query, $h)->assertOk()->json('items'), 'title');
+        $this->assertSame(['Yeni kayıt onay bekliyor'], $titles('?surface=manage', $admin), 'yetkiye gönderilen: yönetimin zili');
+        $this->assertSame(['Size görev atandı'], $titles('?surface=app', $admin), 'kişiye gönderilen: app\'in zili');
+        $this->assertSame(['Size görev atandı', 'Yeni kayıt onay bekliyor'], $titles('', $admin), 'yüzeysiz: ikisi (6.0 öncesi istemciler)');
+        $this->getJson('/v1/notifications?surface=app&page=1', $admin)->assertJsonPath('total', 1)->assertJsonPath('unread', 1)->assertJsonPath('kinds.0.key', 'task');
+
+        // "Hepsini okundu say" ve "okunmuşları sil" kendi yüzeyinde kalır.
+        $this->postJson('/v1/notifications/read', ['all' => true, 'surface' => 'app'], $admin)->assertJsonPath('unread', 0);
+        $this->getJson('/v1/notifications?surface=manage', $admin)->assertJsonPath('unread', 1);
+        $this->postJson('/v1/notifications/delete', ['read' => true, 'surface' => 'manage'], $admin)->assertJsonPath('deleted', 0);
+        $this->postJson('/v1/notifications/delete', ['read' => true, 'surface' => 'app'], $admin)->assertJsonPath('deleted', 1)->assertJsonPath('unread', 0);
+        $this->getJson('/v1/notifications', $admin)->assertJsonPath('unread', 1);
+
+        // Üye (yönetime giremez) kendi zilini okur, cihazını yönetir; yönetimin açılış verisi kapalı kalır.
+        $this->assertSame(['Siparişiniz kargoda'], $titles('?surface=app', $member));
+        $this->postJson('/v1/notifications/read', ['all' => true, 'surface' => 'app'], $member)->assertOk()->assertJsonPath('unread', 0);
+        $this->getJson('/v1/push', $member)->assertOk()->assertJsonPath('devices', 0);
+        $this->getJson('/v1/me', $member)->assertForbidden();
     }
 }

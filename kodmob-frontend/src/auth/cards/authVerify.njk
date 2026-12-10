@@ -1,0 +1,35 @@
+{# E-posta doğrulama (kmAuthVerify; K49): kod, yeniden gönder, şimdilik geç; e-postadaki bağlantıdan dönüş (?done=1|0). #}
+<div class="auth-card" x-data="kmAuthVerify" data-testid="auth-verify" :data-state="state">
+  <div>
+    <h1 class="h3">{{ t('auth.authVerify.title') }}</h1>
+  </div>
+  <div class="skeleton h-32" x-show="state === 'loading'"></div>
+
+  <template x-if="state === 'done' || state === 'failed'">
+    <div class="flex flex-col gap-4">
+      <p class="auth-info" role="status" x-show="state === 'done'" data-testid="verify-done">{{ t('auth.verifyDone') }}</p>
+      <p class="auth-alert" role="alert" x-show="state === 'failed'" data-testid="verify-failed">{{ t('auth.verifyFailed') }}</p>
+      <button type="button" class="btn btn-primary btn-block" @click="proceed()">{{ t('auth.continue') }}</button>
+    </div>
+  </template>
+
+  <template x-if="state === 'form'">
+    <form class="flex flex-col gap-4" @submit.prevent="submit()" novalidate>
+      <p class="text-sm text-ink-2">
+        <span x-show="sent">{{ t('auth.verifySent') }}</span><span x-show="!sent">{{ t('auth.verifyAsk') }}</span>
+        <strong class="text-ink" x-text="email"></strong>
+      </p>
+      <p class="auth-info" x-show="info" x-text="info" role="status"></p>
+      <div class="field" x-show="sent">
+        <label class="field-label" for="verify-code">{{ t('auth.verifyCode') }}</label>
+        <input id="verify-code" class="input font-mono tracking-widest" x-model.fill="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" :aria-invalid="!!error">
+      </div>
+      <p class="auth-alert" x-show="error" x-text="error" role="alert"></p>
+      <button type="submit" class="btn btn-primary btn-block btn-lg" x-show="sent" :disabled="busy" data-testid="verify-submit">{{ t('auth.verifySubmit') }}</button>
+      <button type="button" class="btn btn-block" :class="sent ? 'btn-ghost' : 'btn-primary btn-lg'" @click="resend()" :disabled="busy" data-testid="verify-resend">
+        <span x-show="sent">{{ t('auth.verifyResend') }}</span><span x-show="!sent">{{ t('auth.verifySend') }}</span>
+      </button>
+      <button type="button" class="auth-muted-link mx-auto" @click="skip()" data-testid="verify-skip">{{ t('auth.verifySkip') }}</button>
+    </form>
+  </template>
+</div>

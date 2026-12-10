@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Core\Http\Translatable;
+use App\Core\Http\UiLanguage;
 use App\Core\Push\Fcm;
 use App\Core\Push\WebPush;
 use App\Core\Settings\SettingsService;
@@ -89,7 +91,7 @@ class FcmTest extends TestCase
             'oauth2.googleapis.com/*' => Http::response(['access_token' => 'erisim-jetonu', 'expires_in' => 3599]),
             'fcm.googleapis.com/*' => Http::response(['name' => 'projects/ornek-uygulama/messages/1']),
         ]);
-        (new NotificationService)->create($this->userId('yonetici'), 'brief.received', 'Yeni talep: Ayşe', 'Web sitesi', '/panel/talepler/5');
+        (new NotificationService)->create($this->userId('yonetici'), 'brief.received', 'Yeni talep: Ayşe', 'Web sitesi', '/yonetim/talepler/5');
         (new NotificationService)->create($this->userId('yonetici'), 'brief.received', 'Yeni talep: Ali');
 
         // Erişim jetonu bir kez alınır (önbellek), iki bildirim gider.
@@ -106,8 +108,15 @@ class FcmTest extends TestCase
 
             return true;
         });
-        Http::assertSent(fn (Request $r) => ($r['message']['data']['url'] ?? '') === '/panel/talepler/5' && $r['message']['notification']['title'] === 'Yeni talep: Ayşe');
+        Http::assertSent(fn (Request $r) => ($r['message']['data']['url'] ?? '') === '/yonetim/talepler/5' && $r['message']['notification']['title'] === 'Yeni talep: Ayşe');
+        // Bağlantısız bildirim dokununca kendi yüzeyinin Bildirimler sayfasını açar (kişiye gönderilen: app'in; K56).
+        Http::assertSent(fn (Request $r) => ($r['message']['data']['url'] ?? '') === '/app/bildirimler' && $r['message']['notification']['title'] === 'Yeni talep: Ali');
         $this->assertNotNull(DB::table('push_subscriptions')->value('last_used_at'));
+
+        // Kalıbıyla gelen bildirim telefona alıcının panel dilinde gider (6.0, K41).
+        DB::table('users')->where('id', $this->userId('yonetici'))->update(['preferences' => json_encode([UiLanguage::PREFERENCE => 'en'])]);
+        (new NotificationService)->create($this->userId('yonetici'), 'seo.broken_link', Translatable::of('{count} kırık iç bağlantı', ['count' => 2]));
+        Http::assertSent(fn (Request $r) => ($r['message']['notification']['title'] ?? '') === '2 broken internal links');
 
         $this->postJson('/v1/push/unsubscribe', ['endpoint' => self::TOKEN], $admin)->assertOk()->assertJsonPath('devices', 0);
     }

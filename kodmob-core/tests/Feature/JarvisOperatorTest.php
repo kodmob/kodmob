@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Core\Ai\AiSettings;
 use App\Core\Ai\Providers\OpenAiProvider;
+use App\Core\Security\Capability;
 use App\Core\Support\Clock;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -117,5 +118,25 @@ class JarvisOperatorTest extends TestCase
         $this->assertFalse($tools->contains('seo_not_found'));
         $this->assertFalse($tools->contains('redirect_create'));
         $this->assertTrue($tools->contains('site_overview'));
+    }
+
+    public function test_in_the_app_tools_stay_in_the_persons_workspace(): void
+    {
+        // 6.0, K21, K25, K92: Jarvis app'te de açılır; yönetimin uçlarının araçları (SEO, yönlendirme) verilmez,
+        // içerik aracı (app'in de ucu) verilir. Yönetimde hepsi.
+        $admin = $this->admin();
+        $app = $admin + ['X-Kodmob-Surface' => 'app'];
+        $names = fn (array $headers) => array_column($this->getJson('/v1/jarvis', $headers)->assertOk()->json('skills'), 'name');
+        $this->assertContains('content_list', $names($app));
+        $this->assertNotContains('seo_overview', $names($app));
+        $this->assertNotContains('redirect_create', $names($app));
+        $this->assertContains('seo_overview', $names($admin));
+        $this->postJson('/v1/jarvis/skills/seo_overview', [], $app)->assertForbidden();
+
+        // Yönetime giremeyen personel (K88) Jarvis'i app'te kullanır.
+        $slug = $this->postJson('/v1/roles', ['label' => 'Asistanlı yazar', 'caps' => [Capability::USE_JARVIS, Capability::MANAGE_POSTS]], $admin)->assertCreated()->json('slug');
+        $writer = $this->as($slug, 'asistanli') + ['X-Kodmob-Surface' => 'app'];
+        $this->assertContains('content_list', $names($writer));
+        $this->postJson('/v1/jarvis/conversations', [], $writer)->assertCreated();
     }
 }

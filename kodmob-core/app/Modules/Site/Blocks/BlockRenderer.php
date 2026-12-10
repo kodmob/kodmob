@@ -103,7 +103,7 @@ final class BlockRenderer
             // Projede kapalı aracın sayfası (rotanın `module`'ü; ör. Teklif hesaplayıcı): bağlantı yok.
             $route = $this->router->route(substr($value, 6), $locale);
 
-            return $route && ! Renderer::moduleOff($route) ? (string) $this->router->url($route['name'], $locale) : '';
+            return $route && ! Renderer::routeOff($route) ? (string) $this->router->url($route['name'], $locale) : '';
         }
         if (str_starts_with($value, 'page:')) {
             $slug = PageType::publishedSlug((int) substr($value, 5), $locale);

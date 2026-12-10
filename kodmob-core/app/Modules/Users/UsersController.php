@@ -6,6 +6,7 @@ use App\Core\Activity\Activity;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Http\Controller;
 use App\Core\Http\ListQuery;
+use App\Core\Http\MessageCatalog;
 use App\Core\Modules;
 use App\Core\Security\Capability;
 use App\Core\Security\Roles;
@@ -47,8 +48,8 @@ final class UsersController extends Controller
 
         return [
             // `hidden`: projenin önermediği hazır rol (config/project.php `roles`); formda yalnızca o roldeki kullanıcıda.
-            'roles' => array_values(array_map(static fn ($r) => ['value' => $r['slug'], 'label' => $r['label'], 'description' => $r['description'], 'hidden' => $r['hidden']], $roles)),
-            'statuses' => [['value' => User::ACTIVE, 'label' => 'Aktif'], ['value' => User::PASSIVE, 'label' => 'Pasif']],
+            'roles' => array_values(array_map(static fn ($r) => ['value' => $r['slug'], 'label' => Roles::shown($r)['label'], 'description' => Roles::shown($r)['description'], 'hidden' => $r['hidden']], $roles)),
+            'statuses' => [['value' => User::ACTIVE, 'label' => MessageCatalog::text('Aktif')], ['value' => User::PASSIVE, 'label' => MessageCatalog::text('Pasif')], ['value' => User::PENDING, 'label' => MessageCatalog::text('Onay bekliyor')]],
             'password_min' => PasswordPolicy::minLength(),
             // Zayıf şifreye izin verilince en az uzunluk (formdaki "Zayıf şifreye izin ver").
             'password_weak_min' => PasswordPolicy::WEAK_MIN,
@@ -133,7 +134,7 @@ final class UsersController extends Controller
 
     /**
      * İki adımlı doğrulamayı sıfırlar (telefonu kaybolan kullanıcı): kapanır, oturumları kapatılır;
-     * kullanıcı şifresiyle girip Profilim'den yeniden açar.
+     * kullanıcı şifresiyle girip Hesabım'dan yeniden açar.
      */
     public function resetTwoFactor(Request $request, int $id): array
     {

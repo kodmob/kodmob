@@ -12,6 +12,10 @@ import { register } from 'node:module';
 process.env.KM_PROFILE_DIR ||= path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'profile');
 register('./profile-resolve.mjs', import.meta.url);
 
+// Arayüz sözlüğü (6.0, K24): panelin adları (menü, sayfalar) Türkçe sözlükten; tarayıcıda pages/panel/main.js yükler.
+const { useDictionary } = await import('../src/shell/i18n.js');
+useDictionary('tr', JSON.parse(fs.readFileSync(new URL('../src/shell/lang/tr.json', import.meta.url), 'utf8')));
+
 // Paketlerin panel sayfaları (kodmob-core/extensions/<anahtar>/kodmob-tool.json `panel`) tarayıcıda sunucudan gelir
 // (GET /api/v1/extensions). Çatının testleri kurulu paketlere bağlı değildir: adres tablosu yalnızca çatınınkidir.
 await import('../src/panel/types.js');

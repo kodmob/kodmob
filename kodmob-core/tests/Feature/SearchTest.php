@@ -23,13 +23,17 @@ class SearchTest extends TestCase
         $this->assertSame(['projects', 'posts'], $groups->keys()->take(2)->all(), 'içerik türleri önce');
         $this->assertEqualsCanonicalizing(['projects', 'posts', 'users', 'redirects'], $groups->keys()->all());
         $this->assertSame(['Zeytin Kooperatifi', 'Çalışma', 'Taslak'], [$groups['projects']['items'][0]['title'], $groups['projects']['items'][0]['subtitle'], $groups['projects']['items'][0]['badge']]);
-        $this->assertSame("/panel/blog/{$post}", $groups['posts']['items'][0]['url']);
+        $this->assertSame("/yonetim/blog/{$post}", $groups['posts']['items'][0]['url']);
         $this->assertSame(['Pasif', 'zeynep · Yazar'], [$groups['users']['items'][0]['badge'], $groups['users']['items'][0]['subtitle']]);
-        $this->assertStringStartsWith('/panel/seo/yonlendirmeler?q=', $groups['redirects']['items'][0]['url']);
+        $this->assertStringStartsWith('/yonetim/seo/yonlendirmeler?q=', $groups['redirects']['items'][0]['url']);
 
-        // Yazar yalnızca blogu görür; Editör kullanıcıları görmez.
-        $author = collect($this->getJson('/v1/search?q=zeytin', $this->as('author'))->json('groups'))->pluck('key')->all();
-        $this->assertSame(['posts'], $author);
+        // Yazar yalnızca blogu, onda da kendi yazılarını görür (kapsam politikası); Editör kullanıcıları görmez.
+        $writer = $this->as('author');
+        $this->assertSame([], $this->getJson('/v1/search?q=zeytin', $writer)->json('groups'));
+        $own = $this->postJson('/v1/admin/content/posts', ['status' => 'draft', 'title' => 'Zeytin notlarım', 'locale' => 'tr', 'html' => '<p>Metin</p>'], $writer)->assertCreated()->json('id');
+        $author = $this->getJson('/v1/search?q=zeytin', $writer)->json('groups');
+        $this->assertSame(['posts'], array_column($author, 'key'));
+        $this->assertSame([$own], array_column($author[0]['items'], 'id'));
         $editor = collect($this->getJson('/v1/search?q=zeytin', $this->as('editor'))->json('groups'))->pluck('key')->all();
         $this->assertNotContains('users', $editor);
         $this->assertContains('projects', $editor);

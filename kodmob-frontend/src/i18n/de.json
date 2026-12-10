@@ -60,6 +60,38 @@
     },
     "search": {
       "loading": "Suche läuft…"
+    },
+    "auth": {
+      "failed": "Das hat nicht geklappt. Versuchen Sie es gleich noch einmal.",
+      "need": "Geben Sie Benutzernamen und Passwort ein.",
+      "needCode": "Geben Sie den Bestätigungscode ein.",
+      "noManage": "Mit diesem Konto ist die Verwaltung nicht zugänglich. Melden Sie sich mit einem Konto mit Verwaltungsrechten an.",
+      "needUser": "Geben Sie Ihren Benutzernamen oder Ihre E-Mail-Adresse ein.",
+      "needName": "Geben Sie Ihren Namen ein.",
+      "needEmail": "Geben Sie Ihre E-Mail-Adresse ein.",
+      "needPassword": "Legen Sie ein Passwort fest.",
+      "needConsent": "Setzen Sie das Häkchen, um ein Konto zu erstellen.",
+      "needSms": "Geben Sie den Code aus der SMS ein.",
+      "needApp": "Geben Sie den Code aus Ihrer Authentifizierungs-App oder einen Ersatzcode ein.",
+      "needNew": "Geben Sie Ihr neues Passwort ein.",
+      "mismatch": "Die beiden Passwörter stimmen nicht überein.",
+      "resetDone": "Ihr Passwort wurde zurückgesetzt. Melden Sie sich mit dem neuen Passwort an.",
+      "linkInvalid": "Der Link fehlt oder ist ungültig. Fordern Sie einen neuen Link an.",
+      "pk": {
+        "unsupported": "Dieser Browser unterstützt keine Passkeys.",
+        "https": "Passkeys funktionieren nur über eine sichere Verbindung (HTTPS).",
+        "ip": "Passkeys funktionieren nicht mit einer IP-Adresse.",
+        "exists": "Der Passkey auf diesem Gerät ist bereits registriert.",
+        "blocked": "Passkeys können unter dieser Adresse nicht verwendet werden (HTTPS oder localhost erforderlich).",
+        "failed": "Der Passkey konnte nicht verwendet werden."
+      },
+      "ext": {
+        "failed": "Die Anmeldung mit diesem Konto hat nicht geklappt. Versuchen Sie es erneut.",
+        "off": "Diese Anmeldemethode ist auf dieser Website deaktiviert.",
+        "closed": "Die Registrierung ist auf dieser Website geschlossen. Wenden Sie sich an die Website-Verwaltung, wenn Sie kein Konto haben.",
+        "email": "Es gibt ein unbestätigtes Konto mit dieser E-Mail-Adresse. Setzen Sie mit „Passwort vergessen“ dessen Passwort zurück, melden Sie sich an und verknüpfen Sie das Konto unter „Mein Konto“."
+      },
+      "needPhone": "Geben Sie Ihre Telefonnummer ein."
     }
   },
   "ui": {
@@ -70,11 +102,17 @@
       "register": "Registrieren",
       "account": "Mein Konto",
       "accountHint": "Profil, Sicherheit und Ihre Kontoseiten",
-      "orgHint": "Seiten Ihrer Organisation",
       "profile": "Profil ansehen",
       "logout": "Abmelden",
-      "loading": "Wird geladen…",
-      "unread": "ungelesene Benachrichtigungen"
+      "unread": "ungelesene Benachrichtigungen",
+      "pages": {
+        "overview": "Übersicht",
+        "accountProfile": "Profil",
+        "accountSignIn": "Anmeldemethoden",
+        "accountPrivacy": "Datenschutz",
+        "accountContact": "Kommunikation",
+        "notifications": "Benachrichtigungen"
+      }
     },
     "bottomNav": {
       "label": "Untere Navigation"
@@ -370,6 +408,22 @@
       "title": "Ein kleines Team mit großer Sorgfalt",
       "text": "Erzählen Sie in wenigen Sätzen, wer Sie sind und was Sie warum tun. Zeigen Sie mit konkreten Beispielen, warum man Ihnen vertrauen kann.",
       "button": "Kennenlernen"
+    },
+    "contact": {
+      "eyebrow": "Kontakt",
+      "title": "Schreiben Sie",
+      "titleAccent": "uns.",
+      "lead": "Senden Sie Ihre Frage oder Anfrage über das Formular; wir melden uns so bald wie möglich.",
+      "infoTitle": "Direkter Kontakt",
+      "email": "E-Mail",
+      "phone": "Telefon",
+      "address": "Adresse"
+    },
+    "postList": {
+      "all": "Alle",
+      "filterLabel": "Kategorie",
+      "empty": "In dieser Sprache gibt es noch keine Beiträge.",
+      "rss": "Per RSS folgen"
     }
   },
   "legal": {
@@ -405,6 +459,82 @@
       "lead": "Die Regeln, die bei der Nutzung unserer Website gelten."
     }
   },
+  "auth": {
+    "authLogin": {
+      "title": "Anmelden",
+      "intro": "Melden Sie sich mit Ihrem Konto an."
+    },
+    "authRegister": {
+      "title": "Konto erstellen",
+      "intro": "Eröffnen Sie Ihr Konto mit wenigen Angaben."
+    },
+    "authForgot": {
+      "title": "Passwort vergessen?",
+      "intro": "Geben Sie Ihren Benutzernamen oder Ihre E-Mail-Adresse ein. Ist sie registriert, erhalten Sie einen Link per E-Mail oder, wenn Ihre Telefonnummer registriert ist, einen Code per SMS. Ist die Zwei-Schritt-Verifizierung aktiv, können Sie es auch mit dem Code Ihrer Authentifizierungs-App zurücksetzen."
+    },
+    "authReset": {
+      "title": "Neues Passwort festlegen",
+      "intro": "Sie kommen über den Link in Ihrer E-Mail. Geben Sie Ihr neues Passwort zweimal ein."
+    },
+    "authVerify": {
+      "title": "E-Mail-Adresse bestätigen"
+    },
+    "footLabel": "Links der Website",
+    "backToSite": "Zurück zur Website",
+    "user": "Benutzername oder E-Mail",
+    "password": "Passwort",
+    "showPassword": "Passwort anzeigen",
+    "hidePassword": "Passwort verbergen",
+    "forgot": "Passwort vergessen",
+    "code": "Bestätigungscode",
+    "codeHelp": "Der 6-stellige Code aus Ihrer Authentifizierungs-App. Ist Ihr Telefon nicht zur Hand, geben Sie einen Ihrer Ersatzcodes ein.",
+    "otherAccount": "← Mit einem anderen Konto anmelden",
+    "submit": "Anmelden",
+    "signingIn": "Anmeldung läuft…",
+    "or": "oder",
+    "passkey": "Mit Passkey anmelden",
+    "openLocalhost": "auf localhost öffnen",
+    "noAccount": "Noch kein Konto?",
+    "registerLink": "Konto erstellen",
+    "haveAccount": "Sie haben schon ein Konto?",
+    "loginLink": "Anmelden",
+    "name": "Vor- und Nachname",
+    "email": "E-Mail",
+    "passwordHelp": "Mindestens {count} Zeichen, mit Buchstaben und Ziffern.",
+    "consent": "Ich stimme der Verarbeitung meiner personenbezogenen Daten für die Mitgliedschaft zu.",
+    "registerSubmit": "Konto erstellen",
+    "registering": "Konto wird erstellt…",
+    "registerClosed": "Die Registrierung ist auf dieser Website geschlossen. Wenn Sie kein Konto haben, wenden Sie sich an die Verwaltung der Website.",
+    "continue": "Weiter",
+    "sending": "Wird gesendet…",
+    "backToLogin": "Zurück zur Anmeldung",
+    "sentHint": "Öffnen Sie den Link in Ihrer E-Mail oder fahren Sie hier fort:",
+    "method": "Bestätigungsweg",
+    "viaSms": "Code per SMS",
+    "viaApp": "Code der Authentifizierungs-App oder Ersatzcode",
+    "smsCode": "SMS-Code",
+    "appCode": "Authentifizierungscode oder Ersatzcode",
+    "newPassword": "Neues Passwort",
+    "newPasswordAgain": "Neues Passwort (wiederholen)",
+    "resetSubmit": "Passwort zurücksetzen",
+    "resetting": "Wird zurückgesetzt…",
+    "newLink": "Neuen Link anfordern",
+    "verifySent": "Wir haben einen Bestätigungscode gesendet an:",
+    "verifyAsk": "Bestätigen Sie die E-Mail-Adresse Ihres Kontos:",
+    "verifyCode": "Der 6-stellige Code aus der E-Mail",
+    "verifySubmit": "Bestätigen",
+    "verifySend": "Code senden",
+    "verifyResend": "Code erneut senden",
+    "verifySkip": "Vorerst überspringen",
+    "verifyDone": "Ihre E-Mail-Adresse ist bestätigt.",
+    "verifyFailed": "Der Link ist ungültig oder abgelaufen. Melden Sie sich an und fordern Sie einen neuen Code an.",
+    "extConsent": "Wenn Sie mit einem externen Konto fortfahren, akzeptieren Sie die Mitgliedschafts- und Datenschutzbedingungen.",
+    "phone": "Telefon",
+    "phoneHelp": "Mit Ländervorwahl, z. B. +49 151 00000000. Sie erhalten einen 6-stelligen Code.",
+    "sendCode": "Code senden",
+    "otherNumber": "Andere Nummer",
+    "usePassword": "Mit Passwort anmelden"
+  },
   "builtWith": {
     "before": "Entwickelt mit",
     "after": ""
@@ -422,5 +552,11 @@
     "categories": "Kategorien",
     "all": "Alle",
     "total": "{total} Ergebnisse"
+  },
+  "profile": {
+    "title": "Profil",
+    "since": "Dabei seit {date}",
+    "phone": "Telefon",
+    "empty": "Noch nichts geteilt."
   }
 }

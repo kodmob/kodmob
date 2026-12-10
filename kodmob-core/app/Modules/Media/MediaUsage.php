@@ -5,6 +5,7 @@ namespace App\Modules\Media;
 use App\Core\Content\ContentLinks;
 use App\Core\Content\PageCache;
 use App\Core\Content\Types;
+use App\Core\Http\MessageCatalog;
 use App\Core\Settings\SettingsRegistry;
 use App\Core\Settings\SettingsService;
 use App\Core\Support\Clock;
@@ -70,9 +71,10 @@ final class MediaUsage
     }
 
     /**
-     * Görselin kullanıldığı yerler (en çok 50 kayıt + öteki yerler).
+     * Görselin kullanıldığı yerler (en çok 50 kayıt + öteki yerler). İçerik kaydında `type` ve `id` da: bağlantıyı
+     * yüzey kurar (yönetimde düzenleyici, app'te düzenleyici ya da Kayıtlarım; 4c K80), `url` yönetiminki.
      *
-     * @return list<array{source:string,title:string,url:?string,trashed:bool}>
+     * @return list<array{source:string,title:string,url:?string,trashed:bool,type?:string,id?:int}>
      */
     public static function where(int $id): array
     {
@@ -80,11 +82,11 @@ final class MediaUsage
         foreach (ContentLinks::referrers(ContentLinks::MEDIA, $id) as $ref) {
             $type = Types::forPostType($ref['type']);
             $out[] = [
-                'source' => $type?->labels()[1] ?? $ref['type'],
+                'source' => $type ? MessageCatalog::text($type->labels()[1]) : $ref['type'],
                 'title' => $ref['title'] !== '' ? $ref['title'] : '#'.$ref['id'],
                 'url' => $type && ! $ref['trashed'] ? PanelUrl::to('editor', ['type' => $type->name(), 'id' => $ref['id']]) : null,
                 'trashed' => $ref['trashed'],
-            ];
+            ] + ($type && ! $ref['trashed'] ? ['type' => $type->name(), 'id' => (int) $ref['id']] : []);
         }
         foreach (self::settings() as $key => $value) {
             if ($value === $id) {

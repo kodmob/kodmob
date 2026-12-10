@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Core\Content\Types;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\UiLanguage;
 use App\Core\Security\Capability;
 use App\Core\Setup\ModuleGenerator;
 use App\Core\Setup\ModuleIntent;
@@ -44,6 +45,8 @@ class ModuleGeneratorTest extends TestCase
         Types::forget();
         $this->assertTrue(Capability::exists('km_manage_courses'));
         $this->assertSame('Kurslar ekleme ve düzenleme', Capability::all()['km_manage_courses']['label']);
+        // İsteğin dilinde (6.0, K41): kalıp çevrilir; türün adı projenin İngilizce dosyasına yazılınca o da.
+        $this->assertSame('Adding and editing Kurslar', UiLanguage::using('en', static fn () => Capability::all()['km_manage_courses']['label']));
         $this->assertSame($type::class, Types::byKind('course')::class);
         $this->assertStringContainsString('courses', Types::pattern());
     }

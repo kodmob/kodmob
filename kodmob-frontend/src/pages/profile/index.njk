@@ -1,0 +1,61 @@
+{% extends "layouts/base.njk" %}
+
+{#
+  Herkese açık profil (6.0, K59, K65; rota `profile`, `/uye/<kullanıcı-adı>/`). Veri sunucudan (kodmob-core
+  Modules\Account\PublicProfile; `$store.km.profile`, `$store.km.profileSections`): ad, kullanıcı adı, fotoğraf, katılma
+  ayı her zaman; "Hakkında", telefon ve projenin alanları kişi açtıysa. Ad, "Hakkında" ve bölümlerin bağlantıları
+  sunucuda HTML'e yazılır (EntrySsr, ListSsr); başlık, açıklama, kanonik adres ve dizinlenme de sunucuda.
+  Düğmeler `profile.actions` yuvasında (paketlerin `site.slots`'u: Mesaj gönder, Engelle, Şikâyet et).
+#}
+{% block content %}
+<section class="container-site max-w-3xl py-10 lg:py-16" data-testid="public-profile">
+  <template x-if="$store.km.profile" data-km-ssr>
+    <div class="flex flex-col gap-8">
+      <header class="flex items-center gap-4">
+        <template x-if="$store.km.profile.avatar">
+          <img :src="$store.km.profile.avatar.src" :srcset="$store.km.profile.avatar.srcset" sizes="80px" :alt="$store.km.profile.name" class="h-20 w-20 shrink-0 rounded-full object-cover" width="80" height="80">
+        </template>
+        <div class="min-w-0">
+          <h1 class="h2" x-text="$store.km.profile.name"><!--km:e:name--></h1>
+          <p class="text-sm text-muted"><span x-text="'@' + $store.km.profile.username"></span> · <span data-since="{{ t('profile.since') }}" x-text="$el.dataset.since.replace('{date}', $store.km.profile.since)"></span></p>
+          <div class="mt-3 flex flex-wrap items-center gap-2" data-testid="profile-actions"><!--km:slot profile.actions--></div>
+        </div>
+      </header>
+
+      <p class="whitespace-pre-line text-ink-2" x-show="$store.km.profile.about" x-text="$store.km.profile.about"><!--km:e:about--></p>
+
+      <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]" x-show="$store.km.profile.phone || $store.km.profile.fields.length">
+        <template x-if="$store.km.profile.phone">
+          <div class="contents"><dt class="text-muted">{{ t('profile.phone') }}</dt><dd><a class="font-medium text-primary hover:underline" :href="'tel:' + $store.km.profile.phone" x-text="$store.km.profile.phone"></a></dd></div>
+        </template>
+        <template x-for="f in $store.km.profile.fields" :key="f.name">
+          <div class="contents"><dt class="text-muted" x-text="f.label"></dt><dd x-text="Array.isArray(f.value) ? f.value.map((v) => v.label || v).join(', ') : (f.value?.label ?? f.value)"></dd></div>
+        </template>
+      </dl>
+
+      {# Bölümler: kişinin kayıtları ve açık araçların bölümleri (hangileri görünür: yönetimin ayarı). #}
+      <p class="text-sm text-muted" x-show="!$store.km.profileSections.length">{{ t('profile.empty') }}</p>
+      <template x-for="section in $store.km.profileSections" :key="section.key">
+        <div class="flex flex-col gap-3" :data-section="section.key">
+          <h2 class="h3" x-text="section.label"></h2>
+          <ul class="grid gap-3 sm:grid-cols-2">
+            <template x-for="item in section.items" :key="item.url + item.title">
+              <li class="card flex items-center gap-3 p-3">
+                <template x-if="item.image"><img :src="item.image.src" :alt="item.image.alt" class="h-16 w-20 shrink-0 rounded-control object-cover" loading="lazy" width="80" height="64"></template>
+                <span class="min-w-0">
+                  <a class="font-medium text-ink hover:text-primary" :href="item.url || null" x-text="item.title"></a>
+                  <span class="block truncate text-sm text-muted" x-show="item.text" x-text="item.text"></span>
+                </span>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </template>
+      {# Sunucuda yazılan bağlantılar (JavaScript'siz ziyaretçi ve botlar): Alpine bu düz listeyi çizmez (boş dizi), kopyalar açılışta kalkar. #}
+      <ul class="flex flex-col gap-1">
+        <template x-for="item in []" data-km-ssr-list="profileItems"><li><a :href="item.url" x-text="item.title"></a></li></template>
+      </ul>
+    </div>
+  </template><!--/km:ssr-->
+</section>
+{% endblock %}

@@ -4,6 +4,7 @@ namespace App\Core\Sms;
 
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
 
 /**
  * SMS gönderimi: metni denetler, numaraları düzeltir (tekrarları atar), sağlayıcıyla tek istekte gönderir ve her
@@ -71,9 +72,9 @@ final class Sms
         if (count($failed) === 1) {
             throw reset($failed);
         }
-        $reasons = array_map(static fn (string $key, DomainException $e) => SmsSettings::label($key).' → '.$e->getMessage(), array_keys($failed), $failed);
+        $reasons = array_map(static fn (string $key, DomainException $e) => MessageCatalog::text(SmsSettings::label($key)).' → '.$e->getMessage(), array_keys($failed), $failed);
 
-        throw new DomainException('km_sms_failed', 'SMS gönderilemedi. '.implode(' · ', $reasons), 502);
+        throw new DomainException('km_sms_failed', MessageCatalog::format('SMS gönderilemedi. {reasons}', ['reasons' => implode(' · ', $reasons)]), 502);
     }
 
     /**
@@ -88,10 +89,10 @@ final class Sms
             throw ValidationException::field('message', 'Mesajı yazın.');
         }
         if ($info['unsupported']) {
-            throw ValidationException::field('message', 'Şu karakterler SMS ile gönderilemez: '.implode(' ', $info['unsupported']).'. Silin ya da harfle yazın.');
+            throw ValidationException::field('message', MessageCatalog::format('Şu karakterler SMS ile gönderilemez: {chars}. Silin ya da harfle yazın.', ['chars' => implode(' ', $info['unsupported'])]));
         }
         if ($info['parts'] > SmsText::MAX_PARTS) {
-            throw ValidationException::field('message', 'Mesaj en fazla '.SmsText::MAX_PARTS.' SMS boyunda olabilir; kısaltın.');
+            throw ValidationException::field('message', MessageCatalog::format('Mesaj en fazla {count} SMS boyunda olabilir; kısaltın.', ['count' => SmsText::MAX_PARTS]));
         }
 
         return $info;

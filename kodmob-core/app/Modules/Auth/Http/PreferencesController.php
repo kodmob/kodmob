@@ -4,6 +4,7 @@ namespace App\Modules\Auth\Http;
 
 use App\Core\Exceptions\ValidationException;
 use App\Core\Http\Controller;
+use App\Core\Http\MessageCatalog;
 use App\Modules\Auth\Services\FormMemory;
 use App\Modules\Auth\Services\UserPreferences;
 use Illuminate\Http\Request;
@@ -46,7 +47,7 @@ final class PreferencesController extends Controller
             $clean[$key] = true;
         }
         if (count($clean) > self::QUICK_ACTIONS_MAX) {
-            throw ValidationException::field('keys', 'Hızlı İşlemler\'e en fazla '.self::QUICK_ACTIONS_MAX.' işlem eklenir.');
+            throw ValidationException::field('keys', MessageCatalog::format('Hızlı İşlemler\'e en fazla {count} işlem eklenir.', ['count' => self::QUICK_ACTIONS_MAX]));
         }
         UserPreferences::set($request->user(), self::QUICK_ACTIONS, array_keys($clean));
 
@@ -80,7 +81,7 @@ final class PreferencesController extends Controller
         $values = $input['values'] ?? null;
         $defaults = $input['defaults'] ?? [];
         if (! is_array($values) || ($values !== [] && array_is_list($values)) || count($values) > FormMemory::FIELDS) {
-            throw ValidationException::field('values', 'Alan → değer listesi gönderin (en çok '.FormMemory::FIELDS.' alan).');
+            throw ValidationException::field('values', MessageCatalog::format('Alan → değer listesi gönderin (en çok {count} alan).', ['count' => FormMemory::FIELDS]));
         }
         foreach ($values as $field => $value) {
             if (! is_string($field) || ! preg_match(FormMemory::FIELD, $field) || ! (is_string($value) || is_numeric($value) || $value === null)) {

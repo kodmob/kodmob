@@ -9,6 +9,7 @@ use App\Core\Content\ContentRepository;
 use App\Core\Content\Languages;
 use App\Core\Content\Types;
 use App\Core\Exceptions\DomainException;
+use App\Core\Http\MessageCatalog;
 use App\Core\Modules;
 use App\Core\ModuleState;
 use App\Core\Security\Roles;
@@ -129,7 +130,7 @@ final class Sites
         $main = (string) self::current()['main_storage'];
         $registry = SiteContext::registry($main);
         if (! isset($registry[$key])) {
-            throw new DomainException('km_site_not_found', "Kayıtlı olmayan site: {$key}.", 404);
+            throw new DomainException('km_site_not_found', MessageCatalog::format('Kayıtlı olmayan site: {key}.', ['key' => $key]), 404);
         }
         $site = SiteContext::describe($key, $registry[$key], $main);
         SiteContext::prepare($site['storage']);

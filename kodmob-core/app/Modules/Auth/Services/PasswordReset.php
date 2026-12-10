@@ -6,6 +6,8 @@ use App\Core\Events\Event;
 use App\Core\Events\EventBus;
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\MessageCatalog;
+use App\Core\Http\UiLanguage;
 use App\Core\Mail\SendMail;
 use App\Core\Mail\SiteMail;
 use App\Core\Security\OneTimeCode;
@@ -13,6 +15,7 @@ use App\Core\Sms\Sms;
 use App\Core\Sms\SmsSettings;
 use App\Core\Support\Clock;
 use App\Core\Support\PanelUrl;
+use App\Core\Support\SiteManifest;
 use App\Core\Support\UserAgent;
 use App\Modules\Auth\Models\User;
 use App\Modules\Security\SecurityLog;
@@ -22,9 +25,10 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Panelde şifremi unuttum (docs/done-giris-kurtarma-raporu.md). Üç yol:
+ * Şifremi unuttum (docs/done-giris-kurtarma-raporu.md; 6.0: herkes, sitenin giriş sayfalarından). Üç yol:
  *
- *   bağlantı      e-postaya tek kullanımlık bağlantı (30 dk): /panel/?sifirla=<anahtar>
+ *   bağlantı      e-postaya tek kullanımlık bağlantı (30 dk): sitenin yeni şifre sayfası (`/sifre-yenile/?token=`,
+ *                 kişinin dilinde; derleme yoksa yönetimin `?sifirla=`'sı)
  *   sms           telefonu kayıtlıysa 6 haneli kod (10 dk; SMS aracı açık ve sağlayıcı ayarlıysa)
  *   doğrulayıcı   iki adımlı doğrulaması açık kişide uygulamanın kodu ya da yedek kod (telefona sahip olmak SMS'le
  *                 eşdeğer; yedek kod harcanır)
@@ -76,13 +80,15 @@ final class PasswordReset
         $name = (string) ($user->display_name ?: $user->username);
         if ((string) $user->email !== '') {
             $token = self::issue((int) $user->id, 'reset', '+'.self::LINK_MINUTES.' minutes');
-            $url = rtrim((string) config('app.url'), '/').PanelUrl::to('overview').'?sifirla='.$token;
+            $url = rtrim((string) config('app.url'), '/').self::linkPath($user, $token);
             try {
-                SendMail::to((string) $user->email, new SiteMail('Panel şifrenizi yenileyin', [
-                    'Merhaba '.$name.',',
-                    'Panel şifrenizi yenilemek için aşağıdaki düğmeyi kullanın. Bağlantı '.self::LINK_MINUTES.' dakika geçerlidir ve bir kez kullanılır.',
-                    'İsteyen: '.UserAgent::describe((string) $request->userAgent()).' · IP '.$request->ip().'. Siz istemediyseniz bu e-postayı yok sayın; şifreniz değişmez.',
-                ], [], ['label' => 'Yeni şifre belirle', 'url' => $url]), 'auth.password_reset');
+                // E-posta ve SMS kişinin panel dilinde (6.0, K41).
+                $lang = UiLanguage::of($user);
+                SendMail::to((string) $user->email, UiLanguage::using($lang, static fn () => new SiteMail(MessageCatalog::text('Şifrenizi yenileyin'), [
+                    MessageCatalog::format('Merhaba {name},', ['name' => $name]),
+                    MessageCatalog::format('Şifrenizi yenilemek için aşağıdaki düğmeyi kullanın. Bağlantı {count} dakika geçerlidir ve bir kez kullanılır.', ['count' => self::LINK_MINUTES]),
+                    MessageCatalog::format('İsteyen: {device} · IP {ip}. Siz istemediyseniz bu e-postayı yok sayın; şifreniz değişmez.', ['device' => UserAgent::describe((string) $request->userAgent()), 'ip' => (string) $request->ip()]),
+                ], [], ['label' => MessageCatalog::text('Yeni şifre belirle'), 'url' => $url], mailLocale: $lang)), 'auth.password_reset');
             } catch (Throwable) {
                 // e-posta gönderilemedi (yerelde ya da ayarsız): SMS ve doğrulayıcı yolu açık kalır
             }
@@ -91,7 +97,9 @@ final class PasswordReset
             $code = OneTimeCode::digits();
             self::store((int) $user->id, 'sms', self::smsHash((int) $user->id, $code), '+'.self::SMS_MINUTES.' minutes');
             try {
-                Sms::send([['to' => (string) $user->phone, 'name' => $name]], sprintf('%s panel şifre yenileme kodunuz: %s. %d dakika geçerlidir, kimseyle paylaşmayın.', SiteProfile::name(), $code, self::SMS_MINUTES), 'auth.password_reset');
+                Sms::send([['to' => (string) $user->phone, 'name' => $name]], MessageCatalog::format('{site} şifre yenileme kodunuz: {code}. {count} dakika geçerlidir, kimseyle paylaşmayın.', [
+                    'site' => SiteProfile::name(), 'code' => $code, 'count' => self::SMS_MINUTES,
+                ], UiLanguage::of($user)), 'auth.password_reset');
             } catch (Throwable) {
                 // SMS gönderilemedi: e-posta ve doğrulayıcı yolu açık kalır
             }
@@ -103,12 +111,12 @@ final class PasswordReset
     {
         $row = DB::table('user_tokens')->where('purpose', 'reset')->where('token_hash', OneTimeCode::hash($token))->where('expires_at', '>', Clock::now())->first();
         $user = $row ? User::query()->find($row->user_id) : null;
-        if (! $user || ! $user->canAccessPanel()) {
+        if (! $user || ! $user->isActive()) {
             throw ValidationException::field('token', 'Bağlantı geçersiz ya da süresi dolmuş. Giriş ekranından yeniden isteyin.');
         }
         PasswordPolicy::assert($password, (string) $user->username);
 
-        return self::change($user, $password, 'e-posta bağlantısı', $request);
+        return self::change($user, $password, static fn (string $lang) => MessageCatalog::text('e-posta bağlantısı', $lang), $request);
     }
 
     /** SMS koduyla yeni şifre (kullanıcı adı ya da e-posta + kod). */
@@ -126,7 +134,7 @@ final class PasswordReset
         }
         PasswordPolicy::assert($password, (string) $user->username);
 
-        return self::change($user, $password, 'SMS kodu', $request);
+        return self::change($user, $password, static fn (string $lang) => MessageCatalog::text('SMS kodu', $lang), $request);
     }
 
     /** Doğrulayıcı uygulamanın kodu ya da yedek kodla yeni şifre (yalnızca iki adımlı doğrulaması açık kişide). */
@@ -145,7 +153,11 @@ final class PasswordReset
         }
         $throttle->clear($login, $request);
 
-        return self::change($user, $password, $method === 'recovery' ? 'yedek kod (kalan '.TwoFactor::remainingRecoveryCodes($user).')' : 'doğrulayıcı uygulama', $request);
+        $left = TwoFactor::remainingRecoveryCodes($user);
+
+        return self::change($user, $password, static fn (string $lang) => $method === 'recovery'
+            ? MessageCatalog::format('yedek kod (kalan {count})', ['count' => $left], $lang)
+            : MessageCatalog::text('doğrulayıcı uygulama', $lang), $request);
     }
 
     // ---------------------------------------------------------------- iç
@@ -158,26 +170,33 @@ final class PasswordReset
         }
         $user = User::query()->where('username', $login)->orWhere('email', $login)->first();
 
-        return $user && $user->canAccessPanel() ? $user : null;
+        return $user && $user->isActive() ? $user : null;
     }
 
-    /** Şifre değişir; bekleyen anahtar / kodlar silinir, oturumlar kapanır, kişiye e-posta, kayıtlar. */
-    private static function change(User $user, string $password, string $via, Request $request): User
+    /**
+     * Şifre değişir; bekleyen anahtar / kodlar silinir, oturumlar kapanır, kişiye e-posta, kayıtlar. `$via`: yöntemin
+     * adı verilen dilde (kayıtlara Türkçesi, e-postaya kişinin dilindeki).
+     *
+     * @param  \Closure(string): string  $via
+     */
+    private static function change(User $user, string $password, \Closure $via, Request $request): User
     {
+        $how = $via('tr');
         $user->password = $password;
         $user->password_changed_at = Clock::now();
         $user->save();
         DB::table('user_tokens')->where('user_id', $user->id)->whereIn('purpose', ['reset', 'sms'])->delete();
         $ended = Sessions::endAll((int) $user->id);
-        SecurityLog::record(SecurityLog::PASSWORD_RESET, $request, 'Yöntem: '.$via.' · kapatılan oturum: '.$ended, (string) $user->username, (int) $user->id);
-        (new EventBus)->publish(new Event('auth.password_reset', 'user', (int) $user->id, ['via' => $via, 'device' => UserAgent::describe((string) $request->userAgent())], [], (int) $user->id, null, null, (string) $user->display_name));
+        SecurityLog::record(SecurityLog::PASSWORD_RESET, $request, 'Yöntem: '.$how.' · kapatılan oturum: '.$ended, (string) $user->username, (int) $user->id);
+        (new EventBus)->publish(new Event('auth.password_reset', 'user', (int) $user->id, ['via' => $how, 'device' => UserAgent::describe((string) $request->userAgent())], [], (int) $user->id, null, null, (string) $user->display_name));
         if ((string) $user->email !== '') {
             try {
-                SendMail::to((string) $user->email, new SiteMail('Panel şifreniz değiştirildi', [
-                    'Merhaba '.($user->display_name ?: $user->username).',',
-                    'Panel şifreniz '.$via.' ile yenilendi ve açık oturumlarınız kapatıldı.',
-                    'Bunu siz yapmadıysanız hemen yöneticinize haber verin.',
-                ]), 'auth.password_reset');
+                $lang = UiLanguage::of($user);
+                SendMail::to((string) $user->email, UiLanguage::using($lang, static fn () => new SiteMail(MessageCatalog::text('Şifreniz değiştirildi'), [
+                    MessageCatalog::format('Merhaba {name},', ['name' => (string) ($user->display_name ?: $user->username)]),
+                    MessageCatalog::format('Şifreniz {via} ile yenilendi ve açık oturumlarınız kapatıldı.', ['via' => $via($lang)]),
+                    MessageCatalog::text('Bunu siz yapmadıysanız hemen yöneticinize haber verin.'),
+                ], mailLocale: $lang)), 'auth.password_reset');
             } catch (Throwable) {
             }
         }
@@ -186,6 +205,17 @@ final class PasswordReset
     }
 
     /** Rastgele anahtar (URL'de güvenli), özetiyle saklanır; düz hali yalnızca e-postaya gider. */
+    /**
+     * E-postadaki bağlantının yolu: sitenin yeni şifre sayfası kişinin sitedeki dilinde (`users.locale`; yoksa varsayılan
+     * dil). Derlemede giriş sayfaları yoksa (eski derleme) yönetimin `?sifirla=`'sı: yönetim onu bu sayfaya yönlendirir.
+     */
+    private static function linkPath(User $user, string $token): string
+    {
+        $page = SiteManifest::page('authReset', (string) ($user->locale ?? '') ?: null);
+
+        return $page !== '' ? $page.'?token='.$token : PanelUrl::to('overview').'?sifirla='.$token;
+    }
+
     private static function issue(int $userId, string $purpose, string $ttl): string
     {
         $token = OneTimeCode::token();
