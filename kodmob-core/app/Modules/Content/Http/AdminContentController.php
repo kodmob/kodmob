@@ -187,12 +187,23 @@ final class AdminContentController extends Controller
         return $this->noContent();
     }
 
+    /**
+     * İlişki seçicisi: başka türün kaydı da seçilir (türün yetkisi istenmez). Kapsam: "herkesin içeriği" yetkisi
+     * yoksa yayındaki kayıtlar ve kişinin kendi kayıtları; başkasının taslağı görünmez.
+     */
     public function options(Request $request, string $type): array
     {
-        return ['items' => array_map(
+        $content = $this->type($type);
+        $rows = $content->adminList();
+        if (! ContentScope::all($user = $request->user())) {
+            $own = array_flip(array_column(ContentScope::list($user, $content), 'id'));
+            $rows = array_filter($rows, static fn (array $row) => $row['status'] === 'publish' || isset($own[$row['id']]));
+        }
+
+        return ['items' => array_values(array_map(
             static fn (array $row) => ['value' => $row['id'], 'label' => $row['title'], 'status' => $row['status']],
-            $this->type($type)->adminList()
-        )];
+            $rows
+        ))];
     }
 
     /** Jarvis ile çeviri: formdaki kaynak dil alanları hedef dile çevrilir (kaydedilmez). */

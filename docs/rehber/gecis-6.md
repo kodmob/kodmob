@@ -52,7 +52,7 @@ php artisan kodmob:add briefs --update
 | Mesajlar, Sosyal (yazışmalar ve akış kişilere taşınır) | `messages --update`, `social --update` (3.0) |
 
 Kendi paketin: `kodmob-tool.json`'da `"kodmob": ">=6.0 <7"`, sürüm ana sürümle artar. Üyeye bağlı verisi varsa
-migration'ı `member_moves`'la kişiye çevirir; kişiye bildirim `create()` (app'in zili), yönetenlere `notifyCapable`;
+6.0.x'te migration'ı `member_moves`'la kişiye çevirir (eşleme 6.1'de kalktı); kişiye bildirim `create()` (app'in zili), yönetenlere `notifyCapable`;
 hesap sayfaları tanımın `app` listesine ([arac-paketi.md](../arac-paketi.md)). Portal sayfaları (`portal`,
 `ProvidesPortalPages`) artık açılmaz.
 
@@ -68,6 +68,9 @@ kendi verisini bu eşlemeyle çevirir (kurumlar, yazışmalar, akış). Doğrula
 birleşir; e-postası doğrulanmamış üye ayrı, e-postasız kişi olur. Şifre, Google / Apple bağı, telefon, profil, kayıtlar
 ve bildirimler taşınır. Eşleme `member_moves` tablosunda, rapor `users.member_move` seçeneğinde; eski üye tabloları 6.0
 boyunca salt okunur kalır. Üyesi olan sitede Ayarlar › Üyelik › Kayıt **açık** olur (yeni sitede kapalı).
+
+**Taşıma 6.0.x'te:** 6.1 eşlemeyi ve eski üye tablolarını kaldırır. Üyesi olan 5.x sitesi önce 6.0.x'e yükseltilir
+(taşıma ve paketlerin kopyası orada), sonra 6.1'e. Üyeleri taşınmamış sitede 6.1'in migration'ı durur.
 
 **4. Profili ve projenin kodunu düzelt**
 

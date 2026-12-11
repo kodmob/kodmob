@@ -2,7 +2,7 @@
   "name": "kodmob-frontend",
   "private": true,
   "license": "AGPL-3.0-only",
-  "version": "6.0.2",
+  "version": "6.1.0",
   "type": "module",
   "scripts": {
     "new": "node scripts/new.mjs",

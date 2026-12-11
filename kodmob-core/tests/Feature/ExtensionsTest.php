@@ -176,6 +176,37 @@ class ExtensionsTest extends TestCase
         $this->assertStringContainsString('bozuk', $problems['bozuk']);
     }
 
+    /** Tanımların denetimi önbellekte: paket tanımı değişmedikçe yeniden denetlenmez, değişince hemen. */
+    public function test_manifest_checks_are_cached_until_the_manifest_changes(): void
+    {
+        File::copyDirectory(self::FIXTURES.'/merhaba', $this->temp.'/paketler/merhaba');
+        file_put_contents($this->temp.'/paketler/merhaba/kodmob-tool.json', '{"key": "merhaba"');
+        config(['kodmob.extensions_path' => $this->temp.'/paketler']);
+        Extensions::cacheTo($cache = $this->temp.'/kodmob-extensions.php');
+        try {
+            Extensions::forget();
+            $this->assertArrayHasKey('merhaba', Extensions::problems());
+            $this->assertFileExists($cache);
+
+            // Önbellekteki sonuç kullanılır: dosya elle bozulunca da (tanım aynı) aynı sonuç.
+            $stored = include $cache;
+            $root = array_key_first($stored['roots']);
+            $stored['roots'][$root]['merhaba']['error'] = 'önbellekten';
+            file_put_contents($cache, '<?php return '.var_export($stored, true).';');
+            Extensions::forget();
+            $this->assertSame('önbellekten', Extensions::problems()['merhaba']);
+
+            // Tanım değişince yeniden denetlenir.
+            File::copy(self::FIXTURES.'/merhaba/kodmob-tool.json', $this->temp.'/paketler/merhaba/kodmob-tool.json');
+            Extensions::forget();
+            $this->assertSame([], Extensions::problems());
+            $this->assertSame(['merhaba'], array_keys(Extensions::loaded()));
+            $this->assertSame(Extensions::loaded()['merhaba']->data, ToolManifest::read($this->temp.'/paketler/merhaba')->data);
+        } finally {
+            Extensions::cacheTo(false);
+        }
+    }
+
     /** Modülün modülü (`requires`): takıldığı araç kapalıyken çalışmaz ve açılamaz; durumu korunur. */
     public function test_tool_that_requires_another_follows_it(): void
     {

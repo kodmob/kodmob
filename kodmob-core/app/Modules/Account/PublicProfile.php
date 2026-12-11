@@ -17,8 +17,6 @@ use App\Core\Support\SiteManifest;
 use App\Core\Support\Text;
 use App\Modules\Auth\Models\User;
 use App\Modules\Site\Render\Router;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Herkese açık profil (6.0, K59, K65): sitenin `/uye/<kullanıcı-adı>/` sayfası (çatının rotası `profile`; kabuk
@@ -73,9 +71,7 @@ final class PublicProfile
         $username = mb_strtolower(trim($username));
         $user = $username === '' ? null : User::query()->where('username', $username)->where('status', User::ACTIVE)->first();
         if ($user === null) {
-            $moved = self::moved($username);
-
-            return $moved !== null ? ['_redirect' => self::url($moved, $locale)] : null;
+            return null;
         }
         $settings = Privacy::settings($user);
         if (! $settings['profile']) {
@@ -248,24 +244,5 @@ final class PublicProfile
         }
 
         return $out;
-    }
-
-    /** Site üyeliğinden taşınan kişinin eski kullanıcı adı → bugünkü adı (eski tablolar varsa). */
-    private static function moved(string $username): ?string
-    {
-        if ($username === '' || ! Schema::hasTable('member_moves') || ! Schema::hasTable('members')) {
-            return null;
-        }
-        $memberId = DB::table('members')->where('username', $username)->value('id');
-        if ($memberId === null && Schema::hasTable('member_usernames')) {
-            $memberId = DB::table('member_usernames')->where('username', $username)->value('member_id');
-        }
-        if ($memberId === null) {
-            return null;
-        }
-        $current = DB::table('member_moves')->join('users', 'users.id', '=', 'member_moves.user_id')
-            ->where('member_moves.member_id', (int) $memberId)->where('users.status', User::ACTIVE)->value('users.username');
-
-        return is_string($current) && $current !== '' && $current !== $username ? $current : null;
     }
 }

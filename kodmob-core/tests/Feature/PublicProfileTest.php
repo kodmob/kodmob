@@ -8,9 +8,6 @@ use App\Modules\Account\PublicProfile;
 use App\Modules\Auth\Models\User;
 use App\Modules\Site\Render\Router;
 use App\Modules\Site\Render\SitePage;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
@@ -80,29 +77,5 @@ class PublicProfileTest extends TestCase
         $this->getJson('/v1/me/privacy', $admin)->assertOk()->assertJsonPath('profile', false);
         $this->putJson('/v1/me/privacy', ['profile' => true], $admin)->assertOk();
         $this->assertSame(200, $this->render('/uye/yonetici/')[0]);
-    }
-
-    public function test_moved_members_old_username_redirects(): void
-    {
-        $this->as(Roles::MEMBER, 'ayse-tarla');
-        $id = $this->userId('ayse-tarla');
-        // Site üyeliğinin eski tabloları (6.0 boyunca salt okunur, K43): taşınırken adı değişen üye.
-        Schema::create('members', function (Blueprint $table) {
-            $table->id();
-            $table->string('username', 40)->nullable();
-        });
-        Schema::create('member_usernames', function (Blueprint $table) {
-            $table->string('username', 40)->primary();
-            $table->unsignedBigInteger('member_id');
-        });
-        DB::table('members')->insert(['id' => 11, 'username' => 'ayse-yilmaz']);
-        DB::table('member_usernames')->insert(['username' => 'ayse-eski', 'member_id' => 11]);
-        DB::table('member_moves')->insert(['member_id' => 11, 'user_id' => $id, 'how' => 'merged', 'created_at' => now()]);
-
-        foreach (['/uye/ayse-yilmaz/', '/uye/ayse-eski/'] as $old) {
-            [$status, , $headers] = $this->render($old);
-            $this->assertSame([301, '/uye/ayse-tarla/'], [$status, $headers['Location'] ?? null], $old);
-        }
-        $this->assertSame(404, $this->render('/uye/baska-biri/')[0]);
     }
 }

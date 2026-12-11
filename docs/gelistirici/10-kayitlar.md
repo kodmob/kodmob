@@ -82,9 +82,8 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
   sayfaları app'te (`/app/`; paketin sayfası tanımın `app`'i). Herkese açık profil `App\Modules\Account\PublicProfile`
   (çatının rotası `profile`, `/uye/:slug/`; kişinin Gizlilik ayarları), bölüm `PublicProfile::section()`, düğme yuvası
   `profile.actions`, kısa kart `PublicProfile::cards()`. İçerik türü olmayan sayfanın verisi ve <head>'i modülden:
-  `PageData::provide()`. Eski üye tabloları 6.0 boyunca salt okunur (K43; taşıma `Modules\Users\MemberMove`, eşleme
-  `member_moves`); paketlerin kopyalama migration'ları onlardan okur, testleri şemayı `Tests\Support\LegacyMembers` ile
-  kurar. Çatı `members` anahtarlı paketi yüklemez (`Extensions::RETIRED`). Tanımın `account` / `portal` alanları ve
+  `PageData::provide()`. Eski üye tabloları ve taşıma eşlemesi (`member_moves`) 6.1'de kalktı; taşıma 6.0.x'te
+  ([Geçiş 6.0](../rehber/gecis-6.md)). Çatı `members` anahtarlı paketi yüklemez (`Extensions::RETIRED`). Tanımın `account` / `portal` alanları ve
   `ProvidesPortal*` kancaları 6.0'dan etkisiz (7.0'da kalkar)
 - Kurumlar ve güvenlik, kişiye (6.0): paket `orgs` (`Kodmob\Orgs\Orgs`: `role()`, `context($istek, $kişi, 'manager')`, silinirken
   `onDelete()`; ayar `orgs.mode`; app'te Kurumlarım, yönetimde Gelenler › Kurumlar). Paket `safety` (`Kodmob\Safety\Blocks::between()`,

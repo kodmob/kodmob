@@ -17,6 +17,7 @@ use App\Core\Hooks\ProvidesOracles;
 use App\Core\Hooks\ProvidesSearch;
 use App\Core\Hooks\ProvidesSettings;
 use App\Core\Http\RequestGates;
+use App\Core\Http\TrustedProxies;
 use App\Core\Jobs\Scheduler;
 use App\Core\Modules;
 use App\Core\Records\RecordKinds;
@@ -36,7 +37,6 @@ use App\Modules\Media\MediaUsage;
 use App\Modules\Site\Render\Router;
 use App\Modules\Site\SiteProfile;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -137,12 +137,6 @@ class AppServiceProvider extends ServiceProvider
         Router::useProfile(static fn (array $manifest) => SiteProfile::apply($manifest));
 
         // Vekil sunucu (Cloudflare vb.) arkasında gerçek ziyaretçi IP'si.
-        $proxies = config('kodmob.trusted_proxies');
-        if ($proxies) {
-            Request::setTrustedProxies(
-                $proxies === '*' ? ['0.0.0.0/0', '::/0'] : array_map('trim', explode(',', (string) $proxies)),
-                Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO
-            );
-        }
+        TrustedProxies::apply(config('kodmob.trusted_proxies'));
     }
 }

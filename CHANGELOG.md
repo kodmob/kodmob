@@ -6,6 +6,40 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 6.1.0 — 2026-12-11
+
+### Eklendi
+
+- **`TRUSTED_PROXIES=cloudflare`:** Cloudflare'in vekil aralıklarına güvenir (`Core\Http\TrustedProxies`); IP ve CIDR
+  listesiyle birlikte yazılabilir. `*` her adrese güvendiği için sunucu doğrudan da açıksa `X-Forwarded-For` ile IP
+  uydurulup giriş kilidi ve güvenlik duvarı aşılabiliyordu; `.env` örneği artık `*` önermiyor, Güvenlik denetimi
+  `cloudflare`'i öneriyor.
+
+### Değişti
+
+- **Paket tanımları her istekte denetlenmiyor:** denetim dosya sistemini tarıyordu (24 pakette ~90 ms). Sonuç
+  `bootstrap/cache/kodmob-extensions.php`'de; paket yalnızca tanım dosyası ya da klasörü değişince (kurma, kaldırma,
+  güncelleme), hepsi çatının sürümü değişince yeniden denetlenir.
+
+### Kaldırıldı
+
+- **Site üyeliğinden kalan köprü (6.0'da çatıya katıldı):** taşıma eşlemesi `member_moves`, `Modules\Users\MemberMove`,
+  Site üyeliğinin eski tabloları (`members`, `member_*`; 6.0 boyunca salt okunurdu) ve eski kullanıcı adıyla gelen
+  profil adresinin yönlenmesi (artık 404). Paketlerin kopyalama kodu da kalktı (Mesajlar 3.0.1, Sosyal 3.0.1,
+  Kurumlar 1.0.1, Engelleme ve şikâyet 1.0.1, Nöbet 1.0.1); Mesajlar ve Sosyal 2.x'in eski tablolarını siler.
+  Testlerin eski şema kopyası (`tests/fixtures/members-5x`, `Tests\Support\LegacyMembers`) da.
+
+### Yükseltme
+
+- **Üyesi olan 5.x sitesi önce 6.0.x'e:** taşıma orada. Üyeleri taşınmamış sitede 6.1'in migration'ı durur (paketlerin
+  eski üye kimliği başka kişininkiyle çakışmasın).
+- `.env`'de `TRUSTED_PROXIES=*` varsa: site Cloudflare arkasındaysa `TRUSTED_PROXIES=cloudflare`, değilse satırı silin.
+
+### Düzeltildi
+
+- **İlişki seçicisi başkasının taslaklarını da listeliyordu (6.0):** `GET /options/{type}` türün bütün kayıtlarını
+  döndürüyordu. "Herkesin içeriği" yetkisi olmayan kişi artık yayındaki kayıtları ve kendi kayıtlarını görür.
+
 ## 6.0.2 — 2026-12-11
 
 ### Düzeltildi

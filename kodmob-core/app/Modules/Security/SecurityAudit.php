@@ -3,6 +3,7 @@
 namespace App\Modules\Security;
 
 use App\Core\Http\MessageCatalog;
+use App\Core\Http\TrustedProxies;
 use App\Core\Security\Roles;
 use App\Core\Settings\SettingsService;
 use App\Core\Support\Clock;
@@ -98,9 +99,10 @@ final class SecurityAudit
             $setup ? MessageCatalog::text('Kurulum bittiyse .env dosyasındaki SETUP_TOKEN satırını silin (güncellemede yeniden ekleyebilirsiniz).') : '');
 
         $proxies = (string) config('kodmob.trusted_proxies');
-        $add('proxies', MessageCatalog::text('Ziyaretçi IP\'si'), $proxies === '*' ? 'warning' : 'ok',
+        $open = TrustedProxies::open($proxies);
+        $add('proxies', MessageCatalog::text('Ziyaretçi IP\'si'), $open ? 'warning' : 'ok',
             $proxies === '' ? MessageCatalog::text('Vekil sunucu başlıklarına güvenilmiyor.') : 'TRUSTED_PROXIES='.$proxies.'.',
-            $proxies === '*' ? MessageCatalog::text('Cloudflare kullanmıyorsanız TRUSTED_PROXIES\'i silin; aksi halde IP uydurulup giriş kilidi atlatılabilir.') : '');
+            $open ? MessageCatalog::text('Her adrese güveniliyor: Cloudflare arkasındaysanız TRUSTED_PROXIES=cloudflare yazın, değilse satırı silin; aksi halde IP uydurulup giriş kilidi atlatılabilir.') : '');
 
         $core = str_replace('\\', '/', base_path());
         $root = str_replace('\\', '/', rtrim(Paths::siteRoot(), '/\\'));

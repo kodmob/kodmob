@@ -51,6 +51,22 @@ class ContentScopeTest extends TestCase
         $this->assertNotContains(Capability::ALL_CONTENT, Roles::capsOf('author'));
     }
 
+    public function test_relation_options_show_published_and_own_records(): void
+    {
+        $ayse = $this->as('author', 'ayse');
+        $ali = $this->as('author', 'ali');
+        $editor = $this->as('editor');
+        $this->postJson('/v1/admin/content/posts', $this->body('Ayşe taslağı'), $ayse)->assertCreated();
+        $this->postJson('/v1/admin/content/posts', $this->body('Ali taslağı'), $ali)->assertCreated();
+        $this->postJson('/v1/admin/content/posts', ['status' => 'publish'] + $this->body('Yayındaki'), $editor)->assertCreated();
+
+        $labels = fn (array $as) => array_column($this->getJson('/v1/options/posts', $as)->assertOk()->json('items'), 'label');
+        $mine = $labels($ayse);
+        sort($mine);
+        $this->assertSame(['Ayşe taslağı', 'Yayındaki'], $mine);
+        $this->assertCount(3, $labels($editor));
+    }
+
     public function test_overview_and_delete_stay_in_the_scope(): void
     {
         // Elle kurulan rol: Genel bakış, blog, silme; "herkesin içeriği" yok.

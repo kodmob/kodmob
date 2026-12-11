@@ -35,8 +35,8 @@ değer `Secret::seal()` ile saklanır ve panele geri gönderilmez (`password_set
   kimlikte (`users`; e-postası ve şifresi boş olabilir: telefonla ya da dış hesapla gelen kişi). Dış hesaplar (Google,
   Apple…) `user_identities` tablosunda: yöntem + dış kimlik tekil, kişi silinince gider. Telefon tablo düzeyinde tekil
   değildir; girişte yalnızca doğrulanmış telefon (`phone_verified_at`) sayılır. Kişinin tek rolü vardır.
-  6.0'a yükseltmede Site üyeliğinin üyeleri kişiye taşınır (`Modules\Users\MemberMove`); paketin kendi tablosundaki
-  eski üye kimliği `MemberMove::userOf($üye)` ile kişiye çevrilir (eşleme `member_moves`, 6.0 boyunca).
+  Site üyeliğinin üyeleri 6.0.x'e yükseltmede kişiye taşınır; eşleme (`member_moves`) ve eski üye tabloları 6.1'de
+  kalktı.
 - **Kapsam** (`Core\Content\ContentScope`): kişi içeriğin yalnızca kendi kayıtlarını görür ve değiştirir; hepsini
   görmek `Capability::ALL_CONTENT` (`km_all_content`; Editör ve kilitli roller). Ön yüzde "yöneticiyse göster" dalı
   yazılmaz: liste ve kayıt sunucuda süzülür, başkasının kaydı 404 döner. Kendi türünüz sahipliği

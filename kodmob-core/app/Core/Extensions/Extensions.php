@@ -30,6 +30,11 @@ final class Extensions
     /** @var array<string,string> bağlanmış ad alanı → php klasörü */
     private static array $autoload = [];
 
+    /** Tanım önbelleğinin dosyası; null: yok (testler, `cacheTo()` ile açılır). */
+    private static ?string $cacheFile = null;
+
+    private static bool $cacheSet = false;
+
     /** Paketlerin klasörü (KODMOB_EXTENSIONS ile değişir; testler). */
     public static function path(): string
     {
@@ -52,12 +57,9 @@ final class Extensions
         return md5(implode('|', array_map(static fn (ToolManifest $t) => $t->key().'@'.$t->data['version'].'@'.$t->dir, self::loaded())));
     }
 
-    /**
-     * Çatıya katılan paketler (anahtar → neden): eski kurulumdaki kopyası yüklenmez, yeniden kurulamaz. Tabloları
-     * yerinde kalır (salt okunur; çekirdeğin ve paketlerin kopyalama migration'ları okur).
-     */
+    /** Çatıya katılan paketler (anahtar → neden): eski kurulumdaki kopyası yüklenmez, yeniden kurulamaz. */
     public const RETIRED = [
-        'members' => 'Site üyeliği 6.0\'da çatıya katıldı (hesap, herkese açık profil, app); paket yüklenmedi. Üyeler ve kayıtları kişilere taşındı, eski tabloları salt okunur durur.',
+        'members' => 'Site üyeliği 6.0\'da çatıya katıldı (hesap, herkese açık profil, app); paket yüklenmedi. Üyeler ve kayıtları 6.0\'da kişilere taşındı, eski tabloları 6.1\'de kaldırıldı.',
     ];
 
     /**
@@ -134,6 +136,7 @@ final class Extensions
         $version = (string) config('kodmob.version');
         $dirs = is_dir($root) ? (glob($root.'/*', GLOB_ONLYDIR) ?: []) : [];
         sort($dirs);
+        $manifests = self::manifests($root, array_values(array_filter($dirs, static fn (string $dir) => ! isset(self::RETIRED[basename($dir)]) && is_file($dir.'/'.ToolManifest::FILE))));
         foreach ($dirs as $dir) {
             $name = basename($dir);
             if (! is_file($dir.'/'.ToolManifest::FILE)) {
@@ -145,10 +148,9 @@ final class Extensions
 
                 continue;
             }
-            try {
-                $tool = ToolManifest::read($dir, true);
-            } catch (ValidationException $e) {
-                $problems[$name] = $e->getMessage();
+            $tool = $manifests[$name] ?? null;
+            if (! $tool instanceof ToolManifest) {
+                $problems[$name] = (string) $tool;
 
                 continue;
             }
@@ -184,6 +186,78 @@ final class Extensions
         ksort($loaded);
 
         return self::$scanned[$root] = ['loaded' => self::ordered($loaded), 'problems' => $problems];
+    }
+
+    /**
+     * Paketlerin tanımları (klasör adı → tanım ya da denetimin hata iletisi). Denetim dosya sistemini tarar (sayfa,
+     * kılavuz, yasal belge dosyaları; 24 pakette ~90 ms), bu yüzden sonucu `bootstrap/cache/kodmob-extensions.php`'de
+     * saklanır: paket yalnızca tanım dosyası ya da klasörü değişince (kurma, kaldırma, güncelleme) yeniden denetlenir.
+     * Çatının sürümü ya da denetimin kodu değişince hepsi.
+     *
+     * @param  list<string>  $dirs
+     * @return array<string,ToolManifest|string>
+     */
+    private static function manifests(string $root, array $dirs): array
+    {
+        $file = self::cacheFile();
+        $key = config('kodmob.version').'@'.@filemtime(__DIR__.'/ToolManifest.php');
+        $stored = null;
+        if ($file !== null && is_file($file)) {
+            try {
+                $stored = include $file;
+            } catch (\Throwable) {
+                // Bozuk önbellek: baştan denetlenir, üzerine yazılır.
+            }
+        }
+        $entries = is_array($stored) && ($stored['key'] ?? null) === $key ? (array) ($stored['roots'][$root] ?? []) : [];
+        $fresh = [];
+        $out = [];
+        foreach ($dirs as $dir) {
+            $name = basename($dir);
+            $manifest = $dir.'/'.ToolManifest::FILE;
+            $stamp = @filemtime($dir).':'.@filemtime($manifest).':'.@filesize($manifest);
+            $entry = $entries[$name] ?? null;
+            if (! is_array($entry) || $entry['stamp'] !== $stamp) {
+                try {
+                    $entry = ['stamp' => $stamp, 'tool' => get_object_vars(ToolManifest::read($dir, true))];
+                } catch (ValidationException $e) {
+                    $entry = ['stamp' => $stamp, 'error' => $e->getMessage()];
+                }
+            }
+            $fresh[$name] = $entry;
+            $out[$name] = isset($entry['tool']) ? new ToolManifest(...$entry['tool']) : (string) $entry['error'];
+        }
+        if ($file !== null && $fresh !== $entries) {
+            $roots = is_array($stored) && ($stored['key'] ?? null) === $key ? (array) $stored['roots'] : [];
+            $roots[$root] = $fresh;
+            $tmp = $file.'.'.getmypid().'.tmp';
+            if (@file_put_contents($tmp, '<?php return '.var_export(['key' => $key, 'roots' => $roots], true).';'.PHP_EOL) !== false && @rename($tmp, $file)) {
+                if (function_exists('opcache_invalidate')) {
+                    @opcache_invalidate($file, true);
+                }
+            } else {
+                @unlink($tmp);
+            }
+        }
+
+        return $out;
+    }
+
+    /** Tanım önbelleğinin dosyası: testlerde kapalı (`cacheTo()`), kurulumda `bootstrap/cache`. */
+    private static function cacheFile(): ?string
+    {
+        if (self::$cacheSet) {
+            return self::$cacheFile;
+        }
+
+        return app()->runningUnitTests() ? null : base_path('bootstrap/cache/kodmob-extensions.php');
+    }
+
+    /** Testler: tanım önbelleğini bu dosyaya yaz (null: kapat, varsayılana dönmek için `cacheTo(false)`). */
+    public static function cacheTo(string|false|null $file): void
+    {
+        self::$cacheSet = $file !== false;
+        self::$cacheFile = $file === false ? null : $file;
     }
 
     /**

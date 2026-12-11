@@ -71,9 +71,10 @@
 - **Site üyeliğini kullanan projede** (`site.config.js` modüllerinde `members`, Hesabım'a bağlantılar, paket sayfası)
   yükseltmede: modül listesinden çıkarılır; Hesabım bağlantıları `/hesap/` yönlenmesiyle app'e gider, kalıcısı app'in
   adresleri. Aşağıdaki Site üyeliği bölümleri (Ekim–Aralık, 4.x–5.x) yalnızca eski kurulumlar için.
-- **Taşıma testleri eski şemayla:** paketlerin kopyalama migration'ları testte Site üyeliğinin son migration'larının
-  kopyasından kurulan tablolardan okur (`tests/fixtures/members-5x`, `Tests\Support\LegacyMembers`); gerçek sitedeki
-  tablolar o şemadan ayrılmışsa (elle değişiklik) kopya testte değil yükseltmede düşer.
+- **6.1'de eski üye köprüsü kalktı:** `member_moves` ve Site üyeliğinin eski tabloları silinir (geri dönüşü yok),
+  eski kullanıcı adıyla gelen profil adresi artık yönlenmez (404). Üyesi olan 5.x sitesi 6.1'e doğrudan geçemez
+  (migration durur: paketlerin eski üye kimliği başka kişininkiyle çakışmasın): önce 6.0.x. Mesajlar, Sosyal ve
+  Kurumlar 6.1'deyken ilk kez kurulursa 2.x'in verisi kopyalanmaz.
 
 ## Sitenin kullanıcı menüsü ve /hesap/ (10 Aralık, 6.0)
 
@@ -111,7 +112,7 @@
 
 - **Eski gönderiler bir kez kopyalanır:** Sosyal 3.0 kurulurken (`member_moves` ile); taşınmamış üyenin gönderisi,
   yorumu ve beğenisi kopyalanmaz. Eski tablolar (`social_posts`, `social_likes`, `social_comments`) 6.0 boyunca yerinde,
-  salt okunur; 6.1'de üye tablolarıyla kalkar.
+  salt okunur; 6.1'de (Sosyal 3.0.1) kopya ve tablolar kalktı.
 - **Profildeki "Gönderileri" çekirdeğin profilinde** (3g5a; ayarı `social.profile`). Akış'taki yazar adı profile
   bağlanır, kişi profilini kapattıysa bağlantısız.
 - **Görsel paketin ucuyla:** kişi başına saatte 30, toplam 200 (Medya'da kaynağı `social`). Gönderiye eklenmeden
@@ -124,7 +125,8 @@
 ## Mesajlar kişiye (10 Aralık, 6.0)
 
 - **Eski yazışmalar bir kez kopyalanır:** Mesajlar 3.0 kurulurken (`member_moves` ile); eski tablolar (`conversations`,
-  `conversation_members`, `messages`) 6.0 boyunca yerinde, salt okunur; 6.1'de üye tablolarıyla kalkar. Karşı tarafı
+  `conversation_members`, `messages`) 6.0 boyunca yerinde, salt okunur; 6.1'de (Mesajlar 3.0.1) kopya ve tablolar
+  kalktı. Karşı tarafı
   taşınmamış konuşmada karşı taraf "Silinmiş hesap"; iki tarafı da taşınmamış konuşma kopyalanmaz.
 - **Okunmamış sayısı app'in menüsünde yok:** yeni mesaj app'in zilinde bildirim olarak gelir (okunana dek tek); Mesajlar
   sayfası listede okunmamışları gösterir. Sitenin başlığındaki Mesajlar rozeti (Site üyeliğinin menüsü,
@@ -144,7 +146,7 @@
 - **Kopyada kurumların kimliği değişir, kısa adı (slug) aynı kalır:** veritabanına özgü SQL yalnızca çekirdekte
   olabildiği için kimlik korunmadı. Kuruma kendi tablosunda bağlanan araç taşınırken kimliği kısa adla eşlemeli
   (ör. Nöbet 1.0.0'ın migration'ı).
-  Taşınmamış üyelerin (`member_moves`'ta olmayan) kurum üyeliği kopyalanmaz.
+  Taşınmamış üyelerin (`member_moves`'ta olmayan) kurum üyeliği kopyalanmaz. 6.1'de (Kurumlar 1.0.1) kopya kalktı.
 - **Davet bağlantısı değişti:** yeni davetler `/app/kurumlarim?davet=…`. Eski e-postalardaki `/hesap/?sayfa=orgs&davet=…`
   bağlantıları eski tabloya gider; anahtarın özeti kopyalandığı için 3g5'teki `/hesap/` yönlendirmesi `davet`'i
   `/app/kurumlarim`'e taşırsa eski davetler de yeni pakette çalışır.
