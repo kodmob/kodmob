@@ -10,7 +10,7 @@
     component      <body x-data>: yüzeyin kök bileşeni (kmPanel, kmApp)
     bodyData       <body>'ye yüzeyin verileri (` data-ad="…"`; boşlukla başlar)
     launcher       başlatıcının içi (menü)
-    topbarSearch   üst bardaki arama
+    topbarSearch   üst bardaki arama (varsayılan: geniş ekranda boşluk; sağdaki düğmeler sağa yaslanır)
     topbarActions  bildirimlerin solundaki düğmeler
     bell           bildirim zili (varsayılan: zil ve açılır listesi)
     userMenuLinks  kullanıcı menüsünün bağlantıları (tema, yoğunluk ve çıkış ortak)
@@ -64,7 +64,7 @@
       <h1 class="sr-only" x-text="title"></h1>
 
       <span class="flex-1 lg:hidden" aria-hidden="true"></span>
-      {% block topbarSearch %}{% endblock %}
+      {% block topbarSearch %}<span class="hidden flex-1 lg:block" aria-hidden="true"></span>{% endblock %}
 
       {# Tarih ve saat tek satır (dar alanda alt alta düşmez); yer yoksa gizli. #}
       <div class="hidden shrink-0 items-center gap-3 text-sm whitespace-nowrap text-ink-2 xl:flex">

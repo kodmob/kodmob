@@ -3,6 +3,7 @@
 namespace App\Modules\Records;
 
 use App\Core\Activity\Activity;
+use App\Core\Content\ContentScope;
 use App\Core\Content\ContentType;
 use App\Core\Content\Types;
 use App\Core\Exceptions\DomainException;
@@ -89,6 +90,10 @@ final class RecordsController extends Controller
         [$type, $id] = $this->target($this->input($request));
         $this->authorizeHide($request, $type);
         $row = $this->row($type, $id, false);
+        // Kapsam (ContentScope): "herkesin içeriği" yetkisi yoksa yalnızca kendi kaydı; başkasınınki yokmuş gibi (404).
+        if (RecordKinds::get($type) === null) {
+            ContentScope::assert($request->user(), $this->handler($type), $id);
+        }
         $title = $this->title($type, $row);
 
         if (($kind = RecordKinds::get($type)) !== null && $kind['purge'] !== null) {

@@ -51,6 +51,25 @@ class ContentScopeTest extends TestCase
         $this->assertNotContains(Capability::ALL_CONTENT, Roles::capsOf('author'));
     }
 
+    public function test_overview_and_delete_stay_in_the_scope(): void
+    {
+        // Elle kurulan rol: Genel bakış, blog, silme; "herkesin içeriği" yok.
+        $role = Roles::create(['label' => 'Kendi yazıları', 'caps' => [Capability::ACCESS_PANEL, Capability::VIEW_OVERVIEW, Capability::MANAGE_POSTS, Capability::DELETE_CONTENT]]);
+        $ayse = $this->as($role['slug'], 'ayse');
+        $ali = $this->as('author', 'ali');
+        $mine = $this->postJson('/v1/admin/content/posts', $this->body('Ayşe yazdı'), $ayse)->assertCreated()->json('id');
+        $other = $this->postJson('/v1/admin/content/posts', $this->body('Ali taslağı'), $ali)->assertCreated()->json('id');
+
+        // Genel bakış › Son değişenler: başkasının taslağının adı görünmez.
+        $widgets = array_column($this->getJson('/v1/admin/dashboard?surface=app', $ayse)->assertOk()->json('widgets'), null, 'key');
+        $this->assertSame(['Ayşe yazdı'], array_column($widgets['recent']['data']['items'], 'title'));
+
+        // Silinenler'e taşıma: başkasının kaydı yokmuş gibi.
+        $this->postJson('/v1/records/hide', ['type' => 'post', 'id' => $other], $ayse)->assertNotFound();
+        $this->assertNull(DB::table('posts')->where('id', $other)->value('deleted_at'));
+        $this->postJson('/v1/records/hide', ['type' => 'post', 'id' => $mine], $ayse)->assertOk();
+    }
+
     public function test_panel_records_belong_to_their_creator(): void
     {
         $role = Roles::create(['label' => 'Proje yazarı', 'caps' => [Capability::ACCESS_PANEL, 'km_manage_projects']]);

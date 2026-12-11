@@ -2,6 +2,7 @@
 
 namespace App\Modules\Site;
 
+use App\Core\Content\ContentScope;
 use App\Core\Content\EdgeCache;
 use App\Core\Content\PageCache;
 use App\Core\Content\Types;
@@ -19,6 +20,7 @@ use App\Core\Settings\SettingDefinition;
 use App\Core\Settings\SettingsService;
 use App\Core\Support\Clock;
 use App\Core\Support\PanelUrl;
+use App\Modules\Auth\Models\User;
 use App\Modules\Media\MediaUsage;
 use App\Modules\Site\Blocks\Layouts;
 use App\Modules\Site\Legal\LegalData;
@@ -109,10 +111,15 @@ final class SiteModule extends Module implements Boots, ProvidesContentTypes, Pr
                 }],
             ['key' => 'recent', 'surface' => 'app', 'label' => 'Son değişenler', 'icon' => 'clock', 'type' => 'list', 'size' => 'md', 'order' => 20, 'can' => Types::capabilities(),
                 'description' => 'En son düzenlenen kayıtlar.',
-                'data' => static function () use ($statuses) {
+                'data' => static function (array $ctx) use ($statuses) {
+                    // Kişinin düzenleyebildiği türler, kapsamında (ContentScope): başkasının taslağının adı görünmez.
+                    $user = User::query()->find((int) $ctx['user']);
                     $rows = [];
                     foreach (Types::editable() as $name => $type) {
-                        foreach ($type->adminList() as $row) {
+                        if (! ($ctx['can'])($type->capability())) {
+                            continue;
+                        }
+                        foreach (ContentScope::list($user, $type) as $row) {
                             $rows[] = ['type' => $name, 'singular' => MessageCatalog::text($type->labels()[1])] + $row;
                         }
                     }

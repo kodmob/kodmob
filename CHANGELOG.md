@@ -6,6 +6,18 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 6.0.2 — 2026-12-11
+
+### Düzeltildi
+
+- **App'in üst çubuğunda geniş ekranda zil ve kullanıcı sağa yaslanmıyordu:** ortak kabuğun boşluğu geniş ekranda
+  gizliydi, o genişliği yalnızca yönetimin arama kutusu dolduruyordu. Arama bloğunun (`topbarSearch`) varsayılanı artık
+  geniş ekranda boşluk; aramayı koyan yüzey onu değiştirir (`tests/shell-topbar.test.mjs`).
+- **Kapsam politikası iki yerde atlanıyordu (6.0):** Genel bakış › Son değişenler bütün türlerin kayıtlarını, Silinenler'e
+  taşıma (`POST /records/hide`) başkasının kaydını da kabul ediyordu. "Herkesin içeriği" yetkisi olmayan kişi artık
+  yalnızca düzenleyebildiği türlerde kendi kayıtlarını görür ve siler; başkasınınki yokmuş gibi (404). Hazır rollerde
+  açık yoktu (silme ve Genel bakış yetkisi Editör'de, o da herkesin içeriğini görür); elle kurulan rollerde vardı.
+
 ## 6.0.1 — 2026-12-10
 
 ### Düzeltildi
