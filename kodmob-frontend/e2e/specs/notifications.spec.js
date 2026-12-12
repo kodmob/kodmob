@@ -50,11 +50,11 @@ test('bildirimler: zilden sayfaya, süzgeç, okundu / okunmadı, sil', async ({ 
     await expect(page).toHaveURL(/\/yonetim\/bildirimler$/);
     await item.getByRole('button', { name: 'Sil' }).click();
     await expect(item).toHaveCount(0);
-    expect((await api.get('/notifications?surface=manage&page=1&kind=brief')).json.items.some((n) => n.title.includes(name))).toBe(false);
+    expect((await api.get('/notifications?surface=manage&kind=brief')).json.items.some((n) => n.title.includes(name))).toBe(false);
     if (await page.locator('[data-testid=notifications-clear]').isEnabled()) {
         await page.locator('[data-testid=notifications-clear]').click();
         await confirmYes(page);
-        await expect.poll(async () => (await api.get('/notifications?surface=manage&page=1&status=read')).json.total).toBe(0);
+        await expect.poll(async () => (await api.get('/notifications?surface=manage&counts=1&status=read')).json.total).toBe(0);
     }
     expect(errors()).toEqual([]);
 });

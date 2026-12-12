@@ -22,20 +22,27 @@ class NotificationsTest extends TestCase
         $service->create($me, 'seo.broken_link', 'Kırık bağlantı');
         $service->markRead($me, [$order]);
 
-        $page = $this->getJson('/v1/notifications?page=1&per_page=2', $admin)->assertOk();
-        $page->assertJsonPath('total', 5)->assertJsonPath('pages', 3)->assertJsonPath('unread', 4)->assertJsonCount(2, 'items');
+        $page = $this->getJson('/v1/notifications?counts=1&limit=2', $admin)->assertOk();
+        $page->assertJsonPath('total', 5)->assertJsonPath('unread', 4)->assertJsonCount(2, 'items');
         $page->assertJsonPath('items.0.title', 'Kırık bağlantı');
         $this->assertSame(['brief' => 3, 'commerce' => 1, 'seo' => 1], array_column($page->json('kinds'), 'count', 'key'));
         $this->assertSame('Talepler', $page->json('kinds.0.label'));
 
-        $this->getJson('/v1/notifications?page=2&per_page=2', $admin)->assertJsonPath('items.0.title', 'Talep 3');
-        $this->getJson('/v1/notifications?page=1&kind=brief', $admin)->assertJsonPath('total', 3);
-        $this->getJson('/v1/notifications?page=1&status=read', $admin)->assertJsonPath('total', 1)->assertJsonPath('items.0.title', 'Sipariş');
-        $this->getJson('/v1/notifications?page=1&status=unread&kind=commerce', $admin)->assertJsonPath('total', 0);
+        // "Daha fazla": imleçle sonraki dilim (sayılar yalnızca ilk dilimde), son dilimde next yok.
+        $second = $this->getJson('/v1/notifications?counts=1&limit=2&cursor='.$page->json('next'), $admin)->assertOk();
+        $second->assertJsonPath('items.0.title', 'Talep 3')->assertJsonMissingPath('total')->assertJsonMissingPath('kinds');
+        $third = $this->getJson('/v1/notifications?limit=2&cursor='.$second->json('next'), $admin)->assertJsonCount(1, 'items');
+        $this->assertSame(['Talep 1', null], [$third->json('items.0.title'), $third->json('next')]);
+        $this->getJson('/v1/notifications?cursor=bozuk*', $admin)->assertStatus(422)->assertJsonStructure(['details' => ['fields' => ['cursor']]]);
+        $this->getJson('/v1/notifications?limit=sifir', $admin)->assertStatus(422);
+
+        $this->getJson('/v1/notifications?counts=1&kind=brief', $admin)->assertJsonPath('total', 3);
+        $this->getJson('/v1/notifications?counts=1&status=read', $admin)->assertJsonPath('total', 1)->assertJsonPath('items.0.title', 'Sipariş');
+        $this->getJson('/v1/notifications?counts=1&status=unread&kind=commerce', $admin)->assertJsonPath('total', 0);
         // Geçersiz tür adı süzgeç sayılmaz.
-        $this->getJson('/v1/notifications?page=1&kind=%25', $admin)->assertJsonPath('total', 5);
-        // Zil eski biçimde kalır.
-        $this->getJson('/v1/notifications', $admin)->assertOk()->assertJsonMissingPath('total')->assertJsonPath('unread', 4);
+        $this->getJson('/v1/notifications?counts=1&kind=%25', $admin)->assertJsonPath('total', 5);
+        // Zil sayıları istemez.
+        $this->getJson('/v1/notifications', $admin)->assertOk()->assertJsonMissingPath('total')->assertJsonPath('unread', 4)->assertJsonPath('next', null);
     }
 
     public function test_unread_and_delete_touch_only_own_notifications(): void
@@ -55,11 +62,11 @@ class NotificationsTest extends TestCase
 
         // Okunmuşların hepsi: B gider, okunmamış A kalır.
         $this->postJson('/v1/notifications/delete', ['read' => true], $admin)->assertJsonPath('deleted', 1)->assertJsonPath('unread', 1);
-        $this->assertSame(['A'], array_column($this->getJson('/v1/notifications?page=1', $admin)->json('items'), 'title'));
+        $this->assertSame(['A'], array_column($this->getJson('/v1/notifications', $admin)->json('items'), 'title'));
         $this->postJson('/v1/notifications/delete', ['ids' => [$a]], $admin)->assertJsonPath('deleted', 1);
-        $this->getJson('/v1/notifications?page=1', $admin)->assertJsonPath('total', 0);
+        $this->getJson('/v1/notifications?counts=1', $admin)->assertJsonPath('total', 0);
 
-        $this->assertSame(['Editörün'], array_column($this->getJson('/v1/notifications?page=1', $editor)->json('items'), 'title'));
+        $this->assertSame(['Editörün'], array_column($this->getJson('/v1/notifications', $editor)->json('items'), 'title'));
     }
 
     public function test_system_notifications_ring_in_manage_personal_ones_in_the_app(): void
@@ -76,7 +83,7 @@ class NotificationsTest extends TestCase
         $this->assertSame(['Yeni kayıt onay bekliyor'], $titles('?surface=manage', $admin), 'yetkiye gönderilen: yönetimin zili');
         $this->assertSame(['Size görev atandı'], $titles('?surface=app', $admin), 'kişiye gönderilen: app\'in zili');
         $this->assertSame(['Size görev atandı', 'Yeni kayıt onay bekliyor'], $titles('', $admin), 'yüzeysiz: ikisi (6.0 öncesi istemciler)');
-        $this->getJson('/v1/notifications?surface=app&page=1', $admin)->assertJsonPath('total', 1)->assertJsonPath('unread', 1)->assertJsonPath('kinds.0.key', 'task');
+        $this->getJson('/v1/notifications?surface=app&counts=1', $admin)->assertJsonPath('total', 1)->assertJsonPath('unread', 1)->assertJsonPath('kinds.0.key', 'task');
 
         // "Hepsini okundu say" ve "okunmuşları sil" kendi yüzeyinde kalır.
         $this->postJson('/v1/notifications/read', ['all' => true, 'surface' => 'app'], $admin)->assertJsonPath('unread', 0);

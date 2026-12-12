@@ -21,7 +21,7 @@ import { t, uiLanguage } from '../shell/i18n.js';
 export const QUICK_MAX = 12;
 
 /** Hiç düzenlemeyen kişinin Hızlı İşlemler'i (yetkisi olmayanlar görünmez). */
-export const DEFAULT_QUICK = ['posts-new', 'briefs', 'builder', 'seo-redirects', 'users', 'history'];
+export const DEFAULT_QUICK = ['posts-new', 'media', 'builder', 'seo-redirects', 'users', 'history'];
 
 const BY_KEY = new Map(PAGES.map((p) => [p.key, p]));
 

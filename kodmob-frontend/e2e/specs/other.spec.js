@@ -6,8 +6,8 @@ import { test, expect } from '@playwright/test';
 import { apiClient, consoleErrors, login, requires } from '../helpers.js';
 
 test('Tüm İşlemler: kartlar ve kişiye özel Hızlı İşlemler', async ({ page, request }) => {
-    // Varsayılan Hızlı İşlemler'de Talepler var (DEFAULT_QUICK): paketi olmayan kurulumda sayılar tutmaz.
-    await requires(request, { modules: ['sms', 'briefs'] });
+    // SMS ayarları kartı yıldızlanır (sms modülü).
+    await requires(request, { modules: ['sms'] });
     const errors = consoleErrors(page);
     const api = await apiClient(request);
     expect((await api.del('/me/quick-actions')).status).toBe(200);
@@ -45,7 +45,7 @@ test('Tüm İşlemler: kartlar ve kişiye özel Hızlı İşlemler', async ({ pa
     await expect(quick.nth(5)).toHaveAttribute('data-quick', 'settings-sms');
     await page.locator('[data-quick=posts-new] button[aria-label$="çıkar"]').click();
     await expect(quick).toHaveCount(6);
-    await expect.poll(async () => (await api.get('/me/quick-actions')).json.keys).toEqual(['briefs', 'builder', 'seo-redirects', 'users', 'settings-sms', 'history']);
+    await expect.poll(async () => (await api.get('/me/quick-actions')).json.keys).toEqual(['media', 'builder', 'seo-redirects', 'users', 'settings-sms', 'history']);
 
     // Varsayılana dön.
     await page.click('[data-testid=quick-reset]');

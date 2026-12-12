@@ -8,6 +8,7 @@ use App\Core\Hooks\ProvidesHealth;
 use App\Core\Hooks\ProvidesPersonalData;
 use App\Core\Hooks\ProvidesWidgets;
 use App\Core\Hooks\Schedules;
+use App\Core\Http\CursorQuery;
 use App\Core\Http\MessageCatalog;
 use App\Core\Module;
 use App\Core\Push\Fcm;
@@ -30,7 +31,7 @@ final class NotificationsModule extends Module implements ErasesPersonalData, Pr
             ['key' => 'notifications', 'surface' => 'both', 'label' => 'Bildirimler', 'icon' => 'bell', 'type' => 'list', 'size' => 'sm', 'order' => 15,
                 'link' => ['route' => 'notifications', 'label' => 'Tümü'],
                 'data' => static function (array $ctx) {
-                    $page = (new NotificationService)->page((int) $ctx['user'], 1, 5, 'unread', '', 'manage');
+                    $page = (new NotificationService)->feed((int) $ctx['user'], new CursorQuery(null, 5), 'unread', '', 'manage');
 
                     return ['empty' => MessageCatalog::text('Okunmamış bildiriminiz yok.'), 'note' => $page['unread'] ? MessageCatalog::format('{count} okunmamış bildirim.', ['count' => $page['unread']]) : '', 'items' => array_map(static fn ($n) => [
                         'title' => $n['title'], 'meta' => $n['message'], 'time' => $n['created_at'], 'url' => $n['url'] ?: null,

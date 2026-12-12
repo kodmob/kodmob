@@ -134,10 +134,14 @@ export const statusTabs = () => [
     { key: 'read', label: t('notifications.read') },
 ];
 
+/** Bildirimler sayfasının dilimi; yenilemede yüklenen kadarı yeniden istenir (en çok sunucunun sınırı). */
+const SLICE = 20;
+const MAX_SLICE = 100;
+
 /**
- * Bildirimler sayfası: kişinin bu yüzeydeki bütün bildirimleri, sayfa sayfa. Üstte Tümü / Okunmamış / Okunmuş ve türe
- * göre süzgeç (adreste `?durum=okunmamis&tur=brief`); tek tek ya da seçerek okundu / okunmadı say, sil; okunmuşların
- * hepsini temizle. `pageUrl(query)`: bu sayfanın adresi.
+ * Bildirimler sayfası: kişinin bu yüzeydeki bütün bildirimleri, yeniden eskiye; "Daha fazla göster" sunucunun imleciyle
+ * (`next`). Üstte Tümü / Okunmamış / Okunmuş ve türe göre süzgeç (adreste `?durum=okunmamis&tur=brief`); tek tek ya da
+ * seçerek okundu / okunmadı say, sil; okunmuşların hepsini temizle. `pageUrl(query)`: bu sayfanın adresi.
  */
 export function notificationsPage(route, { api, pageUrl, navigate, replaceUrl, refresh }) {
     return {
@@ -145,11 +149,10 @@ export function notificationsPage(route, { api, pageUrl, navigate, replaceUrl, r
         statusTabs: statusTabs(),
         status: STATUS[route.query?.durum] || '',
         kind: /^[a-z0-9_]+$/.test(route.query?.tur || '') ? route.query.tur : '',
-        page: Math.max(1, Number(route.query?.sayfa) || 1),
         items: [],
+        next: null,
         kinds: [],
         total: 0,
-        pages: 0,
         unread: 0,
         selected: [],
         loading: false,
@@ -182,24 +185,24 @@ export function notificationsPage(route, { api, pageUrl, navigate, replaceUrl, r
             this.$store.panel.unreadNotifications = this.unread;
         },
 
+        params(extra = {}) {
+            const params = { ...extra };
+            if (this.status) params.status = this.status;
+            if (this.kind) params.kind = this.kind;
+            return params;
+        },
+
+        /** Baştan yükler; yenilemede (`quiet`) gösterilen kadarını, sayılarla. */
         async load(quiet = false) {
             if (this.loading) return;
             this.loading = !quiet;
             try {
-                const params = { page: this.page, per_page: 20 };
-                if (this.status) params.status = this.status;
-                if (this.kind) params.kind = this.kind;
-                const res = await api.page(params);
-                // Sayfa boşaldıysa (son öğeler silindi) bir önceki sayfaya.
-                if (!res.items.length && this.page > 1 && res.pages < this.page) {
-                    this.page = Math.max(1, res.pages);
-                    this.loading = false;
-                    return this.load(quiet);
-                }
+                const limit = quiet ? Math.min(MAX_SLICE, Math.max(SLICE, this.items.length)) : SLICE;
+                const res = await api.page(this.params({ counts: 1, limit }));
                 this.items = res.items || [];
+                this.next = res.next || null;
                 this.kinds = res.kinds || [];
                 this.total = res.total || 0;
-                this.pages = res.pages || 0;
                 this.selected = this.selected.filter((id) => this.items.some((n) => n.id === id));
                 this.setUnread(res.unread);
                 this.loaded = true;
@@ -210,21 +213,32 @@ export function notificationsPage(route, { api, pageUrl, navigate, replaceUrl, r
             }
         },
 
-        /** Süzgeç ya da sayfa değişti: adres güncellenir, liste yeniden gelir. */
+        /** "Daha fazla göster": sonraki dilim, listenin sonuna. */
+        async more() {
+            if (this.loading || !this.next) return;
+            this.loading = true;
+            try {
+                const res = await api.page(this.params({ limit: SLICE, cursor: this.next }));
+                const seen = new Set(this.items.map((n) => n.id));
+                this.items = [...this.items, ...(res.items || []).filter((n) => !seen.has(n.id))];
+                this.next = res.next || null;
+                this.setUnread(res.unread);
+            } catch (error) {
+                toast.error(error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        /** Süzgeç değişti: adres güncellenir, liste baştan gelir. */
         go(changes) {
             Object.assign(this, changes);
-            if (!('page' in changes)) this.page = 1;
             this.selected = [];
             const query = {};
             if (this.status) query.durum = STATUS_SLUG[this.status];
             if (this.kind) query.tur = this.kind;
-            if (this.page > 1) query.sayfa = this.page;
             replaceUrl(pageUrl(query));
             this.load();
-        },
-
-        goPage(page) {
-            this.go({ page: Math.min(Math.max(1, page), this.pages || 1) });
         },
 
         toggleAll() {

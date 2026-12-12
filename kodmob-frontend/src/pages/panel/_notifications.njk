@@ -92,7 +92,9 @@
       </template>
     </ul>
 
-    {% include "pages/panel/_pager.njk" %}
+    <div class="border-t border-line px-4 py-3 text-center" x-show="next" x-cloak>
+      <button type="button" class="btn btn-ghost btn-sm" @click="more()" :disabled="loading" x-t="ui.loadMore" data-testid="notifications-more"></button>
+    </div>
   </div>
   <p class="text-xs text-muted" x-t="notifications.retention"></p>
 </div>

@@ -2,6 +2,7 @@
 
 namespace App\Core\Http\Middleware;
 
+use App\Core\Http\CursorQuery;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
  * GET yanıtı:
  *
  * - `paged` ucundan geliyorsa ListResult biçiminde olmalı (`total`, `page`, `per_page`);
- * - `bounded` (sınırlı küme) ya da `cursor` (kronolojik akış) ucundan geliyorsa en çok Bounded::MAX satır;
+ * - `cursor` (kronolojik akış) ucundan geliyorsa CursorResult biçiminde (`next`), en çok CursorQuery::MAX_LIMIT satır;
+ * - `bounded` (sınırlı küme) ucundan geliyorsa en çok Bounded::MAX satır;
  * - üçü de değilse test düşer: uç sayfalanmalı ya da gerekçesiyle sınırlı küme / akış sayılmalı.
  *
  * Böylece yeni bir liste ucu (çatıda ya da pakette) sayfasız kalamaz; test takımı her ucu zaten çağırıyor. Projenin
@@ -42,7 +44,14 @@ final class ListContract
             if ($missing !== []) {
                 throw new \LogicException("{$where}: sayfalı liste yanıtında ".implode(', ', $missing).' yok (ListResult döndürün).');
             }
-        } elseif ($has('bounded', Bounded::class) || $has('cursor', Cursor::class)) {
+        } elseif ($has('cursor', Cursor::class)) {
+            if (! array_key_exists('next', $data)) {
+                throw new \LogicException("{$where}: akış yanıtında next yok (CursorResult döndürün).");
+            }
+            if (count($data['items']) > CursorQuery::MAX_LIMIT) {
+                throw new \LogicException("{$where}: ".count($data['items']).' satır döndürdü (akış dilimi en çok '.CursorQuery::MAX_LIMIT.').');
+            }
+        } elseif ($has('bounded', Bounded::class)) {
             if (count($data['items']) > Bounded::MAX) {
                 throw new \LogicException("{$where}: ".count($data['items']).' satır döndürdü (sınırlı küme ve akış en çok '.Bounded::MAX.'); uç sayfalanmalı.');
             }

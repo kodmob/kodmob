@@ -420,7 +420,7 @@ class PanelLanguageTest extends TestCase
         $this->assertSame('3 kırık iç bağlantı', $read($admin)['seo.broken_link']['title']);
 
         // Bildirimler sayfasının tür süzgeci de.
-        $kinds = array_column($this->getJson('/v1/notifications?page=1', $admin + [UiLanguage::HEADER => 'en'])->assertOk()->json('kinds'), 'label', 'key');
+        $kinds = array_column($this->getJson('/v1/notifications?counts=1', $admin + [UiLanguage::HEADER => 'en'])->assertOk()->json('kinds'), 'label', 'key');
         $this->assertSame(['seo' => 'SEO', 'brief' => 'Requests'], [...array_intersect_key($kinds, ['seo' => 1]), ...array_intersect_key($kinds, ['brief' => 1])]);
     }
 

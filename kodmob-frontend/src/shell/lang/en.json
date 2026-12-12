@@ -147,6 +147,7 @@
     "settings": "Settings"
   },
   "ui": {
+    "loadMore": "Show more",
     "search": "Search",
     "delete": "Delete",
     "download": "Download",

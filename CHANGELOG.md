@@ -6,6 +6,37 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 6.3.0 — 2026-12-12
+
+### Eklendi
+
+- **Akışlar imleçle (`cursor`):** kronolojik listeler sayfa numarası yerine sunucunun imleciyle dilim dilim gelir:
+  yanıt `{ items, next }`, "Daha fazla göster" `?cursor=<next>` ister; araya yeni kayıt girse de dilimler kaymaz.
+  Ortak parçalar `CursorQuery` (ara katman doğrular, hatalı imleç ya da boy 422) ve `CursorResult::fromQuery()`
+  (birden çok sütunlu sıralama, yön sütun başına). Testlerde `ListContract` `cursor` ucunun `next` döndürdüğünü denetler.
+- **Bildirimler ve Duyurular imleçle:** Bildirimler sayfası (yönetim ve app) sayfa düğmeleri yerine "Daha fazla
+  göster"; süzgeç sayıları yalnızca sayfa isteyince (`counts=1`), zil istemez. App'in Duyurular sayfası "Daha fazla
+  göster"; açılır pencere yalnızca kendisine düşenleri ister (`popup=1`), okunmamış sayısı listenin dışında sayılır.
+- **Paketlerin akışları imleçle:** Mesajlar'ın konuşma listesi, Sosyal akış ve gönderinin yorumları ("Önceki
+  yorumlar": ilk dilim en yeniler), Mağaza'nın Siparişlerim'i "Daha fazla göster" ile; eski `before` / `more` biçimi
+  `cursor` / `next` oldu. Mesajlar ve Sosyal 3.2.0, Mağaza 2.2.0 (6.3 ister).
+
+### Düzeltildi
+
+- **App'teki iş sayfası yönetimdeki paket sayfasına bağlanır:** app'te açılan Görevler'de ekin "Haritada göster"i
+  "Harita araçları bu projede kapalı" diyordu (Harita araçları yönetim sayfası). App'in SDK'sı (`href`, `hasRoute`)
+  paketlerin yalnızca yönetimde olan sayfalarını da bilir; adres sayfa yenilenerek açılır.
+- **Varsayılan Hızlı İşlemler:** app'e taşınan Talepler yerine Ortam kitaplığı (yönetimde beş kart görünüyordu).
+
+### Değişti
+
+- **Değişiklik akışı (`changes`) `bounded`:** `since` ile ileri giden eşitleme, yanıtı `Changes::LIMIT` ile kesilir.
+
+### Yükseltme
+
+- `GET /notifications`'ın `page` / `per_page` biçimi kalktı (`total`, `pages` yok): `cursor`, `limit`, `counts=1`.
+  Yalnızca bu uca kendi istemcisiyle sayfa soran varsa güncellemeli; zil biçimi (`items`, `unread`) aynı.
+
 ## 6.2.0 — 2026-12-12
 
 ### Eklendi

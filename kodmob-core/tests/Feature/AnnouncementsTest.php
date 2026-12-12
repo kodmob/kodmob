@@ -65,6 +65,27 @@ class AnnouncementsTest extends TestCase
         $this->assertSame(1, DB::table('announcement_reads')->where('user_id', DB::table('users')->where('username', 'yeni-uye')->value('id'))->count());
     }
 
+    public function test_feed_is_cursor_paged_with_pinned_first(): void
+    {
+        $admin = $this->customerAdmin();
+        $member = $this->as(Roles::MEMBER, 'uye');
+        DB::table('users')->where('username', 'uye')->update(['created_at' => Clock::later('-1 day')]);
+        foreach (['Birinci', 'İkinci', 'Üçüncü'] as $i => $title) {
+            $this->postJson('/v1/announcements', ['title' => $title, 'body' => 'Sıradaki duyuru.', 'pinned' => $i === 0, 'starts_at' => substr(Clock::later('-'.(3 - $i).' minutes'), 0, 16)], $admin)->assertCreated();
+        }
+        $this->postJson('/v1/announcements', ['title' => 'Eski', 'body' => 'Hesaptan önce.', 'starts_at' => Clock::later('-2 days')], $admin)->assertCreated();
+
+        // Sabitlenen üstte, sonra yeniden eskiye; dilimler kaymadan, son dilimde next yok.
+        $first = $this->getJson('/v1/announcements?limit=2', $member)->assertOk()->assertJsonPath('unread', 4);
+        $this->assertSame(['Birinci', 'Üçüncü'], array_column($first->json('items'), 'title'));
+        $last = $this->getJson('/v1/announcements?limit=2&cursor='.$first->json('next'), $member)->assertOk();
+        $this->assertSame(['İkinci', 'Eski'], array_column($last->json('items'), 'title'));
+        $this->assertNull($last->json('next'));
+
+        // Açılır pencere yalnızca hesaptan sonra yayına girenleri ister.
+        $this->assertSame(['Birinci', 'Üçüncü', 'İkinci'], array_column($this->getJson('/v1/announcements?popup=1', $member)->json('items'), 'title'));
+    }
+
     public function test_validation_and_permission(): void
     {
         $admin = $this->customerAdmin();

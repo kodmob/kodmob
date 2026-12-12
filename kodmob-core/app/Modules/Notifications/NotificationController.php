@@ -3,15 +3,16 @@
 namespace App\Modules\Notifications;
 
 use App\Core\Http\Controller;
+use App\Core\Http\CursorQuery;
 use Illuminate\Http\Request;
 
 /**
  * Kişinin kendi bildirimleri (yetki gerekmez; her kullanıcı yalnızca kendisininkini görür). `surface` (manage | app)
  * hangi zilin (6.0, K56): yönetim `manage`, app `app` gönderir; verilmezse ikisi (6.0 öncesi istemciler).
  *
- *   GET  /notifications?surface=app            { items, unread } (zil; son 30, `limit`)
- *   GET  /notifications?surface=app&page=1     Bildirimler sayfası: { items, total, page, per_page, pages, unread, kinds }
- *                                              (`per_page`, `status` = unread | read, `kind` = türün ilk parçası)
+ *   GET  /notifications?surface=app            { items, next, unread } yeniden eskiye, imleçle (zil; `limit`, varsayılan
+ *                                              30; "Daha fazla" `?cursor=<next>`); `status` = unread | read, `kind` = türün
+ *                                              ilk parçası. `counts=1` (Bildirimler sayfası): ilk dilimde `total` ve `kinds`.
  *   POST /notifications/read       { ids: [1, 2] } ya da { all: true, surface } → { unread }
  *   POST /notifications/unread     { ids: [1, 2], surface } → { unread }
  *   POST /notifications/delete     { ids: [1, 2] } ya da { read: true, surface } (okunmuşların hepsi) → { deleted, unread }
@@ -20,14 +21,8 @@ final class NotificationController extends Controller
 {
     public function index(Request $request): array
     {
-        $service = new NotificationService;
-        $userId = (int) $request->user()->id;
-        $surface = self::surface($request->query('surface'));
-        if ($request->query->has('page')) {
-            return $service->page($userId, (int) $request->query('page', 1), (int) $request->query('per_page', 20), (string) $request->query('status', ''), (string) $request->query('kind', ''), $surface);
-        }
-
-        return $service->forUser($userId, (int) $request->query('limit', 30), $surface);
+        return (new NotificationService)->feed((int) $request->user()->id, CursorQuery::fromRequest($request, 30),
+            (string) $request->query('status', ''), (string) $request->query('kind', ''), self::surface($request->query('surface')), $request->boolean('counts'));
     }
 
     public function read(Request $request): array

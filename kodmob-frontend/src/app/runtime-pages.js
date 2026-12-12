@@ -19,6 +19,8 @@ import { loadPageParts, useRuntimeTypes } from '../panel/runtime-pages.js';
 
 let PAGES = [];
 let SHELL = [];
+/** Paketlerin yalnızca yönetimdeki sayfaları: anahtar → { tr, en, param } (app'ten oraya bağlantı; ör. Harita araçları). */
+let MANAGE = new Map();
 const TEMPLATES = new Map();
 const STYLES = new Set();
 
@@ -42,8 +44,16 @@ export function workPage(p) {
 
 /** Sayfa listesini doğrudan verir (Node testleri; tarayıcıda sunucu verir). `work`: yönetimin `surface: app` sayfaları. */
 export function useAppPages(pages, work = []) {
-    PAGES = [...(Array.isArray(pages) ? pages : []), ...(Array.isArray(work) ? work : []).filter((p) => p?.surface === 'app').map(workPage)];
+    const all = Array.isArray(work) ? work : [];
+    PAGES = [...(Array.isArray(pages) ? pages : []), ...all.filter((p) => p?.surface === 'app').map(workPage)];
+    MANAGE = new Map(all.filter((p) => p?.key && p.path && p.surface !== 'app').map((p) => {
+        const [tr, param] = splitPath(p.path);
+        return [p.key, { tr, en: splitPath(p.en || p.path)[0], param }];
+    }));
 }
+
+/** Paketin yönetimdeki sayfası (app'te karşılığı yoksa; yoksa undefined). */
+export const managePage = (key) => MANAGE.get(key);
 
 /** Sunucunun listesi (bir kez; app'in giriş dosyası bekler). */
 export async function fetchAppPages() {

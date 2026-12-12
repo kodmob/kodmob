@@ -11,7 +11,7 @@ import { whileVisible } from '../shell/notifications.js';
 import { navigate } from './routes.js';
 
 const api = {
-    list: () => http.get('/announcements'),
+    list: (query = {}) => http.get('/announcements', query),
     read: (body) => http.post('/announcements/read', body),
 };
 
@@ -48,7 +48,7 @@ export function kmAnnouncementPopup() {
 
         async load() {
             try {
-                const items = (await api.list()).items || [];
+                const items = (await api.list({ popup: 1 })).items || [];
                 // Eskiden yeniye: önce yayına gireni göster.
                 this.queue = items.filter((a) => a.popup).sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
                 if (!this.current || !this.queue.some((a) => a.id === this.current.id)) this.current = this.queue[0] || null;
@@ -76,7 +76,9 @@ export function kmAnnouncementsPage() {
     return {
         fmt,
         loading: true,
+        loadingMore: false,
         items: [],
+        next: null,
         unread: 0,
 
         async init() {
@@ -87,11 +89,29 @@ export function kmAnnouncementsPage() {
             try {
                 const data = await api.list();
                 this.items = data.items || [];
+                this.next = data.next || null;
                 this.unread = data.unread || 0;
             } catch (error) {
                 toast.error(error);
             } finally {
                 this.loading = false;
+            }
+        },
+
+        /** "Daha fazla göster": sunucunun imleciyle sonraki dilim. */
+        async more() {
+            if (this.loadingMore || !this.next) return;
+            this.loadingMore = true;
+            try {
+                const data = await api.list({ cursor: this.next });
+                const seen = new Set(this.items.map((a) => a.id));
+                this.items = [...this.items, ...(data.items || []).filter((a) => !seen.has(a.id))];
+                this.next = data.next || null;
+                this.unread = data.unread || 0;
+            } catch (error) {
+                toast.error(error);
+            } finally {
+                this.loadingMore = false;
             }
         },
 

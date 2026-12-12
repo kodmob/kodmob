@@ -2,7 +2,8 @@
 
 namespace App\Modules\Notifications;
 
-use App\Core\Database\Paged;
+use App\Core\Http\CursorQuery;
+use App\Core\Http\CursorResult;
 use App\Core\Http\MessageCatalog;
 use App\Core\Http\Translatable;
 use App\Core\Http\UiLanguage;
@@ -40,8 +41,6 @@ use Illuminate\Support\Facades\DB;
 final class NotificationService
 {
     public const KEEP_DAYS = 90;
-
-    private const LIST_LIMIT = 50;
 
     /** Bildirimin yüzeyi: yönetimin zili ya da app'in zili. */
     public const SURFACES = ['manage', 'app'];
@@ -105,26 +104,15 @@ final class NotificationService
         return $id;
     }
 
-    /** @return array{items:list<array>,unread:int} */
-    public function forUser(int $userId, int $limit = 30, string $surface = ''): array
-    {
-        $rows = $this->mine($userId, $surface)->orderByDesc('id')->limit(max(1, min(self::LIST_LIMIT, $limit)))->get();
-
-        return [
-            'items' => $rows->map(fn ($row) => $this->present((array) $row))->all(),
-            'unread' => $this->unread($userId, $surface),
-        ];
-    }
-
     /**
-     * Bildirimler sayfası: sayfalı, `status` (unread | read) ve `kind` (türün ilk parçası) süzgeçli; türlerin sayısıyla.
+     * Kişinin bildirimleri, yeniden eskiye imleçle (zil ve Bildirimler sayfası; CursorResult): `status` (unread | read)
+     * ve `kind` (türün ilk parçası) süzgeçli. `$counts` (sayfa ister, zil istemez) ilk dilimde (imleç yokken) süzgece
+     * uyanların sayısını (`total`) ve türlerin sayısını (`kinds`) da ekler; sonraki dilimler yalnızca satır ve `next`.
      *
-     * @return array{items:list<array>,total:int,page:int,per_page:int,pages:int,unread:int,kinds:list<array{key:string,label:string,count:int}>}
+     * @return array{items:list<array>,next:?string,unread:int,total?:int,kinds?:list<array{key:string,label:string,count:int}>}
      */
-    public function page(int $userId, int $page = 1, int $perPage = 20, string $status = '', string $kind = '', string $surface = ''): array
+    public function feed(int $userId, CursorQuery $cursor, string $status = '', string $kind = '', string $surface = '', bool $counts = false): array
     {
-        $perPage = max(1, min(self::LIST_LIMIT, $perPage));
-        $page = max(1, $page);
         $query = $this->mine($userId, $surface);
         if ($status === 'unread' || $status === 'read') {
             $query->where('is_read', $status === 'read' ? 1 : 0);
@@ -133,21 +121,25 @@ final class NotificationService
         if ($kind !== '' && preg_match('/^[a-z0-9_]{1,40}$/', $kind)) {
             $query->where(static fn ($q) => $q->where('type', $kind)->orWhere('type', 'like', $kind.'.%'));
         }
-        $paged = Paged::of($query->orderByDesc('id'), $page, $perPage, fn ($row) => $this->present((array) $row));
+        $first = $counts && $cursor->after === null ? ['total' => (clone $query)->count()] : [];
+        $feed = CursorResult::fromQuery($query, $cursor, ['id' => 'desc'], fn ($row) => $this->present((array) $row));
+        if ($first === []) {
+            return $feed + ['unread' => $this->unread($userId, $surface)];
+        }
 
-        $counts = [];
+        $byKind = [];
         foreach ($this->mine($userId, $surface)->select('type', DB::raw('count(*) as n'))->groupBy('type')->get() as $row) {
             $key = strtok((string) $row->type, '.') ?: 'other';
-            $counts[$key] = ($counts[$key] ?? 0) + (int) $row->n;
+            $byKind[$key] = ($byKind[$key] ?? 0) + (int) $row->n;
         }
         $kinds = [];
-        foreach ($counts as $key => $count) {
+        foreach ($byKind as $key => $count) {
             $kinds[] = ['key' => $key, 'label' => self::kindLabel($key) ?? MessageCatalog::text((string) (Modules::optional()[$key]->label ?? ucfirst($key))), 'count' => $count];
         }
         // Çok olan önce; eşitse adına göre (veritabanından bağımsız, sabit sıra).
         usort($kinds, static fn ($a, $b) => [$b['count'], $a['key']] <=> [$a['count'], $b['key']]);
 
-        return $paged + ['unread' => $this->unread($userId, $surface), 'kinds' => $kinds];
+        return $feed + $first + ['unread' => $this->unread($userId, $surface), 'kinds' => $kinds];
     }
 
     public function unread(int $userId, string $surface = ''): int

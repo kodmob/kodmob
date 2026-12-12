@@ -1,4 +1,4 @@
-{# App'in Duyurular sayfası (6.0, K39): yayındaki duyurular, sabitlenen üstte. Mantık: app/announcements.js. #}
+{# App'in Duyurular sayfası (6.0, K39): yayındaki duyurular, sabitlenen üstte; "Daha fazla göster" imleçle (6.3). Mantık: app/announcements.js. #}
 <div class="pn-page" x-data="kmAnnouncementsPage" data-testid="app-announcements">
   <div class="pn-bar">
     <div class="min-w-0 flex-1">
@@ -32,5 +32,6 @@
         </div>
       </article>
     </template>
+    <button type="button" class="btn btn-ghost self-center" x-show="next" x-cloak @click="more()" :disabled="loadingMore" x-t="ui.loadMore" data-testid="announcements-more"></button>
   </div>
 </div>

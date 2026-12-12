@@ -5,6 +5,8 @@ namespace App\Modules\Announcements;
 use App\Core\Database\Sql;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\CursorQuery;
+use App\Core\Http\CursorResult;
 use App\Core\Http\Field;
 use App\Core\Http\ListQuery;
 use App\Core\Http\ListResult;
@@ -22,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  *
  *   Announcements::forManage()                 yönetimin listesi (zamanlanan ve biten dahil, okunma sayısıyla)
  *   Announcements::save($id, $input, $author)  yeni ya da düzenleme
- *   Announcements::forUser($userId)            kişinin yayındaki duyuruları (sabitlenen üstte) ve okunmamış sayısı
+ *   Announcements::forUser($userId, $cursor)   kişinin yayındaki duyuruları (sabitlenen üstte, imleçle) ve okunmamış sayısı
  *   Announcements::markRead($userId, $ids)     okundu (yoksa yayındakilerin hepsi)
  *   Announcements::announceDue()               yayına giren duyurunun anlık bildirimi (kaydedince ve beş dakikada bir)
  */
@@ -44,7 +46,6 @@ final class Announcements
         ]);
     }
 
-    /** @return array{items:list<array<string,mixed>>} */
     /** Yönetim listesi, sayfalı (yeniden eskiye; `q` başlıkta). */
     public static function forManage(?ListQuery $query = null): array
     {
@@ -118,25 +119,36 @@ final class Announcements
     }
 
     /**
-     * Kişinin yayındaki duyuruları: sabitlenen üstte, yeniden eskiye. `popup`: açılır pencereyle gösterilecek (okunmamış,
-     * hesabı açıldıktan sonra yayınlanmış; yeni hesaba eski duyurular pencereyle çıkmaz, listede okunmamış durur).
+     * Kişinin yayındaki duyuruları: sabitlenen üstte, yeniden eskiye, imleçle (CursorResult). `popup`: açılır pencereyle
+     * gösterilecek (okunmamış, hesabı açıldıktan sonra yayınlanmış; yeni hesaba eski duyurular pencereyle çıkmaz, listede
+     * okunmamış durur); `$popup` yalnızca onları getirir (kabuğun penceresi). `unread` hepsinin okunmamış sayısı.
      *
-     * @return array{items:list<array<string,mixed>>,unread:int}
+     * @return array{items:list<array<string,mixed>>,next:?string,unread:int}
      */
-    public static function forUser(int $userId): array
+    public static function forUser(int $userId, ?CursorQuery $cursor = null, bool $popup = false): array
     {
         $joined = (string) DB::table('users')->where('id', $userId)->value('created_at');
-        $rows = self::live()
+        $query = self::live()
             ->leftJoin('announcement_reads as r', static fn ($j) => $j->on('r.announcement_id', '=', 'a.id')->where('r.user_id', '=', $userId))
-            ->orderByDesc('a.pinned')->orderByDesc('a.starts_at')->orderByDesc('a.id')
-            ->limit(self::LIMIT)
-            ->get(['a.*', 'r.read_at']);
-        $items = $rows->map(static fn ($row) => self::present($row) + [
-            'read' => $row->read_at !== null,
-            'popup' => $row->read_at === null && (string) $row->starts_at >= $joined,
-        ])->all();
+            ->select(['a.*', 'r.read_at']);
+        if ($popup) {
+            $query->whereNull('r.read_at')->where('a.starts_at', '>=', $joined);
+        }
+        $feed = CursorResult::fromQuery($query, $cursor ?? new CursorQuery, ['a.pinned' => 'desc', 'a.starts_at' => 'desc', 'a.id' => 'desc'],
+            static fn ($row) => self::present($row) + [
+                'read' => $row->read_at !== null,
+                'popup' => $row->read_at === null && (string) $row->starts_at >= $joined,
+            ]);
 
-        return ['items' => $items, 'unread' => count(array_filter($items, static fn (array $a) => ! $a['read']))];
+        return $feed + ['unread' => self::unread($userId)];
+    }
+
+    /** Kişinin okumadığı yayındaki duyuruların sayısı. */
+    public static function unread(int $userId): int
+    {
+        return self::live()
+            ->whereNotExists(static fn ($q) => $q->from('announcement_reads as r')->whereColumn('r.announcement_id', 'a.id')->where('r.user_id', $userId))
+            ->count();
     }
 
     /**
@@ -155,7 +167,7 @@ final class Announcements
             DB::table('announcement_reads')->insertOrIgnore(['announcement_id' => (int) $id, 'user_id' => $userId, 'read_at' => $now]);
         }
 
-        return self::forUser($userId)['unread'];
+        return self::unread($userId);
     }
 
     /**

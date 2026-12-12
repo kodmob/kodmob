@@ -82,9 +82,13 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   hatalı değer 422), yanıt `ListResult` (`items`, `total`, `page`, `per_page`, `pages`, `facets`); tablo varsa
   `TableRepository::paginate()`, birleşimli SQL için `ListResult::fromQuery()` (arama sütunları, süzgeç ve sayı,
   sıralama beyaz listesi, toplamlar), hesaplanan rapor için `ListResult::fromRows()`. Bilinmeyen sıralama 422. Büyüyemeyen küme
-  (ayar tanımları, bir kaydın ekleri, sepetin satırları) **`bounded`**, kronolojik akış (mesajlar, bildirimler) **`cursor`**;
-  ikisi en çok 500 satır. Testlerde `ListContract` işaretsiz liste ucunu düşürür. Panelde tablo `serverSource('/uç')`
-  (SDK) ile okur; `localSource` yalnızca sınırlı kümeler için. Bu ara katmanları kullanan paket `"kodmob": ">=6.2 <7"` ister.
+  (ayar tanımları, bir kaydın ekleri, sepetin satırları) **`bounded`** (en çok 500 satır). Kronolojik akış (mesajlar,
+  bildirimler, gönderiler) **`cursor`** (`cursor:30`: varsayılan dilim; 6.3): sorgu `CursorQuery::fromRequest()`
+  (`cursor`, `limit`; hatalı değer 422), yanıt `CursorResult::fromQuery($sorgu, $imleç, ['p.id' => 'desc'], $biçim)`:
+  `{ items, next }`, istemci "Daha fazla göster" ile `?cursor=<next>` ister (sayfa numarası yok, dilimler kaymaz).
+  Testlerde `ListContract` işaretsiz liste ucunu düşürür. Panelde tablo `serverSource('/uç')` (SDK) ile okur;
+  `localSource` yalnızca sınırlı kümeler için. `paged`/`bounded` kullanan paket `"kodmob": ">=6.2 <7"`, `cursor`'un
+  `next`'ini kullanan `">=6.3 <7"` ister.
 - **Veritabanı**: migration'lar SQLite, MySQL/MariaDB ve PostgreSQL'de çalışmalı; tablo adı anahtarla başlasın
   (`stok_takibi_urunler`; tekili de olur: `licenses` → `license_devices`) ya da tanımın `table_prefix`'iyle. Tablo kuran
   paket `backup()` tanımlar (yoksa verisi yedeğe ve aktarıma girmez). İkisini `kodmob:tool check` denetler (uyarı;

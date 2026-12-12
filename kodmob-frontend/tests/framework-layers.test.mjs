@@ -30,7 +30,6 @@ const EXTENSIONS = path.join(ROOT, 'kodmob-core', 'extensions');
  */
 const KNOWN = {
     'panel/meta.js': { keys: ['briefs'], why: 'PACKAGE_PAGES: çatının metinlerinde adı geçen paket sayfası (sekme sırası, mobil alt menü adayı); paket yoksa görünmez' },
-    'panel/operations.js': { keys: ['briefs'], why: 'varsayılan Hızlı İşlemler (PACKAGE_PAGES); paket yoksa görünmez' },
     'pages/_ui-panel/index.njk': { keys: ['briefs'], why: 'geliştirici vitrin sayfası: menü rozetinin örneği Talepler\'in rozeti' },
     'panel/overview.js': { keys: ['tasks'], why: 'Genel bakış\'ta "Yeni görev" düğmesi (yetki ve sayfa yoksa görünmez)' },
     'ui/site/bottom-nav.js': { keys: ['messages'], why: 'sitenin alt menüsünde Mesajlar rozeti (paketin okunmamış ucu)' },

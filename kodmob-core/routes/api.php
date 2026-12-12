@@ -224,7 +224,7 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
             Route::delete('me/dashboard', [DashboardController::class, 'reset'])->defaults('activity', false);
         });
         // Kişinin bildirimleri (iki zil, K56: yönetim `surface=manage`, app `surface=app`) ve anlık bildirim cihazları.
-        Route::get('notifications', [NotificationController::class, 'index'])->middleware('cursor');
+        Route::get('notifications', [NotificationController::class, 'index'])->middleware('cursor:30');
         Route::post('notifications/read', [NotificationController::class, 'read'])->defaults('activity', false);
         Route::post('notifications/unread', [NotificationController::class, 'unread'])->defaults('activity', false);
         Route::post('notifications/delete', [NotificationController::class, 'delete'])->defaults('activity', false);
@@ -293,9 +293,10 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
         Route::get('panel-lang/{code}', [PanelLanguageController::class, 'dictionary'])->where('code', '[a-z]{2}(-[a-z]{2})?');
 
         Route::get('live', [SystemController::class, 'live']);
-        // Değişiklik akışı (tabloların canlı güncelleme şeridi; Modules\Live\Changes)
+        // Değişiklik akışı (tabloların canlı güncelleme şeridi; Modules\Live\Changes): eşitleme, `since` ile ileri gider;
+        // yanıt en çok Changes::LIMIT olay (fazlası `truncated`), bu yüzden sınırlı.
         Route::get('changes/cursor', [ChangesController::class, 'cursor']);
-        Route::get('changes', [ChangesController::class, 'index'])->middleware('cursor');
+        Route::get('changes', [ChangesController::class, 'index'])->middleware('bounded');
 
         // Panel araması (üst çubuk): kayıtlar; sayfalar ve ayarlar panelde aranır.
         Route::get('search', [SearchController::class, 'index'])->middleware('throttle:120,1');

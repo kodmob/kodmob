@@ -147,6 +147,7 @@
     "settings": "Ayarlar"
   },
   "ui": {
+    "loadMore": "Daha fazla göster",
     "search": "Ara",
     "delete": "Sil",
     "download": "İndir",

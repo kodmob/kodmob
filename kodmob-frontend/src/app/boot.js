@@ -17,7 +17,7 @@ import { TYPES } from '@/panel/content-types.js';
 import { createMediaStore } from '@/panel/media.js';
 import { createPulseStore } from '@/panel/pulse.js';
 import { kmAnnouncementPopup, kmAnnouncementsPage } from './announcements.js';
-import { appPages, appTemplate, isAppRuntime } from '@/app/runtime-pages.js';
+import { appPages, appTemplate, isAppRuntime, managePage } from '@/app/runtime-pages.js';
 import { registerRuntimeView } from '@/shell/runtime-view.js';
 import { toast } from '@/ui/toast.js';
 import { createAccountSession } from '@/app/session.js';
@@ -50,21 +50,28 @@ const MANAGE_PAGES = {
     builder: { tr: 'sayfa-duzenleyici', en: 'builder' },
     settings: { tr: 'sistem-ayarlari', en: 'system-settings', tabs: { ai: { tr: 'yapay-zeka', en: 'ai' } } },
 };
+// Paketlerin yalnızca yönetimde olan sayfaları da (Harita araçları gibi; runtime-pages.js `managePage`): app'teki iş
+// sayfası oraya bağlanır, kabuk öbür yüzeyin adresini sayfa yenileyerek açar.
 function navHref(name, params = {}, query = {}) {
-    if (!MANAGE_PAGES[name]) return href(name, params, query);
+    const page = MANAGE_PAGES[name] || (hasRoute(name) ? null : managePage(name));
+    if (!page) return href(name, params, query);
     const base = (document.body.dataset.manage || '/').replace(/\/+$/, '');
     const lang = /\/yonetim$/.test(base) ? 'tr' : 'en';
-    const tab = MANAGE_PAGES[name].tabs?.[params?.tab]?.[lang];
-    const search = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
-    return `${base}/${MANAGE_PAGES[name][lang]}${tab ? `/${tab}` : ''}${search ? `?${search}` : ''}`;
+    // Sekme (çatının sayfası) ya da yol parametresi (`gorevler/:id?`) adreste; öbür parametreler sorguda.
+    const { [page.param]: value, ...rest } = page.tabs ? {} : params || {};
+    const tab = page.tabs?.[params?.tab]?.[lang];
+    const tail = tab || (value !== undefined && value !== null && value !== '' ? encodeURIComponent(value) : '');
+    const search = new URLSearchParams(Object.entries({ ...rest, ...query }).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => [k, String(v)])).toString();
+    return `${base}/${page[lang]}${tail ? `/${tail}` : ''}${search ? `?${search}` : ''}`;
 }
+const navHasRoute = (name) => hasRoute(name) || !!MANAGE_PAGES[name] || !!managePage(name);
 
 Alpine.plugin(collapse);
 Alpine.plugin(i18nPlugin);
 // App adresleri şablonlarda: :href="$href('accountProfile')", :href="$href('list', { type })" (app/routes.js).
 Alpine.magic('href', () => href);
 // Yönetimle ortak görünümler (liste, kayıt düzenleyicisi; K72) adresi yüzeyden alır.
-useNav({ href: navHref, navigate, replaceUrl, hasRoute: (name) => !!MANAGE_PAGES[name] || hasRoute(name) });
+useNav({ href: navHref, navigate, replaceUrl, hasRoute: navHasRoute });
 // Yüzey (K89): istekler `X-Kodmob-Surface` ile gider, işlem kaydı nerede yapıldığını tutar (services/language.js).
 document.documentElement.dataset.kmSurface = 'app';
 // Paketin app sayfası (index.njk; runtime-pages.js): şablon yalnızca sayfa değişince çizilir.
@@ -87,6 +94,6 @@ Object.entries({ kmApp, kmAnnouncementPopup, kmAnnouncementsPage, kmDensity, kmA
 
 // Paketlerin SDK'sı (/panel/sdk.js bunları dışa açar): yönetimdekiyle aynı araçlar (4d, K82), adresler app'in
 // (`href('orgs')`).
-window.kodmob = createSdk({ surface: 'app', href, hasRoute, navigate, replaceUrl });
+window.kodmob = createSdk({ surface: 'app', href: navHref, hasRoute: navHasRoute, navigate, replaceUrl });
 window.Alpine = Alpine;
 Alpine.start();

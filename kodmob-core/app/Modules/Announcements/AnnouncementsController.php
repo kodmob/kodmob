@@ -4,6 +4,7 @@ namespace App\Modules\Announcements;
 
 use App\Core\Activity\Activity;
 use App\Core\Http\Controller;
+use App\Core\Http\CursorQuery;
 use App\Core\Http\ListQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,8 @@ use Illuminate\Http\Response;
  *
  * Kişinin kendisi (oturum yeter; app):
  *
- *   GET    /announcements          { items, unread } (yayındakiler; `read`, `popup`)
+ *   GET    /announcements          { items, next, unread } (yayındakiler, imleçle; `read`, `popup`); `popup=1`: yalnızca
+ *                                   açılır pencerede çıkacaklar
  *   POST   /announcements/read     { ids: [1, 2] } ya da { all: true } → { unread }
  */
 final class AnnouncementsController extends Controller
@@ -54,7 +56,7 @@ final class AnnouncementsController extends Controller
 
     public function index(Request $request): array
     {
-        return Announcements::forUser((int) $request->user()->id);
+        return Announcements::forUser((int) $request->user()->id, CursorQuery::fromRequest($request), $request->boolean('popup'));
     }
 
     public function read(Request $request): array
