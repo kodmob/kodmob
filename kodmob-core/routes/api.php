@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Activity\LogActivity;
 use App\Core\Content\Types;
 use App\Core\Extensions\Extensions;
 use App\Core\Security\Capability;
@@ -30,7 +31,6 @@ use App\Modules\Records\RecordsController;
 use App\Modules\Remote\RemoteController;
 use App\Modules\Security\SecurityController;
 use App\Modules\Seo\Http\SeoController;
-use App\Modules\Seo\Services\SeoMeta;
 use App\Modules\Site\Http\AppController;
 use App\Modules\Site\Http\LayoutsController;
 use App\Modules\Site\Http\LegalController;
@@ -82,7 +82,9 @@ $contentRoutes = static function () use ($content): void {
     $submit = Capability::SUBMIT_CONTENT;
     Route::middleware($content.'|'.$submit)->group(function () use ($types) {
         Route::get('schema/{type}', [AdminContentController::class, 'schema'])->where('type', $types);
-        Route::get('content/{type}', [AdminContentController::class, 'index'])->where('type', $types);
+        Route::get('content/{type}', [AdminContentController::class, 'index'])->where('type', $types)->middleware('paged');
+        // Sırala kipi: türün bütün kayıtları başlıkla (sınırlı: en çok ContentList::ORDER_MAX).
+        Route::get('content/{type}/order', [AdminContentController::class, 'orderList'])->where('type', $types)->middleware('bounded');
         Route::get('content/{type}/new', [AdminContentController::class, 'blank'])->where('type', $types);
         Route::post('content/{type}/order', [AdminContentController::class, 'order'])->where('type', $types)->name('content.reordered');
         Route::get('content/{type}/{id}', [AdminContentController::class, 'show'])->where('type', $types)->whereNumber('id');
@@ -90,7 +92,8 @@ $contentRoutes = static function () use ($content): void {
         Route::put('content/{type}/{id}', [AdminContentController::class, 'update'])->where('type', $types)->whereNumber('id');
         Route::delete('content/{type}/{id}', [AdminContentController::class, 'delete'])->where('type', $types)->whereNumber('id');
         Route::post('content/{type}/{id}/review', [AdminContentController::class, 'review'])->where('type', $types)->whereNumber('id')->name('content.reviewed');
-        Route::get('options/{type}', [AdminContentController::class, 'options'])->where('type', $types);
+        // İlişki seçicisi: aramayla ilk 50 (sınırlı).
+        Route::get('options/{type}', [AdminContentController::class, 'options'])->where('type', $types)->middleware('bounded');
         // Çeviriler (done-coklu-dil-raporu.md Faz 4)
         Route::post('translate/{type}', [AdminContentController::class, 'translate'])->where('type', $types)->defaults('activity', false);
         Route::post('content/posts/{id}/translations', [AdminContentController::class, 'createPostTranslation'])->whereNumber('id')->middleware('module:blog');
@@ -101,13 +104,14 @@ $contentRoutes = static function () use ($content): void {
     // Dosya ekleri (Core\Storage\Attachments): yetki kaydın kuralından (modül `Attachments::subject` ile kaydeder).
     Route::get('attachments/file/{aid}', [FilesController::class, 'download'])->whereNumber('aid')->middleware('throttle:240,1');
     Route::delete('attachments/file/{aid}', [FilesController::class, 'destroy'])->whereNumber('aid')->name('attachments.deleted');
-    Route::get('attachments/{type}/{id}', [FilesController::class, 'index'])->where('type', '[a-z][a-z0-9_-]{0,39}')->whereNumber('id');
+    // Kaydın ekleri (sınırlı: kayıt başına).
+    Route::get('attachments/{type}/{id}', [FilesController::class, 'index'])->where('type', '[a-z][a-z0-9_-]{0,39}')->whereNumber('id')->middleware('bounded');
     Route::post('attachments/{type}/{id}', [FilesController::class, 'store'])->where('type', '[a-z][a-z0-9_-]{0,39}')->whereNumber('id')->middleware('throttle:60,1')->name('attachments.uploaded');
 
     // Görseller: içerik formları görsel seçer (liste), yükleme ayrı yetki; kendi kayıtlarını giren kendi görsellerini
     // görür, kotayla yükler (K69), alt metnini yazar ve kullanılmayanı siler (app'in Medya'sı, 4c K79). Kullanılan
     // görseli zorla silmek, adresten indirmek ve toplu temizlik görsel yönetimi yetkisiyle.
-    Route::get('media', [MediaController::class, 'index'])->middleware('cap:km_manage_media|'.Types::capabilities().'|'.$submit);
+    Route::get('media', [MediaController::class, 'index'])->middleware(['cap:km_manage_media|'.Types::capabilities().'|'.$submit, 'paged:'.MediaController::PER_PAGE]);
     Route::post('media', [MediaController::class, 'upload'])->middleware('cap:km_manage_media|'.$submit)->name('media.uploaded');
     Route::middleware('cap:km_manage_media|'.$submit)->group(function () {
         Route::put('media/{id}', [MediaController::class, 'update'])->whereNumber('id')->name('media.alts_updated');
@@ -169,8 +173,9 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
     Route::get('extensions', [ExtensionAssetsController::class, 'index'])->middleware('throttle:120,1');
     Route::get('extensions/{key}/{path}', [ExtensionAssetsController::class, 'file'])->where('key', '[a-z][a-z0-9-]*')->where('path', '(panel|public|app|guides|blocks|site)/.+')->middleware('throttle:600,1');
     Route::get('search-index', [PagesController::class, 'searchIndex'])->middleware('throttle:60,1');
-    Route::get('site-search', [PagesController::class, 'search'])->middleware('throttle:60,1');
-    Route::get('suggest', [PagesController::class, 'suggest'])->middleware('throttle:30,1');
+    // Sitedeki arama ve öneri: sonuç sayısı sınırlı.
+    Route::get('site-search', [PagesController::class, 'search'])->middleware(['throttle:60,1', 'bounded']);
+    Route::get('suggest', [PagesController::class, 'suggest'])->middleware(['throttle:30,1', 'bounded']);
 
     // ---------------------------------------------------------------- hesabım (herkes; 6.0, K18, K55)
     // Kişinin kendi hesabı (app'te Hesabım): jeton yeterli, Üye de kullanır. İşlem Geçmişi yalnızca yönetime girebilenin
@@ -205,10 +210,11 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
             });
         });
         // Duyurular (6.0, K39): app'te kişinin yayındaki duyuruları ve okundu kaydı (yalnızca kendisininki).
-        Route::get('announcements', [AnnouncementsController::class, 'index']);
+        // Kişinin duyuruları ve bildirimleri: kronolojik akış.
+        Route::get('announcements', [AnnouncementsController::class, 'index'])->middleware('cursor');
         Route::post('announcements/read', [AnnouncementsController::class, 'read'])->middleware('throttle:60,1')->defaults('activity', false);
         // İşlem Geçmişi (4f1, K89): app'in İşlemlerim'i de okur; kişi kendisininkini, yetkisinin bölümlerini görür.
-        Route::get('history', [HistoryController::class, 'index']);
+        Route::get('history', [HistoryController::class, 'index'])->middleware('paged:50');
         Route::get('history/stats', [HistoryController::class, 'stats']);
         Route::get('history/options', [HistoryController::class, 'options']);
         Route::get('history/{id}', [HistoryController::class, 'show'])->whereNumber('id');
@@ -218,7 +224,7 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
             Route::delete('me/dashboard', [DashboardController::class, 'reset'])->defaults('activity', false);
         });
         // Kişinin bildirimleri (iki zil, K56: yönetim `surface=manage`, app `surface=app`) ve anlık bildirim cihazları.
-        Route::get('notifications', [NotificationController::class, 'index']);
+        Route::get('notifications', [NotificationController::class, 'index'])->middleware('cursor');
         Route::post('notifications/read', [NotificationController::class, 'read'])->defaults('activity', false);
         Route::post('notifications/unread', [NotificationController::class, 'unread'])->defaults('activity', false);
         Route::post('notifications/delete', [NotificationController::class, 'delete'])->defaults('activity', false);
@@ -249,11 +255,11 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
         // Hesabı silme (KVKK, K58): yalnızca yönetime giremeyen kişi; şifre ve onay sözcüğü.
         Route::delete('me', [MeController::class, 'destroy'])->middleware('throttle:5,1')->defaults('activity', false);
         Route::put('me/password', [ProfileController::class, 'password'])->middleware('throttle:10,1')->name('profile.password_changed');
-        Route::get('me/passkeys', [PasskeysController::class, 'index']);
+        Route::get('me/passkeys', [PasskeysController::class, 'index'])->middleware('bounded');
         Route::post('me/passkeys/options', [PasskeysController::class, 'options'])->middleware('throttle:30,1')->defaults('activity', false);
         Route::post('me/passkeys', [PasskeysController::class, 'store'])->middleware('throttle:20,1')->name('profile.passkey_added');
         Route::delete('me/passkeys/{id}', [PasskeysController::class, 'destroy'])->whereNumber('id')->name('profile.passkey_removed');
-        Route::get('me/sessions', [ProfileController::class, 'sessions']);
+        Route::get('me/sessions', [ProfileController::class, 'sessions'])->middleware('bounded');
         Route::delete('me/sessions/{id}', [ProfileController::class, 'endSession'])->whereNumber('id')->name('sessions.ended');
         Route::post('me/sessions/end-others', [ProfileController::class, 'endOthers'])->name('sessions.ended_others');
         // İki adımlı doğrulama (şifre onaylı; denemeler sınırlı)
@@ -289,14 +295,14 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
         Route::get('live', [SystemController::class, 'live']);
         // Değişiklik akışı (tabloların canlı güncelleme şeridi; Modules\Live\Changes)
         Route::get('changes/cursor', [ChangesController::class, 'cursor']);
-        Route::get('changes', [ChangesController::class, 'index']);
+        Route::get('changes', [ChangesController::class, 'index'])->middleware('cursor');
 
         // Panel araması (üst çubuk): kayıtlar; sayfalar ve ayarlar panelde aranır.
         Route::get('search', [SearchController::class, 'index'])->middleware('throttle:120,1');
 
         // Ayarlar (grup yetkisi: SettingsAccess)
         Route::middleware('cap:km_manage_settings|km_manage_security|km_manage_ai|km_manage_seo|km_manage_languages')->group(function () {
-            Route::get('settings', [SystemController::class, 'settings']);
+            Route::get('settings', [SystemController::class, 'settings'])->middleware('bounded');
             Route::put('settings', [SystemController::class, 'save'])->name('settings.updated');
             Route::post('settings/defaults', [SystemController::class, 'defaults'])->name('settings.defaults');
         });
@@ -337,7 +343,8 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
         // Sistem Sağlığı (App\Core\Health; modüller kart ekler)
         Route::middleware('cap:km_view_health')->prefix('system')->group(function () {
             Route::get('health', [HealthController::class, 'show']);
-            Route::get('health/errors', [HealthController::class, 'errors']);
+            // Son hatalar (ErrorJournal: en çok 50).
+            Route::get('health/errors', [HealthController::class, 'errors'])->middleware('bounded');
             Route::delete('health/errors', [HealthController::class, 'clearErrors'])->name('health.errors_cleared');
             Route::post('health/report', [HealthController::class, 'report'])->middleware('throttle:5,1')->name('health.reported');
         });
@@ -358,16 +365,17 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
                 Route::post('actions/{capability}/dry-run', [RemoteController::class, 'dryRun'])->where('capability', $capPattern)->middleware('throttle:60,1')->defaults('activity', false);
                 Route::post('actions/{capability}/execute', [RemoteController::class, 'execute'])->where('capability', $capPattern)->middleware('throttle:30,1')->name('remote.action_executed');
                 Route::post('actions/executions/{executionId}/rollback', [RemoteController::class, 'rollback'])->where('executionId', $idPattern)->middleware('throttle:20,1')->name('remote.action_rolled_back');
-                Route::get('approvals', [RemoteController::class, 'approvals']);
+                // Onaylar: en çok 100 (`limit`).
+                Route::get('approvals', [RemoteController::class, 'approvals'])->middleware('bounded');
                 Route::post('approvals/{approvalId}/approve', [RemoteController::class, 'approve'])->where('approvalId', $idPattern)->middleware('throttle:30,1')->name('remote.approval_decided');
-                Route::post('approvals/{approvalId}/reject', [RemoteController::class, 'reject'])->where('approvalId', $idPattern)->middleware('throttle:30,1')->name('remote.approval_decided');
+                Route::post('approvals/{approvalId}/reject', [RemoteController::class, 'reject'])->where('approvalId', $idPattern)->middleware('throttle:30,1')->defaults('event', 'remote.approval_decided');
             });
         });
 
         // Siteler (çok site; yalnızca ana sitede, App\Core\Sites)
         // Araç Pazarı: projede kurulu araçlar, aç / kapat (Core\Modules, Core\ModuleState).
         Route::middleware('cap:km_manage_system')->prefix('system')->group(function () {
-            Route::get('tools', [ToolsController::class, 'index']);
+            Route::get('tools', [ToolsController::class, 'index'])->middleware('bounded');
             Route::post('tools/catalog/refresh', [ToolsController::class, 'refreshCatalog'])->middleware('throttle:10,1')->defaults('activity', false);
             Route::put('tools/{key}', [ToolsController::class, 'toggle'])->where('key', '[a-z][a-z0-9-]*')->name('tools.toggled');
             Route::put('tools/{key}/install', [ToolsController::class, 'install'])->where('key', '[a-z][a-z0-9-]*')->name('tools.installed');
@@ -388,16 +396,18 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
             Route::delete('sites/{key}', [SitesController::class, 'destroy'])->where('key', $site)->name('sites.removed');
         });
 
-        // SEO (ayarları /settings?group=SEO; kayıt SEO'su içerik düzenleme yetkisiyle de)
+        // SEO (ayarları /settings?group=SEO; kayıt SEO'su içerik düzenleme yetkisiyle de). Kayıt türü uçta denetlenir
+        // (SeoController::scoped): desene türlerin listesi yazılsa her istekte paketlerin sayfaları taranır, rota önbelleği de bayatlar.
         Route::post('seo/analyze', [SeoController::class, 'analyze'])->middleware($content.'|km_manage_seo')->defaults('activity', false);
-        Route::get('seo/meta/{type}/{id}', [SeoController::class, 'meta'])->where('type', implode('|', SeoMeta::types()))->whereNumber('id')->middleware($content.'|km_manage_seo');
-        Route::put('seo/meta/{type}/{id}', [SeoController::class, 'saveMeta'])->where('type', implode('|', SeoMeta::types()))->whereNumber('id')->middleware($content.'|km_manage_seo');
+        Route::get('seo/meta/{type}/{id}', [SeoController::class, 'meta'])->where('type', '[a-z][a-z0-9_-]*')->whereNumber('id')->middleware($content.'|km_manage_seo');
+        Route::put('seo/meta/{type}/{id}', [SeoController::class, 'saveMeta'])->where('type', '[a-z][a-z0-9_-]*')->whereNumber('id')->middleware($content.'|km_manage_seo');
         Route::prefix('seo')->middleware('cap:km_manage_seo')->group(function () {
             Route::get('/', [SeoController::class, 'overview']);
-            Route::get('content', [SeoController::class, 'content']);
-            Route::get('pages', [SeoController::class, 'pages']);
+            Route::get('content', [SeoController::class, 'content'])->middleware('paged:50');
+            // Sitenin sayfaları (derlemeden; sınırlı).
+            Route::get('pages', [SeoController::class, 'pages'])->middleware('bounded');
             Route::put('pages', [SeoController::class, 'savePage']);
-            Route::get('redirects', [SeoController::class, 'redirects']);
+            Route::get('redirects', [SeoController::class, 'redirects'])->middleware('paged:50');
             Route::post('redirects', [SeoController::class, 'storeRedirect']);
             Route::post('redirects/test', [SeoController::class, 'testRedirect'])->defaults('activity', false);
             Route::get('redirects/export', [SeoController::class, 'exportRedirects']);
@@ -405,10 +415,10 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
             Route::put('redirects/{id}', [SeoController::class, 'updateRedirect'])->whereNumber('id');
             Route::delete('redirects/{id}', [SeoController::class, 'deleteRedirect'])->whereNumber('id');
             Route::get('ai', [SeoController::class, 'ai']);
-            Route::get('404', [SeoController::class, 'notFound']);
+            Route::get('404', [SeoController::class, 'notFound'])->middleware('paged:50');
             Route::post('404/status', [SeoController::class, 'notFoundStatus']);
             Route::post('404/delete', [SeoController::class, 'notFoundDelete']);
-            Route::get('links', [SeoController::class, 'links']);
+            Route::get('links', [SeoController::class, 'links'])->middleware('paged:50');
             Route::post('links/check', [SeoController::class, 'checkLinks'])->defaults('activity', false);
             Route::post('links/fix', [SeoController::class, 'fixLinks']);
             Route::get('robots', [SeoController::class, 'robots']);
@@ -420,11 +430,11 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
         // Çoklu dil: dil kaydı (done-coklu-dil-raporu.md)
         Route::prefix('languages')->middleware('cap:km_manage_languages')->group(function () {
             $code = '[a-z]{2,3}(-[a-z0-9]{2,8})?';
-            Route::get('/', [LanguagesController::class, 'index']);
+            Route::get('/', [LanguagesController::class, 'index'])->middleware('bounded');
             Route::post('/', [LanguagesController::class, 'store'])->name('languages.created');
             Route::post('order', [LanguagesController::class, 'order'])->name('languages.reordered');
             Route::get('overview', [LanguagesController::class, 'overview']);
-            Route::get('health', [LanguagesController::class, 'health']);
+            Route::get('health', [LanguagesController::class, 'health'])->middleware('bounded');
             Route::get('urls', [LanguagesController::class, 'urls']);
             Route::get('visitor', [LanguagesController::class, 'visitor']);
             Route::put('visitor', [LanguagesController::class, 'saveVisitor'])->name('languages.visitor_updated');
@@ -437,10 +447,10 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
         // Genel Sil ve Silinenler
         // Silme (plan ve gizleme) oturum grubunda (app'te de; 4d K83). Geri alma ve Silinenler yönetimde.
         Route::post('records/restore', [RecordsController::class, 'restore'])->middleware('cap:km_restore_records')->name('records.restored');
-        Route::get('records/hidden', [RecordsController::class, 'hidden'])->middleware('cap:km_restore_records');
+        Route::get('records/hidden', [RecordsController::class, 'hidden'])->middleware(['cap:km_restore_records', 'paged:50']);
 
         // Kullanıcılar
-        Route::get('users', [UsersController::class, 'index'])->middleware('cap:km_view_users');
+        Route::get('users', [UsersController::class, 'index'])->middleware(['cap:km_view_users', 'paged:25']);
         Route::get('users/options', [UsersController::class, 'options'])->middleware('cap:km_view_users');
         Route::get('users/{id}', [UsersController::class, 'show'])->whereNumber('id')->middleware('cap:km_view_users');
         Route::middleware('cap:km_manage_users')->group(function () {
@@ -453,7 +463,7 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
         });
         // Duyurular (6.0, K39): yönetimin Duyurular sayfası.
         Route::middleware('cap:km_manage_announcements')->group(function () {
-            Route::get('announcements/manage', [AnnouncementsController::class, 'manage']);
+            Route::get('announcements/manage', [AnnouncementsController::class, 'manage'])->middleware('paged:50');
             Route::post('announcements', [AnnouncementsController::class, 'store'])->middleware('throttle:30,1')->name('announcements.created');
             Route::put('announcements/{id}', [AnnouncementsController::class, 'update'])->whereNumber('id')->name('announcements.updated');
             Route::delete('announcements/{id}', [AnnouncementsController::class, 'destroy'])->whereNumber('id')->name('announcements.deleted');
@@ -477,24 +487,26 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
         // Güvenlik
         Route::prefix('security')->middleware('cap:km_manage_security')->group(function () {
             Route::get('/', [SecurityController::class, 'overview']);
-            Route::get('events', [SecurityController::class, 'events']);
-            Route::get('sessions', [SecurityController::class, 'sessions']);
+            Route::get('events', [SecurityController::class, 'events'])->middleware('paged:50');
+            Route::get('sessions', [SecurityController::class, 'sessions'])->middleware('paged:50');
             Route::delete('sessions/{id}', [SecurityController::class, 'endSession'])->whereNumber('id')->name('security.session_ended');
             Route::post('sessions/end-all', [SecurityController::class, 'endAll'])->name('sessions.ended_all');
             Route::post('key/rotate', [SecurityController::class, 'rotateKey'])->name('security.key_rotated');
-            Route::get('blocks', [SecurityController::class, 'blocks']);
+            Route::get('blocks', [SecurityController::class, 'blocks'])->middleware('paged:50');
             Route::post('blocks', [SecurityController::class, 'block'])->name('security.ip_blocked');
             Route::delete('blocks/{id}', [SecurityController::class, 'unblock'])->whereNumber('id')->name('security.ip_unblocked');
-            Route::get('lockouts', [SecurityController::class, 'lockouts']);
+            // Etkin giriş kilitleri: son saat, en çok 500 (sınırlı).
+            Route::get('lockouts', [SecurityController::class, 'lockouts'])->middleware('bounded');
             Route::post('lockouts/unlock', [SecurityController::class, 'unlock'])->name('security.login_unlocked');
         });
 
         Route::prefix('admin')->group(function () use ($contentRoutes) {
             Route::get('overview', [AdminContentController::class, 'overview'])->middleware('cap:km_view_overview');
-            Route::get('settings', [SystemController::class, 'settings'])->middleware('cap:km_manage_settings|km_manage_security|km_manage_ai');
+            Route::get('settings', [SystemController::class, 'settings'])->middleware(['cap:km_manage_settings|km_manage_security|km_manage_ai', 'bounded']);
 
-            // İçerik, şema, görsel ve ekler: 6.x boyunca eski adreste takma ad (K68; yukarıdaki $contentRoutes).
-            $contentRoutes();
+            // İçerik, şema, görsel ve ekler: 6.x boyunca eski adreste takma ad (K68; yukarıdaki $contentRoutes). Adlar
+            // `legacy.` önekli (rota önbelleği tekil ad ister); olay türü aynı (LogActivity::eventOf).
+            Route::name(LogActivity::LEGACY)->group($contentRoutes);
 
             // Sayfa düzenleyici (Site\Blocks): bölgelerdeki bloklar; taslak her değişiklikte kaydedilir (geçmişe yazılmaz).
             // Blok sayfasının bölgesi kaydın kimliğini taşır (`page.main@12`).
@@ -512,18 +524,18 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
                 });
                 Route::put('layouts/{zone}', [LayoutsController::class, 'save'])->where('zone', $zone)->defaults('activity', false);
                 Route::delete('layouts/{zone}/draft', [LayoutsController::class, 'discard'])->where('zone', $zone)->name('layouts.discarded');
-                Route::get('layouts/{zone}/revisions', [LayoutsController::class, 'revisions'])->where('zone', $zone);
+                Route::get('layouts/{zone}/revisions', [LayoutsController::class, 'revisions'])->where('zone', $zone)->middleware('bounded');
                 Route::post('layouts/{zone}/revisions/{id}', [LayoutsController::class, 'restore'])->where('zone', $zone)->whereNumber('id')->name('layouts.restored');
             });
             // Sayfalar › etkin / pasif: profilin derlenmiş sayfası (Site\Pages\PageSwitch); blok sayfası kaydından.
             Route::put('site-pages/{name}', [LayoutsController::class, 'switchPage'])->where('name', '[a-zA-Z][a-zA-Z0-9]*(@[0-9]+)?')->middleware('cap:km_manage_pages')->name('site_pages.toggled');
             // Keşfet › Bloklar (Araç Pazarı): blok kitaplığına ekleme.
-            Route::get('blocks', [LayoutsController::class, 'catalog'])->middleware('cap:km_edit_layout|km_manage_settings');
+            Route::get('blocks', [LayoutsController::class, 'catalog'])->middleware(['cap:km_edit_layout|km_manage_settings', 'bounded']);
             Route::put('blocks/{type}', [LayoutsController::class, 'toggle'])->where('type', '[a-z][a-z0-9-]*')->middleware('cap:km_edit_layout|km_manage_settings')->name('blocks.library');
             // Yasal belgeler (Site\Legal): açık modüllerin belgeleri; dil başına panelden özelleştirme.
             Route::middleware('cap:km_manage_legal')->group(function () {
                 $doc = ['name' => '[a-z][a-zA-Z0-9]{1,40}', 'locale' => '[a-z]{2}(-[A-Z]{2})?'];
-                Route::get('legal', [LegalController::class, 'index']);
+                Route::get('legal', [LegalController::class, 'index'])->middleware('bounded');
                 Route::get('legal/{name}/{locale}', [LegalController::class, 'show'])->where($doc);
                 Route::put('legal/{name}/{locale}', [LegalController::class, 'save'])->where($doc)->name('legal.customized');
                 Route::delete('legal/{name}/{locale}', [LegalController::class, 'reset'])->where($doc)->name('legal.reset');
@@ -533,16 +545,17 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
                 Route::get('backup', [BackupController::class, 'export'])->name('backup.exported');
                 Route::post('backup', [BackupController::class, 'import'])->name('backup.restored');
                 // Otomatik yedek (zip: içerik + görseller; isteğe bağlı S3 uyumlu depo)
-                Route::get('backups/auto', [BackupController::class, 'auto']);
+                // Yedek dosyaları (otomatik yedek `keep` ile budanır; sınırlı).
+                Route::get('backups/auto', [BackupController::class, 'auto'])->middleware('bounded');
                 Route::put('backups/auto', [BackupController::class, 'saveAuto'])->name('backup.auto_updated');
                 Route::post('backups/auto/run', [BackupController::class, 'runAuto'])->name('backup.auto_run');
                 Route::post('backups/auto/test', [BackupController::class, 'testRemote'])->middleware('throttle:10,1')->defaults('activity', false);
                 Route::get('backups/auto/{name}', [BackupController::class, 'downloadAuto'])->where('name', '[\w.-]+\.(zip|kmbak)');
-                Route::post('backups/auto/{name}/restore', [BackupController::class, 'restoreAuto'])->where('name', '[\w.-]+\.(zip|kmbak)')->name('backup.restored');
-                Route::get('backups', [BackupController::class, 'list']);
+                Route::post('backups/auto/{name}/restore', [BackupController::class, 'restoreAuto'])->where('name', '[\w.-]+\.(zip|kmbak)')->defaults('event', 'backup.restored');
+                Route::get('backups', [BackupController::class, 'list'])->middleware('bounded');
                 Route::get('backups/{name}', [BackupController::class, 'show'])->where('name', '[\w.-]+');
                 // Aktarım (docs/aktarim-raporu.md): seçerek dışa aktarma, birleştirerek içe aktarma; plan yazmaz.
-                Route::get('transfer/units', [TransferController::class, 'units']);
+                Route::get('transfer/units', [TransferController::class, 'units'])->middleware('bounded');
                 Route::get('transfer/export', [TransferController::class, 'export'])->defaults('activity', true)->name('transfer.exported');
                 Route::post('transfer/plan', [TransferController::class, 'plan'])->middleware('throttle:30,1')->defaults('activity', false);
                 Route::post('transfer/import', [TransferController::class, 'import'])->middleware('throttle:10,1')->name('transfer.imported');

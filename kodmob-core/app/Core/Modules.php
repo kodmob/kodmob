@@ -84,6 +84,10 @@ final class Modules
     public static function moduleDirs(string $base): array
     {
         $dirs = array_values(array_filter(glob($base.'/*', GLOB_ONLYDIR) ?: [], static function (string $dir): bool {
+            // Tanımı olan klasör modüldür; iç tarama (her istekte, ~0,4 ms/klasör) yalnızca tanımsız klasörde.
+            if (is_file($dir.'/'.ToolManifest::FILE)) {
+                return true;
+            }
             $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
             foreach ($files as $file) {
                 return true;

@@ -260,7 +260,8 @@ export function editorLanguages() {
         async openLinker(code) {
             Object.assign(this.linker, { open: true, code, posts: [], postId: 0, busy: true });
             try {
-                const items = (await api.list('posts')).items.filter((p) => p.locale === code && p.id !== this.item.id);
+                // Dil süzgeciyle grup başına o dildeki yazı (sayfalı liste; en yeni 100).
+                const items = (await api.list('posts', { locale: code, per_page: 100 })).items.filter((p) => p.locale === code && p.id !== this.item.id);
                 // Grubu olmayanlar önce.
                 this.linker.posts = items.sort((a, b) => (a.languages?.length || 1) - (b.languages?.length || 1));
                 this.linker.postId = this.linker.posts[0]?.id || 0;

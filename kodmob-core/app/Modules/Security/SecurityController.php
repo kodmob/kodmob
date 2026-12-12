@@ -3,10 +3,12 @@
 namespace App\Modules\Security;
 
 use App\Core\Activity\Activity;
+use App\Core\Database\Sql;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Http\Controller;
 use App\Core\Http\ListQuery;
+use App\Core\Http\ListResult;
 use App\Core\Http\MessageCatalog;
 use App\Core\Support\Clock;
 use App\Core\Support\Text;
@@ -55,7 +57,7 @@ final class SecurityController extends Controller
 
     public function sessions(Request $request): array
     {
-        return ['items' => Sessions::list(null, $this->sid($request))];
+        return Sessions::page(ListQuery::fromRequest($request, 50), $this->sid($request))->toArray();
     }
 
     public function endSession(int $id): array
@@ -88,13 +90,32 @@ final class SecurityController extends Controller
         return $result;
     }
 
-    public function blocks(): array
+    /** IP engelleri, sayfalı: `q` IP ya da gerekçe, `source` (auto / manual) süzgeci ve sayısı. */
+    public function blocks(Request $request): array
     {
-        $rows = DB::table('ip_blocks')->orderByDesc('created_at')->limit(500)->get();
+        $query = ListQuery::fromRequest($request, 50);
+        $sorts = ['created_at' => 'created_at', 'ip' => 'ip', 'expires_at' => 'expires_at', 'hits' => 'hits', 'last_hit_at' => 'last_hit_at'];
+        $query->assertSortable(array_keys($sorts));
+        $base = static function (bool $bySource = true) use ($query) {
+            $q = DB::table('ip_blocks');
+            if ($query->search !== '') {
+                $like = Sql::pattern($query->search);
+                $q->where(static fn ($w) => $w->whereRaw(Sql::like('ip'), [$like])->orWhereRaw(Sql::like('reason'), [$like]));
+            }
+            if ($bySource && is_string($query->filter('source')) && $query->filter('source') !== '') {
+                $q->whereIn('source', explode(',', (string) $query->filter('source')));
+            }
+
+            return $q;
+        };
+        $total = $base()->count();
+        $rows = $base()->orderBy($sorts[$query->sort ?? 'created_at'], $query->sort === null ? 'desc' : $query->order)->orderByDesc('id')
+            ->limit($query->perPage)->offset($query->offset())->get();
         $names = UserNames::map($rows->pluck('created_by'));
         $now = Clock::now();
+        $sources = $base(false)->groupBy('source')->selectRaw('source as k, COUNT(*) as n')->pluck('n', 'k')->map(static fn ($n) => (int) $n)->all();
 
-        return ['items' => $rows->map(static fn ($r) => [
+        return (new ListResult($rows->map(static fn ($r) => [
             'id' => (int) $r->id,
             'ip' => (string) $r->ip,
             'reason' => (string) $r->reason,
@@ -106,7 +127,7 @@ final class SecurityController extends Controller
             'last_hit_at' => $r->last_hit_at ? Clock::local((string) $r->last_hit_at) : null,
             'created_by_name' => $r->created_by ? ($names[(int) $r->created_by] ?? null) : null,
             'created_at' => Clock::local((string) $r->created_at),
-        ])->all()];
+        ])->all(), $total, $query, [], ['source' => $sources]))->toArray();
     }
 
     public function block(Request $request): JsonResponse

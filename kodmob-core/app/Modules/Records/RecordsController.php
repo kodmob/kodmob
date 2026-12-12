@@ -6,9 +6,12 @@ use App\Core\Activity\Activity;
 use App\Core\Content\ContentScope;
 use App\Core\Content\ContentType;
 use App\Core\Content\Types;
+use App\Core\Database\Sql;
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Http\Controller;
+use App\Core\Http\ListQuery;
+use App\Core\Http\ListResult;
 use App\Core\Http\MessageCatalog;
 use App\Core\Records\RecordKinds;
 use App\Core\Security\Capability;
@@ -129,17 +132,24 @@ final class RecordsController extends Controller
     public function hidden(Request $request): array
     {
         $type = $this->type((string) $request->query('type'));
+        $list = ListQuery::fromRequest($request, 50);
+        $list->assertSortable(['hidden_at']);
         if (self::types()[$type][3]) {
-            return ['items' => []];
+            return (new ListResult([], 0, $list))->toArray();
         }
-        $query = DB::table(self::types()[$type][1])->whereNotNull('deleted_at')->orderByDesc('deleted_at')->limit(200);
+        $query = DB::table(self::types()[$type][1])->whereNotNull('deleted_at');
         if (self::types()[$type][1] === 'contents') {
             $query->where('type', $this->handler($type)->postType());
         }
-        $rows = $query->get()->map(fn ($r) => (array) $r)->all();
+        if ($list->search !== '') {
+            $query->whereRaw(Sql::like(RecordKinds::get($type)['title'] ?? 'title'), [Sql::pattern($list->search)]);
+        }
+        $total = (clone $query)->count();
+        $rows = $query->orderBy('deleted_at', $list->sort === null ? 'desc' : $list->order)->orderByDesc('id')
+            ->limit($list->perPage)->offset($list->offset())->get()->map(fn ($r) => (array) $r)->all();
         $names = UserNames::map(array_column($rows, 'deleted_by'));
 
-        return ['items' => array_map(fn (array $r) => [
+        return (new ListResult(array_map(fn (array $r) => [
             'id' => (int) $r['id'],
             'object_type' => $type,
             'object_id' => (int) $r['id'],
@@ -147,7 +157,7 @@ final class RecordsController extends Controller
             'hidden_at' => Clock::local((string) $r['deleted_at']),
             'hidden_by_name' => $r['deleted_by'] ? ($names[(int) $r['deleted_by']] ?? null) : null,
             'linked' => 0,
-        ], $rows)];
+        ], $rows), $total, $list))->toArray();
     }
 
     // ------------------------------------------------------------ yardımcılar

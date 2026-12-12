@@ -15,6 +15,8 @@ use App\Core\Content\Types;
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\ListQuery;
+use App\Core\Http\ListResult;
 use App\Core\Http\MessageCatalog;
 use App\Core\Http\Translatable;
 use App\Core\Security\Capability;
@@ -122,6 +124,15 @@ final class MemberEntry
     }
 
     /** @return list<array> kişinin bu türdeki kayıtları (yeniden eskiye) */
+    /** Kişinin kayıtları, sayfalı (yeniden eskiye; app'in "Kayıtlarım"ı). */
+    public static function page(User $user, ContentType $type, string $locale, ListQuery $query): ListResult
+    {
+        $records = ContentRepository::owned($type->postType(), 'user', (int) $user->id, $query->perPage, $query->offset());
+        MediaLibrary::prime(array_merge(...array_map(static fn (Record $r) => $type->imagesOf($r->data), $records ?: [])));
+
+        return new ListResult(array_map(static fn (Record $record) => self::row($type, $record, $locale), $records), ContentRepository::ownedCount($type->postType(), 'user', (int) $user->id), $query);
+    }
+
     public static function list(User $user, ContentType $type, string $locale): array
     {
         $records = ContentRepository::owned($type->postType(), 'user', (int) $user->id);

@@ -10,6 +10,7 @@ use App\Core\Security\Roles;
 use Closure;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -33,6 +34,9 @@ final class LogActivity
 {
     private const SECRET = '/pass|token|secret|key|otp|code/i';
 
+    /** 6.x takma adlarının (K68, eski `admin/…` adresleri) rota adı öneki: rota önbelleği adların tekil olmasını ister. */
+    public const LEGACY = 'legacy.';
+
     public function __construct(private readonly EventBus $events) {}
 
     /**
@@ -42,6 +46,22 @@ final class LogActivity
     public static function records(User $user): bool
     {
         return $user->can(Capability::ACCESS_PANEL) || (string) $user->role !== Roles::MEMBER;
+    }
+
+    /**
+     * Rotanın olay türü: `->defaults('event', …)` (aynı işi yapan ikinci uç adsızdır), yoksa adı; takma adın öneki
+     * atılır, adsız rotanın türü yok. Sözleşme de bunu okur (Contracts).
+     */
+    public static function eventOf(Route $route): ?string
+    {
+        $name = $route->defaults['event'] ?? $route->getName();
+        if (! is_string($name)) {
+            return null;
+        }
+        $name = str_starts_with($name, self::LEGACY) ? substr($name, strlen(self::LEGACY)) : $name;
+
+        // Adsız rota: önbellekte Laravel `generated::…` adı verir; takma adların adsızları önekten ibarettir.
+        return $name === '' || str_contains($name, '::') ? null : $name;
     }
 
     public function handle(Request $request, Closure $next): Response
@@ -75,7 +95,7 @@ final class LogActivity
         if ($read && ! $state['force'] && empty($route->defaults['activity'])) {
             return;
         }
-        $type = $state['type'] ?? (string) $route->getName();
+        $type = $state['type'] ?? (string) self::eventOf($route);
         if (! preg_match('/^[a-z_]+(\.[a-z_]+)+$/', $type)) {
             return;
         }

@@ -6,6 +6,58 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 6.2.0 — 2026-12-12
+
+### Eklendi
+
+- **Liste uçları sözleşmeli (sayfalama):** `items` döndüren her GET ucu artık üç türden biri: büyüyebilen liste
+  `paged` (sunucuda sayfa, arama `q`, süzgeç, sıralama, sayım; hatalı sayfa ya da bilinmeyen sıralama 422), sınırlı
+  küme `bounded`, kronolojik akış `cursor` (en çok 500 satır). Testlerde `ListContract` işaretsiz liste ucunu düşürür;
+  bütün tabloyu tek yanıtta gönderen liste geri gelemez. Sayfalanan uçlar: içerik listeleri (blog dahil), Son
+  değişenler, SEO içerik ve bağlantı raporları, yönlendirmeler, 404'ler, Silinenler, duyuru yönetimi, kullanıcılar,
+  güvenlik olayları, oturumlar ve IP engelleri, ortam kitaplığı. Paneldeki tablolar sunucudan okur (SDK'da
+  `serverSource`).
+- **İçerik listesi sunucuda:** durum, arama ve çeviri durumu (eksik, güncellenmeli, tam) süzgeçleri ve sayımları
+  sunucuda; çeviri durumu dil indeksinden (`content_locales.state`), blogda gövde okunmadan metin özetinden
+  (`posts.text_hash`). Blog listesi her çeviri grubu için tek satır, satırda dillerin durumu.
+- **Sırala kipi:** elle sıralanan türlerde liste "Sırala" ile bütün kayıtları (en çok 500, yalnızca başlık) sürükle
+  bırak sıralar; normal liste sayfalı kalır.
+- **Kayıt seçici aranır:** ilişki alanının seçenekleri en çok 50, fazlası aramayla; seçili kayıtlar her zaman gelir.
+- **Paketlerin listeleri de sunucuda:** Siparişler, Kuponlar, Rezervasyonlar, Bülten'in aboneleri ve bültenleri
+  ("Daha fazla" ile), Şikâyetler, Gönderiler, Görevler (pano her durumdan en çok 100 ve toplamı; takvim kendi
+  aralıklı ucundan). Birleşimli SQL listeleri için `ListResult::fromQuery()`. Paketler 6.2 ister (Rezervasyon,
+  Mağaza, Domain arama 2.1.0; Talepler, Mesajlar, Haber kaynakları, Bülten, Sosyal, Görevler 3.1.0;
+  Kurumlar, Engelleme ve şikâyet 1.1.0).
+- **Rota ve ayar önbelleği kendiliğinden (her istek ~40–50 ms kısa):** canlıda Laravel'in rota ve ayar önbelleği ilk
+  istekten sonra kurulur, her sitenin kendi depolamasında (alt site kendi veritabanı ve yollarıyla). Damgası dosyaların
+  değişme zamanından: ayar, rota, paket, `.env`, site kaydı ya da sitenin modülleri değişince silinir. Elle
+  `php artisan kodmob:optimize` (`--clear`). Çok sitede `config:cache` yasağı kalktı.
+
+### Değişti
+
+- **Açılış hızlandı (her istek, ölçüm: sağlayıcıların açılışı ~316 ms → ~160 ms, geliştirme makinesinde):** kayıt
+  SEO'su uçlarının (`seo/meta/{type}/{id}`) rota deseni sayfası olan kayıt türlerinin listesiydi; listeyi kurmak her
+  istekte paketlerin site sayfalarını tarıyordu (~100 ms). Desen artık genel, tür uçta denetlenir (bilinmeyen tür
+  yine 404). Carbon'un Laravel sağlayıcısı yüklenmiyor (`composer.json` → `dont-discover`): her istekte Carbon'un
+  dil dosyalarını tarıyordu (~35 ms); çatı tarihi çevirirken dili zaten açıkça veriyor. Tanımı olan modül klasörü
+  içi taranmadan modül sayılıyor.
+
+### Yükseltme
+
+- Paketin liste uçları işaretlenmeli (`paged`, `bounded`, `cursor`; docs/arac-paketi.md "Liste uçları"): işaretsiz
+  uç canlıda çalışır, paketin kendi testinde düşer. İşaretleri kullanan paket `"kodmob": ">=6.2 <7"` ister. İçerik
+  listesini okuyan özel kod `GET content/{type}` yanıtında artık sayfa alır (`per_page` en çok 100); bütün kayıtlar
+  gerekiyorsa sayfaları gezin. Ürünün kendi uçları (`App\Project`) denetlenmez.
+- Rota adları tekil olmalı (rota önbelleği; test düşürür): aynı olayı yazan ikinci uç adsız,
+  `->defaults('event', 'x.y')`. Eski `admin/…` takma adlarının rota adları `legacy.` önekli; işlem geçmişinin olay
+  türü değişmedi (`LogActivity::eventOf`).
+
+### Düzeltildi
+
+- **Bağımlılıkların güvenlik yamaları:** `composer audit` 7 pakette 27 uyarı veriyordu; ikisi yüksek (Laravel: özel
+  hazırlanmış JSON gövdesi ve uç değerli sayı doğrulamasıyla hizmet dışı bırakma). Laravel 12.73 → 12.77, Guzzle
+  7.18, CommonMark 2.10.12, Carbon 3.15.2, Symfony 7.4.26 (uyum aralıkları aynı); uyarı kalmadı.
+
 ## 6.1.0 — 2026-12-11
 
 ### Eklendi

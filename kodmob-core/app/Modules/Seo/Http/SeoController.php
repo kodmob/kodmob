@@ -6,9 +6,11 @@ use App\Core\Activity\Activity;
 use App\Core\Content\ContentScope;
 use App\Core\Content\Locales;
 use App\Core\Content\Types;
+use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Http\Controller;
 use App\Core\Http\ListQuery;
+use App\Core\Http\ListResult;
 use App\Core\Security\Capability;
 use App\Core\Support\Options;
 use App\Core\Support\Paths;
@@ -98,9 +100,12 @@ final class SeoController extends Controller
         ];
     }
 
-    public function content(): array
+    /** Kayıtların SEO denetimi (rapor; bellekte hesaplanır), sayfalı. */
+    public function content(Request $request): array
     {
-        return ['items' => SeoContent::audit()];
+        return ListResult::fromRows(SeoContent::audit(), ListQuery::fromRequest($request, 50),
+            search: ['title', 'seo_title', 'focus'], facets: ['grade', 'type', 'locale'], sortable: ['title', 'score', 'title_length', 'description_length', 'issues', 'modified'],
+            defaultSort: 'score', defaultOrder: 'asc', filters: ['duplicate', 'noindex'])->toArray();
     }
 
     public function analyze(Request $request): array
@@ -132,9 +137,15 @@ final class SeoController extends Controller
         return SeoMeta::admin($type, $id);
     }
 
-    /** Kaydın SEO alanları içerik yetkisiyle açıldıysa kayıt kişinin kapsamında olmalı (ContentScope); SEO yetkisi hepsini açar. */
+    /**
+     * Tür kendi sayfası olan kayıt türü olmalı (SeoMeta::types; rota deseni genel). Kaydın SEO alanları içerik yetkisiyle
+     * açıldıysa kayıt kişinin kapsamında olmalı (ContentScope); SEO yetkisi hepsini açar.
+     */
     private function scoped(Request $request, string $type, int $id): void
     {
+        if (! in_array($type, SeoMeta::types(), true)) {
+            throw NotFoundException::for('seo_meta', $type);
+        }
         $content = Types::byKind($type);
         if ($content !== null && ! $request->user()->can(Capability::MANAGE_SEO)) {
             ContentScope::assert($request->user(), $content, $id);
@@ -271,11 +282,14 @@ final class SeoController extends Controller
     // ------------------------------------------------------------ kırık bağlantılar
 
     /** İçerikteki kırık / yönlenen iç bağlantılar (son denetim; hiç yoksa şimdi denetler). */
-    public function links(): array
+    /** İçerikteki bağlantıların son denetimi (rapor), sayfalı; `checked_at` denetimin anı. */
+    public function links(Request $request): array
     {
         $last = LinkChecker::last();
+        $last = $last['checked_at'] === null ? LinkChecker::run(false) : $last;
 
-        return $last['checked_at'] === null ? LinkChecker::run(false) : $last;
+        return ListResult::fromRows((array) $last['items'], ListQuery::fromRequest($request, 50),
+            search: ['title', 'url', 'target'], facets: ['problem', 'type', 'locale'], sortable: ['title', 'url', 'problem'])->toArray() + ['checked_at' => $last['checked_at']];
     }
 
     public function checkLinks(): array

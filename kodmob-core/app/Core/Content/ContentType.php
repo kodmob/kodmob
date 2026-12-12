@@ -4,6 +4,8 @@ namespace App\Core\Content;
 
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\ListQuery;
+use App\Core\Http\ListResult;
 use App\Core\Http\MessageCatalog;
 use App\Core\Search\Searchable;
 use App\Core\Search\SearchQuery;
@@ -160,7 +162,13 @@ abstract class ContentType implements EditableContent, OwnedContent, Searchable
 
     // ------------------------------------------------------------ panel
 
-    /** Panel listesi: hafif satırlar. */
+    /** Panel listesi, sayfalı (ContentList): süzgeç, arama, sıralama SQL'de; `$ownerId` kapsam politikası. */
+    public function adminPage(ListQuery $query, ?int $ownerId = null): ListResult
+    {
+        return ContentList::page($this, $query, $ownerId, fn (array $records) => $this->listRows($records));
+    }
+
+    /** Panel listesi: hafif satırlar (bütün kayıtlar; sayfalı liste adminPage). */
     public function adminList(): array
     {
         return $this->listRows($this->records(false));

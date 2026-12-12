@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Core\Activity\LogActivity;
 use App\Core\Events\EventCatalog;
 use App\Core\Extensions\Extensions;
 use App\Core\Module;
@@ -307,7 +308,7 @@ class ArchitectureTest extends TestCase
     {
         $missing = [];
         foreach ($this->routes() as $route) {
-            $name = (string) $route->getName();
+            $name = (string) LogActivity::eventOf($route);
             $logged = in_array('activity', $route->gatherMiddleware(), true) && ($route->defaults['activity'] ?? null) !== false;
             if ($name !== '' && $logged && array_diff($route->methods(), ['GET', 'HEAD', 'OPTIONS']) && ! EventCatalog::has($name) && ! $this->setsOwnType($route)) {
                 $missing[] = $name.' ('.$route->uri().')';

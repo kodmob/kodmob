@@ -28,6 +28,7 @@ const seoTypeOptions = () => [
 ];
 import { fmt } from '../domain/format.js';
 import { localSource } from '../ui/grid/local-source.js';
+import { serverSource } from '../ui/grid/server-source.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
 import { t } from '../shell/i18n.js';
@@ -89,10 +90,7 @@ export function kmSeo(route = {}) {
             this.contentGrid = {
                 id: 'seo-content',
                 rowKey: 'key',
-                source: async (q) => {
-                    await self.contentReady;
-                    return localSource(self.content, { search: ['title', 'seo_title', 'focus'], facets: ['grade', 'type', 'locale'] })(q);
-                },
+                source: serverSource('/seo/content'),
                 pageSize: 20,
                 sort: { key: 'score', order: 'asc' },
                 exportName: 'seo-icerik',
@@ -237,7 +235,7 @@ export function kmSeo(route = {}) {
         async show(tab, force = false) {
             if (!force && tab === this.tab) return;
             if (!this.visible(TABS.find((t) => t.key === tab) || TABS[0])) tab = 'overview';
-            if (tab === 'content') this.contentReady = this.loadContent();
+            if (tab === 'content') this.loadContent();
             if (tab === 'pages') this.pagesReady = this.loadPages();
             this.tab = tab;
             replaceUrl(href('seo', { tab }));
@@ -384,13 +382,9 @@ export function kmSeo(route = {}) {
         },
 
         // ------------------------------------------------------------ içerik
+        /** Tablo sunucudan sayfalı okur (rapor sunucuda hesaplanır). */
         async loadContent() {
-            try {
-                this.content = (await api.seoContent()).items;
-                this.reloadGrid('seo-content');
-            } catch (error) {
-                toast.error(error);
-            }
+            this.reloadGrid('seo-content');
         },
 
         onContent({ action, row }) {
@@ -554,11 +548,13 @@ export function kmSeo(route = {}) {
         },
 
         // ------------------------------------------------------------ içerikteki iç bağlantılar
+        /** Son denetim sayfalı okunur (ilk sayfa; "Daha fazla" sonrakini ekler); `check`: önce yeniden denetler. */
         async loadLinks(check = false) {
             this.links.loading = true;
             try {
-                Object.assign(this.links, await (check ? api.checkSeoLinks() : api.seoLinks()));
-                if (check) toast.success(this.links.items.length ? t('seo.links.found', { count: this.links.items.length }) : t('seo.links.allOk'));
+                if (check) await api.checkSeoLinks();
+                Object.assign(this.links, await api.seoLinks());
+                if (check) toast.success(this.links.total ? t('seo.links.found', { count: this.links.total }) : t('seo.links.allOk'));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -567,7 +563,19 @@ export function kmSeo(route = {}) {
         },
 
         get movedLinks() {
-            return this.links.items.filter((i) => i.problem === 'redirect').length;
+            return Number(this.links.facets?.problem?.redirect || 0);
+        },
+
+        async moreLinks() {
+            this.links.loading = true;
+            try {
+                const next = await api.seoLinks({ page: (this.links.page || 1) + 1 });
+                Object.assign(this.links, { ...next, items: [...this.links.items, ...next.items] });
+            } catch (error) {
+                toast.error(error);
+            } finally {
+                this.links.loading = false;
+            }
         },
 
         /** Yönlenen bağlantılar içerikte son hedefle değişir (çeviriler eskimez). */
@@ -581,7 +589,7 @@ export function kmSeo(route = {}) {
             this.links.loading = true;
             try {
                 const result = await api.fixSeoLinks();
-                Object.assign(this.links, result);
+                Object.assign(this.links, await api.seoLinks());
                 toast.success(t('seo.links.fixed', { count: result.fixed }));
             } catch (error) {
                 toast.error(error);

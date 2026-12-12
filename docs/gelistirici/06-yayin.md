@@ -52,7 +52,10 @@ taşımak: `php artisan kodmob:site export <anahtar> --to=<klasör>`.
 
 ## Canlıda dikkat
 
-- `php artisan config:cache` çok projeyle kullanılmaz.
+- Rota ve ayar önbelleği canlıda kendiliğinden kurulur, her projenin kendi depolamasında (`storage/framework/cache/kodmob-*.php`;
+  alt proje kendi veritabanı ve yollarıyla). Ayar, rota, paket ya da projenin modülleri değişince silinir, ilk istekten sonra
+  yeniden kurulur. Elle: `php artisan kodmob:optimize` (`--clear` siler; alt proje `KODMOB_SITE=<anahtar>` ile). Laravel'in
+  `config:cache` / `route:cache` komutları da aynı dosyaya yazar.
 - `APP_KEY` değişirse mühürlü gizli değerler (SMTP şifresi, API anahtarları, alt projelerin veritabanı şifresi)
   açılamaz: yeniden girilmeli.
 - Açık riskler ve bilinen sınırlar: [dikkat.md](../dikkat.md).

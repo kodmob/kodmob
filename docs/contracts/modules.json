@@ -625,6 +625,15 @@
                     ]
                 },
                 {
+                    "method": "GET",
+                    "path": "/v1/admin/content/{type}/order",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
+                    ]
+                },
+                {
                     "method": "POST",
                     "path": "/v1/admin/content/{type}/order",
                     "name": "content.reordered",
@@ -775,6 +784,15 @@
                 {
                     "method": "GET",
                     "path": "/v1/content/{type}/new",
+                    "auth": true,
+                    "caps": [
+                        "@content",
+                        "km_submit_content"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/content/{type}/order",
                     "auth": true,
                     "caps": [
                         "@content",

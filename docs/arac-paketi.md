@@ -73,9 +73,18 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   `events()` (olaylar ve İşlem Geçmişi başlıkları), `boot()`, `schedule()`, `health()` (Sistem Sağlığı kartı).
   Araç kapalıyken modül hiç yüklenmez: yetkisi, ayarı, olayı, zamanlanmış görevi yoktur.
 - **Uçlar** (`php/routes.php`): panel ucu `auth.jwt` + `cap:<yetki>` ister; yazma rotasının adı
-  (`->name('stok_takibi.updated')`) modülün `events()`'inde tanımlı olmalı. Herkese açık uç topluluk paketinde
+  (`->name('stok_takibi.updated')`) modülün `events()`'inde tanımlı olmalı; rota adları tekil (rota önbelleği): aynı
+  olayı yazan ikinci uç adsız kalır, `->defaults('event', 'stok_takibi.updated')`. Herkese açık uç topluluk paketinde
   önerilmez (gerekirse README'de gerekçesiyle). Hata: `DomainException` / `ValidationException::fields()` (Türkçe).
   Gizli değer `Core\Support\Secret::seal()` ile saklanır, panele geri gönderilmez.
+- **Liste uçları** (6.2): `items` döndüren her GET ucu üç türden biridir. Büyüyebilen liste **`paged`** (`paged:50`:
+  varsayılan sayfa boyu): sorgu `ListQuery::fromRequest()` ile (sayfa, arama `q`, süzgeç, sıralama; ara katman doğrular,
+  hatalı değer 422), yanıt `ListResult` (`items`, `total`, `page`, `per_page`, `pages`, `facets`); tablo varsa
+  `TableRepository::paginate()`, birleşimli SQL için `ListResult::fromQuery()` (arama sütunları, süzgeç ve sayı,
+  sıralama beyaz listesi, toplamlar), hesaplanan rapor için `ListResult::fromRows()`. Bilinmeyen sıralama 422. Büyüyemeyen küme
+  (ayar tanımları, bir kaydın ekleri, sepetin satırları) **`bounded`**, kronolojik akış (mesajlar, bildirimler) **`cursor`**;
+  ikisi en çok 500 satır. Testlerde `ListContract` işaretsiz liste ucunu düşürür. Panelde tablo `serverSource('/uç')`
+  (SDK) ile okur; `localSource` yalnızca sınırlı kümeler için. Bu ara katmanları kullanan paket `"kodmob": ">=6.2 <7"` ister.
 - **Veritabanı**: migration'lar SQLite, MySQL/MariaDB ve PostgreSQL'de çalışmalı; tablo adı anahtarla başlasın
   (`stok_takibi_urunler`; tekili de olur: `licenses` → `license_devices`) ya da tanımın `table_prefix`'iyle. Tablo kuran
   paket `backup()` tanımlar (yoksa verisi yedeğe ve aktarıma girmez). İkisini `kodmob:tool check` denetler (uyarı;

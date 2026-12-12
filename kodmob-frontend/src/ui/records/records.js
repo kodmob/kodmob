@@ -100,7 +100,8 @@ export async function restoreRecord({ type, id, label = '' }) {
 /** Bu türün silinen kayıtları (Silinenler). */
 export async function hiddenRecords(type) {
     try {
-        return (await http.get('/records/hidden', { type })).items || [];
+        // Sayfalı uç: tablonun Silinenler görünümü en yeni 100'ü gösterir.
+        return (await http.get('/records/hidden', { type, per_page: 100 })).items || [];
     } catch (error) {
         store('toast').error(error);
         return [];

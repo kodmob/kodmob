@@ -1007,6 +1007,42 @@
             }
         },
         "/v1/admin/content/{type}/order": {
+            "get": {
+                "operationId": "get_v1_admin_content_type_order",
+                "tags": [
+                    "content"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
             "post": {
                 "operationId": "content.reordered",
                 "tags": [
@@ -4021,6 +4057,42 @@
             }
         },
         "/v1/content/{type}/order": {
+            "get": {
+                "operationId": "get_v1_content_type_order",
+                "tags": [
+                    "content"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "@content",
+                    "km_submit_content"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            },
             "post": {
                 "operationId": "content.reordered",
                 "tags": [

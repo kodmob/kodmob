@@ -290,6 +290,9 @@
             </li>
           </template>
         </ul>
+        <div class="px-5 pb-4" x-show="links.total > links.items.length">
+          <button type="button" class="btn btn-ghost btn-sm" @click="moreLinks()" :disabled="!!links.loading" data-testid="seo-links-more" x-text="$t('seo.links.more', { count: links.total - links.items.length })"></button>
+        </div>
       </section>
       <p class="pn-hint"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span x-t="seo.notFoundHint"></span></p>
       <div x-data="kmGrid(notFoundGrid)" @grid-action="onNotFound($event.detail)" @grid-bulk="onNotFound($event.detail)">

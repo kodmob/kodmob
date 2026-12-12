@@ -29,10 +29,13 @@ use App\Core\Setup\ModuleIntent;
 use App\Core\Setup\Recipes;
 use App\Core\Setup\SetupController;
 use App\Core\Setup\Upgrader;
+use App\Core\Sites\BootCache;
+use App\Core\Sites\SiteContext;
 use App\Core\Sites\SiteExporter;
 use App\Core\Sites\SiteRegistry;
 use App\Core\Support\Clock;
 use App\Core\Support\PanelUrl;
+use App\Core\Support\Paths;
 use App\Modules\Auth\Models\User;
 use App\Modules\Auth\Services\Handoff;
 use App\Modules\Auth\Services\PasswordPolicy;
@@ -69,6 +72,27 @@ Artisan::command('kodmob:csp', function () {
         null => 'yok (yerel sunucu ya da CSP satırı bulunamadı)',
     });
 })->purpose('İçerik Güvenliği Politikasını modüllerin dış kaynaklarıyla eşitler');
+
+/*
+ * Rota ve ayar önbelleği (Core\Sites\BootCache): bu sitenin (KODMOB_SITE) önbelleklerini kurar ya da siler. Canlıda
+ * önbellek kendiliğinden kurulur ve dosyalar değişince silinir; komut kurulumdan hemen sonra ya da geliştirmede elle.
+ */
+Artisan::command('kodmob:optimize {--clear : Önbellekleri sil}', function () {
+    $site = SiteContext::current() ?? SiteContext::boot(base_path());
+    if ($this->option('clear')) {
+        BootCache::clear($site);
+        $this->info('Rota ve ayar önbelleği silindi ('.$site['key'].').');
+
+        return 0;
+    }
+    $failed = false;
+    foreach (BootCache::warm(base_path(), $site, Paths::manifest(), true) as $cache => $result) {
+        $failed = $failed || $result !== 'kuruldu';
+        $this->line(($cache === 'config' ? 'Ayar' : 'Rota').' önbelleği: '.$result);
+    }
+
+    return $failed ? 1 : 0;
+})->purpose('Rota ve ayar önbelleğini kurar (--clear: siler); site KODMOB_SITE ile seçilir');
 
 Artisan::command('kodmob:admin {username} {email} {--password=} {--name=} {--manager : Müşterinin Yönetici hesabı (çekirdek ayarları görmez); varsayılan Sistem Yöneticisi} {--weak : Zayıf şifreye izin (çevrim dışı kurulum): en az '.PasswordPolicy::WEAK_MIN.' karakter yeter}', function (string $username, string $email) {
     $min = $this->option('weak') ? PasswordPolicy::WEAK_MIN : 10;

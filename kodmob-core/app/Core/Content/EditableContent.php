@@ -2,6 +2,9 @@
 
 namespace App\Core\Content;
 
+use App\Core\Http\ListQuery;
+use App\Core\Http\ListResult;
+
 /**
  * Panelde liste + form ile yönetilen içerik (projeler, hizmetler, referanslar,
  * blog). Panel bütün türleri aynı şema biçimiyle çizer (bkz. Fields).
@@ -28,8 +31,11 @@ interface EditableContent
 
     public function schema(): array;
 
-    /** @return list<array> */
+    /** @return list<array> bütün kayıtlar (yedek, testler; panel listesi adminPage) */
     public function adminList(): array;
+
+    /** Panel listesi, sayfalı (`GET /content/{tür}`, `paged`); `$ownerId`: kapsam politikası (yalnızca kişinin kayıtları). */
+    public function adminPage(ListQuery $query, ?int $ownerId = null): ListResult;
 
     public function adminItem(int $id): array;
 

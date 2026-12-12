@@ -4,6 +4,8 @@ namespace App\Core\Content;
 
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\NotFoundException;
+use App\Core\Http\ListQuery;
+use App\Core\Http\ListResult;
 use App\Core\Security\Capability;
 use App\Core\Security\Roles;
 use App\Core\Support\Clock;
@@ -25,6 +27,16 @@ final class ContentScope
     public static function all(?Authenticatable $user): bool
     {
         return $user !== null && method_exists($user, 'can') && $user->can(Capability::ALL_CONTENT);
+    }
+
+    /** Panel listesi kişinin kapsamında, sayfalı: hepsi ya da yalnızca kendi kayıtları. */
+    public static function page(?Authenticatable $user, EditableContent $content, ListQuery $query): ListResult
+    {
+        if (self::all($user)) {
+            return $content->adminPage($query);
+        }
+
+        return $content instanceof OwnedContent && $user !== null ? $content->adminPage($query, (int) $user->getAuthIdentifier()) : new ListResult([], 0, $query);
     }
 
     /** Panel listesi kişinin kapsamında: hepsi ya da yalnızca kendi kayıtları. @return list<array> */

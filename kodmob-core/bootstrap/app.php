@@ -4,9 +4,14 @@ use App\Core\Activity\LogActivity;
 use App\Core\AiNative\Http\PropagateCausalContext;
 use App\Core\Http\ErrorRenderer;
 use App\Core\Http\Middleware\ApiResponse;
+use App\Core\Http\Middleware\Bounded;
+use App\Core\Http\Middleware\Cursor;
+use App\Core\Http\Middleware\ListContract;
+use App\Core\Http\Middleware\Paged;
 use App\Core\Http\Middleware\RequireModule;
 use App\Core\Http\Middleware\RunRequestGates;
 use App\Core\Http\Middleware\ThrottleRequests;
+use App\Core\Sites\BootCache;
 use App\Core\Sites\SiteContext;
 use App\Modules\Auth\Http\Middleware\AuthenticateJwt;
 use App\Modules\Auth\Http\Middleware\RequireCapability;
@@ -26,7 +31,9 @@ use Illuminate\Foundation\Http\Middleware\TrimStrings;
  * Çok site: site, Laravel açılmadan alan adından ya da KODMOB_SITE'tan seçilir (giriş dosyaları
  * bunu daha önce yapmış olabilir; komut satırı ve testler burada).
  */
-SiteContext::boot(dirname(__DIR__));
+$site = SiteContext::boot(dirname(__DIR__));
+// Rota ve ayar önbelleği sitenin depolamasında; damgası bayatsa silinir (Core\Sites\BootCache).
+BootCache::prepare(dirname(__DIR__), $site);
 
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -42,6 +49,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [ApiResponse::class, PropagateCausalContext::class, GuardRequest::class]);
         // Paketlerin istek kapıları (Core\Http\RequestGates; ör. lisans kilidi paketi: lisanssız panel salt okunur).
         $middleware->api(append: [RunRequestGates::class]);
+        // Liste sözleşmesi (testlerde): `items` döndüren GET ucu `paged`, `bounded` ya da `cursor` olmalı (Core\Http\Middleware\ListContract).
+        $middleware->api(prepend: [ListContract::class]);
         $middleware->alias([
             'auth.jwt' => AuthenticateJwt::class,
             'cap' => RequireCapability::class,
@@ -51,6 +60,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'activity' => LogActivity::class,
             // İstek sınırı yol başına (Laravel'inki kullanıcı başına tek sayaç).
             'throttle' => ThrottleRequests::class,
+            // Liste uçları: sayfalı (`paged`, `paged:50`), sınırlı küme (`bounded`) ya da kronolojik akış (`cursor`).
+            'paged' => Paged::class,
+            'bounded' => Bounded::class,
+            'cursor' => Cursor::class,
         ]);
         // Vekil sunucu ayarı (TRUSTED_PROXIES) AppServiceProvider'da config'ten okunur.
     })

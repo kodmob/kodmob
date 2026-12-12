@@ -53,7 +53,8 @@ export function kmEntries(type, id = 0, view = 'list') {
         },
 
         async loadItems() {
-            this.items = (await http.get(`/content/${type}${query}`)).items || [];
+            // Sayfalı uç (6.2): en yeni 100 kayıt; imleçli "daha fazla" 6.3'te.
+            this.items = (await http.get(`/content/${type}`, { ...(locale ? { locale } : {}), per_page: 100 })).items || [];
         },
 
         /** Sınır ve kayıtlar yeniden (silmeden sonra). */

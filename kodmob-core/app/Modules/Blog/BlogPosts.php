@@ -13,6 +13,8 @@ use App\Core\Content\Translations;
 use App\Core\Exceptions\ConflictException;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
+use App\Core\Http\ListQuery;
+use App\Core\Http\ListResult;
 use App\Core\Http\MessageCatalog;
 use App\Core\Search\Searchable;
 use App\Core\Search\SearchQuery;
@@ -119,6 +121,12 @@ final class BlogPosts implements EditableContent, OwnedContent, Searchable
     public function adminList(): array
     {
         return $this->listRows($this->all());
+    }
+
+    /** Panel listesi, sayfalı: dil grubu başına tek satır, gövde okunmadan (BlogList). */
+    public function adminPage(ListQuery $query, ?int $ownerId = null): ListResult
+    {
+        return BlogList::page($query, $ownerId);
     }
 
     /** Panel listesi, yalnızca kişinin yazıları (kapsam politikası; yazının sahibi yazarı). */
@@ -269,6 +277,7 @@ final class BlogPosts implements EditableContent, OwnedContent, Searchable
             'title' => $title,
             'excerpt' => Text::textarea($texts['excerpt']),
             'html' => HtmlSanitizer::clean((string) $texts['html']),
+            'text_hash' => self::textHash(['title' => $title, 'excerpt' => Text::textarea($texts['excerpt']), 'html' => HtmlSanitizer::clean((string) $texts['html'])]),
             'cover_id' => (int) $source['cover_id'],
             'category' => (string) $source['category'],
             'status' => 'draft',
@@ -316,7 +325,7 @@ final class BlogPosts implements EditableContent, OwnedContent, Searchable
             return false;
         }
         $source = self::sourceOf($this->group((string) $post['translation_group']));
-        DB::table('posts')->where('id', $id)->update($values + ['updated_at' => Clock::now()]);
+        DB::table('posts')->where('id', $id)->update($values + ['text_hash' => self::textHash($values + $post), 'updated_at' => Clock::now()]);
         if ($source !== null && (int) $source['id'] === $id) {
             DB::table('posts')->where('translation_group', $post['translation_group'])->where('source_hash', self::textHash($post))
                 ->update(['source_hash' => self::textHash($values + $post)]);
@@ -392,6 +401,7 @@ final class BlogPosts implements EditableContent, OwnedContent, Searchable
         }
 
         $values['source_hash'] = $this->stampSource($post, $values, $groupRows, ! empty($input['translation_current']));
+        $values['text_hash'] = self::textHash($values);
         if ($post) {
             if ($post['slug'] !== $values['slug'] || Locales::normalize($post['locale']) !== $locale) {
                 SlugHistory::remember('post', Locales::normalize($post['locale']), (string) $post['slug'], (int) $post['id']);
@@ -493,6 +503,7 @@ final class BlogPosts implements EditableContent, OwnedContent, Searchable
             'published_at' => $date,
             'updated_at' => Clock::now(),
         ];
+        $values['text_hash'] = self::textHash($values);
         if ($id !== null) {
             DB::table('posts')->where('id', $id)->update($values);
             $this->changed($id);
@@ -579,7 +590,7 @@ final class BlogPosts implements EditableContent, OwnedContent, Searchable
     }
 
     /** Grubun kaynak yazısı: varsayılan dildeki, yoksa ilk yazılan. @param array<string,array> $group */
-    private static function sourceOf(array $group): ?array
+    public static function sourceOf(array $group): ?array
     {
         $default = Locales::default();
         if (isset($group[$default])) {

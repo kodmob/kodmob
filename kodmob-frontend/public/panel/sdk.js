@@ -72,6 +72,12 @@ export const pt = sdk.pt;
  */
 export const localSource = sdk.localSource;
 
+/**
+ * Sayfalı uçtan tablo verisi (6.2; uç `paged`, ListResult döner): `serverSource('/tools/stok', { map })`. Sayfa,
+ * arama, süzgeç ve sıralama sunucuda; büyüyebilen her liste bunu kullanır. Eski çatıda yoksa `undefined`.
+ */
+export const serverSource = sdk.serverSource;
+
 /** Rota var mı (modülün sayfası kapalı olabilir): `hasRoute('maps')` → true / false; `href` bilinmeyen rotada uyarır. */
 export const hasRoute = sdk.hasRoute;
 

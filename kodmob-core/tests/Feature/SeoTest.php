@@ -37,6 +37,8 @@ class SeoTest extends TestCase
             'canonical' => '/projeler/',
         ], $h)->assertOk()->assertJsonPath('locales.tr.title', 'Tarım pazaryeri yazılımı')->assertJsonPath('noindex', true);
         $this->assertSame('seo.meta_updated', $this->getJson('/v1/history', $h)->json('items.0.type'));
+        // Sayfası olmayan tür: rota deseni genel, tür uçta denetlenir.
+        $this->getJson("/v1/seo/meta/hizmet/$id", $h)->assertNotFound();
 
         [, $html] = $this->render('/projeler/harman/');
         $this->assertStringContainsString('<title>Tarım pazaryeri yazılımı · Kodmob</title>', $html);

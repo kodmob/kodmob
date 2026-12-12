@@ -3,17 +3,20 @@
 namespace App\Modules\Content\Http;
 
 use App\Core\Activity\Activity;
+use App\Core\Content\ContentList;
 use App\Core\Content\ContentScope;
 use App\Core\Content\ContentType;
 use App\Core\Content\EditableContent;
 use App\Core\Content\PageCache;
 use App\Core\Content\Types;
+use App\Core\Database\Sql;
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Hooks\ProvidesOverview;
 use App\Core\Http\Controller;
 use App\Core\Http\EditGuard;
 use App\Core\Http\Field;
+use App\Core\Http\ListQuery;
 use App\Core\Http\Schema;
 use App\Core\Modules;
 use App\Core\Security\Capability;
@@ -54,6 +57,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class AdminContentController extends Controller
 {
+    /** İlişki seçicisinin ilk sayfası (aramayla daralır). */
+    public const OPTIONS = 50;
+
     public function schema(Request $request, string $type): array
     {
         $content = $this->type($type, $request, entry: true);
@@ -68,10 +74,20 @@ final class AdminContentController extends Controller
     {
         $content = $this->type($type, $request, entry: true);
         if ($form = $this->entry($request, $content)) {
-            return ['items' => MemberEntry::list($this->person($request), $form, MemberEntry::locale($request->query('locale')))];
+            return MemberEntry::page($this->person($request), $form, MemberEntry::locale($request->query('locale')), ListQuery::fromRequest($request))->toArray();
         }
 
-        return ['items' => ContentScope::list($request->user(), $content)];
+        return ContentScope::page($request->user(), $content, ListQuery::fromRequest($request))->toArray();
+    }
+
+    /** Sırala kipi: türün bütün kayıtları sırasıyla, yalnızca başlık ve durum (en çok ContentList::ORDER_MAX). */
+    public function orderList(Request $request, string $type): array
+    {
+        $this->type($type, $request);
+        ContentScope::assertAll($request->user());
+        $content = Types::get($type) ?? throw NotFoundException::message('Bu içerik sıralanamaz.');
+
+        return ['items' => ContentList::order($content)];
     }
 
     public function blank(Request $request, string $type): array
@@ -189,21 +205,38 @@ final class AdminContentController extends Controller
 
     /**
      * İlişki seçicisi: başka türün kaydı da seçilir (türün yetkisi istenmez). Kapsam: "herkesin içeriği" yetkisi
-     * yoksa yayındaki kayıtlar ve kişinin kendi kayıtları; başkasının taslağı görünmez.
+     * yoksa yayındaki kayıtlar ve kişinin kendi kayıtları; başkasının taslağı görünmez. Sınırlı: başlığa göre aranır
+     * (`q`), ilk OPTIONS kayıt; `more` daha fazlası olduğunu söyler. `ids` (virgüllü): seçili kayıtlar her zaman listede.
      */
     public function options(Request $request, string $type): array
     {
         $content = $this->type($type);
-        $rows = $content->adminList();
+        $posts = $content instanceof BlogPosts;
+        $base = DB::table($posts ? 'posts' : 'contents')->whereNull('deleted_at');
+        if (! $posts) {
+            $base->where('type', $content->postType());
+        }
         if (! ContentScope::all($user = $request->user())) {
-            $own = array_flip(array_column(ContentScope::list($user, $content), 'id'));
-            $rows = array_filter($rows, static fn (array $row) => $row['status'] === 'publish' || isset($own[$row['id']]));
+            $uid = (int) $user?->getAuthIdentifier();
+            $base->where(static fn ($w) => $posts
+                ? $w->where('status', 'publish')->orWhere('author_id', $uid)
+                : $w->where('status', 'publish')->orWhere(static fn ($o) => $o->where('owner_type', 'user')->where('owner_id', $uid)));
+        }
+        $found = clone $base;
+        $q = Text::field((string) $request->query('q', ''));
+        if ($q !== '') {
+            $found->whereRaw(Sql::like('title'), [Sql::pattern($q)]);
+        }
+        $rows = ($posts ? $found->orderBy('title') : $found->orderBy('position')->orderByDesc('created_at'))->orderByDesc('id')
+            ->limit(self::OPTIONS + 1)->get(['id', 'title', 'status'])->all();
+        $more = count($rows) > self::OPTIONS;
+        $rows = array_slice($rows, 0, self::OPTIONS);
+        $ids = array_values(array_diff(array_filter(array_map('intval', explode(',', (string) $request->query('ids', '')))), array_map(static fn ($r) => (int) $r->id, $rows)));
+        if ($ids !== []) {
+            array_push($rows, ...(clone $base)->whereIn('id', array_slice($ids, 0, self::OPTIONS))->get(['id', 'title', 'status'])->all());
         }
 
-        return ['items' => array_values(array_map(
-            static fn (array $row) => ['value' => $row['id'], 'label' => $row['title'], 'status' => $row['status']],
-            $rows
-        ))];
+        return ['items' => array_map(static fn ($row) => ['value' => (int) $row->id, 'label' => (string) $row->title ?: '(Başlıksız)', 'status' => (string) $row->status], $rows), 'more' => $more];
     }
 
     /** Jarvis ile çeviri: formdaki kaynak dil alanları hedef dile çevrilir (kaydedilmez). */

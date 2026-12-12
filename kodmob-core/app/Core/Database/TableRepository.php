@@ -359,7 +359,8 @@ abstract class TableRepository
     private function orderBy(ListQuery $query): string
     {
         $sortable = $this->sortable();
-        $key = ($query->sort !== null && isset($sortable[$query->sort])) ? $query->sort : $this->defaultSort();
+        $query->assertSortable(array_keys($sortable));
+        $key = $query->sort ?? $this->defaultSort();
         $expr = $sortable[$key] ?? 't.id';
         $dir = $query->order === 'asc' ? 'ASC' : 'DESC';
 

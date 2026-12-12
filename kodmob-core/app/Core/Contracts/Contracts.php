@@ -3,6 +3,7 @@
 namespace App\Core\Contracts;
 
 use App\Core\Activity\ActivityCatalog;
+use App\Core\Activity\LogActivity;
 use App\Core\Hooks\ProvidesAiCapabilities;
 use App\Core\Hooks\ProvidesCapabilities;
 use App\Core\Hooks\ProvidesEvents;
@@ -167,7 +168,7 @@ final class Contracts
             }
             $caps = array_values(array_unique(array_diff($caps, [Capability::ACCESS_PANEL])));
             sort($caps);
-            $name = $route->getName();
+            $name = LogActivity::eventOf($route);
             foreach (array_diff($route->methods(), ['HEAD']) as $method) {
                 $out[] = array_filter([
                     'method' => $method,

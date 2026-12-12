@@ -14,7 +14,7 @@
 import { href, replaceUrl } from './routes.js';
 import { api } from './api.js';
 import { fmt } from '../domain/format.js';
-import { localSource } from '../ui/grid/local-source.js';
+import { serverSource } from '../ui/grid/server-source.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
 import { t } from '../shell/i18n.js';
@@ -62,10 +62,7 @@ export function kmSecurity(route = {}) {
             const self = this;
             this.sessionGrid = {
                 id: 'security-sessions',
-                source: async (q) => {
-                    await self.sessionsReady;
-                    return localSource(self.sessions, { search: ['user_name', 'device', 'ip'], facets: ['user_name'] })(q);
-                },
+                source: serverSource('/security/sessions'),
                 pageSize: 20,
                 sort: { key: 'last_seen_at', order: 'desc' },
                 exportName: 'oturumlar',
@@ -107,10 +104,7 @@ export function kmSecurity(route = {}) {
             };
             this.blockGrid = {
                 id: 'security-blocks',
-                source: async (q) => {
-                    await self.blocksReady;
-                    return localSource(self.blocks, { search: ['ip', 'reason'], facets: ['source'] })(q);
-                },
+                source: serverSource('/security/blocks'),
                 pageSize: 20,
                 sort: { key: 'created_at', order: 'desc' },
                 exportName: 'ip-engelleri',
@@ -142,14 +136,9 @@ export function kmSecurity(route = {}) {
 
         async show(tab, force = false) {
             if (!force && tab === this.tab) return;
-            // Bellek içi tablolar ilk yüklemede veriyi bekler (sekme açılınca tablo kurulur).
-            if (tab === 'sessions') this.sessionsReady = this.loadSessions();
-            if (tab === 'blocks') this.blocksReady = this.loadBlocks();
             this.tab = tab;
             replaceUrl(href('security', { tab }));
             if (tab === 'overview') await this.loadOverview();
-            if (tab === 'sessions') await this.sessionsReady;
-            if (tab === 'blocks') await this.blocksReady;
             if (tab === 'lockouts') await this.loadLockouts();
             if (tab === 'settings') await this.loadSettings();
         },
@@ -193,13 +182,9 @@ export function kmSecurity(route = {}) {
         },
 
         // ------------------------------------------------------------ oturumlar
+        /** Tablo sunucudan sayfalı okur: yenilemek tabloyu yeniden yükler. */
         async loadSessions() {
-            try {
-                this.sessions = (await api.securitySessions()).items;
-                this.reloadGrid('security-sessions');
-            } catch (error) {
-                toast.error(error);
-            }
+            this.reloadGrid('security-sessions');
         },
 
         async endSession(row) {
@@ -242,12 +227,7 @@ export function kmSecurity(route = {}) {
 
         // ------------------------------------------------------------ IP engelleri
         async loadBlocks() {
-            try {
-                this.blocks = (await api.ipBlocks()).items;
-                this.reloadGrid('security-blocks');
-            } catch (error) {
-                toast.error(error);
-            }
+            this.reloadGrid('security-blocks');
         },
 
         async block() {

@@ -65,6 +65,9 @@ export function kmEditor(type, id) {
         errors: {},
         tab: DEFAULT,
         options: {},
+        /** İlişki seçicisi sınırlı (ilk 50): daha fazlası varsa arama kutusu; aranan metin. */
+        optionsMore: {},
+        optionQuery: {},
         busy: {},
         /** JSON'dan gelen, kayıtta yazılacak alt metinler: görsel kimliği → { tr, en, de }. */
         pendingAlts: {},
@@ -78,7 +81,7 @@ export function kmEditor(type, id) {
                 const [schema, item] = await Promise.all([api.schema(type), id ? api.get(type, id) : api.blank(type)]);
                 // Bağlı kayıt (`post`) ve kategori (`terms`) alanlarının seçenekleri: bağlanılan türün kayıtları.
                 for (const field of schema.shared.filter((f) => (f.type === 'post' || f.type === 'terms') && OPTION_TYPES[f.postType])) {
-                    this.options[field.postType] ??= (await api.options(OPTION_TYPES[field.postType])).items;
+                    if (!(field.postType in this.options)) await this.loadOptions(field.postType, '', schema, item);
                 }
                 this.schema = schema;
                 this.item = this.normalize(item);
@@ -555,6 +558,26 @@ export function kmEditor(type, id) {
         },
 
         // ------------------------------------------------------------ listeler
+        /** Bağlanan türün kayıtları: aramayla ilk 50, seçili olanlar her zaman listede (sunucu `ids`). */
+        async loadOptions(postType, q = '', schema = this.schema, item = this.item) {
+            const picked = new Set();
+            for (const f of (schema?.shared || []).filter((x) => x.postType === postType)) {
+                [].concat(item?.[f.name] ?? []).forEach((v) => Number(v) > 0 && picked.add(Number(v)));
+            }
+            const res = await api.options(OPTION_TYPES[postType], { q, ids: [...picked].join(',') });
+            this.options[postType] = res.items;
+            this.optionsMore[postType] = !!res.more;
+            this.optionQuery[postType] = q;
+        },
+
+        async searchOptions(postType, q) {
+            try {
+                await this.loadOptions(postType, String(q || '').trim());
+            } catch (error) {
+                toast.error(error);
+            }
+        },
+
         toggleIn(list, value) {
             const i = list.indexOf(value);
             i === -1 ? list.push(value) : list.splice(i, 1);

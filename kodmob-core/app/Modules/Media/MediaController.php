@@ -10,6 +10,7 @@ use App\Core\Content\PageCache;
 use App\Core\Exceptions\DomainException;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Http\Controller;
+use App\Core\Http\ListQuery;
 use App\Core\Http\MessageCatalog;
 use App\Core\Security\Capability;
 use App\Core\Support\Text;
@@ -37,7 +38,8 @@ use Illuminate\Http\Response;
  */
 final class MediaController extends Controller
 {
-    private const PER_PAGE = 40;
+    /** Sayfa boyu (rota: `paged:40`). */
+    public const PER_PAGE = 40;
 
     /** Toplu temizlikte bir istekte silinen en çok görsel (paylaşımlı hostingde istek süresi). */
     private const PURGE_MAX = 200;
@@ -47,7 +49,10 @@ final class MediaController extends Controller
     public function index(Request $request): array
     {
         $unused = $request->boolean('unused');
-        $page = $this->library->page(Text::field($request->query('search', '')), max(1, (int) $request->query('page', 1)), self::PER_PAGE, $unused, ContentScope::mediaOwner($request->user()));
+        $query = ListQuery::fromRequest($request, self::PER_PAGE);
+        // Arama `q` (liste sözleşmesi); eski istemcilerin `search`'ü de okunur.
+        $search = $query->search !== '' ? $query->search : Text::field((string) $request->query('search', ''));
+        $page = $this->library->page($search, $query->page, $query->perPage, $unused, ContentScope::mediaOwner($request->user()));
         $used = $unused ? [] : MediaUsage::used($page['items']);
         $items = [];
         foreach ($page['items'] as $id) {
@@ -56,7 +61,7 @@ final class MediaController extends Controller
             }
         }
 
-        return ['items' => $items, 'total' => $page['total'], 'pages' => $page['pages']];
+        return ['items' => $items, 'total' => $page['total'], 'page' => $query->page, 'per_page' => $query->perPage, 'pages' => $page['pages']];
     }
 
     public function usage(Request $request, int $id): array

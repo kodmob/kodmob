@@ -1646,6 +1646,7 @@
     "gone410": "410 (gone)",
     "csvHelp": "CSV columns: source; target; code (301/302/307/410); regex (0/1); active (0/1); note. Regular expressions are written without delimiters, e.g.",
     "links": {
+      "more": "Show more ({count} left)",
       "title": "Internal links in content",
       "checked": "Last checked {when} · automatically every night",
       "notYet": "Not checked yet",
@@ -2262,6 +2263,7 @@
     }
   },
   "fields": {
+    "searchRecords": "Search records…",
     "auto": "automatic",
     "rte": {
       "toolbar": "Formatting",
@@ -2326,6 +2328,8 @@
     "translationFilter": "Translation",
     "emptyPosts": "Start with a new post; publishing needs Editor or Administrator permission.",
     "emptyText": "Start with {name}.",
+    "orderMode": "Reorder",
+    "orderDone": "Done reordering",
     "orderSaved": "Order saved; it appears in the same order on the site."
   },
   "builder": {

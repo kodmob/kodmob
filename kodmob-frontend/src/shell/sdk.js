@@ -2,7 +2,8 @@
  * Paketlerin SDK'sı (sürüm 1; /panel/sdk.js `window.kodmob`'u modül olarak dışa açar): yönetimde ve app'te aynı araçlar
  * (6.0 aşama 4d, K82: iş sayfaları app'te de açılır). Yüzeye özgü olan adresler (`href`, `hasRoute`, `navigate`,
  * `replaceUrl`) ve `surface` ('manage' ya da 'app'). Araç eklenebilir; kaldırma ya da imza değişikliği VERSION'u artırır.
- * `pt` (6.0 öncesinin metin çevirisi) uyumluluk için kalır: metni olduğu gibi döndürür.
+ * `pt` (6.0 öncesinin metin çevirisi) uyumluluk için kalır: metni olduğu gibi döndürür. `serverSource` (6.2): sayfalı uçtan
+ * tablo verisi (sayfa, arama, süzgeç sunucuda); `localSource` yalnızca sınırlı kümeler için.
  */
 import { http } from '../services/http.js';
 import { formMemory } from '../services/form-memory.js';
@@ -11,6 +12,7 @@ import { confirmAction } from '../ui/confirm/confirm.js';
 import { copyText } from '../ui/clipboard.js';
 import { deleteRecord } from '../ui/records/records.js';
 import { localSource } from '../ui/grid/local-source.js';
+import { serverSource } from '../ui/grid/server-source.js';
 import { formatValue } from '../ui/chart/chart.js';
 import { fmt } from '../domain/format.js';
 import { fieldErrors } from '../domain/errors.js';
@@ -25,7 +27,7 @@ const pt = (text) => text;
 /** Yüzeyin SDK'sı: `{ surface, href, hasRoute, navigate, replaceUrl }` yüzeyden. */
 export function createSdk({ surface, href, hasRoute, navigate, replaceUrl }) {
     return Object.freeze({
-        VERSION: 1, surface, http, toast, confirmAction, href, hasRoute, navigate, replaceUrl, fmt, pt, localSource,
+        VERSION: 1, surface, http, toast, confirmAction, href, hasRoute, navigate, replaceUrl, fmt, pt, localSource, serverSource,
         activeLocales: activeLocaleCodes, localeLabels, status, statusOptions, defineStatus, relative, deleteRecord, formatValue, geo, formMemory,
         copyText, fieldErrors, whenChanged, fromMinor, toMinor,
     });

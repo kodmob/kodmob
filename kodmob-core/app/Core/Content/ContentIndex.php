@@ -15,7 +15,9 @@ use Illuminate\Support\Facades\Schema;
  * - kategori bağları (`content_terms`): `terms` alanlarının değerleri;
  * - filtre indeksi (`content_values`): `filter: true` alanlarının değerleri (sayı `num`, metin / seçim / tarih `str`);
  * - arama metni (`content_locales.search`): kaydın o dildeki metni sadeleştirilmiş (ContentType::searchText, words();
- *   sorgu Core\Database\Sql::search).
+ *   sorgu Core\Database\Sql::search);
+ * - dil durumu (`content_locales.state`): `publish`, `draft`, `stale` (kaynak değişmiş), `missing` (dil eklenmemiş);
+ *   panel listesinin çeviri süzgeci (ContentList).
  *
  * Kaynak `contents.data`'dır; satırlar her yazmada ondan türetilir (ContentRepository çağırır). Adresle bulma,
  * sayfalı, süzülmüş ve sıralanmış liste (ListFilter), kategori sayıları ve adres benzersizliği bu tablolardan, JSON
@@ -355,12 +357,37 @@ final class ContentIndex
         return self::$tables[DB::getDefaultConnection().'|'.self::TABLE.'.search'] ??= Schema::hasColumn(self::TABLE, 'search');
     }
 
+    /** Dil durumu sütunu var mı (6.2; ondan önceki migration'lar indeksi kurarken yok). */
+    private static function stateful(): bool
+    {
+        return self::$tables[DB::getDefaultConnection().'|'.self::TABLE.'.state'] ??= Schema::hasColumn(self::TABLE, 'state');
+    }
+
+    /** Panel listesi (ContentList): arama sütunu hazır mı. */
+    public static function searchReady(): bool
+    {
+        return self::searchable();
+    }
+
+    /** Panel listesi (ContentList): dil durumu sütunu hazır mı. */
+    public static function stateReady(): bool
+    {
+        return self::stateful();
+    }
+
+    /** Türün bu dildeki indeksi kurulu (yoksa kurulur; ensure). */
+    public static function ready(string $postType, string $locale): void
+    {
+        self::ensure($postType, $locale);
+    }
+
     /** @return list<array<string,mixed>> her dil için bir satır */
     private static function rows(ContentType $type, Record $record): array
     {
         $data = $record->data;
         $slugs = isset($type->localized()['slug']);
         $search = self::searchable();
+        $states = self::stateful() ? array_column($type->languageStates($data), null, 'code') : null;
         $rows = [];
         foreach (Locales::all() as $locale) {
             $l = (array) ($data['i18n'][$locale] ?? []);
@@ -375,7 +402,8 @@ final class ContentIndex
                 'position' => $record->position,
                 // Sitedeki sıra (aynı sırada yeniden eskiye): yayın anı (yenilenen üye kaydı başa çıkar), yoksa oluşturulma.
                 'created_at' => $record->publishedAt ?? $record->createdAt,
-            ] + ($search ? ['search' => mb_substr(implode(' ', self::words($type->searchText($data, $locale), 2000, 30000)), 0, 8000)] : []);
+            ] + ($search ? ['search' => mb_substr(implode(' ', self::words($type->searchText($data, $locale), 2000, 30000)), 0, 8000)] : [])
+                + ($states !== null ? ['state' => isset($states[$locale]) ? ($states[$locale]['stale'] ? 'stale' : (string) $states[$locale]['status']) : 'missing'] : []);
         }
 
         return $rows;

@@ -2,9 +2,12 @@
 
 namespace App\Modules\Announcements;
 
+use App\Core\Database\Sql;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Http\Field;
+use App\Core\Http\ListQuery;
+use App\Core\Http\ListResult;
 use App\Core\Http\Schema;
 use App\Core\Http\UiLanguage;
 use App\Core\Push\SendPush;
@@ -42,21 +45,29 @@ final class Announcements
     }
 
     /** @return array{items:list<array<string,mixed>>} */
-    public static function forManage(): array
+    /** Yönetim listesi, sayfalı (yeniden eskiye; `q` başlıkta). */
+    public static function forManage(?ListQuery $query = null): array
     {
+        $query ??= new ListQuery(1, self::LIMIT);
+        $query->assertSortable(['starts_at']);
+        $base = DB::table('announcements as a');
+        if ($query->search !== '') {
+            $base->whereRaw(Sql::like('a.title'), [Sql::pattern($query->search)]);
+        }
+        $total = (clone $base)->count();
         $reads = DB::table('announcement_reads')->selectRaw('announcement_id, COUNT(*) as c')->groupBy('announcement_id');
-        $rows = DB::table('announcements as a')->leftJoinSub($reads, 'r', 'r.announcement_id', '=', 'a.id')
+        $rows = $base->leftJoinSub($reads, 'r', 'r.announcement_id', '=', 'a.id')
             ->leftJoin('users as u', 'u.id', '=', 'a.author_id')
-            ->orderByDesc('a.starts_at')->orderByDesc('a.id')
-            ->limit(self::LIMIT)
+            ->orderBy('a.starts_at', $query->sort === null ? 'desc' : $query->order)->orderByDesc('a.id')
+            ->limit($query->perPage)->offset($query->offset())
             ->get(['a.*', 'r.c as reads', 'u.display_name as author']);
 
-        return ['items' => $rows->map(static fn ($row) => self::present($row) + [
+        return (new ListResult($rows->map(static fn ($row) => self::present($row) + [
             'status' => self::status($row),
             'reads' => (int) ($row->reads ?? 0),
             'author' => (string) ($row->author ?? ''),
             'announced' => $row->announced_at !== null,
-        ])->all()];
+        ])->all(), $total, $query))->toArray();
     }
 
     /**

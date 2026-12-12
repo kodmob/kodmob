@@ -4,6 +4,7 @@ namespace App\Modules\Announcements;
 
 use App\Core\Activity\Activity;
 use App\Core\Http\Controller;
+use App\Core\Http\ListQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -23,9 +24,9 @@ use Illuminate\Http\Response;
  */
 final class AnnouncementsController extends Controller
 {
-    public function manage(): array
+    public function manage(Request $request): array
     {
-        return Announcements::forManage();
+        return Announcements::forManage(ListQuery::fromRequest($request, 50));
     }
 
     public function store(Request $request): JsonResponse

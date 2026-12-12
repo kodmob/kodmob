@@ -22,7 +22,8 @@ export const api = {
     panelLanguageStrings: async (code) => (await http.get(`/panel-lang/${encodeURIComponent(code)}`)).strings,
 
     schema: (type) => http.get(`/schema/${type}`),
-    list: (type) => http.get(`/content/${type}`),
+    /** Sayfalı liste (ListResult); `query`: page, per_page, sort, order, q, süzgeçler. */
+    list: (type, query = {}) => http.get(`/content/${type}`, query),
     blank: (type) => http.get(`/content/${type}/new`),
     get: (type, id) => http.get(`/content/${type}/${id}`),
     create: (type, body) => http.post(`/content/${type}`, body),
@@ -32,7 +33,10 @@ export const api = {
     /** Üye kaydının onayı: { decision: approve | reject, note }. */
     review: (type, id, body) => http.post(`/content/${type}/${id}/review`, body),
     order: (type, ids) => http.post(`/content/${type}/order`, { ids }),
-    options: (type) => http.get(`/options/${type}`),
+    /** Sırala kipi: türün bütün kayıtları sırasıyla, yalnızca başlık ve durum (en çok 500). */
+    orderList: (type) => http.get(`/content/${type}/order`),
+    /** İlişki seçicisi: `q` başlıkta arar, `ids` seçili kayıtlar (virgüllü); `{ items, more }`. */
+    options: (type, query = {}) => http.get(`/options/${type}`, query),
 
     // Çeviriler (done-coklu-dil-raporu.md Faz 4). Jarvis çevirisi uzun sürebilir.
     translate: (type, body) => http.post(`/translate/${type}`, body, { timeout: 180000 }),
@@ -253,7 +257,7 @@ export const api = {
     notFoundStatus: (ids, status) => http.post('/seo/404/status', { ids, status }),
     notFoundDelete: (ids) => http.post('/seo/404/delete', { ids }),
     /** İçerikteki kırık / yönlenen iç bağlantılar: { checked_at, items } */
-    seoLinks: () => http.get('/seo/links', undefined, { timeout: 60000 }),
+    seoLinks: (query = {}) => http.get('/seo/links', query, { timeout: 60000 }),
     checkSeoLinks: () => http.post('/seo/links/check', {}, { timeout: 120000 }),
     /** Yönlenen bağlantıları içerikte yeni adresleriyle değiştirir: { fixed, checked_at, items } */
     fixSeoLinks: () => http.post('/seo/links/fix', {}, { timeout: 120000 }),
@@ -268,7 +272,7 @@ export const api = {
     // Yasal belgeler (kodmob-core Site\Legal)
     legalDocs: () => http.get('/admin/legal'),
     // Duyurular (6.0, K39)
-    announcements: () => http.get('/announcements/manage'),
+    announcements: (query = { per_page: 100 }) => http.get('/announcements/manage', query),
     createAnnouncement: (body) => http.post('/announcements', body),
     updateAnnouncement: (id, body) => http.put(`/announcements/${id}`, body),
     deleteAnnouncement: (id) => http.delete(`/announcements/${id}`),

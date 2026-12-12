@@ -146,10 +146,16 @@ final class ContentRepository
      *
      * @return list<Record>
      */
-    public static function owned(string $type, string $ownerType, int $ownerId, int $limit = 200): array
+    public static function owned(string $type, string $ownerType, int $ownerId, int $limit = 200, int $offset = 0): array
     {
         return DB::table('contents')->where('owner_type', $ownerType)->where('owner_id', $ownerId)->where('type', $type)->whereNull('deleted_at')
-            ->orderByDesc('id')->limit($limit)->get()->map(static fn ($row) => Record::fromRow((array) $row))->all();
+            ->orderByDesc('id')->limit($limit)->offset($offset)->get()->map(static fn ($row) => Record::fromRow((array) $row))->all();
+    }
+
+    /** Bir sahibin bu türdeki kayıt sayısı (çöptekiler yok). */
+    public static function ownedCount(string $type, string $ownerType, int $ownerId): int
+    {
+        return DB::table('contents')->where('owner_type', $ownerType)->where('owner_id', $ownerId)->where('type', $type)->whereNull('deleted_at')->count();
     }
 
     /** Bir sahibin bu türde yayında ya da onay bekleyen kayıt sayısı (üyenin kotası). */

@@ -1646,6 +1646,7 @@
     "gone410": "410 (kaldırıldı)",
     "csvHelp": "CSV sütunları: kaynak; hedef; kod (301/302/307/410); regex (0/1); aktif (0/1); not. Düzenli ifadeler ayraçsız yazılır, ör.",
     "links": {
+      "more": "Daha fazla göster ({count} kaldı)",
       "title": "İçerikteki iç bağlantılar",
       "checked": "Son denetim {when} · her gece kendiliğinden",
       "notYet": "Henüz denetlenmedi",
@@ -2262,6 +2263,7 @@
     }
   },
   "fields": {
+    "searchRecords": "Kayıtlarda ara…",
     "auto": "otomatik",
     "rte": {
       "toolbar": "Biçimlendirme",
@@ -2326,6 +2328,8 @@
     "translationFilter": "Çeviri",
     "emptyPosts": "Yeni yazı ile başlayın; yayınlamak için Editör ya da Yönetici yetkisi gerekir.",
     "emptyText": "{name} ile başlayın.",
+    "orderMode": "Sırala",
+    "orderDone": "Sıralamayı bitir",
     "orderSaved": "Sıralama kaydedildi; sitede aynı sırayla görünür."
   },
   "builder": {

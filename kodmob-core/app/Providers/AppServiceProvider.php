@@ -26,10 +26,13 @@ use App\Core\Security\Capability;
 use App\Core\Security\Csp;
 use App\Core\Settings\SettingsRegistry;
 use App\Core\Settings\SettingsService;
+use App\Core\Sites\BootCache;
+use App\Core\Sites\SiteContext;
 use App\Core\Sites\Sites;
 use App\Core\Sites\SiteScheduler;
 use App\Core\Storage\Attachments;
 use App\Core\Support\Options;
+use App\Core\Support\Paths;
 use App\Modules\Account\PublicProfile;
 use App\Modules\Auth\Services\Jwt;
 use App\Modules\Content\PageData;
@@ -49,6 +52,15 @@ class AppServiceProvider extends ServiceProvider
     {
         // Çok site: alt sitenin veritabanı, site kökü, medyası ve modülleri (ana sitede değişiklik yok).
         Sites::configure();
+        // Rota önbelleği: rota dosyaları, paketler ya da sitenin modülleri değiştiyse silinir; canlıda eksikse yanıttan
+        // sonra kurulur (Core\Sites\BootCache).
+        if (! $this->app->runningUnitTests()) {
+            $site = SiteContext::current() ?? SiteContext::boot(base_path());
+            BootCache::check(base_path(), $site, Paths::manifest());
+            if ($this->app->environment('production') && ! $this->app->runningInConsole() && BootCache::missing(base_path(), $site, Paths::manifest())) {
+                $this->app->terminating(static fn () => BootCache::warm(base_path(), $site, Paths::manifest()));
+            }
+        }
         // Uçtan uca testlerin başvuru kurulumu (kodmob-frontend/e2e/run.mjs: projede çatının senaryoları): projenin
         // yapılandırması (modüller, içerik türleri, roller, portal) ve uçları yok; kurulum açık depodaki gibi.
         if (self::e2eReference()) {

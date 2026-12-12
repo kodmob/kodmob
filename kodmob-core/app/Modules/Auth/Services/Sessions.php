@@ -2,7 +2,10 @@
 
 namespace App\Modules\Auth\Services;
 
+use App\Core\Database\Sql;
 use App\Core\Exceptions\NotFoundException;
+use App\Core\Http\ListQuery;
+use App\Core\Http\ListResult;
 use App\Core\Support\Clock;
 use App\Core\Support\Options;
 use App\Core\Support\UserAgent;
@@ -43,6 +46,46 @@ final class Sessions
             'expires_at' => Clock::local((string) $r->expires_at),
             'current' => $currentSid !== '' && hash_equals((string) $r->session_id, $currentSid),
         ])->all();
+    }
+
+    /**
+     * Bütün açık oturumlar, sayfalı (Güvenlik › Oturumlar): `q` kişi adı, IP ya da tarayıcı; `user_name` süzgeci ve
+     * sayısı; sıralama `last_seen_at` (varsayılan), `started_at`, `expires_at`, `ip`, `user_name`.
+     */
+    public static function page(ListQuery $query, string $currentSid = ''): ListResult
+    {
+        $sorts = ['last_seen_at' => 't.last_seen_at', 'started_at' => 't.started_at', 'expires_at' => 't.expires_at', 'ip' => 't.ip', 'user_name' => 'u.display_name'];
+        $query->assertSortable(array_keys($sorts));
+        $base = static function (bool $byUser = true) use ($query) {
+            $q = DB::table('refresh_tokens as t')->leftJoin('users as u', 'u.id', '=', 't.user_id')->where('t.expires_at', '>', Clock::now());
+            if ($query->search !== '') {
+                $like = Sql::pattern($query->search);
+                $q->where(static fn ($w) => $w->whereRaw(Sql::like('u.display_name'), [$like])->orWhereRaw(Sql::like('t.ip'), [$like])->orWhereRaw(Sql::like('t.user_agent'), [$like]));
+            }
+            $user = $query->filter('user_name');
+            if ($byUser && $user !== null && $user !== '' && $user !== []) {
+                $q->whereIn('u.display_name', (array) $user);
+            }
+
+            return $q;
+        };
+        $total = $base()->count();
+        $rows = $base()->orderBy($sorts[$query->sort ?? 'last_seen_at'], $query->sort === null ? 'desc' : $query->order)->orderByDesc('t.id')
+            ->limit($query->perPage)->offset($query->offset())->get(['t.*', 'u.display_name as user_name']);
+        $users = $base(false)->whereNotNull('u.display_name')->groupBy('u.display_name')->selectRaw('u.display_name as k, COUNT(*) as n')->orderByDesc('n')->limit(100)->pluck('n', 'k')->map(static fn ($n) => (int) $n)->all();
+
+        return new ListResult($rows->map(static fn ($r) => [
+            'id' => (int) $r->id,
+            'user_id' => (int) $r->user_id,
+            'user_name' => $r->user_name !== null ? (string) $r->user_name : null,
+            'device' => UserAgent::describe((string) $r->user_agent),
+            'user_agent' => (string) $r->user_agent,
+            'ip' => (string) $r->ip,
+            'started_at' => Clock::local((string) $r->started_at),
+            'last_seen_at' => $r->last_seen_at ? Clock::local((string) $r->last_seen_at) : null,
+            'expires_at' => Clock::local((string) $r->expires_at),
+            'current' => $currentSid !== '' && hash_equals((string) $r->session_id, $currentSid),
+        ])->all(), $total, $query, [], ['user_name' => $users]);
     }
 
     /** @return array{id:int,user_id:int,device:string,ip:string} kapatılan oturum */

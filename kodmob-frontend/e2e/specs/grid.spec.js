@@ -1,6 +1,6 @@
 /**
- * dfGrid: sürükle-bırak ve klavyeyle sıralama, arama varken sıralama ipucu, canlı şerit
- * ("1 yeni kayıt · 1 güncelleme", tıklayınca vurgu), blogda çeviri grupları.
+ * dfGrid: Sırala kipinde sürükle-bırak ve klavyeyle sıralama, canlı şerit ("1 yeni kayıt · 1 güncelleme", tıklayınca
+ * vurgu), blogda çeviri grubu tek satır.
  */
 import { test, expect } from '@playwright/test';
 import { apiClient, consoleErrors, createProject, login, stamp, requires } from '../helpers.js';
@@ -15,7 +15,7 @@ async function openProjects(page) {
     await page.waitForFunction((sel) => window.Alpine.$data(document.querySelector(sel)).liveLoading === false, GRID);
 }
 
-test('projeler: sürükle-bırak ve klavyeyle sıralama kaydedilir', async ({ page, request }) => {
+test('projeler: Sırala kipinde sürükle-bırak ve klavyeyle sıralama kaydedilir', async ({ page, request }) => {
     await requires(request, { types: ['projects'] });
     const errors = consoleErrors(page);
     const api = await apiClient(request);
@@ -23,13 +23,17 @@ test('projeler: sürükle-bırak ve klavyeyle sıralama kaydedilir', async ({ pa
     for (const n of [1, 2, 3]) await createProject(api, { title: `E2E Sıra ${n} ${s}`, slug: `e2e-sira-${n}-${s}` });
     await login(page);
     await openProjects(page);
+    // Normal liste sayfalı, tutamaksız; Sırala kipi bütün kayıtları başlıkla getirir.
+    await expect(page.locator(`${GRID} .grid-handle:visible`)).toHaveCount(0);
+    await page.click('[data-testid=content-order-toggle]');
+    await expect(page.locator(`${GRID} .grid-handle`).first()).toBeVisible();
     const keys0 = await rowKeys(page);
     expect(await page.locator(`${GRID} .grid-handle:visible`).count()).toBe(keys0.length);
+    const saving = (r) => r.url().endsWith('/content/projects/order') && r.request().method() === 'POST';
 
     // HTML5 sürükle-bırak: fareyle adım adım (headless'ta tek hamle bazen sürüklemeyi başlatmaz).
-    await expect(page.locator('[data-testid=grid-reorder-hint]')).toBeHidden();
     const dragged = async () => {
-        const saved = page.waitForResponse((r) => r.url().endsWith('/content/projects/order'), { timeout: 5000 }).catch(() => null);
+        const saved = page.waitForResponse(saving, { timeout: 5000 }).catch(() => null);
         const from = await page.locator(`[data-handle="${keys0[0]}"]`).boundingBox();
         const to = await page.locator(`tr[data-key="${keys0[2]}"]`).boundingBox();
         await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -43,25 +47,23 @@ test('projeler: sürükle-bırak ve klavyeyle sıralama kaydedilir', async ({ pa
     for (let attempt = 0; attempt < 3 && !ok; attempt++) ok = await dragged();
     expect(ok, 'sürükle-bırak sırayı kaydetti').toBe(true);
     await expect.poll(() => rowKeys(page)).toEqual([keys0[1], keys0[2], keys0[0], ...keys0.slice(3)]);
-    const server = (await api.get('/admin/content/projects')).json.items.map((i) => String(i.id));
+    const server = (await api.get('/admin/content/projects/order')).json.items.map((i) => String(i.id));
     expect(server).toEqual(await rowKeys(page));
     await expect(page.locator(`tr[data-key="${keys0[0]}"]`)).toHaveClass(/row-fresh/);
 
     // Tutamakta ↑ iki kez: eski sıra.
     await page.focus(`[data-handle="${keys0[0]}"]`);
     for (let i = 0; i < 2; i++) {
-        const done = page.waitForResponse((r) => r.url().endsWith('/content/projects/order'));
+        const done = page.waitForResponse(saving);
         await page.keyboard.press('ArrowUp');
         await done;
     }
     await expect.poll(() => rowKeys(page)).toEqual(keys0);
 
-    // Arama varken sıralama kapalı, ipucu ve "Sıraya göre göster".
-    await page.fill(`${GRID} input[type=search]`, 'E2E');
-    await expect(page.locator('[data-testid=grid-reorder-hint]')).toBeVisible();
+    // Sıralamayı bitir: sayfalı listeye döner.
+    await page.click('[data-testid=content-order-toggle]');
+    await expect(page.locator(`${GRID} tr[data-grid-row]`).first()).toBeVisible();
     await expect(page.locator(`${GRID} .grid-handle:visible`)).toHaveCount(0);
-    await page.click('[data-testid=grid-reorder-hint] button');
-    await expect(page.locator('[data-testid=grid-reorder-hint]')).toBeHidden();
     expect(errors()).toEqual([]);
 });
 
@@ -92,7 +94,7 @@ test('canlı şerit: başka yerden eklenen ve değişen kayıt sayılır, tıkla
     expect(errors()).toEqual([]);
 });
 
-test('blog: aynı yazının çevirileri grup olarak; "Grupla" kapatılınca düz liste', async ({ page, request }) => {
+test('blog: aynı yazının çevirileri tek satırda, dillerin durumuyla', async ({ page, request }) => {
     await requires(request, { modules: ['blog'] });
     const errors = consoleErrors(page);
     const api = await apiClient(request);
@@ -103,13 +105,10 @@ test('blog: aynı yazının çevirileri grup olarak; "Grupla" kapatılınca düz
 
     await login(page);
     await page.goto('/yonetim/blog');
-    const group = page.locator(`${GRID} tr[data-grid-group]:visible`, { hasText: `E2E Grup ${s}` });
-    await expect(group).toBeVisible();
-    await expect(group).toContainText('TR · EN');
-
-    await page.click('[data-testid=grid-group]');
+    const row = page.locator(`${GRID} tr[data-grid-row]:visible`, { hasText: `E2E Grup ${s}` });
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText('TR');
+    await expect(row).toContainText('EN');
     await expect(page.locator(`${GRID} tr[data-grid-group]:visible`)).toHaveCount(0);
-    await page.click('[data-testid=grid-group]');
-    await expect(page.locator(`${GRID} tr[data-grid-group]:visible`).first()).toBeVisible();
     expect(errors()).toEqual([]);
 });
