@@ -3,7 +3,7 @@
  * her `kodmob:<ad>` Artisan komutu çatıda, her `--recipe=<anahtar>` tariflerde olmalı. Komut adı değişince (4.0'daki
  * İngilizceleştirme gibi) eski adı taşıyan belge burada düşer.
  *
- * Taranan: çatıda kök README.md ve CLAUDE.md, docs/ (raporlar ve geçmiş hariç: done-, old-, *-raporu.md, CHANGELOG),
+ * Taranan: çatıda kök README.md, README.tr.md ve CLAUDE.md, docs/ (raporlar ve geçmiş hariç: done-, old-, *-raporu.md, CHANGELOG),
  * mobile/docs; projede (kodmob.lock.json var) yalnızca çatının belgeleri (docs/gelistirici, docs/rehber, mobile/docs:
  * güncellemeyle gelirler). Komut kaynakları: kodmob-frontend, mobile, desktop, docs package.json'ları; Artisan komutları
  * kodmob-core'da `Artisan::command('kodmob:…` ve `signature = 'kodmob:…`.
@@ -33,7 +33,7 @@ function walk(dir, out = []) {
 const PROJECT = fs.existsSync(path.join(ROOT, 'kodmob.lock.json'));
 const docs = (PROJECT
     ? [...walk(path.join(ROOT, 'docs', 'gelistirici')), ...walk(path.join(ROOT, 'docs', 'rehber')), path.join(ROOT, 'docs', 'sablonlar', 'rehber.md'), ...walk(path.join(ROOT, 'mobile', 'docs'))]
-    : [path.join(ROOT, 'README.md'), path.join(ROOT, 'CLAUDE.md'), ...walk(path.join(ROOT, 'docs')), ...walk(path.join(ROOT, 'mobile', 'docs'))]
+    : [path.join(ROOT, 'README.md'), path.join(ROOT, 'README.tr.md'), path.join(ROOT, 'CLAUDE.md'), ...walk(path.join(ROOT, 'docs')), ...walk(path.join(ROOT, 'mobile', 'docs'))]
 ).filter((f) => fs.existsSync(f));
 
 const scripts = new Set(['kodmob-frontend', 'mobile', 'desktop', 'docs']

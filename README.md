@@ -1,162 +1,162 @@
 # Kodmob
 
+[Türkçe](README.tr.md) · **English**
+
 [![CI](https://github.com/kodmob/kodmob/actions/workflows/ci.yml/badge.svg)](https://github.com/kodmob/kodmob/actions/workflows/ci.yml)
-[![Belgeler](https://img.shields.io/badge/belgeler-kodmob.github.io-0b5fff)](https://kodmob.github.io/kodmob/)
-[![Lisans: AGPL-3.0](https://img.shields.io/badge/lisans-AGPL--3.0-blue)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-kodmob.github.io-0b5fff)](https://kodmob.github.io/kodmob/)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-Kurumsal site ve çok kullanıcılı yönetim paneli çatısı: Laravel 12 API ve Vite + Alpine.js + Tailwind ön yüz.
-Kimlik, roller, çok dil, SEO, yedek, panel ve sistem sağlığı hazır; siz yalnızca projenize özgü kodu yazarsınız.
-Paylaşımlı hostinge sunucuda derleme gerekmeden kurulur. [kodmob.com](https://kodmob.com) bu çatının ilk sitesidir.
+A starter framework for company websites with a multi-user admin panel: a Laravel 12 API and a Vite + Alpine.js +
+Tailwind front end. Identity, roles, multiple languages, SEO, backups, the panel and system health are ready; you
+write only the code that is specific to your project. It installs on shared hosting without a server-side build.
+[kodmob.com](https://kodmob.com) is the first site built on it.
 
-**Geliştirici belgeleri: [kodmob.github.io/kodmob](https://kodmob.github.io/kodmob/)** · sürümler:
-[CHANGELOG.md](CHANGELOG.md) · bilinen sınırlar: [docs/dikkat.md](docs/dikkat.md)
+**Documentation: [English core](docs/en/index.md)** (quick start, concepts, writing a package, stability) · full
+reference in Turkish: [kodmob.github.io/kodmob](https://kodmob.github.io/kodmob/) · releases:
+[CHANGELOG.md](CHANGELOG.md) · known limits: [docs/dikkat.md](docs/dikkat.md)
 
-> **In English:** Kodmob is an open source (AGPL-3.0) starter framework for company websites with a multi-user admin panel
-> (Laravel 12 API, Vite + Alpine.js + Tailwind front end). It installs on shared hosting without a server-side build,
-> runs several projects from one installation, and supports SQLite, MySQL and PostgreSQL. It ships users, roles,
-> two-factor sign-in, an activity log, content types, multilingual URLs and translations, SEO, encrypted backups,
-> mail and SMS, background jobs, a page builder, AI providers and a tool marketplace (shop, bookings, newsletter).
-> The panel, the app and server messages are in Turkish and English. The core documentation is in English in
-> [docs/en](docs/en/index.md) (quick start, concepts, writing a package, stability); the full reference is in Turkish.
-> English issues and pull requests are welcome.
+The admin panel, the app and server messages are in Turkish and English. UI texts, code comments and commit messages
+in this repository are in Turkish; English issues and pull requests are welcome.
 
-## Neler hazır
+## What ships
 
-- **Panel:** kullanıcılar, roller ve yetkiler (çekirdek ayarları yalnızca Sistem Yöneticisi'nde, müşteriye Yönetici), iki adımlı doğrulama, işlem geçmişi, panel araması, Kullanım
-  Kılavuzu (tur ve rehberler), Sistem Sağlığı, bildirimler, tablolar (süzgeç, toplu işlem, CSV).
-- **İçerik:** içerik türleri (alanlar şemadan; liste, form, çeviri, yedek, arama kendiliğinden), blog, medya,
-  Sayfa düzenleyici (sürükle-bırak bloklar, taslak ve yayın geçmişi), blok sayfaları, yasal belgeler.
-- **Çok dil ve SEO:** dile göre adresler, 301 adres geçmişi, 404 önerileri, site haritası, yapısal veri, llms.txt,
-  yönlendirmeler, yapay zekâ botları için görünürlük raporu, sunucuda HTML (SSR) ve sayfa önbelleği.
-- **Altyapı:** otomatik yedek (uzak depoya şifreli), e-posta ve SMS, arka plan işleri, tek kurulumdan çok proje,
-  SQLite / MySQL / PostgreSQL, çatı güncellemesi (`kodmob:upgrade`).
-- **İsteğe bağlı araçlar:** Mağaza (Stripe, PayTR), Rezervasyon, Oteller, Bülten, talepler, Jarvis yapay zekâ
-  asistanı (Claude, OpenAI, Gemini), domain arama ve teklif hesaplayıcı (Keşfet'ten paket); Araç Pazarı'ndan proje
-  başına açılıp kapanır. Topluluk araç
-  paketleri: [docs/arac-paketi.md](docs/arac-paketi.md).
-- **Yapay zekâ ile geliştirmeye hazır:** asistan rehberi ([CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md)), kayıt
-  tabanlı mimari, koddan üretilen sözleşme ve OpenAPI (`docs/contracts/`), niyet dosyasından içerik türü.
+- **Panel:** users, roles and permissions (core settings only for the System Administrator, the client gets
+  Administrator), two-step sign-in, an activity log, panel search, a user guide (tour and guides), System health,
+  notifications, tables (filters, bulk actions, CSV).
+- **Content:** content types (fields from a schema; list, form, translation, backup and search come with it), blog,
+  media, a page builder (drag-and-drop blocks, drafts and publish history), block pages, legal documents.
+- **Languages and SEO:** per-language URLs, 301 URL history, 404 suggestions, sitemap, structured data, llms.txt,
+  redirects, a visibility report for AI crawlers, server-rendered HTML (SSR) and a page cache.
+- **Infrastructure:** automatic backups (encrypted, to remote storage), mail and SMS, background jobs, several
+  projects from one installation, SQLite / MySQL / PostgreSQL, framework upgrades (`kodmob:upgrade`).
+- **Optional tools:** Shop (Stripe, PayTR), Bookings, Hotels, Newsletter, requests, the Jarvis AI assistant (Claude,
+  OpenAI, Gemini), domain search and an estimate calculator (packages from Discover); switched on or off per
+  project in the tool marketplace. Community tool packages: [docs/en/packages.md](docs/en/packages.md).
+- **Ready for AI-assisted development:** assistant guides ([CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md)), a
+  registry-based architecture, contracts and OpenAPI generated from code (`docs/contracts/`), content types from an
+  intent file.
 
-## Hızlı başlangıç
+## Quick start
 
-Node.js 20+, PHP 8.4 (`pdo_sqlite`, `mbstring`, `openssl`, `zip`, `gd`) ve Composer. Yerelde veritabanı SQLite
-dosyasıdır: MySQL ya da Apache gerekmez. PHP PATH'te değilse `KM_PHP` ortam değişkeniyle gösterilir.
+Node.js 20+, PHP 8.4 (`pdo_sqlite`, `mbstring`, `openssl`, `zip`, `gd`) and Composer. Locally the database is a
+SQLite file: no MySQL or Apache needed. If PHP is not on your PATH, point to it with the `KM_PHP` environment
+variable.
 
-**Sihirbazla:** `git clone https://github.com/kodmob/kodmob.git benim-projem && cd benim-projem/kodmob-frontend && npm run new`
-(Windows: kök dizinde `new.cmd`). Uygulamanın nerede çalışacağını (web, masaüstü programı ya da ikisi; web'e Android +
-iOS mobil uygulaması da eklenebilir) ve türünü
-(kurumsal, e-ticaret, ofis, rezervasyon, mini) sorar, gerisini kurar; sonra `npm run start`. Ayrıntı:
-[01 Kurulum](docs/gelistirici/01-kurulum.md). Elle:
+**With the wizard:** `git clone https://github.com/kodmob/kodmob.git my-project && cd my-project/kodmob-frontend && npm run new`
+(Windows: `new.cmd` in the root folder). It asks where the application runs (web, desktop program or both; an Android
++ iOS mobile app can be added to the web) and what kind it is (corporate, e-commerce, office, booking, mini), then
+installs the rest; afterwards `npm run start`. Details: [Quick start](docs/en/quick-start.md). By hand:
 
 ```bash
-git clone https://github.com/kodmob/kodmob.git benim-projem && cd benim-projem
+git clone https://github.com/kodmob/kodmob.git my-project && cd my-project
 cd kodmob-core && composer install
-php artisan kodmob:install --profile=benim-sitem      # .env, anahtarlar, SQLite, tablolar, ilk yönetici, profil
+php artisan kodmob:install --profile=my-site      # .env, keys, SQLite, tables, first administrator, profile
 cd ../kodmob-frontend && npm ci && npm run deploy:local && npm run serve:local
-# site: http://127.0.0.1:8090/   yönetim: http://127.0.0.1:8090/yonetim/ (İngilizce sitede /manage/)
+# site: http://127.0.0.1:8090/   admin: http://127.0.0.1:8090/yonetim/ (on the English site /manage/)
 ```
 
-`kodmob:install` sitenizin profilini başlangıçtan kopyalar (`kodmob-frontend/src/profiles/benim-sitem/`) ve etkin yapar;
-yönetici adı ve e-postası sorulur (`--admin`, `--email`, `--password`; şifre verilmezse rastgele üretilip bir kez
-gösterilir). Var olan `.env`'e ve anahtarlara dokunmaz. Sonrası: [01 Kurulum](docs/gelistirici/01-kurulum.md),
-[02 Mimari](docs/gelistirici/02-mimari.md).
+`kodmob:install` copies your site's profile from the starter (`kodmob-frontend/src/profiles/my-site/`) and makes it
+active; it asks for the administrator's name and e-mail (`--admin`, `--email`, `--password`; without a password a
+random one is generated and shown once). It does not touch an existing `.env` or keys. Next:
+[Concepts](docs/en/concepts.md).
 
-## Sık kullanılan komutlar
+## Common commands
 
 ```bash
-# Testler
-cd kodmob-core && php artisan test        # backend (SQLite, bellek içi)
-cd kodmob-frontend && npm run test:db                 # backend: SQLite + MySQL + PostgreSQL (yerel PostgreSQL kendiliğinden)
-cd kodmob-frontend && npm test                        # ön yüz birim testleri
-cd kodmob-frontend && npm run e2e                     # uçtan uca (kurulu Chrome)
+# Tests
+cd kodmob-core && php artisan test        # back end (SQLite, in memory)
+cd kodmob-frontend && npm run test:db                 # back end: SQLite + MySQL + PostgreSQL (local PostgreSQL starts by itself)
+cd kodmob-frontend && npm test                        # front-end unit tests
+cd kodmob-frontend && npm run lint                    # JS checks (ESLint)
+cd kodmob-frontend && npm run e2e                     # end to end (installed Chrome)
 
-# Yeni içerik türü (panelde liste, form, yetki, yedek, arama kendiliğinden)
-cd kodmob-core && php artisan kodmob:module courses --label=Kurslar --singular=Kurs
-cd kodmob-core && php artisan kodmob:module --intent=kurslar.intent.json        # niyet dosyasından
+# New content type (list, form, permission, backup and search in the panel come with it)
+cd kodmob-core && php artisan kodmob:module courses --label=Courses --singular=Course
+cd kodmob-core && php artisan kodmob:module --intent=courses.intent.json        # from an intent file
 
-# Araç paketi (topluluk aracı)
-cd kodmob-core && php artisan kodmob:tool new stok-takibi --label="Stok takibi"
-cd kodmob-core && php artisan kodmob:add <klasör | zip | katalogdaki anahtar>
+# Tool package (community tool)
+cd kodmob-core && php artisan kodmob:tool new stock-tracking --label="Stock tracking"
+cd kodmob-core && php artisan kodmob:add <folder | zip | key in the catalog>
 
-# Sistem sağlığı ve canlı paket (release/)
+# System health and the live package (release/)
 cd kodmob-core && php artisan kodmob:health && php artisan kodmob:links
 node build.mjs --bump minor
 
-# Çatı güncellemesi: yalnızca projede değişmemiş çatı dosyaları yenilenir
-cd kodmob-core && php artisan kodmob:lock                     # projede bir kez
-cd kodmob-core && php artisan kodmob:upgrade --from=kodmob-3.0.1.zip --dry-run
+# Framework upgrade: only framework files unchanged in the project are replaced
+cd kodmob-core && php artisan kodmob:lock                     # once per project
+cd kodmob-core && php artisan kodmob:upgrade --from=kodmob-1.1.0.zip --dry-run
 ```
 
-## Klasörler
+## Folders
 
-| Klasör | İçerik |
+| Folder | Contents |
 |---|---|
-| `kodmob-core/` | Laravel 12 API: çekirdek (`app/Core`), modüller (`app/Modules`), testler. Canlıda `kodmob-core/` |
-| `kodmob-frontend/` | Ön yüz: site sayfaları ve panel (Vite 7, Alpine 3, Tailwind 4, Nunjucks), uçtan uca testler |
-| `docs/` | Geliştirici belgeleri (`gelistirici/`, sitesi VitePress), sözleşme ve OpenAPI (`contracts/`), şablonlar |
-| `build.mjs` | Tek komutla canlı paketi (`node build.mjs`) |
+| `kodmob-core/` | Laravel 12 API: core (`app/Core`), modules (`app/Modules`), tests. `kodmob-core/` on the live server too |
+| `kodmob-frontend/` | Front end: site pages and the panel (Vite 7, Alpine 3, Tailwind 4, Nunjucks), end-to-end tests |
+| `docs/` | Developer docs (`en/` English core, `gelistirici/` full reference, VitePress site), contracts and OpenAPI (`contracts/`), templates |
+| `build.mjs` | The live package in one command (`node build.mjs`) |
 
-Projenin kendi dosyaları ayrıdır; çatı güncellemesi onlara dokunmaz:
+The project's own files are separate; framework upgrades do not touch them:
 
-| Yer | İçerik |
+| Place | Contents |
 |---|---|
-| `kodmob-frontend/src/profiles/<ad>/` | site: `site.config.js`, `routes.config.js`, `locales.js`, `i18n/`, `pages/`, `shell/`, `blocks/`; panel uzantısı `panel.js`; profilin testleri `tests/` |
-| `kodmob-core/app/Project/` | projenin içerik türleri ve modülleri (ad alanı `App\Project`) |
-| `kodmob-core/config/project.php` | kayıtlar: `content_types`, `modules` |
-| `kodmob-core/routes/project.php` | projenin uçları (`/api/v1/…`) |
-| `kodmob-core/tests/Project/` | projenin testleri |
+| `kodmob-frontend/src/profiles/<name>/` | site: `site.config.js`, `routes.config.js`, `locales.js`, `i18n/`, `pages/`, `shell/`, `blocks/`; panel extension `panel.js`; the profile's tests `tests/` |
+| `kodmob-core/app/Project/` | the project's content types and modules (namespace `App\Project`) |
+| `kodmob-core/config/project.php` | registrations: `content_types`, `modules` |
+| `kodmob-core/routes/project.php` | the project's endpoints (`/api/v1/…`) |
+| `kodmob-core/tests/Project/` | the project's tests |
 
-Etkin profil `kodmob-frontend/profile.js` (ortamda `KM_PROFILE` üstündedir). Başlangıç profili `starter`: ana sayfa (bloklar),
-blog, iletişim formu, yasal belgeler, 404; Türkçe ve İngilizce.
+The active profile is `kodmob-frontend/profile.js` (`KM_PROFILE` in the environment takes precedence). The starter
+profile `starter`: home page (blocks), blog, contact form, legal documents, 404; Turkish and English.
 
-## Veritabanı ve barındırma
+## Database and hosting
 
-SQLite, MySQL / MariaDB ve PostgreSQL resmî olarak destekli; testler üçünde de çalışır (CI matrisi). Paylaşımlı
-hostingde MySQL (ya da SQLite), VPS ve bulutta PostgreSQL önerilir. Taşıma: `php artisan kodmob:db-move
---to="pgsql://kullanici:sifre@sunucu:5432/veritabani"`. Tek kurulumdan alt projeler (kendi alan adıyla; veritabanı,
-depolama ve oturum ayrı): panelde Yönetim › Siteler ya da `php artisan kodmob:site create`. Yayın:
-[06 Yayın](docs/gelistirici/06-yayin.md).
+SQLite, MySQL / MariaDB and PostgreSQL are officially supported; the tests run on all three (CI matrix). MySQL (or
+SQLite) is recommended on shared hosting, PostgreSQL on a VPS or in the cloud. Moving: `php artisan kodmob:db-move
+--to="pgsql://user:password@host:5432/database"`. Sub-projects from one installation (each with its own domain;
+separate database, storage and sessions): Management › Sites in the panel or `php artisan kodmob:site create`.
+Deployment: [06 Yayın](docs/gelistirici/06-yayin.md) (Turkish).
 
-## Katkı ve güvenlik
+## Contributing and security
 
-Katkı rehberi: [CONTRIBUTING.md](CONTRIBUTING.md). Katkılar [Katkıcı Lisans Sözleşmesi](CLA.md) ile kabul edilir
-(karşılıksız, herkes için aynı). Güvenlik açığını herkese açık konu olarak değil, GitHub'daki
-**Security › Report a vulnerability** ile bildirin: [SECURITY.md](SECURITY.md).
+Contribution guide: [CONTRIBUTING.md](CONTRIBUTING.md). Contributions are accepted under the
+[Contributor License Agreement](CLA.md) (free of charge, the same for everyone). Report a vulnerability not as a
+public issue but through **Security › Report a vulnerability** on GitHub: [SECURITY.md](SECURITY.md). Supported
+versions and the stability promise: [docs/en/stability.md](docs/en/stability.md).
 
-## Kodmob Bulut, destek ve ücretli modüller
+## Kodmob Cloud, support and paid modules
 
-Kodmob açık kaynaktır (AGPL-3.0): kendi sunucunuza kurup kullanabilir, müşterilerinize site ve uygulama yapıp
-satabilirsiniz. İsterseniz:
+Kodmob is open source (AGPL-3.0): you can install it on your own server, build sites and applications for your
+clients and sell them. If you like:
 
-- **Kodmob Bulut:** sunucu, güncelleme, yedek ve güvenlikle hazır barındırılan Kodmob.
-- **Kurulum:** alan adı, barındırma, e-posta, SSL, ilk içerik; masaüstü programı ve mobil uygulamanın mağazaya
-  çıkarılması.
-- **Bakım:** güncellemeler, yedek, izleme, güvenlik, küçük düzeltmeler.
-- **Ücretli modüller:** sektöre özgü araç paketleri (Araç Pazarı'ndan kurulur; proje başına lisans, bir yıl
-  güncelleme ve destek).
-- **Projeye özel geliştirme.**
-- **Ticari lisans:** Kodmob'u AGPL koşulları dışında kullanmak isteyen şirketler için.
+- **Kodmob Cloud:** hosted Kodmob with server, updates, backups and security taken care of.
+- **Setup:** domain, hosting, e-mail, SSL, first content; publishing the desktop program and the mobile app to the
+  stores.
+- **Maintenance:** updates, backups, monitoring, security, small fixes.
+- **Paid modules:** industry-specific tool packages (installed from the tool marketplace; a license per project, one
+  year of updates and support).
+- **Custom development.**
+- **Commercial license:** for companies that want to use Kodmob outside the terms of the AGPL.
 
-Bilgi ve teklif: kodmob.com. Kendi ücretli modülünüzü yazıp satabilirsiniz: `php artisan kodmob:tool new <anahtar>
---ticari` (ticari LICENSE ve sözleşme şablonu, [docs/sablonlar/TICARI-LISANS.md](docs/sablonlar/TICARI-LISANS.md);
-[araç paketi](docs/arac-paketi.md)).
+Information and quotes: kodmob.com. You can write and sell your own paid module: `php artisan kodmob:tool new <key>
+--ticari` (commercial LICENSE and agreement template, [docs/sablonlar/TICARI-LISANS.md](docs/sablonlar/TICARI-LISANS.md);
+[writing a package](docs/en/packages.md)).
 
-## Lisans ve ticari markalar
+## License and trademarks
 
-Kodmob [GNU AGPL-3.0](LICENSE) ile lisanslıdır ve [ek izinleri](LICENSE-EXCEPTION.md) vardır:
+Kodmob is licensed under the [GNU AGPL-3.0](LICENSE) with [additional permissions](LICENSE-EXCEPTION.md):
 
-- **Sitenizin dosyaları sizindir:** profil, tema, içerik ve araç paketleri istediğiniz lisansla, kapalı ya da
-  ücretli olabilir.
-- **Kodmob'un kendisini değiştirirseniz:** değiştirdiğiniz sürümü internetten kullananlara kaynağını sunarsınız (AGPL
-  md. 13).
-- **Mobil kabuk (`mobile/`) MIT'tir:** uygulama mağazaları ve platform SDK'larıyla uyum için.
+- **Your site's files are yours:** profile, theme, content and tool packages can be under any license, closed or
+  paid.
+- **If you modify Kodmob itself:** you offer its source to the people who use your modified version over the
+  internet (AGPL section 13).
+- **The mobile shell (`mobile/`) is MIT:** for compatibility with app stores and platform SDKs.
 
-"Kodmob" adı ve logosu sahibinin markasıdır, lisansa dahil değildir: neyin izinsiz
-yapılabileceği (ör. "Kodmob ile yapıldı", "<Adınız> — Kodmob modülü", Kodmob kurulum hizmeti) ve neyin izin
-gerektirdiği [TRADEMARK.md](TRADEMARK.md)'de. Kullanılan açık kaynak yazılımlar ve lisansları:
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (`npm run licenses`; projenin bilerek kabul ettiği lisanslar
-`third-party.json`'da). Belgelerde ve
-kodda geçen Stripe, PayTR, Claude, OpenAI, Gemini, NetGSM, Hostinger ve benzeri adlar sahiplerinin ticari
-markalarıdır; yalnızca uyumluluğu anlatmak için kullanılır. Kodmob bu şirketlerle bağlantılı değildir ve onlar
-tarafından onaylanmamıştır. Tümleştirmeler herkese açık API belgelerine göre yazılmıştır. Yazı tipi Google Sans
-Flex, SIL Open Font License 1.1 ile (`kodmob-frontend/public/assets/fonts/OFL.txt`).
+The name "Kodmob" and its logo are the owner's trademarks and are not covered by the license: what may be done
+without permission (e.g. "Built with Kodmob", "<Your name> — Kodmob module", a Kodmob setup service) and what needs
+permission is in [TRADEMARK.md](TRADEMARK.md). Open source software in use and its licenses:
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (`npm run licenses`; licenses the project accepts on purpose are in
+`third-party.json`). Stripe, PayTR, Claude, OpenAI, Gemini, NetGSM, Hostinger and similar names in the docs and code
+are trademarks of their owners and are used only to describe compatibility. Kodmob is not affiliated with or endorsed
+by these companies. Integrations are written against public API documentation. The typeface is Google Sans Flex,
+under the SIL Open Font License 1.1 (`kodmob-frontend/public/assets/fonts/OFL.txt`).
