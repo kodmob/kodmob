@@ -29,7 +29,7 @@ Düzeltme çıkınca CHANGELOG'da ve GitHub'da güvenlik bildirimi (security adv
 | Sürüm | Destek |
 |---|---|
 | 1.x | Güvenlik ve hata düzeltmeleri (son ara sürümde) |
-| 1.0 öncesi (iç numaralar 2.4–6.3) | Destek yok: 1.0.0 ilk kararlı sürüm; o numaralardaki proje 1.0'a yükseltilir ([Güncelle](docs/rehber/guncelleme.md)) |
+| 1.0 öncesi (iç numaralar 2.4–6.3) | 1.0'a giden geliştirme sürümleri: düzeltmeler 1.x'te gelir, o numaralardaki proje 1.0'a yükseltilir (6.x'ten kırıcı değil; [Güncelle](docs/rehber/guncelleme.md)) |
 
 Kural: son ana sürümün son ara sürümü bütün düzeltmeleri alır; bir önceki ana sürüm, yenisi çıktıktan sonra 3 ay
 yalnızca kritik güvenlik düzeltmesi alır. Sürüm numarasının anlamı ve korunan yüzey:
@@ -55,5 +55,6 @@ vulnerability** on GitHub with the affected version, steps to reproduce and impa
 | Fix: medium and low | the next minor release |
 
 Supported versions: 1.x receives security and bug fixes. 1.0.0 is the first stable release; the earlier numbers
-(2.4–6.3) were pre-1.0 development releases and are not supported. Scope includes Kodmob's own packages in
+(2.4–6.3) were development releases on the way to 1.0: fixes ship in 1.x, and a project on those numbers upgrades to
+1.0 (not breaking from 6.x). Scope includes Kodmob's own packages in
 Discover; third-party packages should be reported to their authors. See also [docs/en/stability.md](docs/en/stability.md).

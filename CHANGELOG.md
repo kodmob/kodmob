@@ -46,12 +46,12 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 ### Değişti
 
 - **Sürüm numarası 1.0.0:** paketlerin uyum aralığı `">=1.0 <2"` (Kodmob'un 22 paketi ve modülleri birer yama
-  ilerledi); kullanımdan kalkanlar 2.0'da kalkar. Desteklenen sürüm 1.x; 1.0 öncesi desteklenmez
-  ([SECURITY.md](SECURITY.md)).
+  ilerledi); kullanımdan kalkanlar 2.0'da kalkar. Desteklenen sürüm 1.x; 1.0'a giden geliştirme
+  sürümlerindeki proje 1.0'a yükseltilir ([SECURITY.md](SECURITY.md)).
 
 - **Güvenlik politikası güncel:** [SECURITY.md](SECURITY.md) "son ana sürüm (3.x)" diyordu. Artık yanıt süreleri
-  (ilk yanıt 7 gün, kritik ve yüksek açıkta 14 gün içinde yama sürümü), desteklenen sürümler (6.x tam; 5.x yalnızca
-  kritik güvenlik düzeltmesi, 10 Mart 2027'ye dek) ve kapsamda Kodmob'un Keşfet'teki paketleri.
+  (ilk yanıt 7 gün, kritik ve yüksek açıkta 14 gün içinde yama sürümü), desteklenen sürüm (1.x; 1.0'a giden
+  geliştirme sürümleri 1.0'a yükseltilir) ve kapsamda Kodmob'un Keşfet'teki paketleri.
 - **Paket tanımının `account` / `portal` bölümleri okunmaz:** 5.x'in Hesabım ve portal sayfaları 6.0'dan beri
   kullanılmıyordu ama hâlâ denetleniyordu; iki paket aynı hesap sayfası anahtarını verince ikincisi yüklenmiyordu.
   Bölümler artık yok sayılır, `kodmob:tool check` uyarır (sayfalar `app` listesine).
