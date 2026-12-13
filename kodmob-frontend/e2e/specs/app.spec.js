@@ -82,7 +82,8 @@ test('app: üye girer, Genel bakış ve Hesabım; İngilizcesi; çıkış', asyn
     await expect(page.getByTestId('account-avatar')).toBeVisible({ timeout: 20000 });
     await expect(page.getByTestId('user-avatar')).toBeVisible();
     await page.getByTestId('account-photo').getByRole('button', { name: 'Kaldır' }).click();
-    await page.getByRole('button', { name: 'Kaldır', exact: true }).last().click();
+    // Onay penceresinin düğmesi (metni açılınca yazılır; sayfadaki aynı adlı düğmeyle karışmasın).
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Kaldır', exact: true }).click();
     await expect(page.getByTestId('account-avatar')).toHaveCount(0);
 
     // Yeni e-posta: kod yeni adrese gider, o girilene dek eski adres geçerli; vazgeçilir.

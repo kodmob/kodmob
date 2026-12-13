@@ -80,7 +80,7 @@ test('geçiş anahtarı: Giriş yöntemleri\'nden ekle, çıkışta şifresiz gi
     // sil
     await page.goto(`${base}/app/hesabim/giris-yontemleri`);
     await page.getByTestId('passkeys-list').getByRole('button', { name: /Sil/ }).click();
-    await page.getByRole('button', { name: 'Sil', exact: true }).last().click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Sil', exact: true }).click();
     await expect(page.getByTestId('passkeys-count')).toHaveText('Yok');
     expect(errors()).toEqual([]);
 });
