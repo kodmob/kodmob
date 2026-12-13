@@ -6,6 +6,8 @@
   "fields": [
     { "name": "eyebrow", "type": "text", "label": "Üst etiket", "localized": true, "max": 60, "default": "@blocks.stats.eyebrow" },
     { "name": "title", "type": "text", "label": "Başlık", "localized": true, "max": 120, "default": "@blocks.stats.title" },
+    { "name": "titleAccent", "type": "text", "label": "Başlığın vurgulu devamı", "localized": true, "max": 80 },
+    { "name": "lead", "type": "textarea", "label": "Açıklama", "localized": true, "max": 400 },
     { "name": "items", "type": "rows", "label": "Rakamlar", "localized": true, "max": 6, "columns": [
       { "name": "value", "type": "text", "label": "Değer (ör. 50+)", "max": 20 },
       { "name": "label", "type": "text", "label": "Açıklama", "max": 60 }

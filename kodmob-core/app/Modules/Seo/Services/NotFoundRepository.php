@@ -5,7 +5,11 @@ namespace App\Modules\Seo\Services;
 use App\Core\Database\Row;
 use App\Core\Database\TableRepository;
 
-/** 404 listesi (ortak tablo): sekme `status`, süzgeç bot, iç bağlantı, tarih; arama adres/yönlendiren. */
+/**
+ * 404 listesi (ortak tablo): sekme `status`, süzgeç bot, iç bağlantı, tarih; arama adres/yönlendiren.
+ *
+ * @extends TableRepository<Row>
+ */
 final class NotFoundRepository extends TableRepository
 {
     protected function tableName(): string

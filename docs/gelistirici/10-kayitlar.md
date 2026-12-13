@@ -83,8 +83,8 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
   (çatının rotası `profile`, `/uye/:slug/`; kişinin Gizlilik ayarları), bölüm `PublicProfile::section()`, düğme yuvası
   `profile.actions`, kısa kart `PublicProfile::cards()`. İçerik türü olmayan sayfanın verisi ve <head>'i modülden:
   `PageData::provide()`. Eski üye tabloları ve taşıma eşlemesi (`member_moves`) 6.1'de kalktı; taşıma 6.0.x'te
-  ([Geçiş 6.0](../rehber/gecis-6.md)). Çatı `members` anahtarlı paketi yüklemez (`Extensions::RETIRED`). Tanımın `account` / `portal` alanları ve
-  `ProvidesPortal*` kancaları 6.0'dan etkisiz (7.0'da kalkar)
+  ([Geçiş 6.0](../rehber/gecis-6.md)). Çatı `members` anahtarlı paketi yüklemez (`Extensions::RETIRED`). Tanımın `account` / `portal` bölümleri
+  okunmaz (`kodmob:tool check` uyarır); `ProvidesPortal*` kancaları 6.0'dan etkisiz (7.0'da kalkar)
 - Kurumlar ve güvenlik, kişiye (6.0): paket `orgs` (`Kodmob\Orgs\Orgs`: `role()`, `context($istek, $kişi, 'manager')`, silinirken
   `onDelete()`; ayar `orgs.mode`; app'te Kurumlarım, yönetimde Gelenler › Kurumlar). Paket `safety` (`Kodmob\Safety\Blocks::between()`,
   şikâyet edilebilen konu modülün `boot()`'unda `Kodmob\Safety\Reports::subject($tür, $ad, $bul, $kaldır, $modül)`; app'te
@@ -178,6 +178,9 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
   `app/<ad>.{lang}.html`), `GET /extensions` `app`; app'te `src/app/runtime-pages.js` yükler,
   `routes.js` `addPages` adresleri, `meta.js` `SECTIONS` menüyü kurar; SDK app'te de (`surface: 'app'`). Sunucuda adres
   `Modules\Account\AppUrl::to('<anahtar>')`. Biçim `docs/arac-paketi.md` › App sayfaları
+- Kullanımdan kalkan şey (korunan yüzeyden; [11 Kararlılık](11-kararlilik.md)): `Core\Support\Deprecations::entries()`'e
+  giriş; eski uç `deprecated:<anahtar>` ara katmanı, kod yolu `Deprecations::seen()`, kurulumdan okunan `found()`.
+  Kullanımı Sistem Sağlığı › Eski kullanım'da; CHANGELOG "Kullanımdan kalkıyor"
 
 ## Site sayfaları
 

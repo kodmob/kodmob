@@ -317,6 +317,21 @@ class ArchitectureTest extends TestCase
         $this->assertSame([], $missing, 'İşlem geçmişinde başlığı olmayan rota adı: ActivityCatalog ya da modülün events()\'ine ekleyin.');
     }
 
+    public function test_route_names_are_unique_for_the_route_cache(): void
+    {
+        // Laravel `route:cache` aynı adı iki rotada kabul etmez (canlıda önbellek kurulamaz, BootCache). Aynı işi yapan
+        // ikinci uç adsız kalır, olay türü `->defaults('event', …)` ile. Burada çünkü kurulu paketler de yüklü: projenin
+        // kendi paketindeki çakışma da yükseltmede testte durur.
+        $seen = [];
+        foreach ($this->routes() as $route) {
+            $name = (string) $route->getName();
+            if ($name !== '' && ! str_ends_with($name, '.')) {
+                $seen[$name][] = implode('|', $route->methods()).' '.$route->uri();
+            }
+        }
+        $this->assertSame([], array_filter($seen, static fn ($uris) => count($uris) > 1), 'Aynı rota adı iki uçta: ikincisi ->defaults(\'event\', …) ile.');
+    }
+
     public function test_settings_are_well_formed(): void
     {
         $bad = [];

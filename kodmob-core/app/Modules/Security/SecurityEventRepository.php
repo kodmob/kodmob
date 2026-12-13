@@ -11,7 +11,11 @@ use App\Core\Support\UserAgent;
 use App\Core\Support\UserNames;
 use App\Modules\History\HistoryRow;
 
-/** Güvenlik Kayıtları listesi (ortak tablo): sekme `type`, süzgeç IP ve tarih, arama. */
+/**
+ * Güvenlik Kayıtları listesi (ortak tablo): sekme `type`, süzgeç IP ve tarih, arama.
+ *
+ * @extends TableRepository<HistoryRow>
+ */
 final class SecurityEventRepository extends TableRepository
 {
     protected function tableName(): string

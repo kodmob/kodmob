@@ -85,7 +85,7 @@ final class ConversationRepository
         return $id;
     }
 
-    /** @return list<array{id:int,role:string,content:string|array,meta:array,created_at:string}> */
+    /** @return list<array{id:int,role:string,content:string|array,meta:array,native:array|null,created_at:string}> */
     public function messages(int $conversationId): array
     {
         return DB::table('jarvis_messages')->where('conversation_id', $conversationId)->orderBy('id')->get()->map(static fn ($r) => [

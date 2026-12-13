@@ -16,8 +16,9 @@ Paylaşımlı hostinge sunucuda derleme gerekmeden kurulur. [kodmob.com](https:/
 > runs several projects from one installation, and supports SQLite, MySQL and PostgreSQL. It ships users, roles,
 > two-factor sign-in, an activity log, content types, multilingual URLs and translations, SEO, encrypted backups,
 > mail and SMS, background jobs, a page builder, AI providers and a tool marketplace (shop, bookings, newsletter).
-> The panel and the documentation are in Turkish for now; English issues and pull requests are welcome.
-> Quick start below.
+> The panel, the app and server messages are in Turkish and English. The core documentation is in English in
+> [docs/en](docs/en/index.md) (quick start, concepts, writing a package, stability); the full reference is in Turkish.
+> English issues and pull requests are welcome.
 
 ## Neler hazır
 

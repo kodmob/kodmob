@@ -34,7 +34,7 @@ import nunjucks from 'nunjucks';
 import { normalizePath } from 'vite';
 import { panelManifest } from '../src/panel/routes.js';
 import { pathFor as sitePath, entryOf, shellPath, localeProblems, updateHistory, withPrefix } from './site-urls.js';
-import { CATEGORIES, ZONE_KEY, blockEntry, instanceOf, readBlocks, renderInstance, spriteIcons } from './blocks.js';
+import { CATEGORIES, ZONE_KEY, applyVariants, blockEntry, instanceOf, readBlocks, renderInstance, spriteIcons } from './blocks.js';
 import { legalManifest } from './legal.js';
 import { modulePathOf, moduleRoutePaths, siteNav } from './site-nav.js';
 
@@ -97,6 +97,9 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
                 blocks[name] = block;
             }
         }
+        // Profilin blok görünümleri (çatının bloğuna seçenek; stil profilin site.css'inde).
+        const variants = path.join(profileDir, 'block-variants.json');
+        if (fs.existsSync(variants)) applyVariants(blocks, JSON.parse(fs.readFileSync(variants, 'utf-8')), `${profile}/block-variants.json`);
         zoneDefaultsCache.clear();
     }
 
@@ -618,7 +621,7 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
                 const problems = translationProblems();
                 if (problems.length) server.config.logger.warn(`Eksik ya da fazla çeviri:\n  ${problems.join('\n  ')}`);
             }
-            const isBlock = /\/blocks\/[^/]+\/block\.(json|html)$/.test(f);
+            const isBlock = /\/blocks\/[^/]+\/block\.(json|html)$/.test(f) || f.endsWith('/block-variants.json');
             if (isBlock) loadBlocks();
             if (isDict || isBlock || f.endsWith('.njk') || (f.endsWith('.html') && f.startsWith(normalizePath(srcDir)))) {
                 server.ws.send({ type: 'full-reload' });

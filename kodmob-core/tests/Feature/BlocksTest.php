@@ -8,6 +8,7 @@ use App\Core\Support\Paths;
 use App\Modules\Content\Backup;
 use App\Modules\Content\PageTexts;
 use App\Modules\Site\Blocks\BlockRenderer;
+use App\Modules\Site\Blocks\ModuleBlocks;
 use App\Modules\Site\Blocks\Template;
 use App\Modules\Site\Render\Router;
 use App\Modules\Site\Render\SitePage;
@@ -35,6 +36,16 @@ class BlocksTest extends TestCase
         }
         $this->expectException(\InvalidArgumentException::class);
         Template::parse('{{#a}}açık kaldı');
+    }
+
+    public function test_block_definition_check_matches_the_shared_examples(): void
+    {
+        // Derlemedeki denetim (vite/blocks.js blockFolderProblems) aynı örneklerle aynı kararı verir (blocks.test.mjs).
+        $cases = json_decode((string) file_get_contents(base_path('tests/fixtures/blocks/definitions.json')), true)['cases'];
+        foreach ($cases as $case) {
+            $problem = ModuleBlocks::problem($case['name'], $case['def'], $case['template']);
+            $this->assertSame($case['valid'], $problem === null, $case['case'].': '.$problem);
+        }
     }
 
     public function test_published_layout_replaces_the_default_blocks(): void
@@ -149,6 +160,14 @@ class BlocksTest extends TestCase
             ->assertOk()->json('html');
         // Verilmeyen ortak alan bloğun varsayılanından (route:blog → İngilizce adres).
         $this->assertSame('<div class="km-block" data-km-block="note" data-km-id="b1"><p class="note is-plain"><a href="/en/blog/" data-km-field="text">Hi</a><svg><use href="#i-check"/></svg></p></div>', $html);
+
+        // Profilin görünümü (block-variants.json → `variant` alanı) sarmalayıcıda; seçeneklerde olmayan değer yazılmaz.
+        $block = ['id' => 'b2', 'type' => 'note', 'data' => ['variant' => 'wide'], 'i18n' => ['en' => ['text' => 'Hi']]];
+        $html = $this->postJson('/v1/admin/layouts/render', ['locale' => 'en', 'block' => $block], $h)->assertOk()->json('html');
+        $this->assertStringStartsWith('<div class="km-block" data-km-block="note" data-km-id="b2" data-km-variant="wide">', $html);
+        $block['data']['variant'] = 'yok';
+        $html = $this->postJson('/v1/admin/layouts/render', ['locale' => 'en', 'block' => $block], $h)->assertOk()->json('html');
+        $this->assertStringNotContainsString('data-km-variant', $html);
     }
 
     public function test_zone_render_returns_every_block(): void

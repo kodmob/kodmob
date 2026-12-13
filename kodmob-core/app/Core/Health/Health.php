@@ -12,6 +12,7 @@ use App\Core\Modules;
 use App\Core\Setup\DeployCheck;
 use App\Core\Sites\Sites;
 use App\Core\Support\Clock;
+use App\Core\Support\Deprecations;
 use App\Core\Support\Paths;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -41,7 +42,8 @@ final class Health
     {
         // Her kart ayrı: biri okunamazsa (ör. veritabanı yok) yerine hata kartı çıkar, rapor düşmez.
         $sources = ['server' => fn () => [self::server()], 'speed' => fn () => [self::speed()], 'database' => fn () => [self::database()],
-            'storage' => fn () => [self::storage()], 'background' => fn () => [self::background()], 'deploy' => fn () => [self::deploy()]];
+            'storage' => fn () => [self::storage()], 'background' => fn () => [self::background()], 'deploy' => fn () => [self::deploy()],
+            'deprecations' => fn () => self::deprecations()];
         foreach (Modules::with(ProvidesHealth::class) as $module) {
             $sources[class_basename($module)] = fn () => $module->health();
         }
@@ -304,6 +306,25 @@ final class Health
         $rows = [[MessageCatalog::text('Paket'), (string) ($by['build']['detail'] ?? '')], [MessageCatalog::text('Ortam'), (string) ($by['app_env']['detail'] ?? '')]];
 
         return self::section('deploy', MessageCatalog::text('Kurulum'), 'package', $rows, $flags, ['note' => MessageCatalog::text('Yüklemeden sonra: php artisan kodmob:deploy (SSH yoksa kurulum adresi).'), 'order' => 15]);
+    }
+
+    // ----------------------------------------------------------- eski kullanım
+
+    /**
+     * Kullanımdan kalkan yüzeyin kurulumdaki kullanımı (Core\Support\Deprecations); yoksa kart çıkmaz.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private static function deprecations(): array
+    {
+        $flags = array_map(static fn (array $d) => self::flag('warn', MessageCatalog::format('{text}: {removal} sürümünde kalkar. Kullanan: {where}', [
+            'text' => $d['text'], 'removal' => $d['removal'], 'where' => implode(', ', $d['where']),
+        ]), $d['instead']), Deprecations::found());
+
+        return $flags === [] ? [] : [self::section('deprecations', MessageCatalog::text('Eski kullanım'), 'history', [], $flags, [
+            'note' => MessageCatalog::text('Kalkacak şey bir sonraki ana sürüme dek çalışır; kullanan kod o sürümden önce değişmeli (docs/gelistirici/11-kararlilik.md).'),
+            'order' => 16,
+        ])];
     }
 
     // ------------------------------------------------------------------ ortak

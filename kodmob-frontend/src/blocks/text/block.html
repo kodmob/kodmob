@@ -4,7 +4,7 @@
   <span class="eyebrow" data-km-field="eyebrow">{{eyebrow}}</span>
 {{/eyebrow}}
 {{#title}}
-  <h2 class="h2 mt-2" data-km-field="title">{{title}}</h2>
+  <h2 class="h2 mt-2"><span data-km-field="title">{{title}}</span>{{#titleAccent}}&#32;<span class="accent" data-km-field="titleAccent">{{titleAccent}}</span>{{/titleAccent}}</h2>
 {{/title}}
   <div class="prose mt-5">{{{body}}}</div>
 </section>

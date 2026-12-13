@@ -27,10 +27,10 @@ php artisan kodmob:upgrade --from=kodmob-2.6.0.zip      # uygula (Git'te kaydedi
 | Birleştirilen dosya (`merge`: `.gitignore`'lar) | çatının eksik satırları bölümüyle sona eklenir; projenin satırları kalır |
 | Üretilen dosya (`generated`: `resources/messages.json`) | çakışma çıkmaz, yenisi yazılır; sonra `php artisan kodmob:messages` |
 
-Adım adım ve çakışma çözme: [Rehber › Çatıyı güncelle](../rehber/guncelleme.md). 4.x'ten 5.0'a ve 5.x'ten 6.0'a
-(kırıcı sürümler): [Rehber › 4.x'ten 5.0'a geç](../rehber/gecis-5.md), [5.x'ten 6.0'a geç](../rehber/gecis-6.md).
+Adım adım ve çakışma çözme: [Rehber › Çatıyı güncelle](../rehber/guncelleme.md). 1.0 öncesinin kırıcı
+sürümleri (iç numaralar; 6.x'ten 1.0.0'a geçiş kırıcı değil): [Rehber › 4.x'ten 5.0'a geç](../rehber/gecis-5.md), [5.x'ten 6.0'a geç](../rehber/gecis-6.md).
 
-Araç paketinin `kodmob-tool.json` `"kodmob"` aralığı yeni sürümü kapsamalı (ör. `">=6.0 <7"`): kapsamayan paket
+Araç paketinin `kodmob-tool.json` `"kodmob"` aralığı yeni sürümü kapsamalı (ör. `">=1.0 <2"`): kapsamayan paket
 yüklenmez.
 
 Sonra: `composer install`, `cd kodmob-frontend && npm ci`, testler (`php artisan test`, `npm test`), derleme ve yayın

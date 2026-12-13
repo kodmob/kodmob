@@ -9,6 +9,7 @@ namespace App\Core\Extensions;
  * - Tablo adı paketin anahtarıyla (tire → alt çizgi; tekili de olur: `licenses` → `license_…`) ya da tanımın
  *   `table_prefix`'iyle başlar: çatının ya da başka paketin tablosuyla çakışmasın (`products`, `reports`…).
  * - Tablo kuran paket `backup()` tanımlar: yoksa verisi Sistem Ayarları › Yedekleme'ye ve aktarıma girmez.
+ * - 5.x'in `account` / `portal` bölümleri 6.0'dan beri okunmaz: sayfalar `app` listesine.
  */
 final class ToolLint
 {
@@ -22,11 +23,26 @@ final class ToolLint
         if ($loose !== []) {
             $warnings[] = 'Paketin önekiyle ('.implode(' | ', $prefixes).') başlamayan tablolar: "'.implode('", "', $loose).'". Başka bir tabloyla çakışabilir; yeniden adlandırın ya da kodmob-tool.json\'a "table_prefix" yazın.';
         }
+        if ($old = self::retiredSections($tool)) {
+            $warnings[] = 'Tanımın "'.implode('", "', $old).'" bölümü 6.0\'dan beri okunmuyor (Hesabım ve portal kalktı): kişinin sayfaları "app" listesine (docs/arac-paketi.md › App sayfaları).';
+        }
         if ($tables !== [] && ! self::definesBackup($tool)) {
             $warnings[] = 'Paket tablo kuruyor ama modülü backup() tanımlamıyor: verisi yedeğe ve aktarıma girmez (Core\\Database\\BackupPart; kişisel veri personal: true).';
         }
 
         return $warnings;
+    }
+
+    /**
+     * Tanımda kalan, 6.0'dan beri okunmayan bölümler (Core\Support\Deprecations da sayar).
+     *
+     * @return list<string>
+     */
+    public static function retiredSections(ToolManifest $tool): array
+    {
+        $raw = json_decode((string) @file_get_contents($tool->dir.'/'.ToolManifest::FILE), true);
+
+        return array_values(array_intersect(['account', 'portal'], array_keys(is_array($raw) ? $raw : [])));
     }
 
     /**

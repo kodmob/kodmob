@@ -164,7 +164,7 @@ final class LanguageService
         return $changed;
     }
 
-    /** @param list<string> $codes yeni sıra (bütün diller) */
+    /** @param array<mixed> $codes yeni sıra (bütün diller; istekten geldiği gibi) */
     public function reorder(array $codes): array
     {
         $codes = array_values(array_map('strval', $codes));
@@ -266,7 +266,7 @@ final class LanguageService
         }
         $texts = PageTexts::overrides()[$code] ?? [];
 
-        return $count + (is_array($texts) ? count($texts) : 0);
+        return $count + count($texts);
     }
 
     /** Sitenin derlemesindeki diller (km-manifest.json `locales`); derleme yoksa null. */
@@ -293,7 +293,7 @@ final class LanguageService
                 continue;
             }
             $path = (string) ($route['path'] ?? $route['pattern'] ?? '');
-            $segments = array_values(array_filter(explode('/', $path), 'strlen'));
+            $segments = array_values(array_filter(explode('/', $path), static fn (string $s): bool => $s !== ''));
             // Bugünkü derlemede varsayılan dil de önekli olabilir (/tr/projeler/): önek atlanır.
             if (($segments[0] ?? '') === $default) {
                 array_shift($segments);

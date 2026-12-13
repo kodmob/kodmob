@@ -7,6 +7,7 @@ use App\Core\Extensions\Extensions;
 use App\Core\Extensions\ToolManifest;
 use App\Core\Http\Controller;
 use App\Core\Http\MessageCatalog;
+use App\Core\Http\UiLanguage;
 use App\Core\Modules;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -56,7 +57,7 @@ final class ExtensionAssetsController extends Controller
             foreach ($tool->panelPages as $page) {
                 $pages[] = [
                     // Ad, rehber ve ipucu isteğin dilinde (paketin messages.en.json'u; 6.0, K96).
-                    'key' => $page['key'], 'path' => $page['path'], 'en' => $page['en'] ?? null, 'label' => MessageCatalog::text((string) $page['label']), 'icon' => $page['icon'] ?? 'package',
+                    'key' => $page['key'], 'path' => $page['path'], 'en' => $page['en'] ?? null, 'label' => self::label($page), 'icon' => $page['icon'] ?? 'package',
                     'section' => $page['section'] ?? 'content', 'can' => $page['can'], 'guide' => MessageCatalog::text((string) ($page['guide'] ?? '')), 'hint' => MessageCatalog::text((string) ($page['hint'] ?? '')),
                     'menu' => $page['menu'] ?? true, 'tool' => $key, 'uses' => array_values((array) ($page['uses'] ?? [])),
                     'tabs' => isset($page['tabs']) ? (object) $page['tabs'] : null,
@@ -67,6 +68,8 @@ final class ExtensionAssetsController extends Controller
                 ];
             }
             foreach ($tool->appPages as $page) {
+                // Düz metin ad (yalnızca Türkçesi) panel sayfasındaki gibi paketin sözlüğünden isteğin diline (K96).
+                $page['label'][UiLanguage::current()] ??= MessageCatalog::text($page['label']['tr']);
                 $app[] = ['tool' => $key, 'script' => $url($page['script']), 'template' => self::templates($tool, $page['template']),
                     'style' => $page['style'] !== null ? $url($page['style']) : null] + $page;
             }
@@ -101,6 +104,12 @@ final class ExtensionAssetsController extends Controller
             'Cache-Control' => 'public, max-age=31536000, immutable',
             'X-Content-Type-Options' => 'nosniff',
         ]))->setAutoEtag();
+    }
+
+    /** Panel sayfasının adı isteğin dilinde: tanımda dil → metin verildiyse o, yoksa paketin sözlüğü (K96). */
+    private static function label(array $page): string
+    {
+        return $page['labels'][UiLanguage::current()] ?? MessageCatalog::text((string) $page['label']);
     }
 
     /** Paket dosyasının adresi (sürümlü: yeni sürümde önbellek tazelenir). */

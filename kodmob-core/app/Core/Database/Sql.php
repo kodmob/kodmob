@@ -91,7 +91,9 @@ final class Sql
 
     public static function driver(?ConnectionInterface $db = null): string
     {
-        return ($db ?? DB::connection())->getDriverName();
+        $db ??= DB::connection();
+
+        return $db instanceof Connection ? $db->getDriverName() : '';
     }
 
     /**
@@ -108,5 +110,75 @@ final class Sql
         if ($sequence) {
             $db->statement("select setval(?, coalesce((select max(id) from \"{$table}\"), 0) + 1, false)", [$sequence]);
         }
+    }
+
+    /**
+     * Başka tablolardan verilen tablolara giden yabancı anahtarlar, tek sorguda (Laravel'in tablo başına sorgusu
+     * MySQL'in information_schema'sında tablo başına saniyeler sürer; migration paylaşımlı hostingte süreye takılır).
+     * Adlar öneksiz; verilen tabloların kendi aralarındaki bağlar dönmez.
+     *
+     * @param  list<string>  $tables
+     * @return list<array{table:string,name:string,columns:list<string>}>
+     */
+    public static function foreignKeysTo(array $tables, ?Connection $db = null): array
+    {
+        $db ??= DB::connection();
+        $prefix = $db->getTablePrefix();
+        $targets = array_map(static fn (string $t) => $prefix.$t, $tables);
+        if ($targets === []) {
+            return [];
+        }
+        $in = implode(', ', array_fill(0, count($targets), '?'));
+        $rows = match (self::driver($db)) {
+            'mysql', 'mariadb' => $db->select(
+                "SELECT TABLE_NAME AS t, CONSTRAINT_NAME AS n, COLUMN_NAME AS c FROM information_schema.KEY_COLUMN_USAGE
+                 WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IN ({$in}) ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION",
+                $targets
+            ),
+            'pgsql' => $db->select(
+                "SELECT rel.relname AS t, con.conname AS n, att.attname AS c
+                 FROM pg_constraint con
+                 JOIN pg_class rel ON rel.oid = con.conrelid
+                 JOIN pg_class ref ON ref.oid = con.confrelid
+                 JOIN pg_namespace ns ON ns.oid = rel.relnamespace AND ns.nspname = current_schema()
+                 CROSS JOIN LATERAL unnest(con.conkey) WITH ORDINALITY AS k(attnum, pos)
+                 JOIN pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = k.attnum
+                 WHERE con.contype = 'f' AND ref.relname IN ({$in}) ORDER BY rel.relname, con.conname, k.pos",
+                $targets
+            ),
+            default => self::sqliteForeignKeysTo($db, $targets),
+        };
+        $keys = [];
+        foreach ($rows as $row) {
+            $table = (string) $row->t;
+            if (in_array($table, $targets, true) || ! str_starts_with($table, $prefix)) {
+                continue;
+            }
+            $id = $table."\0".$row->n;
+            $keys[$id] ??= ['table' => substr($table, strlen($prefix)), 'name' => (string) $row->n, 'columns' => []];
+            $keys[$id]['columns'][] = (string) $row->c;
+        }
+
+        return array_values($keys);
+    }
+
+    /**
+     * SQLite: tablo başına (hızlı); bağın adı yok, sütunlarıyla kaldırılır.
+     *
+     * @param  list<string>  $targets
+     * @return list<object{t:string,n:string,c:string}>
+     */
+    private static function sqliteForeignKeysTo(Connection $db, array $targets): array
+    {
+        $rows = [];
+        foreach ($db->getSchemaBuilder()->getTables() as $info) {
+            foreach ($db->select('PRAGMA foreign_key_list('.$db->getQueryGrammar()->wrap($info['name']).')') as $fk) {
+                if (in_array($fk->table, $targets, true)) {
+                    $rows[] = (object) ['t' => $info['name'], 'n' => $info['name'].'#'.$fk->id, 'c' => $fk->from];
+                }
+            }
+        }
+
+        return $rows;
     }
 }

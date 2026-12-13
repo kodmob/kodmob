@@ -38,12 +38,29 @@ final class BlockRenderer
         if ($preview && ! empty($instance['hidden'])) {
             $attrs .= ' data-km-hidden';
         }
+        // Profilin görünümü (block-variants.json; derlemede bloğa `variant` alanı): stil profilin site.css'inde.
+        if (($variant = self::variant($block, $instance)) !== '') {
+            $attrs .= ' data-km-variant="'.Template::escape($variant).'"';
+        }
         // Modülün bloğu (ModuleBlocks): betiği derlemede yok, adresinden iner (kodmob-frontend src/blocks/index.js).
         if (! empty($block['assets']['script'])) {
             $attrs .= ' data-km-script="'.Template::escape((string) $block['assets']['script']).'"';
         }
 
         return '<div '.$attrs.'>'.$html.'</div>';
+    }
+
+    /** Seçili görünüm (bloğun `variant` alanının seçeneklerinden biri; yoksa boş). Eşi: vite/blocks.js variantAttr. */
+    private static function variant(array $block, array $instance): string
+    {
+        $value = (string) ($instance['data']['variant'] ?? '');
+        foreach ((array) ($block['fields'] ?? []) as $field) {
+            if (($field['name'] ?? null) === 'variant') {
+                return $value !== '' && array_key_exists($value, (array) ($field['options'] ?? [])) ? $value : '';
+            }
+        }
+
+        return '';
     }
 
     /** Şablonun göreceği değerler. */

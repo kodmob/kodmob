@@ -40,7 +40,7 @@ olmayabilir (`/api/v1/setup?token=…` kurulum adresi tabloları kurar).
 ```
 cd kodmob-core && php artisan test          # backend (SQLite bellek içi)
 cd kodmob-core && vendor/bin/pint           # PHP biçimi (CI --test ile denetler)
-cd kodmob-core && vendor/bin/phpstan analyse --memory-limit=1G   # statik analiz (Larastan; phpstan-baseline.neon)
+cd kodmob-core && vendor/bin/phpstan analyse --memory-limit=1G   # statik analiz (Larastan; eski uyarı listesi boş kalır)
 cd kodmob-frontend && npm test                          # ön yüz birim testleri
 cd kodmob-frontend && npm run test:db                   # backend: SQLite + MySQL + PostgreSQL
 cd kodmob-frontend && npm run e2e                       # uçtan uca (Playwright, .e2e/ ayrı ortam, ~6 dk; --starter, --shop | --tools)
@@ -83,7 +83,7 @@ yalnızca `app/Core/Database` altında. Migration'lar taşınabilir; canlıdaki 
 
 **Sayfalar.** Site: profilin `routes.config.js` + şablonları, sunucu kabuğu `public/render.php`; panelden değişen metin
 bölgenin bloğunda (`zone()`; `tx()` 6.0'da yalnızca eski sayfalar), değişmeyen `t()`; CSP satır içi stil ve betiğe kapalı. Profilin bloğu çatı bloğunun işini yapıyorsa ayrı blok
-yazılmaz, çatı bloğuna görünüm seçeneği eklenir (08-bloklar › Bloğun yeri). Panel menüsü beş bölüm (`meta.js` `SECTIONS`); projenin
+yazılmaz, profil çatı bloğuna görünüm ekler (`block-variants.json`; 08-bloklar › Bloğun yeri). Panel menüsü beş bölüm (`meta.js` `SECTIONS`); projenin
 panel sayfası profilin `panel.js`'inde. Ayrıntı: docs/gelistirici/10-kayitlar.md (Site sayfaları, Panel).
 
 **Çok site.** Tek kurulum, site isteğin alan adından (`Core\Sites\SiteContext`); her sitenin veritabanı, depolaması,
@@ -101,6 +101,8 @@ medyası ve oturum anahtarı ayrı.
 - **Büyük değişiklikten önce etki analizi**: `docs/sablonlar/etki-analizi.md`. Kullanıcının kararı gereken noktaları
   önerinizle sorun.
 - Testler kodla birlikte yazılır; bir hata düzeltmesinde önce hatayı yakalayan test.
+- Korunan yüzey (docs/gelistirici/11-kararlilik.md: paket tanımı, kancalar, kayıtlar, uçlar, bloklar, profil, komutlar)
+  ara sürümde bozulmaz: eskisi çalışmayı sürdürür, `Core\Support\Deprecations`'a girer, ana sürümde kalkar.
 - Kullanıcıya görünen her "yapıldı, ama…" `docs/dikkat.md`'ye; plan ve kararlar ilgili rapora. Çatının değişikliği
   `CHANGELOG.md` "Yayımlanmamış"a aynı commit'te yazılır.
 - Dil: arayüz metinleri, yorumlar, belgeler ve commit mesajları **Türkçe**; arayüzde teknik jargon yerine kullanıcının

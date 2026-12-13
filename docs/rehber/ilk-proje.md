@@ -1,6 +1,7 @@
-# İlk proje (5 dakika)
+# İlk proje (15 dakika)
 
-**Sonunda:** bilgisayarında çalışan bir site ve panel, panelde oturum açık, ilk değişikliğin sitede görünüyor.
+**Sonunda:** bilgisayarında çalışan bir site ve panel, panelde oturum açık, ilk değişikliğin sitede görünüyor
+(5 dakika); sonra 10 dakikalık turla Kodmob'un üç temel işi: panelden sayfa, yeni bir liste, kim neyi yapar.
 
 ## Gerekenler
 
@@ -67,6 +68,34 @@ Senin klasörün `kodmob-frontend/src/profiles/<proje>/`:
 | `panel.js` | projeye özel panel sayfaları ve içerik türlerinin paneli |
 
 Ön yüzde anlık yenileme için `npm run dev` (5173; istekler 8090'a gider).
+
+## 10 dakikalık tur
+
+Her adım bir kavramı gösterir; hepsi bir arada: [Kavram haritası](../gelistirici/00-kavramlar.md).
+
+**1. Sayfayı panelden değiştir (2 dk).** Yönetimde **Sayfalar**'ı aç, ana sayfanın satırına tıkla: sayfa düzenleyici
+açılır. Soldaki **Ekle**'den bir bloğu sayfaya sürükle, yazısına çift tıklayıp değiştir, **Yayınla**. Site derlemeden
+değişti: sayfanın iskeleti profilde, bölgelerdeki bloklar veritabanında. *Kavram: bölge ve blok.*
+
+**2. Yeni bir liste ekle (4 dk).**
+
+```bash
+cd ../kodmob-core && php artisan kodmob:module courses --label=Kurslar --singular=Kurs
+cd ../kodmob-frontend && npm run start
+```
+
+App'te (`/app/`) **İçerik › Kurslar**: bir kayıt ekle. Form, çeviri, arama, yedek ve işlem geçmişi kendiliğinden
+geldi; türün kodu ve testi senin klasöründe (`app/Project/Courses/`, `tests/Project/`). *Kavram: içerik türü, proje
+kodu.*
+
+**3. Kim neyi yapar (2 dk).** Yönetimde **Roller ve İzinler**: Kurslar'ın izni de orada. Bir role ver ya da al; o
+roldeki kişi listeyi görür ya da görmez. Her adres bir izinle korunur. *Kavram: yetki ve rol.*
+
+**4. Bir araç aç ve sağlığa bak (2 dk).** **Araç Pazarı**'nda kapalı bir aracı aç (ör. Jarvis): kendi sayfası ve
+ayarıyla gelir, kapatınca gider; Keşfet'ten paket de aynı biçimde kurulur. Sonra **Sistem Sağlığı**: sunucu, veritabanı, yedek ve yayına hazırlık tek ekranda. *Kavram:
+modül, kanca.*
+
+Sonra testler: `cd ../kodmob-core && php artisan test --filter=Courses` ve `cd ../kodmob-frontend && npm test`.
 
 ## Sık sorunlar
 

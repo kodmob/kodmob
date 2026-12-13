@@ -61,7 +61,8 @@
   /* Metin: başlıklar lacivert-siyah */
   --color-ink: #0B1633;
   --color-ink-2: #4A5775;
-  --color-muted: #7A86A1;
+  /* İkincil metin: açık zeminlerin üçünde de (surface, bg, surface-subtle) ≥ 4,5:1 (WCAG AA; e2e a11y). */
+  --color-muted: #64708C;
 
   /* Ana renk: canlı mavi (beyaz metinle kontrast 5:1) */
   --color-primary: #1F5EFF;

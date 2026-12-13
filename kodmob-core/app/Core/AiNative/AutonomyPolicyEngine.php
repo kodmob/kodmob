@@ -111,42 +111,22 @@ final class AutonomyPolicyEngine
         $requiresStepUp = $def->requiresBiometricStepUp || $def->trustTier >= 3;
 
         if (! (bool) config('kodmob.ai_native.enabled', true)) {
-            return [
-                'decision' => self::DECISION_DENY,
-                'code' => 'km_ai_disabled',
-                'reason' => 'AI-Native yürütme katmanı bu kurulumda kapalı.',
-                'requires_step_up' => $requiresStepUp,
-            ];
+            return self::deny('km_ai_disabled', 'AI-Native yürütme katmanı bu kurulumda kapalı.', $requiresStepUp);
         }
 
         foreach ($def->requiredScopes as $scope) {
             if (! $ctx->hasScope($scope)) {
-                return [
-                    'decision' => self::DECISION_DENY,
-                    'code' => 'km_ai_missing_scope',
-                    'reason' => 'Bu aksiyon için gerekli yetki kapsamı eksik.',
-                    'requires_step_up' => $requiresStepUp,
-                ];
+                return self::deny('km_ai_missing_scope', 'Bu aksiyon için gerekli yetki kapsamı eksik.', $requiresStepUp);
             }
         }
 
         if ($def->trustTier > 0 && $ctx->accessMode === 'read_only') {
-            return [
-                'decision' => self::DECISION_DENY,
-                'code' => 'km_ai_read_only_mode',
-                'reason' => 'Oturum salt-okunur (Safe Mode) kipinde; yazma aksiyonu için yükseltilmiş yetki gerekir.',
-                'requires_step_up' => $requiresStepUp,
-            ];
+            return self::deny('km_ai_read_only_mode', 'Oturum salt-okunur (Safe Mode) kipinde; yazma aksiyonu için yükseltilmiş yetki gerekir.', $requiresStepUp);
         }
 
         // Tier 0: Gözlem (salt-okunur) her zaman serbest.
         if ($def->trustTier === 0) {
-            return [
-                'decision' => self::DECISION_ALLOW,
-                'code' => 'ok',
-                'reason' => 'Salt-okunur gözlem yeteneği.',
-                'requires_step_up' => false,
-            ];
+            return self::allow('Salt-okunur gözlem yeteneği.', false);
         }
 
         $breaker = $this->circuitBreakerState();
@@ -154,14 +134,9 @@ final class AutonomyPolicyEngine
 
         // Güvenlik sigortası / AI Kill Switch kontrolü (yapay zekâ aktörleri için zorunlu kilit).
         if ($ctx->isAi() && $effectiveMax === 0) {
-            return [
-                'decision' => self::DECISION_DENY,
-                'code' => $breaker['safe_mode'] ? 'km_ai_safe_mode' : 'km_ai_kill_switch',
-                'reason' => $breaker['safe_mode']
-                    ? 'Ardışık doğrulama hataları nedeniyle sistem Safe Mode (Tier 0) kilidinde.'
-                    : 'AI Kill Switch etkin (AI_AUTONOMY_MAX_TIER=0); otonom aksiyonlar durduruldu.',
-                'requires_step_up' => $requiresStepUp,
-            ];
+            return $breaker['safe_mode']
+                ? self::deny('km_ai_safe_mode', 'Ardışık doğrulama hataları nedeniyle sistem Safe Mode (Tier 0) kilidinde.', $requiresStepUp)
+                : self::deny('km_ai_kill_switch', 'AI Kill Switch etkin (AI_AUTONOMY_MAX_TIER=0); otonom aksiyonlar durduruldu.', $requiresStepUp);
         }
 
         // Geçerli ve onaylanmış bir onay kartı var mı?
@@ -173,143 +148,106 @@ final class AutonomyPolicyEngine
         $stepUpSatisfied = $ctx->stepUpVerified
             || ($hasValidApproval && ! empty($approval['step_up_proof_hash']));
 
-        // Tier 1: Otonom Güvenli
-        if ($def->trustTier === 1) {
-            if ($ctx->isHuman()) {
-                return [
-                    'decision' => self::DECISION_ALLOW,
-                    'code' => 'ok',
-                    'reason' => 'İnsan aktörü için Tier 1 yetenek izni.',
-                    'requires_step_up' => false,
-                ];
-            }
+        return match ($def->trustTier) {
+            1 => $this->tierOne($def, $ctx, $hasValidApproval, $effectiveMax),
+            2 => self::tierTwo($ctx, $hasValidApproval, $requiresStepUp, $stepUpSatisfied),
+            default => self::tierThree($ctx, $hasValidApproval, $stepUpSatisfied),
+        };
+    }
 
-            $autonomousEligible = $def->reversible
-                && $def->blastRadius === CapabilityDefinition::BLAST_LOW
-                && $effectiveMax >= 1;
-
-            if ($autonomousEligible && $this->environmentProfile() === 'production') {
-                $allowlist = array_map('strval', (array) config('kodmob.ai_native.production_tier1_allowlist', []));
-                if (! in_array($def->id, $allowlist, true)) {
-                    $autonomousEligible = false;
-                }
-            }
-
-            if ($autonomousEligible) {
-                $limit = max(1, (int) config('kodmob.ai_native.hourly_autonomous_limit', 5));
-                if ($ctx->actorType === ActionContext::ACTOR_AI_AUTONOMOUS && $this->hourlyAutonomousCount() >= $limit) {
-                    return [
-                        'decision' => self::DECISION_DENY,
-                        'code' => 'km_ai_rate_limit',
-                        'reason' => 'Saatlik otonom aksiyon kotası doldu.',
-                        'requires_step_up' => false,
-                    ];
-                }
-
-                return [
-                    'decision' => self::DECISION_ALLOW,
-                    'code' => 'ok',
-                    'reason' => 'Politika kuralları dahilinde otonom Tier 1 izni.',
-                    'requires_step_up' => false,
-                ];
-            }
-
-            if ($hasValidApproval) {
-                return [
-                    'decision' => self::DECISION_ALLOW,
-                    'code' => 'ok',
-                    'reason' => 'İnsan onayı ile Tier 1 çalıştırma izni.',
-                    'requires_step_up' => false,
-                ];
-            }
-
-            return [
-                'decision' => self::DECISION_REQUIRE_APPROVAL,
-                'code' => 'km_ai_approval_required',
-                'reason' => 'Bu ortam politikası gereği aksiyon insan onayı gerektiriyor.',
-                'requires_step_up' => false,
-            ];
+    /**
+     * Tier 1: Otonom Güvenli. İnsan serbest; yapay zekâ geri alınabilir, etkisi dar yetenekte (canlıda yalnızca izin
+     * listesindekinde) saatlik kotayla kendisi, değilse onay kartıyla.
+     *
+     * @return array{decision:string,code:string,reason:string,requires_step_up:bool}
+     */
+    private function tierOne(CapabilityDefinition $def, ActionContext $ctx, bool $hasValidApproval, int $effectiveMax): array
+    {
+        if ($ctx->isHuman()) {
+            return self::allow('İnsan aktörü için Tier 1 yetenek izni.', false);
         }
 
-        // Tier 2: Hazırla ve Onaya Sun
-        if ($def->trustTier === 2) {
-            if ($ctx->isAi()) {
-                if (! $hasValidApproval) {
-                    return [
-                        'decision' => self::DECISION_REQUIRE_APPROVAL,
-                        'code' => 'km_ai_approval_required',
-                        'reason' => 'Tier 2 aksiyonlar yapay zekâ tarafından doğrudan uygulanamaz; onay kartı gerekir.',
-                        'requires_step_up' => $requiresStepUp,
-                    ];
-                }
-                if ($requiresStepUp && ! $stepUpSatisfied) {
-                    return [
-                        'decision' => self::DECISION_DENY,
-                        'code' => 'km_ai_step_up_required',
-                        'reason' => 'Bu aksiyon için biyometrik / Step-Up doğrulama imzası zorunludur.',
-                        'requires_step_up' => true,
-                    ];
-                }
+        $autonomousEligible = $def->reversible
+            && $def->blastRadius === CapabilityDefinition::BLAST_LOW
+            && $effectiveMax >= 1;
 
-                return [
-                    'decision' => self::DECISION_ALLOW,
-                    'code' => 'ok',
-                    'reason' => 'Onay kartı doğrulanmış Tier 2 aksiyon.',
-                    'requires_step_up' => $requiresStepUp,
-                ];
-            }
-
-            if ($requiresStepUp && ! $stepUpSatisfied) {
-                return [
-                    'decision' => self::DECISION_DENY,
-                    'code' => 'km_ai_step_up_required',
-                    'reason' => 'Bu aksiyon için biyometrik / Step-Up doğrulama imzası zorunludur.',
-                    'requires_step_up' => true,
-                ];
-            }
-
-            return [
-                'decision' => self::DECISION_ALLOW,
-                'code' => 'ok',
-                'reason' => 'Yetkili insan aktörü için Tier 2 aksiyon izni.',
-                'requires_step_up' => $requiresStepUp,
-            ];
+        if ($autonomousEligible && $this->environmentProfile() === 'production') {
+            $allowlist = array_map('strval', (array) config('kodmob.ai_native.production_tier1_allowlist', []));
+            $autonomousEligible = in_array($def->id, $allowlist, true);
         }
 
-        // Tier 3: İnsan Kilidi (AI asla tek başına uygulayamaz; açık insan onayı + Step-Up zorunlu).
+        if ($autonomousEligible) {
+            $limit = max(1, (int) config('kodmob.ai_native.hourly_autonomous_limit', 5));
+            if ($ctx->actorType === ActionContext::ACTOR_AI_AUTONOMOUS && $this->hourlyAutonomousCount() >= $limit) {
+                return self::deny('km_ai_rate_limit', 'Saatlik otonom aksiyon kotası doldu.', false);
+            }
+
+            return self::allow('Politika kuralları dahilinde otonom Tier 1 izni.', false);
+        }
+
+        if ($hasValidApproval) {
+            return self::allow('İnsan onayı ile Tier 1 çalıştırma izni.', false);
+        }
+
+        return self::approvalNeeded('Bu ortam politikası gereği aksiyon insan onayı gerektiriyor.', false);
+    }
+
+    /**
+     * Tier 2: Hazırla ve Onaya Sun. Yapay zekâ onay kartı olmadan uygulayamaz; Step-Up isteyen yetenekte imza şart.
+     *
+     * @return array{decision:string,code:string,reason:string,requires_step_up:bool}
+     */
+    private static function tierTwo(ActionContext $ctx, bool $hasValidApproval, bool $requiresStepUp, bool $stepUpSatisfied): array
+    {
+        if ($ctx->isAi() && ! $hasValidApproval) {
+            return self::approvalNeeded('Tier 2 aksiyonlar yapay zekâ tarafından doğrudan uygulanamaz; onay kartı gerekir.', $requiresStepUp);
+        }
+
+        if ($requiresStepUp && ! $stepUpSatisfied) {
+            return self::deny('km_ai_step_up_required', 'Bu aksiyon için biyometrik / Step-Up doğrulama imzası zorunludur.', true);
+        }
+
+        return self::allow($ctx->isAi() ? 'Onay kartı doğrulanmış Tier 2 aksiyon.' : 'Yetkili insan aktörü için Tier 2 aksiyon izni.', $requiresStepUp);
+    }
+
+    /**
+     * Tier 3: İnsan Kilidi. Otonom yapay zekâ asla; yardımcı yapay zekâ açık insan onayıyla; her durumda Step-Up.
+     *
+     * @return array{decision:string,code:string,reason:string,requires_step_up:bool}
+     */
+    private static function tierThree(ActionContext $ctx, bool $hasValidApproval, bool $stepUpSatisfied): array
+    {
         if ($ctx->actorType === ActionContext::ACTOR_AI_AUTONOMOUS) {
-            return [
-                'decision' => self::DECISION_DENY,
-                'code' => 'km_ai_tier3_forbidden',
-                'reason' => 'Tier 3 (İnsan Kilidi) aksiyonlar otonom yapay zekâ tarafından asla çalıştırılamaz.',
-                'requires_step_up' => true,
-            ];
+            return self::deny('km_ai_tier3_forbidden', 'Tier 3 (İnsan Kilidi) aksiyonlar otonom yapay zekâ tarafından asla çalıştırılamaz.', true);
         }
 
         if ($ctx->isAi() && ! $hasValidApproval) {
-            return [
-                'decision' => self::DECISION_REQUIRE_APPROVAL,
-                'code' => 'km_ai_approval_required',
-                'reason' => 'Tier 3 aksiyon için açık insan onayı ve biyometrik Step-Up doğrulaması gerekir.',
-                'requires_step_up' => true,
-            ];
+            return self::approvalNeeded('Tier 3 aksiyon için açık insan onayı ve biyometrik Step-Up doğrulaması gerekir.', true);
         }
 
         if (! $stepUpSatisfied) {
-            return [
-                'decision' => self::DECISION_DENY,
-                'code' => 'km_ai_step_up_required',
-                'reason' => 'Tier 3 aksiyon için taze biyometrik Step-Up doğrulaması zorunludur.',
-                'requires_step_up' => true,
-            ];
+            return self::deny('km_ai_step_up_required', 'Tier 3 aksiyon için taze biyometrik Step-Up doğrulaması zorunludur.', true);
         }
 
-        return [
-            'decision' => self::DECISION_ALLOW,
-            'code' => 'ok',
-            'reason' => 'Step-Up doğrulamalı Tier 3 aksiyon izni.',
-            'requires_step_up' => true,
-        ];
+        return self::allow('Step-Up doğrulamalı Tier 3 aksiyon izni.', true);
+    }
+
+    /** @return array{decision:string,code:string,reason:string,requires_step_up:bool} */
+    private static function allow(string $reason, bool $requiresStepUp): array
+    {
+        return ['decision' => self::DECISION_ALLOW, 'code' => 'ok', 'reason' => $reason, 'requires_step_up' => $requiresStepUp];
+    }
+
+    /** @return array{decision:string,code:string,reason:string,requires_step_up:bool} */
+    private static function approvalNeeded(string $reason, bool $requiresStepUp): array
+    {
+        return ['decision' => self::DECISION_REQUIRE_APPROVAL, 'code' => 'km_ai_approval_required', 'reason' => $reason, 'requires_step_up' => $requiresStepUp];
+    }
+
+    /** @return array{decision:string,code:string,reason:string,requires_step_up:bool} */
+    private static function deny(string $code, string $reason, bool $requiresStepUp): array
+    {
+        return ['decision' => self::DECISION_DENY, 'code' => $code, 'reason' => $reason, 'requires_step_up' => $requiresStepUp];
     }
 
     /**

@@ -13,7 +13,7 @@ namespace App\Core\Hooks;
 interface ProvidesWidgets
 {
     /**
-     * @return list<array{key:string,label:string,icon?:string,type:string,size?:string,can?:?string,order?:int,link?:array,description?:string,data?:callable}>
+     * @return list<array{key:string,label:string,icon?:string,type:string,size?:string,can?:?string,order?:int,link?:array,description?:string,surface?:string,data?:callable}>
      */
     public function widgets(): array;
 }

@@ -34,7 +34,7 @@ final class LogActivity
 {
     private const SECRET = '/pass|token|secret|key|otp|code/i';
 
-    /** 6.x takma adlarının (K68, eski `admin/…` adresleri) rota adı öneki: rota önbelleği adların tekil olmasını ister. */
+    /** 1.x takma adlarının (K68, eski `admin/…` adresleri) rota adı öneki: rota önbelleği adların tekil olmasını ister. */
     public const LEGACY = 'legacy.';
 
     public function __construct(private readonly EventBus $events) {}

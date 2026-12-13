@@ -95,7 +95,7 @@ final class SeoAnalyzer
         $total = array_sum(array_map(static fn ($c) => $points[$c['status']], $scored));
         $score = $scored ? (int) round($total / (count($scored) * 2) * 100) : 0;
 
-        return ['score' => $score, 'checks' => array_values($checks), 'words' => $words];
+        return ['score' => $score, 'checks' => $checks, 'words' => $words];
     }
 
     public static function words(string $text): int

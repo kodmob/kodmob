@@ -93,7 +93,7 @@ export default defineConfig({
                 text: 'Ne yapmak istiyorsun?',
                 items: [
                     { text: 'Bütün rehberler', link: '/rehber/' },
-                    { text: 'İlk proje (5 dakika)', link: '/rehber/ilk-proje' },
+                    { text: 'İlk proje (15 dakika)', link: '/rehber/ilk-proje' },
                     { text: 'İçerik türü ekle', link: '/rehber/icerik-turu' },
                     { text: 'Panel sayfası ekle', link: '/rehber/panel-sayfasi' },
                     { text: 'Mobil uygulama', link: '/rehber/mobil-uygulama' },
@@ -109,6 +109,7 @@ export default defineConfig({
                 collapsed: true,
                 items: [
                     { text: 'Başvuru dizini', link: '/gelistirici/' },
+                    { text: '00 Kavram haritası', link: '/gelistirici/00-kavramlar' },
                     { text: '01 Kurulum', link: '/gelistirici/01-kurulum' },
                     { text: '02 Mimari', link: '/gelistirici/02-mimari' },
                 ],
@@ -132,8 +133,20 @@ export default defineConfig({
                 items: [
                     { text: '06 Yayın', link: '/gelistirici/06-yayin' },
                     { text: '07 Güncelleme', link: '/gelistirici/07-guncelleme' },
+                    { text: '11 Kararlılık', link: '/gelistirici/11-kararlilik' },
                     { text: 'Paket ayrıntısı', link: '/build' },
                     { text: 'Bilinen sınırlar', link: '/dikkat' },
+                ],
+            },
+            {
+                collapsed: true,
+                text: 'English',
+                items: [
+                    { text: 'Kodmob in English', link: '/en/' },
+                    { text: 'Quick start', link: '/en/quick-start' },
+                    { text: 'Concepts', link: '/en/concepts' },
+                    { text: 'Writing a package', link: '/en/packages' },
+                    { text: 'Stability', link: '/en/stability' },
                 ],
             },
             {

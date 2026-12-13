@@ -17,6 +17,8 @@ use App\Core\Support\Clock;
  * Süzgeçler: `group` (sekme, sayılarıyla), `user_id`, `type`, `created_at_from` /
  * `created_at_to` (YYYY-AA-GG), `q` (işlem türü, kaydın adı, ayrıntılar).
  * Görünürlük `HistoryScope`'tan (kendi işlemleri / bütün işlemler / bölüm).
+ *
+ * @extends TableRepository<HistoryRow>
  */
 final class HistoryRepository extends TableRepository
 {
@@ -150,7 +152,7 @@ final class HistoryRepository extends TableRepository
     /**
      * Gösterge sayıları: aralıktaki işlem sayısı ve önceki eşit aralık; gruplara göre.
      *
-     * @return array{total:array{count:int,previous:int},groups:array<string,int>,users:int}
+     * @return array{range:array{from:string,to:string},total:array{count:int,previous:int},groups:object,users:int}
      */
     public function stats(?string $from, ?string $to): array
     {

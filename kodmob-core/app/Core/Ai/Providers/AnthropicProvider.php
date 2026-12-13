@@ -80,7 +80,7 @@ final class AnthropicProvider implements AiProvider
             'model' => $model,
             'system' => $system,
         ];
-        $tools = array_map(static fn (array $t) => ['name' => $t['name'], 'description' => $t['description'], 'inputSchema' => AiHttp::schema($t['inputSchema'] ?? ['type' => 'object'])], $tools);
+        $tools = array_map(static fn (array $t) => ['name' => $t['name'], 'description' => $t['description'], 'inputSchema' => AiHttp::schema($t['inputSchema'])], $tools);
         if (! empty($options['web_search'])) {
             $tools[] = ['type' => $modern ? 'web_search_20260209' : 'web_search_20250305', 'name' => 'web_search', 'maxUses' => 5];
         }

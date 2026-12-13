@@ -7,8 +7,9 @@ Kodmob'un yeni sürümü panelde kendiliğinden görünmez: sürüm notları [CH
 `kodmob-<sürüm>.zip`. Panelde görünen "güncelle" yalnızca araç paketleri içindir (Araç Pazarı › Kurulu).
 
 ::: warning Ana sürüm geçişleri
-5.0 ve 6.0 kırıcı sürümlerdir; bu rehber yerine [4.x'ten 5.0'a geç](gecis-5.md) ve
-[5.x'ten 6.0'a geç](gecis-6.md) (tek giriş, app, Site üyeliğinin paketleri).
+1.0.0 ilk kararlı sürümdür; 6.x'ten 1.0.0'a geçiş kırıcı değildir (bu rehber). 1.0 öncesinin kırıcı sürümleri (iç
+numaralar 5.0 ve 6.0) için [4.x'ten 5.0'a geç](gecis-5.md) ve [5.x'ten 6.0'a geç](gecis-6.md) (tek giriş, app, Site
+üyeliğinin paketleri); sonra 1.0.0'a bu rehberle.
 :::
 
 ## Gerekenler
@@ -64,7 +65,7 @@ cd ../kodmob-frontend && npm ci && npm test && npm run start
 
 **5. Belgeleri tara:** sürüm notlarındaki **Yükseltme** başlıkları (ör. 4.0'da komut adları İngilizce oldu: kendi
 betiklerinde ve CI'da eski adları değiştir). Araç paketlerinin `kodmob-tool.json` `"kodmob"` aralığı yeni sürümü
-kapsamalı (ör. `">=6.0 <7"`), yoksa paket yüklenmez.
+kapsamalı (ör. `">=1.0 <2"`), yoksa paket yüklenmez.
 
 **6. Birleştir:** `git switch main && git merge cati-<sürüm>`
 

@@ -6,6 +6,7 @@ use App\Core\Http\ErrorRenderer;
 use App\Core\Http\Middleware\ApiResponse;
 use App\Core\Http\Middleware\Bounded;
 use App\Core\Http\Middleware\Cursor;
+use App\Core\Http\Middleware\Deprecated;
 use App\Core\Http\Middleware\ListContract;
 use App\Core\Http\Middleware\Paged;
 use App\Core\Http\Middleware\RequireModule;
@@ -41,6 +42,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         apiPrefix: '',
         commands: __DIR__.'/../routes/console.php',
     )
+    // Çatının komutları (kodmob:*): birer sınıf.
+    ->withCommands([__DIR__.'/../app/Modules/System/Console'])
     ->withMiddleware(function (Middleware $middleware): void {
         // Girdi olduğu gibi gelir (WordPress'teki gibi): boş metin "sözlükteki hale dön"
         // demektir (sayfa metinleri), şifre kırpılmaz. Temizlik alanlarda yapılır (Content\Fields, Text).
@@ -64,6 +67,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'paged' => Paged::class,
             'bounded' => Bounded::class,
             'cursor' => Cursor::class,
+            // Kullanımdan kalkan uç (`deprecated:<anahtar>`): Sistem Sağlığı › Eski kullanım (Core\Support\Deprecations).
+            'deprecated' => Deprecated::class,
         ]);
         // Vekil sunucu ayarı (TRUSTED_PROXIES) AppServiceProvider'da config'ten okunur.
     })

@@ -7,7 +7,7 @@ hero:
   tagline: Kimlik, roller, çok dil, SEO, yedek, görevler ve sistem sağlığı hazır; siz yalnızca projenize özgü kodu yazın. Paylaşımlı hostinge sunucuda derleme gerekmeden kurulur. Açık kaynak (AGPL-3.0).
   actions:
     - theme: brand
-      text: 5 dakikada ilk proje
+      text: 15 dakikada ilk proje
       link: /rehber/ilk-proje
     - theme: alt
       text: Ne yapmak istiyorsun?

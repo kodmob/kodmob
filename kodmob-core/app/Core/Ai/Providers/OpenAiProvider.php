@@ -72,7 +72,7 @@ final class OpenAiProvider implements AiProvider
             $body['instructions'] = $instructions;
         }
         $wire = array_map(static fn (array $t) => [
-            'type' => 'function', 'name' => $t['name'], 'description' => $t['description'], 'parameters' => AiHttp::schema($t['inputSchema'] ?? ['type' => 'object']),
+            'type' => 'function', 'name' => $t['name'], 'description' => $t['description'], 'parameters' => AiHttp::schema($t['inputSchema']),
         ], $tools);
         if (! empty($options['web_search'])) {
             $wire[] = ['type' => 'web_search'];
@@ -97,7 +97,7 @@ final class OpenAiProvider implements AiProvider
         $ids = array_filter($ids, static fn ($id) => preg_match('/^(gpt-|o\d|chatgpt-)/', $id) && ! preg_match('/(audio|realtime|transcribe|tts|image|embedding|moderation)/', $id));
         rsort($ids);
 
-        return array_values(array_map(static fn ($id) => ['id' => $id, 'label' => $id], $ids));
+        return array_map(static fn ($id) => ['id' => $id, 'label' => $id], $ids);
     }
 
     /** Ortak biçimdeki geçmiş → Responses API girdi öğeleri. */

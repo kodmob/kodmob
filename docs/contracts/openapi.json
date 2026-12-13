@@ -122,6 +122,7 @@
                     "files"
                 ],
                 "summary": "Dosya silindi",
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "aid",
@@ -157,6 +158,7 @@
                 "tags": [
                     "files"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "aid",
@@ -195,6 +197,7 @@
                 "tags": [
                     "files"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "type",
@@ -236,6 +239,7 @@
                     "files"
                 ],
                 "summary": "Dosya eklendi",
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "type",
@@ -738,6 +742,7 @@
                 "tags": [
                     "blog"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "id",
@@ -788,6 +793,7 @@
                 "tags": [
                     "blog"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "id",
@@ -838,6 +844,7 @@
                 "tags": [
                     "blog"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "id",
@@ -888,6 +895,7 @@
                 "tags": [
                     "content"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "type",
@@ -924,6 +932,7 @@
                 "tags": [
                     "content"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "type",
@@ -974,6 +983,7 @@
                 "tags": [
                     "content"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "type",
@@ -1012,6 +1022,7 @@
                 "tags": [
                     "content"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "type",
@@ -1049,6 +1060,7 @@
                     "content"
                 ],
                 "summary": "Sıralama değişti",
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "type",
@@ -1099,6 +1111,7 @@
                 "tags": [
                     "content"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "type",
@@ -1146,6 +1159,7 @@
                 "tags": [
                     "content"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "type",
@@ -1190,6 +1204,7 @@
                 "tags": [
                     "content"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "type",
@@ -1249,6 +1264,7 @@
                     "content"
                 ],
                 "summary": "Üye kaydı incelendi",
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "type",
@@ -1986,6 +2002,7 @@
                 "tags": [
                     "media"
                 ],
+                "deprecated": true,
                 "security": [
                     {
                         "bearer": []
@@ -2014,6 +2031,7 @@
                     "media"
                 ],
                 "summary": "Görsel yüklendi",
+                "deprecated": true,
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -2055,6 +2073,7 @@
                     "media"
                 ],
                 "summary": "Kullanılmayan görseller silindi",
+                "deprecated": true,
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -2095,6 +2114,7 @@
                     "media"
                 ],
                 "summary": "Görsel adresten eklendi",
+                "deprecated": true,
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -2135,6 +2155,7 @@
                     "media"
                 ],
                 "summary": "Görsel silindi",
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "id",
@@ -2175,6 +2196,7 @@
                     "media"
                 ],
                 "summary": "Görsel alt metni değişti",
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "id",
@@ -2225,6 +2247,7 @@
                 "tags": [
                     "media"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "id",
@@ -2263,6 +2286,7 @@
                 "tags": [
                     "content"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "type",
@@ -2328,6 +2352,7 @@
                 "tags": [
                     "content"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "type",
@@ -2593,6 +2618,7 @@
                 "tags": [
                     "content"
                 ],
+                "deprecated": true,
                 "parameters": [
                     {
                         "name": "type",

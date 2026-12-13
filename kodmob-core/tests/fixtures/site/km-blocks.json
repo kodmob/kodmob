@@ -9,7 +9,8 @@
       "fields": [
         { "name": "text", "type": "text", "label": "Metin", "localized": true, "max": 80 },
         { "name": "url", "type": "link", "label": "Bağlantı" },
-        { "name": "tone", "type": "select", "label": "Ton", "options": { "plain": "Sade", "loud": "Belirgin" } }
+        { "name": "tone", "type": "select", "label": "Ton", "options": { "plain": "Sade", "loud": "Belirgin" } },
+        { "name": "variant", "type": "select", "label": "Görünüm", "options": { "": "Varsayılan", "wide": "Geniş" }, "default": "" }
       ],
       "template": "<p class=\"note is-{{tone}}\"><a href=\"{{url}}\" data-km-field=\"text\">{{text}}</a><svg><use href=\"#i-check\"/></svg></p>",
       "defaults": { "data": { "url": "route:blog", "tone": "plain" }, "i18n": { "tr": { "text": "Varsayılan not" }, "en": { "text": "Default note" } } }

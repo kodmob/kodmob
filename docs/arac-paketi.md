@@ -26,6 +26,8 @@ stok-takibi/
   php/                    ad alanının kökü (PSR-4): StokTakibiModule.php, controller'lar, servisler
   php/routes.php          (isteğe bağlı) uçlar: /api/v1 altında, araç kapalıyken 404
   database/migrations/    (isteğe bağlı) tablolar
+  config/<ad>.php         (isteğe bağlı) ayar dosyası → config('<ad>'): .env değerlerini env() ile yalnızca burada okuyun
+                          (canlıda ayar önbelleği kendiliğinden kurulur; başka yerdeki env() orada boş döner)
   panel/stok-takibi.js    (isteğe bağlı) panel sayfasının bileşeni: hazır ES modülü (derlemesiz)
   panel/stok-takibi.html  sayfanın şablonu: düz HTML + Alpine (tanımın "panel" listesi bunları gösterir)
   app/stok-takibi.js      (isteğe bağlı, 6.0) app'teki sayfanın bileşeni (aynı SDK) ve dil başına şablonu
@@ -56,8 +58,8 @@ stok-takibi/
 | `kind` | (isteğe bağlı) `tool` (varsayılan; Araç Pazarı'nda açılıp kapanır). `base` (temel yapı): kurulu olduğu sürece açık, proje başına kapanmaz. |
 | `table_prefix` | (isteğe bağlı, 4.7.1) tabloların kısa öneki, ör. `"apt_"`; yoksa tablo adı anahtarla (ya da tekiliyle) başlar. |
 | `requires` | (isteğe bağlı) takıldığı modüller, ör. `["commerce"]`: o modül açık değilken paket çalışmaz. |
-| `panel` | (isteğe bağlı) derlemesiz panel sayfaları: `key`, `path`, `label`, `icon`, `section` (content, inbox, growth, settings), `can`, `guide`, `hint`, `menu`, `script` (`panel/*.js`), `template` (`panel/*.html`), `style` (`panel/*.css`), `surface` (6.0: `"app"` iş sayfası app'te de açılır). §3 Panel. |
-| `app` | (isteğe bağlı, 6.0) app'e (kişinin çalışma alanı, `/app/`) sayfa: `key`, `path` (metin ya da `{"tr": …, "en": …}`), `label` (metin ya da dil → metin), `icon`, `section`, `can`, `menu`, `order`, `script` (`app/*.js`), `template` (`app/*.html`; `{lang}` dil başına), `style`. §3 App sayfaları. |
+| `panel` | (isteğe bağlı) derlemesiz panel sayfaları: `key`, `path` (metin, İngilizcesi `en`'de; ya da `{"tr": …, "en": …}`), `label` (metin ya da dil → metin), `icon`, `section` (content, work, inbox, growth, settings), `can`, `guide`, `hint`, `menu`, `script` (`panel/*.js`), `template` (`panel/*.html`), `style` (`panel/*.css`), `surface` (6.0: `"app"` iş sayfası app'te de açılır). §3 Panel. |
+| `app` | (isteğe bağlı, 6.0) app'e (kişinin çalışma alanı, `/app/`) sayfa (adres ve ad `panel`'deki biçimlerle; düz metin ad paketin `messages.en.json`'undan çevrilir): `key`, `path` (metin, İngilizcesi `en`'de; ya da `{"tr": …, "en": …}`), `label` (metin ya da dil → metin), `icon`, `section`, `can`, `menu`, `order`, `script` (`app/*.js`), `template` (`app/*.html`; `{lang}` dil başına), `style`. §3 App sayfaları. |
 | `guides` | (isteğe bağlı, 6.0) Kılavuz'a rehber: `key`, `surface` (`manage` varsayılan ya da `app`: hangi yüzeyin Kılavuz'u), `title`, `summary` (metin ya da `{"tr": …, "en": …}`), `audience`, `icon`, `tone`, `minutes`, `can` (yetki; `"km_a\|km_b"`), `file` (`guides/<ad>.{lang}.html`; Türkçesi zorunlu). Bağlantı adres yazmaz: `<a data-route="sayfa">`, yüzeyde olmayan sayfa düz metin olur. Örnek: Talepler paketi. |
 | `panel_shell` | (isteğe bağlı) panelin her sayfasındaki parça: `script` (`panel/*.js`; girişten sonra bir kez yüklenir, dışa açtığı işlevler Alpine bileşeni olur), `topbar` (`panel/*.html`; üst bardaki yuvaya girer), `style` (`panel/*.css`). Parça sayfa değişimini `km-page` olayından öğrenir (`detail.key`: adresin anahtarı). Örnek: resmî modül `collab`. |
 | `public` | (isteğe bağlı) herkese açık uçlar gerekçesiyle, ör. `{"POST v1/shop/payments/stripe": "imzalı bildirim"}`. Mimari testi bu listede olmayan yetkisiz ucu reddeder. |
@@ -87,8 +89,8 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   (`cursor`, `limit`; hatalı değer 422), yanıt `CursorResult::fromQuery($sorgu, $imleç, ['p.id' => 'desc'], $biçim)`:
   `{ items, next }`, istemci "Daha fazla göster" ile `?cursor=<next>` ister (sayfa numarası yok, dilimler kaymaz).
   Testlerde `ListContract` işaretsiz liste ucunu düşürür. Panelde tablo `serverSource('/uç')` (SDK) ile okur;
-  `localSource` yalnızca sınırlı kümeler için. `paged`/`bounded` kullanan paket `"kodmob": ">=6.2 <7"`, `cursor`'un
-  `next`'ini kullanan `">=6.3 <7"` ister.
+  `localSource` yalnızca sınırlı kümeler için. `paged`/`bounded` ve `cursor`'un `next`'i 1.0'da
+  var (`"kodmob": ">=1.0 <2"`).
 - **Veritabanı**: migration'lar SQLite, MySQL/MariaDB ve PostgreSQL'de çalışmalı; tablo adı anahtarla başlasın
   (`stok_takibi_urunler`; tekili de olur: `licenses` → `license_devices`) ya da tanımın `table_prefix`'iyle. Tablo kuran
   paket `backup()` tanımlar (yoksa verisi yedeğe ve aktarıma girmez). İkisini `kodmob:tool check` denetler (uyarı;
@@ -212,7 +214,7 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   derlemesiz gelir, paket kapalıyken görünmez. Örnek: resmî `briefs` ve `newsletter`.
 
   **Hesabım sayfaları (5.x):** Site üyeliği 6.0'da çatıya katıldı ve kalktı: kişinin sayfaları app'te (App sayfaları,
-  yukarıda). Tanımın `account` alanı okunur ama kullanılmaz (7.0'da kalkar). Kurumun ucu kurumu ve rolü Kurumlar
+  yukarıda). Tanımın `account` / `portal` bölümleri okunmaz (`kodmob:tool check` uyarır). Kurumun ucu kurumu ve rolü Kurumlar
   paketinden alır (`Kodmob\Orgs\Orgs::context($request, $kişi, 'manager')`); kurum silinirken modülün kayıtları için
   `Orgs::onDelete(fn (int $orgId) => …)`.
 
@@ -292,26 +294,24 @@ Tabloları ve verisi kalır (elle silinir).
 
 ## 5. Kataloğa ekleme (topluluk)
 
-Kodmob'un paketleri (talepler, üyeler, bülten, Stripe, PayTR, NetGSM…) Kodmob'un kendi deposunda geliştirilir ve
-kataloğa sürümle aktarılır; açık depoda paket yoktur. Katalog ayrı bir depodadır: **[github.com/kodmob/kodmob-explore](https://github.com/kodmob/kodmob-explore)**. Araç
-`tools/<anahtar>/` klasörüne **çekme isteğiyle** (PR) eklenir; CI paketi denetler, `dist/<anahtar>-<sürüm>.zip`'i ve
-`catalog.json`'u üretir. Kurulumlar kataloğu en çok 6 saatte bir okur (Araç Pazarı › Keşfet › **Yenile** hemen okur);
-okunamazsa son kopya, o da yoksa çatıyla gelen `kodmob-core/resources/marketplace/catalog.json` kullanılır. Adres
-`.env`'de `KODMOB_MARKETPLACE_URL` (boş: dışarı istek yok). Örnekler: `merhaba` (en küçük paket), `netgsm` (SMS sağlayıcısı).
+Katalog ayrı bir depodadır: **[github.com/kodmob/kodmob-explore](https://github.com/kodmob/kodmob-explore)**. Kodmob'un
+paketleri de oraya aynı biçimde girer (açık depoda paket yoktur). Topluluk paketinin yolu:
 
-```json
-{
-    "key": "stok-takibi", "label": "Stok takibi", "description": "…", "author": "…", "license": "MIT",
-    "version": "0.1.0", "kodmob": ">=6.0 <7", "repository": "https://github.com/…",
-    "download": "https://github.com/…/releases/download/v0.1.0/stok-takibi-0.1.0.zip",
-    "sha256": "<zip'in sha256 özeti>", "verified": false
-}
-```
+1. **Hazırla:** `php artisan kodmob:tool check <anahtar> --strict` geçiyor; paket kuruluyken `php artisan test` geçiyor;
+   paketin kendi testleri var. Tanımda yazar, lisans ve `"kodmob": ">=1.0 <2"` gibi uyumlu sürüm aralığı.
+2. **Ekle:** kodmob-explore'u çatallayın (fork), paket klasörünü `tools/<anahtar>/`'a kopyalayın. Orada
+   `node scripts/build-catalog.mjs --check`: çekme isteğinde CI'nin çalıştırdığı denetim budur (tanım alanları, sürüm,
+   uyumlu çatı, modül sınıfı, `Kodmob\` ad alanı yalnızca Kodmob'un).
+3. **Çekme isteği:** şablondaki kontrol listesini işaretleyin (aşağıda). Bakımcı paketi kurup testlerini çalıştırır.
+4. **Birleşince:** CI `dist/<anahtar>-<sürüm>.zip`'i (belirlenimci: aynı içerik, aynı sha256) ve `catalog.json`'u üretip
+   depoya yazar; `catalog.json` elle yazılmaz. Kurulumlar kataloğu en çok 6 saatte bir okur (Araç Pazarı › Keşfet ›
+   **Yenile** hemen okur); okunamazsa son kopya, o da yoksa çatıyla gelen `kodmob-core/resources/marketplace/catalog.json`.
+5. **Doğrulanmış:** inceleyen bakımcı `verified.json`'a `"<anahtar>@<sürüm>"` ekler; Keşfet o sürüme rozet koyar.
 
-Özet: `sha256sum stok-takibi-0.1.0.zip` (Windows: `certutil -hashfile stok-takibi-0.1.0.zip SHA256`). Yeni sürüm
-yeni zip ve yeni özetle ayrı PR'dır.
+Yeni sürüm, `version`'ı yükselten ayrı bir çekme isteğidir (eski zip katalogdan kalkar). Katalog adresi `.env`'de
+`KODMOB_MARKETPLACE_URL` (boş: dışarı istek yok). Örnekler: `merhaba` (en küçük paket), `netgsm` (SMS sağlayıcısı).
 
-**Kontrol listesi** (PR'da işaretlenir; inceleyen `verified: true` yapar):
+**Kontrol listesi** (çekme isteğinin şablonunda; inceleyen doğrularsa `verified.json`'a ekler):
 
 - [ ] `php artisan kodmob:tool check <anahtar> --strict` geçiyor; tanımda lisans ve yazar dolu
 - [ ] Paket kuruluyken `php artisan test` geçiyor (çatının `ArchitectureTest`'i paketin uçlarını da denetler:
@@ -319,7 +319,7 @@ yeni zip ve yeni özetle ayrı PR'dır.
 - [ ] Paketin kendi testleri var (`tests/`), panel sayfası varsa derleme hatasız
 - [ ] Gizli değerler `Secret` ile; kişisel veri yapay zekâya gitmiyor; ayar kapalıyken dışarıya istek yok
 - [ ] Arayüz metinleri Türkçe, kullanıcının dilinde; README kurulumu ve ne yaptığını anlatıyor
-- [ ] `download` https, `sha256` zip'in özeti; zip'te `../` ya da mutlak yol yok
+- [ ] Klasörde yalnızca paketin dosyaları (derleme çıktısı, `node_modules`, `vendor`, gizli değer yok)
 
 **"Doğrulanmış"** yalnızca incelenen sürüm içindir; paket sunucuda çatıyla aynı yetkiyle çalışır (veritabanı,
 dosyalar). Yalnızca güvendiğiniz paketi kurun.

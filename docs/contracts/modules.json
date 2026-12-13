@@ -452,7 +452,8 @@
                     "caps": [
                         "@content",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "POST",
@@ -461,7 +462,8 @@
                     "caps": [
                         "@content",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "POST",
@@ -470,7 +472,8 @@
                     "caps": [
                         "@content",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "POST",
@@ -604,7 +607,8 @@
                     "caps": [
                         "@content",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "POST",
@@ -613,7 +617,8 @@
                     "caps": [
                         "@content",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "GET",
@@ -622,7 +627,8 @@
                     "caps": [
                         "@content",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "GET",
@@ -631,7 +637,8 @@
                     "caps": [
                         "@content",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "POST",
@@ -642,7 +649,8 @@
                     "caps": [
                         "@content",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "DELETE",
@@ -651,7 +659,8 @@
                     "caps": [
                         "@content",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "GET",
@@ -660,7 +669,8 @@
                     "caps": [
                         "@content",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "PUT",
@@ -669,7 +679,8 @@
                     "caps": [
                         "@content",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "POST",
@@ -680,7 +691,8 @@
                     "caps": [
                         "@content",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "GET",
@@ -697,7 +709,8 @@
                     "caps": [
                         "@content",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "GET",
@@ -714,7 +727,8 @@
                     "caps": [
                         "@content",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "GET",
@@ -761,7 +775,8 @@
                     "caps": [
                         "@content",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "GET",
@@ -932,18 +947,21 @@
                     "path": "/v1/admin/attachments/file/{aid}",
                     "name": "attachments.deleted",
                     "summary": "Dosya silindi",
-                    "auth": true
+                    "auth": true,
+                    "deprecated": true
                 },
                 {
                     "method": "GET",
                     "path": "/v1/admin/attachments/file/{aid}",
                     "auth": true,
-                    "throttle": "240/1"
+                    "throttle": "240/1",
+                    "deprecated": true
                 },
                 {
                     "method": "GET",
                     "path": "/v1/admin/attachments/{type}/{id}",
-                    "auth": true
+                    "auth": true,
+                    "deprecated": true
                 },
                 {
                     "method": "POST",
@@ -951,7 +969,8 @@
                     "name": "attachments.uploaded",
                     "summary": "Dosya eklendi",
                     "auth": true,
-                    "throttle": "60/1"
+                    "throttle": "60/1",
+                    "deprecated": true
                 },
                 {
                     "method": "DELETE",
@@ -1289,7 +1308,8 @@
                         "@content",
                         "km_manage_media",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "POST",
@@ -1300,7 +1320,8 @@
                     "caps": [
                         "km_manage_media",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "POST",
@@ -1310,7 +1331,8 @@
                     "auth": true,
                     "caps": [
                         "km_manage_media"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "POST",
@@ -1320,7 +1342,8 @@
                     "auth": true,
                     "caps": [
                         "km_manage_media"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "DELETE",
@@ -1331,7 +1354,8 @@
                     "caps": [
                         "km_manage_media",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "PUT",
@@ -1342,7 +1366,8 @@
                     "caps": [
                         "km_manage_media",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "GET",
@@ -1351,7 +1376,8 @@
                     "caps": [
                         "km_manage_media",
                         "km_submit_content"
-                    ]
+                    ],
+                    "deprecated": true
                 },
                 {
                     "method": "GET",

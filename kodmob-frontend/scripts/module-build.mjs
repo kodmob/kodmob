@@ -70,14 +70,10 @@ export function sources(dir) {
 export function siteSources(dir) {
     const manifest = read(dir);
     const site = manifest.site || {};
-    // Sayfalar, yuva parçaları (`site.slots`: yuva → parça) ve üye paneli sayfaları (`account`); parçanın dilleri
-    // sözlüğün ya da sayfaların dilleri.
+    // Sayfalar ve yuva parçaları (`site.slots`: yuva → parça); parçanın dilleri sözlüğün ya da sayfaların dilleri.
+    // 5.x'in `account` / `portal` sayfaları 6.0'dan beri okunmaz, derlenmez.
     const routeLocales = Object.assign({}, ...(site.routes || []).map((r) => r?.paths || {}));
-    const parts = [
-        ...Object.values(site.slots || {}),
-        ...(Array.isArray(manifest.account) ? manifest.account.map((a) => a?.page) : []),
-        ...(Array.isArray(manifest.portal) ? manifest.portal.map((a) => a?.page) : []),
-    ];
+    const parts = Object.values(site.slots || {});
     const routes = [...(site.routes || []), ...parts.filter(Boolean).map((page) => ({ page, paths: routeLocales }))];
     const dicts = dictionaries(dir);
     const seen = new Set();

@@ -18,7 +18,7 @@ class ToolLintTest extends TestCase
         parent::tearDown();
     }
 
-    private function package(array $tables, bool $backup, string $prefix = ''): ToolManifest
+    private function package(array $tables, bool $backup, string $prefix = '', array $extra = []): ToolManifest
     {
         $this->dir = sys_get_temp_dir().'/km-lint-'.uniqid('', true).'/licenses';
         File::ensureDirectoryExists($this->dir.'/php');
@@ -26,7 +26,7 @@ class ToolLintTest extends TestCase
         File::put($this->dir.'/kodmob-tool.json', (string) json_encode([
             'key' => 'licenses', 'label' => 'Lisanslar', 'description' => 'Deneme.', 'version' => '0.1.0', 'kodmob' => '>=4.0 <5',
             'author' => 'Deneme', 'license' => 'MIT', 'namespace' => 'KodmobTools\\Licenses', 'module' => 'LicensesModule',
-        ] + ($prefix !== '' ? ['table_prefix' => $prefix] : [])));
+        ] + ($prefix !== '' ? ['table_prefix' => $prefix] : []) + $extra));
         File::put($this->dir.'/php/LicensesModule.php', "<?php\nnamespace KodmobTools\\Licenses;\nclass LicensesModule\n{\n".($backup ? "    public function backup(): array { return []; }\n" : '')."}\n");
         $body = implode("\n", array_map(static fn ($t) => "Schema::create('{$t}', function (\$table) {});", $tables));
         File::put($this->dir.'/database/migrations/2026_01_01_000000_create.php', "<?php\n{$body}\n");
@@ -70,5 +70,16 @@ class ToolLintTest extends TestCase
     public function test_package_without_tables_needs_no_backup(): void
     {
         $this->assertSame([], ToolLint::warnings($this->package([], false)));
+    }
+
+    public function test_retired_account_and_portal_sections_warn_but_load(): void
+    {
+        // 5.x'in Hesabım / portal sayfaları 6.0'dan beri okunmaz: paket yüklenir, denetim uyarır; bozuk bölüm de reddedilmez.
+        $tool = $this->package([], false, '', ['account' => [['key' => 'eski', 'page' => 'yok']], 'portal' => 'bozuk']);
+
+        $warnings = ToolLint::warnings($tool);
+        $this->assertCount(1, $warnings);
+        $this->assertStringContainsString('"account", "portal"', $warnings[0]);
+        $this->assertArrayNotHasKey('accountPages', get_object_vars($tool));
     }
 }

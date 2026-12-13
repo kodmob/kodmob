@@ -113,14 +113,16 @@
 
       {# Kullanıcı #}
       <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false" data-tour="user">
-        <button type="button" class="flex min-h-11 items-center gap-2 rounded-control px-1.5 hover:bg-surface-subtle" @click="open = !open" :aria-expanded="open" x-t:aria-label="shell.user.menu">
+        {# Erişilebilir ad görünen adı da içerir (WCAG 2.5.3): ad, rol ve "Kullanıcı menüsü"; baş harfler okunmaz. #}
+        <button type="button" class="flex min-h-11 items-center gap-2 rounded-control px-1.5 hover:bg-surface-subtle" @click="open = !open" :aria-expanded="open">
           <template x-if="$store.panel.user?.avatar"><img :src="$store.panel.user.avatar" alt="" class="h-9 w-9 rounded-full object-cover" data-testid="user-avatar"></template>
-          <template x-if="!$store.panel.user?.avatar"><span class="grid h-9 w-9 place-items-center rounded-full bg-primary-strong text-sm font-semibold text-white" x-text="initials"></span></template>
+          <template x-if="!$store.panel.user?.avatar"><span class="grid h-9 w-9 place-items-center rounded-full bg-primary-strong text-sm font-semibold text-white" aria-hidden="true" x-text="initials"></span></template>
           <span class="hidden min-w-0 flex-col text-left leading-tight lg:flex">
             <span class="max-w-40 truncate text-sm font-semibold text-ink" x-text="$store.panel.user?.name || ''"></span>
             <span class="max-w-40 truncate text-xs text-muted" x-text="$store.session.role.label || ''"></span>
           </span>
           <svg class="icon icon-sm hidden text-muted lg:block" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          <span class="sr-only" x-t="shell.user.menu"></span>
         </button>
         <div class="absolute top-full right-0 z-50 mt-2 w-64 rounded-card border border-line bg-surface p-1.5 shadow-pop" x-show="open" x-cloak x-transition.opacity.duration.100ms role="menu">
           <div class="border-b border-line px-3 pt-1.5 pb-2.5">

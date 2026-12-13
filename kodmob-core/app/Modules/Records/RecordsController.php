@@ -221,8 +221,11 @@ final class RecordsController extends Controller
         return (string) ($row[RecordKinds::get($type)['title'] ?? 'title'] ?? '');
     }
 
+    /** Çöp kutusu işi (sil, geri al, tür adı) yalnızca çatının içerik türlerinde; paketin kendi türü 404. */
     private function handler(string $type): ContentType|BlogPosts
     {
-        return Types::byKind($type) ?? throw NotFoundException::message('Bu tür kayıt silinemez.');
+        $content = Types::byKind($type);
+
+        return $content instanceof ContentType || $content instanceof BlogPosts ? $content : throw NotFoundException::message('Bu tür kayıt silinemez.');
     }
 }

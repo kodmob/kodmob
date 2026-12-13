@@ -71,8 +71,8 @@ $content = 'cap:'.Types::capabilities();
 
 /*
  * İçerik, şema, görsel ve ek uçları (6.0, K37 / K68). Kaynağın adresinde (`v1/content/…`, `v1/media`…) oturumla: app ve
- * yönetim aynı uçları çağırır, yönetim yetkisi aranmaz; kapsam ContentScope'tan. 6.x boyunca eski `v1/admin/…`
- * adreslerinde de (yönetim yetkisiyle; paketlerin yönetim sayfaları, mobil uygulama, projelerin kodu), 7.0'da kalkar.
+ * yönetim aynı uçları çağırır, yönetim yetkisi aranmaz; kapsam ContentScope'tan. 1.x boyunca eski `v1/admin/…`
+ * adreslerinde de (yönetim yetkisiyle; paketlerin yönetim sayfaları, mobil uygulama, projelerin kodu), 2.0'da kalkar.
  * Rota adları iki yerde aynıdır: işlem geçmişinin olay türü.
  */
 $contentRoutes = static function () use ($content): void {
@@ -505,9 +505,10 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
             Route::get('overview', [AdminContentController::class, 'overview'])->middleware('cap:km_view_overview');
             Route::get('settings', [SystemController::class, 'settings'])->middleware(['cap:km_manage_settings|km_manage_security|km_manage_ai', 'bounded']);
 
-            // İçerik, şema, görsel ve ekler: 6.x boyunca eski adreste takma ad (K68; yukarıdaki $contentRoutes). Adlar
-            // `legacy.` önekli (rota önbelleği tekil ad ister); olay türü aynı (LogActivity::eventOf).
-            Route::name(LogActivity::LEGACY)->group($contentRoutes);
+            // İçerik, şema, görsel ve ekler: 1.x boyunca eski adreste takma ad (K68; yukarıdaki $contentRoutes). Adlar
+            // `legacy.` önekli (rota önbelleği tekil ad ister); olay türü aynı (LogActivity::eventOf). Kullanıldığı Sistem
+            // Sağlığı › Eski kullanım'da (Core\Support\Deprecations).
+            Route::name(LogActivity::LEGACY)->middleware('deprecated:admin-content')->group($contentRoutes);
 
             // Sayfa düzenleyici (Site\Blocks): bölgelerdeki bloklar; taslak her değişiklikte kaydedilir (geçmişe yazılmaz).
             // Blok sayfasının bölgesi kaydın kimliğini taşır (`page.main@12`).

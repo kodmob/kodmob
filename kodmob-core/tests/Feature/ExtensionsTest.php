@@ -67,6 +67,27 @@ class ExtensionsTest extends TestCase
         }
     }
 
+    public function test_package_config_file_reads_env_into_config(): void
+    {
+        // Paketin config/<ad>.php'si birleşir: .env değeri ayar önbelleğine de girer (önbellekte env() boş döner).
+        File::copyDirectory(self::FIXTURES.'/merhaba', $this->temp.'/merhaba');
+        File::ensureDirectoryExists($this->temp.'/merhaba/config');
+        file_put_contents($this->temp.'/merhaba/config/merhaba_test.php', "<?php\n\nreturn ['greeting' => env('KM_TEST_GREETING', 'yok')];\n");
+        $path = (string) realpath($this->temp);
+        putenv('KM_TEST_GREETING=Selam');
+        putenv('KODMOB_EXTENSIONS='.$path);
+        $_ENV['KODMOB_EXTENSIONS'] = $_SERVER['KODMOB_EXTENSIONS'] = $path;
+        Extensions::forget();
+        try {
+            $this->refreshApplication();
+
+            $this->assertSame(['merhaba_test'], array_keys(Extensions::configs()));
+            $this->assertSame('Selam', config('merhaba_test.greeting'));
+        } finally {
+            putenv('KM_TEST_GREETING');
+        }
+    }
+
     public function test_installed_tool_is_a_module_with_capability_setting_and_routes(): void
     {
         $this->assertContains('merhaba', Modules::installed());
@@ -131,7 +152,7 @@ class ExtensionsTest extends TestCase
     public function test_broken_incompatible_and_conflicting_packages_are_not_loaded(): void
     {
         File::copyDirectory(self::FIXTURES.'/merhaba', $this->temp.'/eski');
-        $this->rewrite($this->temp.'/eski', ['key' => 'eski', 'kodmob' => '>=1.0 <2', 'panel' => []]);
+        $this->rewrite($this->temp.'/eski', ['key' => 'eski', 'kodmob' => '>=0.1 <1', 'panel' => []]);
         File::copyDirectory(self::FIXTURES.'/merhaba', $this->temp.'/jarvis');
         $this->rewrite($this->temp.'/jarvis', ['key' => 'jarvis', 'panel' => []]);
         File::ensureDirectoryExists($this->temp.'/bozuk');
@@ -382,6 +403,32 @@ class ExtensionsTest extends TestCase
         $this->rewrite($dir, ['app' => [$page, ['key' => 'ikinci', 'path' => 'hello'] + $page]]);
         $this->expectException(ValidationException::class);
         ToolManifest::read($dir);
+    }
+
+    public function test_panel_and_app_pages_accept_the_same_address_and_name_forms(): void
+    {
+        // İki yüzeyin sayfası aynı biçimleri kabul eder: adres `path` + `en` ya da {"tr", "en"}; ad metin ya da dil → metin.
+        File::copyDirectory(self::FIXTURES.'/merhaba', $dir = $this->temp.'/merhaba');
+        File::ensureDirectoryExists($dir.'/app');
+        file_put_contents($dir.'/app/merhaba.js', '');
+        file_put_contents($dir.'/app/merhaba.html', '');
+        $panel = ['key' => 'merhaba', 'path' => ['tr' => 'merhaba/:id?', 'en' => 'hello/:id?'], 'label' => ['tr' => 'Merhaba', 'en' => 'Hello'], 'can' => 'km_use_merhaba', 'script' => 'panel/merhaba.js', 'template' => 'panel/merhaba.html'];
+        $app = ['key' => 'selam', 'path' => 'selam', 'en' => 'greet', 'label' => 'Selam', 'script' => 'app/merhaba.js', 'template' => 'app/merhaba.html'];
+        $this->rewrite($dir, ['panel' => [$panel], 'app' => [$app]]);
+        $tool = ToolManifest::read($dir);
+        $this->assertSame(['merhaba/:id?', 'hello/:id?', 'Merhaba', ['tr' => 'Merhaba', 'en' => 'Hello']], [$tool->panelPages[0]['path'], $tool->panelPages[0]['en'], $tool->panelPages[0]['label'], $tool->panelPages[0]['labels']]);
+        $this->assertSame(['tr' => 'selam', 'en' => 'greet'], $tool->appPages[0]['path']);
+
+        // İki biçim birden (adres hem nesne hem `en`) ve Türkçesiz ad reddedilir.
+        foreach ([['app' => [['path' => ['tr' => 'selam'], 'en' => 'greet'] + $app]], ['panel' => [['label' => ['en' => 'Hello']] + $panel], 'app' => [$app]]] as $i => $fields) {
+            $this->rewrite($dir, $fields);
+            try {
+                ToolManifest::read($dir);
+                $this->fail("geçersiz sayfa okunmamalı ({$i})");
+            } catch (ValidationException $e) {
+                $this->assertSame([array_key_first($fields)], array_keys($e->details()['fields']), (string) $i);
+            }
+        }
     }
 
     public function test_guides_in_the_manifest(): void

@@ -72,16 +72,7 @@ final class ActionEngine
                 'violations' => $violations,
             ],
             severity: $valid ? 'info' : 'warning',
-            meta: [
-                'trace_id' => $traceId,
-                'causal_parent_id' => $parentId,
-                'capability_id' => $def->id,
-                'actor_type' => $ctx->actorType,
-                'actor_id' => $ctx->actorId,
-                'device_id' => $ctx->deviceId,
-                'ticket_jti' => $ctx->ticketJti,
-                'status' => $valid ? 'planned' : 'invalid',
-            ],
+            meta: self::meta($ctx, $def, $traceId, $parentId, status: $valid ? 'planned' : 'invalid', device: true),
         );
 
         DB::table('ai_action_simulations')->insert([
@@ -138,51 +129,15 @@ final class ActionEngine
         $handler = CapabilityRegistry::get($capabilityId);
         $def = $handler->definition();
 
-        $simulationId = isset($params['simulation_id']) && trim((string) $params['simulation_id']) !== ''
-            ? trim((string) $params['simulation_id'])
-            : null;
-
-        if ($simulationId === null) {
-            if ($def->trustTier >= 2) {
-                throw new DomainException('km_ai_simulation_required', 'Tier 2 ve üzeri aksiyonlar önce dry-run (simulation_id) ile planlanmalıdır.', 422);
-            }
-            $plan = $this->dryRun($capabilityId, (array) ($params['input'] ?? []), $ctx);
-            if (! $plan['valid']) {
-                throw new ConflictException('km_ai_precondition_failed', MessageCatalog::format('Aksiyon ön koşulları sağlanmadı: {reasons}', ['reasons' => implode('; ', $plan['precondition_violations'])]));
-            }
-            $simulationId = (string) $plan['simulation_id'];
-        }
-
-        $simRow = DB::table('ai_action_simulations')->where('simulation_id', $simulationId)->first();
-        if (! $simRow || (string) $simRow->capability_id !== $def->id) {
-            throw NotFoundException::for('simulation', $simulationId, 'Simülasyon planı bulunamadı.');
-        }
-        if ((string) $simRow->status === 'executed') {
-            throw new ConflictException('km_ai_simulation_used', 'Bu simülasyon planı zaten çalıştırılmış.');
-        }
-        if ((string) $simRow->status !== 'planned') {
-            throw new ConflictException('km_ai_simulation_invalid', 'Geçersiz simülasyon planı çalıştırılamaz.');
-        }
-        if (Clock::carbon((string) $simRow->expires_at)->lessThanOrEqualTo(Clock::moment())) {
-            DB::table('ai_action_simulations')->where('simulation_id', $simulationId)->update(['status' => 'expired']);
-            throw new ConflictException('km_ai_simulation_expired', 'Simülasyon planının süresi dolmuş; yeni dry-run alın.');
-        }
+        $simulationId = $this->simulationFor($capabilityId, $def, $params, $ctx);
+        $simRow = $this->plannedSimulation($simulationId, $def);
 
         /** @var array<string,mixed> $storedInput */
         $storedInput = json_decode((string) $simRow->input_json, true) ?: [];
         /** @var list<array<string,mixed>> $storedDiff */
         $storedDiff = json_decode((string) $simRow->diff_json, true) ?: [];
 
-        // TOCTOU bütünlük kilidi: çalışma anında ön koşul veya diff değişmişse işlemi reddet.
-        $freshPre = $handler->checkPreconditions($ctx, $storedInput);
-        if (! $freshPre['ok'] || ! empty($freshPre['violations'])) {
-            throw new ConflictException('km_ai_plan_drifted', 'Çalışma anında ön koşullar değişti; yeniden dry-run yapın.');
-        }
-        $freshDry = $handler->dryRun($ctx, $storedInput);
-        $freshHash = self::computePlanHash($def->id, $def->version, $storedInput, $freshDry['diff']);
-        if (! hash_equals((string) $simRow->plan_hash, $freshHash)) {
-            throw new ConflictException('km_ai_plan_hash_mismatch', 'Hedef durum dry-run anından sonra değişmiş (TOCTOU); yeniden dry-run yapın.');
-        }
+        self::assertPlanUnchanged($handler, $def, $ctx, $simRow, $storedInput);
 
         $traceId = $ctx->traceId ?? ($simRow->trace_id ? (string) $simRow->trace_id : CausalContext::traceId());
         $parentId = $simRow->causal_parent_id ? (string) $simRow->causal_parent_id : $ctx->causalParentId;
@@ -221,16 +176,7 @@ final class ActionEngine
                 summary: sprintf('Aksiyon reddedildi (%s): %s', $decision['code'], $def->title),
                 payload: ['simulation_id' => $simulationId, 'code' => $decision['code'], 'reason' => $decision['reason']],
                 severity: 'warning',
-                meta: [
-                    'trace_id' => $traceId,
-                    'causal_parent_id' => $parentId,
-                    'capability_id' => $def->id,
-                    'actor_type' => $ctx->actorType,
-                    'actor_id' => $ctx->actorId,
-                    'device_id' => $ctx->deviceId,
-                    'ticket_jti' => $ctx->ticketJti,
-                    'status' => 'denied',
-                ],
+                meta: self::meta($ctx, $def, $traceId, $parentId, status: 'denied', device: true),
             );
 
             throw new DomainException($decision['code'], $decision['reason'], 403);
@@ -241,18 +187,11 @@ final class ActionEngine
             oracleIds: $def->oracleIds,
             phase: 'pre',
             context: ['capability_id' => $def->id, 'input' => $storedInput, 'phase' => 'pre'],
-            meta: [
-                'trace_id' => $traceId,
-                'causal_parent_id' => $parentId,
-                'capability_id' => $def->id,
-                'actor_type' => $ctx->actorType,
-                'actor_id' => $ctx->actorId,
-            ],
+            meta: self::meta($ctx, $def, $traceId, $parentId),
         );
 
         $executionId = 'exe_'.strtolower((string) Str::ulid());
         $rollbackToken = $def->reversible ? OneTimeCode::hex() : null;
-        $now = Clock::now();
 
         DB::table('ai_action_executions')->insert([
             'execution_id' => $executionId,
@@ -271,38 +210,14 @@ final class ActionEngine
             'diff_json' => Text::json($storedDiff),
             'pre_oracle_json' => Text::json($preOracle),
             'rollback_token_hash' => $rollbackToken !== null ? OneTimeCode::hash($rollbackToken) : null,
-            'created_at' => $now,
+            'created_at' => Clock::now(),
         ]);
 
-        try {
-            $execOut = $handler->execute($ctx, $storedInput, [
-                'simulation_id' => $simulationId,
-                'plan_hash' => (string) $simRow->plan_hash,
-                'diff' => $storedDiff,
-            ]);
-        } catch (Throwable $e) {
-            DB::table('ai_action_executions')->where('execution_id', $executionId)->update([
-                'status' => 'failed',
-                'error_message' => mb_substr($e->getMessage(), 0, 500),
-                'completed_at' => Clock::now(),
-            ]);
-            $this->ledger->record(
-                category: 'capability.execute',
-                summary: sprintf('Aksiyon çalışma hatası: %s', $def->title),
-                payload: ['execution_id' => $executionId, 'simulation_id' => $simulationId, 'error' => mb_substr($e->getMessage(), 0, 300)],
-                severity: 'error',
-                meta: [
-                    'trace_id' => $traceId,
-                    'causal_parent_id' => $parentId,
-                    'capability_id' => $def->id,
-                    'actor_type' => $ctx->actorType,
-                    'actor_id' => $ctx->actorId,
-                    'status' => 'failed',
-                ],
-            );
-
-            throw new DomainException('km_ai_execution_failed', MessageCatalog::format('Aksiyon uygulanırken hata oluştu: {error}', ['error' => mb_substr($e->getMessage(), 0, 200)]), 500);
-        }
+        $execOut = $this->runHandler($handler, $def, $ctx, $storedInput, [
+            'simulation_id' => $simulationId,
+            'plan_hash' => (string) $simRow->plan_hash,
+            'diff' => $storedDiff,
+        ], $executionId, $traceId, $parentId);
 
         $result = $execOut['result'];
         $rollbackPayload = $execOut['rollback_payload'];
@@ -321,94 +236,24 @@ final class ActionEngine
                 'baseline' => $preOracle,
                 'phase' => 'post',
             ],
-            meta: [
-                'trace_id' => $traceId,
-                'causal_parent_id' => $preOracle['event_id'] ?? $parentId,
-                'capability_id' => $def->id,
-                'actor_type' => $ctx->actorType,
-                'actor_id' => $ctx->actorId,
-            ],
+            meta: self::meta($ctx, $def, $traceId, $preOracle['event_id'] ?? $parentId),
         );
 
-        $oracleFailed = $postOracle['status'] === OracleProbe::STATUS_FAILED;
-        $autoRollbackResult = null;
-        $finalStatus = 'executed';
+        $run = [
+            'execution_id' => $executionId,
+            'simulation_id' => $simulationId,
+            'capability_id' => $def->id,
+        ];
 
-        if ($oracleFailed) {
-            if ($def->autoRollbackOnFail && $def->reversible && $rollbackPayload !== null) {
-                $autoRollbackResult = $handler->rollback($ctx, $rollbackPayload);
-                $finalStatus = 'auto_rolled_back';
-            } else {
-                $finalStatus = 'oracle_failed';
-            }
-
-            $breaker = $this->policy->recordOracleOutcome(
-                passed: false,
-                reason: sprintf('%s post-check oracle başarısız.', $def->id),
-                capabilityId: $def->id,
-                traceId: $traceId,
-                parentId: $postOracle['event_id'] ?? $parentId,
-            );
-
-            DB::table('ai_action_executions')->where('execution_id', $executionId)->update([
-                'status' => $finalStatus,
-                'result_json' => Text::json($result),
-                'diff_json' => Text::json($finalDiff),
-                'rollback_payload' => $rollbackPayload !== null ? Text::json($rollbackPayload) : null,
-                'post_oracle_json' => Text::json($postOracle),
-                'error_message' => 'Post-check doğrulama orakılı başarısız oldu.',
-                'rolled_back_at' => $finalStatus === 'auto_rolled_back' ? Clock::now() : null,
-                'completed_at' => Clock::now(),
-            ]);
-
-            $event = $this->ledger->record(
-                category: $finalStatus === 'auto_rolled_back' ? 'capability.auto_rolled_back' : 'capability.execute',
-                summary: $finalStatus === 'auto_rolled_back'
-                    ? sprintf('Oracle başarısız oldu, aksiyon otomatik geri alındı: %s', $def->title)
-                    : sprintf('Aksiyon uygulandı ancak post-check oracle başarısız: %s', $def->title),
-                payload: [
-                    'execution_id' => $executionId,
-                    'simulation_id' => $simulationId,
-                    'post_oracle' => $postOracle['status'],
-                    'auto_rollback' => $autoRollbackResult,
-                    'safe_mode' => $breaker['safe_mode'],
-                ],
-                severity: 'critical',
-                meta: [
-                    'trace_id' => $traceId,
-                    'causal_parent_id' => $postOracle['event_id'] ?? $parentId,
-                    'capability_id' => $def->id,
-                    'actor_type' => $ctx->actorType,
-                    'actor_id' => $ctx->actorId,
-                    'device_id' => $ctx->deviceId,
-                    'ticket_jti' => $ctx->ticketJti,
-                    'status' => $finalStatus,
-                ],
-            );
-
-            return [
-                'execution_id' => $executionId,
-                'simulation_id' => $simulationId,
-                'capability_id' => $def->id,
-                'status' => $finalStatus,
-                'result' => $result,
-                'diff' => $finalDiff,
-                'pre_oracle' => $preOracle,
-                'post_oracle' => $postOracle,
-                'auto_rollback' => $autoRollbackResult,
-                'circuit_breaker' => $breaker,
-                'rollback_available' => $finalStatus === 'oracle_failed' && $def->reversible && $rollbackPayload !== null,
-                'rollback_token' => $finalStatus === 'oracle_failed' ? $rollbackToken : null,
-                'trace_id' => $traceId,
-                'event_id' => $event['event_id'],
-            ];
+        if ($postOracle['status'] === OracleProbe::STATUS_FAILED) {
+            return $this->afterFailedOracle($handler, $def, $ctx, $run, $result, $finalDiff, $rollbackPayload, $rollbackToken, $preOracle, $postOracle, $traceId, $parentId);
         }
 
         // Başarılı post-check: ardışık hata sayacını sıfırla.
         $this->policy->recordOracleOutcome(passed: true, capabilityId: $def->id, traceId: $traceId);
 
         DB::table('ai_action_executions')->where('execution_id', $executionId)->update([
-            'status' => $finalStatus,
+            'status' => 'executed',
             'result_json' => Text::json($result),
             'diff_json' => Text::json($finalDiff),
             'rollback_payload' => $rollbackPayload !== null ? Text::json($rollbackPayload) : null,
@@ -427,16 +272,7 @@ final class ActionEngine
                 'post_oracle' => $postOracle['status'],
             ],
             severity: 'info',
-            meta: [
-                'trace_id' => $traceId,
-                'causal_parent_id' => $postOracle['event_id'] ?? $preOracle['event_id'] ?? $parentId,
-                'capability_id' => $def->id,
-                'actor_type' => $ctx->actorType,
-                'actor_id' => $ctx->actorId,
-                'device_id' => $ctx->deviceId,
-                'ticket_jti' => $ctx->ticketJti,
-                'status' => 'success',
-            ],
+            meta: self::meta($ctx, $def, $traceId, $postOracle['event_id'] ?? $preOracle['event_id'] ?? $parentId, status: 'success', device: true),
         );
 
         return [
@@ -444,7 +280,7 @@ final class ActionEngine
             'simulation_id' => $simulationId,
             'approval_id' => $approval['approval_id'] ?? null,
             'capability_id' => $def->id,
-            'status' => $finalStatus,
+            'status' => 'executed',
             'result' => $result,
             'diff' => $finalDiff,
             'pre_oracle' => $preOracle,
@@ -454,6 +290,204 @@ final class ActionEngine
             'trace_id' => $traceId,
             'event_id' => $event['event_id'],
         ];
+    }
+
+    /**
+     * Çalıştırılacak planın kimliği: verilmemişse Tier 0–1'de burada dry-run alınır, Tier 2+ önce planlanmalı.
+     *
+     * @param  array{simulation_id?:?string,input?:array<string,mixed>}  $params
+     */
+    private function simulationFor(string $capabilityId, CapabilityDefinition $def, array $params, ActionContext $ctx): string
+    {
+        $simulationId = isset($params['simulation_id']) && trim((string) $params['simulation_id']) !== ''
+            ? trim((string) $params['simulation_id'])
+            : null;
+        if ($simulationId !== null) {
+            return $simulationId;
+        }
+
+        if ($def->trustTier >= 2) {
+            throw new DomainException('km_ai_simulation_required', 'Tier 2 ve üzeri aksiyonlar önce dry-run (simulation_id) ile planlanmalıdır.', 422);
+        }
+        $plan = $this->dryRun($capabilityId, (array) ($params['input'] ?? []), $ctx);
+        if (! $plan['valid']) {
+            throw new ConflictException('km_ai_precondition_failed', MessageCatalog::format('Aksiyon ön koşulları sağlanmadı: {reasons}', ['reasons' => implode('; ', $plan['precondition_violations'])]));
+        }
+
+        return (string) $plan['simulation_id'];
+    }
+
+    /** Bu yeteneğin çalıştırılmamış, süresi dolmamış planı; süresi dolanı `expired` işaretler. */
+    private function plannedSimulation(string $simulationId, CapabilityDefinition $def): object
+    {
+        $simRow = DB::table('ai_action_simulations')->where('simulation_id', $simulationId)->first();
+        if (! $simRow || (string) $simRow->capability_id !== $def->id) {
+            throw NotFoundException::for('simulation', $simulationId, 'Simülasyon planı bulunamadı.');
+        }
+        if ((string) $simRow->status === 'executed') {
+            throw new ConflictException('km_ai_simulation_used', 'Bu simülasyon planı zaten çalıştırılmış.');
+        }
+        if ((string) $simRow->status !== 'planned') {
+            throw new ConflictException('km_ai_simulation_invalid', 'Geçersiz simülasyon planı çalıştırılamaz.');
+        }
+        if (Clock::carbon((string) $simRow->expires_at)->lessThanOrEqualTo(Clock::moment())) {
+            DB::table('ai_action_simulations')->where('simulation_id', $simulationId)->update(['status' => 'expired']);
+            throw new ConflictException('km_ai_simulation_expired', 'Simülasyon planının süresi dolmuş; yeni dry-run alın.');
+        }
+
+        return $simRow;
+    }
+
+    /**
+     * TOCTOU bütünlük kilidi: çalışma anında ön koşul veya diff değişmişse işlemi reddet.
+     *
+     * @param  array<string,mixed>  $storedInput
+     */
+    private static function assertPlanUnchanged(CapabilityHandler $handler, CapabilityDefinition $def, ActionContext $ctx, object $simRow, array $storedInput): void
+    {
+        $freshPre = $handler->checkPreconditions($ctx, $storedInput);
+        if (! $freshPre['ok'] || ! empty($freshPre['violations'])) {
+            throw new ConflictException('km_ai_plan_drifted', 'Çalışma anında ön koşullar değişti; yeniden dry-run yapın.');
+        }
+        $freshDry = $handler->dryRun($ctx, $storedInput);
+        $freshHash = self::computePlanHash($def->id, $def->version, $storedInput, $freshDry['diff']);
+        if (! hash_equals((string) $simRow->plan_hash, $freshHash)) {
+            throw new ConflictException('km_ai_plan_hash_mismatch', 'Hedef durum dry-run anından sonra değişmiş (TOCTOU); yeniden dry-run yapın.');
+        }
+    }
+
+    /**
+     * Yeteneği çalıştırır; hata olursa çalıştırma `failed` işaretlenir, deftere yazılır ve kodlu hata fırlatılır.
+     *
+     * @param  array<string,mixed>  $input
+     * @param  array<string,mixed>  $plan
+     * @return array{result:mixed,rollback_payload:mixed,diff?:mixed}
+     */
+    private function runHandler(CapabilityHandler $handler, CapabilityDefinition $def, ActionContext $ctx, array $input, array $plan, string $executionId, string $traceId, ?string $parentId): array
+    {
+        try {
+            return $handler->execute($ctx, $input, $plan);
+        } catch (Throwable $e) {
+            DB::table('ai_action_executions')->where('execution_id', $executionId)->update([
+                'status' => 'failed',
+                'error_message' => mb_substr($e->getMessage(), 0, 500),
+                'completed_at' => Clock::now(),
+            ]);
+            $this->ledger->record(
+                category: 'capability.execute',
+                summary: sprintf('Aksiyon çalışma hatası: %s', $def->title),
+                payload: ['execution_id' => $executionId, 'simulation_id' => $plan['simulation_id'], 'error' => mb_substr($e->getMessage(), 0, 300)],
+                severity: 'error',
+                meta: self::meta($ctx, $def, $traceId, $parentId, status: 'failed'),
+            );
+
+            throw new DomainException('km_ai_execution_failed', MessageCatalog::format('Aksiyon uygulanırken hata oluştu: {error}', ['error' => mb_substr($e->getMessage(), 0, 200)]), 500);
+        }
+    }
+
+    /**
+     * Post-check başarısız: yetenek izin veriyorsa otomatik geri alınır, sigorta sayacı artar (eşikte Safe Mode).
+     *
+     * @param  array{execution_id:string,simulation_id:string,capability_id:string}  $run
+     * @param  array<string,mixed>  $preOracle
+     * @param  array<string,mixed>  $postOracle
+     * @return array<string,mixed>
+     */
+    private function afterFailedOracle(
+        CapabilityHandler $handler,
+        CapabilityDefinition $def,
+        ActionContext $ctx,
+        array $run,
+        mixed $result,
+        mixed $finalDiff,
+        mixed $rollbackPayload,
+        ?string $rollbackToken,
+        array $preOracle,
+        array $postOracle,
+        string $traceId,
+        ?string $parentId,
+    ): array {
+        $autoRollbackResult = null;
+        if ($def->autoRollbackOnFail && $def->reversible && $rollbackPayload !== null) {
+            $autoRollbackResult = $handler->rollback($ctx, $rollbackPayload);
+            $finalStatus = 'auto_rolled_back';
+        } else {
+            $finalStatus = 'oracle_failed';
+        }
+
+        $breaker = $this->policy->recordOracleOutcome(
+            passed: false,
+            reason: sprintf('%s post-check oracle başarısız.', $def->id),
+            capabilityId: $def->id,
+            traceId: $traceId,
+            parentId: $postOracle['event_id'] ?? $parentId,
+        );
+
+        DB::table('ai_action_executions')->where('execution_id', $run['execution_id'])->update([
+            'status' => $finalStatus,
+            'result_json' => Text::json($result),
+            'diff_json' => Text::json($finalDiff),
+            'rollback_payload' => $rollbackPayload !== null ? Text::json($rollbackPayload) : null,
+            'post_oracle_json' => Text::json($postOracle),
+            'error_message' => 'Post-check doğrulama orakılı başarısız oldu.',
+            'rolled_back_at' => $finalStatus === 'auto_rolled_back' ? Clock::now() : null,
+            'completed_at' => Clock::now(),
+        ]);
+
+        $event = $this->ledger->record(
+            category: $finalStatus === 'auto_rolled_back' ? 'capability.auto_rolled_back' : 'capability.execute',
+            summary: $finalStatus === 'auto_rolled_back'
+                ? sprintf('Oracle başarısız oldu, aksiyon otomatik geri alındı: %s', $def->title)
+                : sprintf('Aksiyon uygulandı ancak post-check oracle başarısız: %s', $def->title),
+            payload: [
+                'execution_id' => $run['execution_id'],
+                'simulation_id' => $run['simulation_id'],
+                'post_oracle' => $postOracle['status'],
+                'auto_rollback' => $autoRollbackResult,
+                'safe_mode' => $breaker['safe_mode'],
+            ],
+            severity: 'critical',
+            meta: self::meta($ctx, $def, $traceId, $postOracle['event_id'] ?? $parentId, status: $finalStatus, device: true),
+        );
+
+        return $run + [
+            'status' => $finalStatus,
+            'result' => $result,
+            'diff' => $finalDiff,
+            'pre_oracle' => $preOracle,
+            'post_oracle' => $postOracle,
+            'auto_rollback' => $autoRollbackResult,
+            'circuit_breaker' => $breaker,
+            'rollback_available' => $finalStatus === 'oracle_failed' && $def->reversible && $rollbackPayload !== null,
+            'rollback_token' => $finalStatus === 'oracle_failed' ? $rollbackToken : null,
+            'trace_id' => $traceId,
+            'event_id' => $event['event_id'],
+        ];
+    }
+
+    /**
+     * Defter kaydının ortak üst bilgisi; `$device` aygıt ve bilet kimliğini de ekler.
+     *
+     * @return array<string,mixed>
+     */
+    private static function meta(ActionContext $ctx, CapabilityDefinition $def, string $traceId, ?string $parentId, ?string $status = null, bool $device = false): array
+    {
+        $meta = [
+            'trace_id' => $traceId,
+            'causal_parent_id' => $parentId,
+            'capability_id' => $def->id,
+            'actor_type' => $ctx->actorType,
+            'actor_id' => $ctx->actorId,
+        ];
+        if ($device) {
+            $meta['device_id'] = $ctx->deviceId;
+            $meta['ticket_jti'] = $ctx->ticketJti;
+        }
+        if ($status !== null) {
+            $meta['status'] = $status;
+        }
+
+        return $meta;
     }
 
     /**
@@ -506,16 +540,7 @@ final class ActionEngine
             summary: sprintf('Aksiyon geri alındı: %s (%s)', $def->title, $executionId),
             payload: ['execution_id' => $executionId, 'reason' => $reason, 'rollback' => $restored],
             severity: 'warning',
-            meta: [
-                'trace_id' => $traceId,
-                'causal_parent_id' => $row->causal_parent_id ? (string) $row->causal_parent_id : $ctx->causalParentId,
-                'capability_id' => $def->id,
-                'actor_type' => $ctx->actorType,
-                'actor_id' => $ctx->actorId,
-                'device_id' => $ctx->deviceId,
-                'ticket_jti' => $ctx->ticketJti,
-                'status' => 'rolled_back',
-            ],
+            meta: self::meta($ctx, $def, $traceId, $row->causal_parent_id ? (string) $row->causal_parent_id : $ctx->causalParentId, status: 'rolled_back', device: true),
         );
 
         return [

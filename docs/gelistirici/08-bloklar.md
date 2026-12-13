@@ -123,13 +123,31 @@ Blok, gösterdiğinin sahibinin yanında durur:
 | Profil (`kodmob-frontend/src/profiles/<ad>/blocks/<ad>/`) | Projenin kendi türüne ya da markasına bağlı, başka sitede anlamı olmayan bölüm |
 
 **Profilin bloğu çatı bloğunun işini yapmaz.** Profilde yazılacak blok çatıdaki bir bloğun işini yalnızca başka bir
-görünümle yapıyorsa (logolar ızgara yerine liste, rakamlar ölçekli, karşılama iki sütunlu…) ayrı blok olmaz: çatının
-bloğuna görünüm seçeneği eklenir (`select` alanı, ör. `variant`; şablonda `is-{{variant}}` sınıfı, stili bloğun
-`block.css`'inde) ve
-proje onu seçer. İçerik bloklar arasında taşınmaz, düzenleyicide tek blok görünür, çatının bloktaki düzeltmesi projeye
-de gelir. Seçenek çatının deposunda eklenir ve sürümle gelir
-([Rehber › Çatı koruması](../rehber/guncelleme.md#catı-koruması)). Çatının bloğuyla aynı adı alan profil bloğu onun
-yerine geçer, ama görünüm için kullanılmaz: çatının o bloktaki düzeltmesi ve yeni alanı projeye gelmez.
+görünümle yapıyorsa (logolar ızgara yerine liste, rakamlar ölçekli, karşılama iki sütunlu…) ayrı blok olmaz: profil
+çatının bloğuna **görünüm** ekler. İçerik bloklar arasında taşınmaz, düzenleyicide tek blok görünür, çatının bloktaki
+düzeltmesi ve yeni alanı projeye de gelir. Çatının bloğuyla aynı adı alan profil bloğu onun yerine geçer, ama görünüm
+için kullanılmaz: çatının o bloktaki düzeltmesi ve yeni alanı projeye gelmez.
+
+Görünüm profilin `block-variants.json`'unda (blok → değer → Türkçe ad):
+
+```json
+{ "stats": { "scale": "Ölçekli" }, "hero": { "topo": "Pafta" } }
+```
+
+Derleme bloğa "Görünüm" seçim alanı ekler (`variant`; ilk seçenek "Varsayılan"); seçilince bloğun sarmalayıcısına
+`data-km-variant="<değer>"` yazılır. Stil profilin `site.css`'inde:
+
+```css
+[data-km-block="stats"][data-km-variant="scale"] .stat-value { font-size: 3.5rem; }
+```
+
+- Görünüm yalnızca çatının ve profilin bloklarına (derlemedekilere); paketin bloğuna değil. Olmayan blok, zaten
+  `variant` alanı olan blok ya da geçersiz değer derlemeyi durdurur.
+- Görünüm adı panelde kişinin dilinde: İngilizcesi `app/Project/messages.en.json`'a (`php artisan kodmob:messages`
+  profilin dosyasını da tarar).
+- Görünüm yeni alan gerektiriyorsa (ör. karşılamada pafta, koordinat) o artık başka bir bloktur: profilin bloğu olur.
+  Her sitenin işine yarayacak bir alan ise çatının bloğuna eklenir ve sürümle gelir
+  ([Rehber › Çatı koruması](../rehber/guncelleme.md#catı-koruması)).
 
 Var olan profil blokları toplu birleştirilmez; kural yeni blokta uygulanır, var olan profil bloğu ise proje o bölümü
 yeniden ele aldığında görünüm seçeneğine dönüşür.

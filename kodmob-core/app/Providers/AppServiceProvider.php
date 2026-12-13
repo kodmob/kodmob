@@ -100,6 +100,10 @@ class AppServiceProvider extends ServiceProvider
         Owners::reset();
         RequestGates::reset();
         Options::resetShared();
+        // Paketlerin ayar dosyaları (önbellek varken Laravel atlar: değerler önbellekte).
+        foreach (Extensions::configs() as $name => $file) {
+            $this->mergeConfigFrom($file, $name);
+        }
         // Panel işlemlerinin okunur adları (çekirdeğin); modüllerin `events()`'i ardından (aynı türü modül değiştirir).
         ActivityCatalog::register();
         foreach ($modules as $module) {

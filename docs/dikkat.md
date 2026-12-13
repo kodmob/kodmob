@@ -3,10 +3,18 @@
 "Yapıldı, **ama**…" listesi. Her madde: durum → risk → ne yapmalı.
 Çatının bilinen sınırları; projenin kendi "yapıldı, ama…" notları da buraya yazılır.
 
+## Erişilebilirlik ölçümü (13 Aralık)
+
+- **Dört sayfa ölçülüyor:** uçtan uca `a11y.spec` (axe-core, WCAG 2.1 A ve AA) sitenin ana sayfasını, girişi,
+  yönetimin ve app'in Genel bakış'ını tarar; dördü de temiz. Diğer ekranlar (listeler, düzenleyici, ayarlar, paket
+  sayfaları) ölçülmüyor; axe klavye akışını ve ekran okuyucu deneyimini de ölçmez. Yeni ekran eklenince listeye eklenir.
+- **İkincil metnin rengi koyulaştı:** `--color-muted` #7A86A1 → #64708C (açık zeminlerde 4,5:1). Profilde bu rengi
+  kendi zeminine (ör. renkli bant) yazan proje kontrastı yeniden denetlemeli.
+
 ## Paketlerin 6.0 sürümleri (11 Aralık, 6.0)
 
-- **Bütün paketler `>=6.0 <7`:** 5.x projesi Keşfet'ten artık 5.x sürümlerini alamaz (katalog paket başına son sürümü
-  tutar); 5.x'te kalan proje paketini güncellemez, yeniden kurulumda eski zip'i elle verir.
+- **Bütün paketler `>=1.0 <2` (1.0.0, 13 Aralık; önce `>=6.x <7`):** 1.0 öncesi (iç numaralar 2.4–6.3) proje Keşfet'ten
+  paket alamaz (katalog paket başına son sürümü tutar): önce 1.0.0'a yükseltir. Yeniden kurulumda eski zip'i elle verir.
 
 ## İki bildirim zili (9 Aralık, 6.0)
 
@@ -67,7 +75,7 @@
   senaryosu yok (mağaza ortamında üye ve sipariş birlikte kurulmuyor); sunucu testi `CommerceTest`.
 - **Kalkanlar:** Gelenler › Üyeler ve Üye şikâyetleri sayfaları (eski engel ve şikâyetler Engelleme ve şikâyet paketi
   kurulurken kopyalandı), `kodmob:users-to-members`, `km_member` oturumu ve `km_member_hint` çerezi, portalın kayıt
-  defteri. `ProvidesPortal*` kancaları ve tanımın `account` / `portal` alanları etkisiz (7.0'da kalkar).
+  defteri. `ProvidesPortal*` kancaları ve tanımın `account` / `portal` alanları etkisiz (2.0'da kalkar).
 - **Site üyeliğini kullanan projede** (`site.config.js` modüllerinde `members`, Hesabım'a bağlantılar, paket sayfası)
   yükseltmede: modül listesinden çıkarılır; Hesabım bağlantıları `/hesap/` yönlenmesiyle app'e gider, kalıcısı app'in
   adresleri. Aşağıdaki Site üyeliği bölümleri (Ekim–Aralık, 4.x–5.x) yalnızca eski kurulumlar için.
@@ -478,7 +486,8 @@ Dört proje (3.4 / 3.6 / 3.7 → 4.1.0) yükseltilirken bulunan üç çatı hata
 ## Kod kalitesi
 
 - **Mimari kurallar otomatik denetleniyor (`tests/Feature/ArchitectureTest.php`), ama izin listeleriyle.** Yetkisiz uç, tanımsız yetki, işlem geçmişinde başlığı olmayan rota, çekirdekten modüle yeni bağımlılık, site değişiminde sıfırlanmayan statik önbellek, `Core\Database` dışında sürüme özgü SQL testi düşürür. Bugünkü istisnalar listede gerekçesiyle duruyor; liste büyümemeli.
-- **Statik analiz (Larastan seviye 5) CI'da, ama 44 eski uyarı `phpstan-baseline.neon`'da donduruldu** (çoğu tür açıklaması eksikliği; 6'sı çatının deposundaki paketlerde). Yeni kod uyarısız olmalı; eskiler düzeltildikçe baseline yeniden üretilir ve `StaticAnalysisTest`'teki sınır indirilir (büyüyemez). Analiz `app/`, `routes/` ve kurulu paketleri (`extensions/`) tarar.
+- **Statik analiz (Larastan seviye 5) CI'da; eski uyarı listesi (`phpstan-baseline.neon`) boş** ve boş kalır
+  (`StaticAnalysisTest`). Analiz `app/`, `routes/` ve kurulu paketleri (`extensions/`) tarar.
 - **`phpstan-baseline.neon` çatının dosyası: projenin kendi eski uyarıları (`app/Project`, projenin kendi paketi) `kodmob-core/phpstan-project.neon`'a alınır** (projenin dosyası, güncelleme dokunmaz; üretme komutu `phpstan-project.php`'de). Yeni kodda uyarı baseline'a değil, düzeltmeye gider. `--generate-baseline`'ı dosya adı vermeden çalıştırmayın: çatının baseline'ını ezer, commit kancası durdurur.
 - **Ön yüzün katmanları da denetleniyor (`kodmob-frontend/tests/framework-layers.test.mjs`), ama izin listesiyle ve yalnızca çatının deposunda.** Çatının `src/`'si bugün şu paketleri adıyla biliyor: panelin Talepler kısayolları ve rehberi, Genel bakış'ta "Yeni görev", üye arayüzü (portal) ile sitenin üye bileşeni ve alt menüsü (Üyelik, Mesajlar), harita bileşeni (Harita). Liste büyümez; paket kendini yuvayla ya da kancayla katınca satır silinir.
 - **Uçtan uca testler Kodmob'un paketlerini sınar, ama yalnızca kurulu olanları (6 Aralık):** `e2e/run.mjs` `.e2e/extensions`'a kurulu paketlerden Kodmob'un ücretsiz olanlarını (tam derlemede örnek paketi de) kopyalar; profilin modül listesinde olmayanlar kapalı başlar (`kodmob:e2e-reset --off`), senaryosu kendisi açar. Açık depoda Kodmob'un paketleri yok (Keşfet'ten kurulur): Talepler, Bülten, Kim burada… senaryoları orada atlanır (`requires({ packages })`), CI'de görünmez. Ücretli paket (lisans kilidi) ve topluluk paketleri uçtan uca sınanmaz. Ne yapmalı: paketi değiştiren iş bu depoda `npm run e2e` ile doğrulanmalı.

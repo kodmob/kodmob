@@ -8,6 +8,8 @@
   "fields": [
     { "name": "eyebrow", "type": "text", "label": "Üst etiket", "localized": true, "max": 60, "default": "@blocks.posts.eyebrow" },
     { "name": "title", "type": "text", "label": "Başlık", "localized": true, "max": 120, "default": "@blocks.posts.title" },
+    { "name": "titleAccent", "type": "text", "label": "Başlığın vurgulu devamı", "localized": true, "max": 80 },
+    { "name": "lead", "type": "textarea", "label": "Açıklama", "localized": true, "max": 400 },
     { "name": "cta", "type": "text", "label": "Bağlantı yazısı", "localized": true, "max": 40, "default": "@blocks.posts.cta" },
     { "name": "ctaUrl", "type": "link", "label": "Bağlantı", "default": "route:blog" },
     { "name": "count", "type": "select", "label": "Kaç yazı", "options": { "3": "3", "6": "6" }, "default": "3" }

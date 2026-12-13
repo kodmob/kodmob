@@ -6,6 +6,7 @@
   "fields": [
     { "name": "eyebrow", "type": "text", "label": "Üst etiket", "localized": true, "max": 60, "default": "" },
     { "name": "title", "type": "text", "label": "Başlık", "localized": true, "max": 120, "default": "@blocks.text.title" },
+    { "name": "titleAccent", "type": "text", "label": "Başlığın vurgulu devamı", "localized": true, "max": 80 },
     { "name": "body", "type": "html", "label": "Metin", "localized": true, "default": "@blocks.text.body" },
     { "name": "width", "type": "select", "label": "Genişlik", "options": { "narrow": "Dar (okuma)", "wide": "Geniş" }, "default": "narrow" }
   ]

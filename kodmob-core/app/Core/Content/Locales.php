@@ -27,7 +27,7 @@ final class Locales
             return [self::default()];
         }
 
-        return array_values(array_column(array_filter(Languages::all(), static fn ($l) => $l['active']), 'code'));
+        return array_column(array_filter(Languages::all(), static fn ($l) => $l['active']), 'code');
     }
 
     /** Çoklu dil açık mı (Çoklu Dil > ana anahtar, `i18n.enabled`). Okunamazsa (kurulum öncesi) açık. */

@@ -9,14 +9,20 @@
  * - Kısayollar: Ctrl+Z / Ctrl+Y, Delete, Ctrl+D çoğalt, Alt+↑/↓ taşı, Ctrl+C / Ctrl+V (sayfalar arası da),
  *   Ctrl+S taslağı hemen kaydet, Esc seçimi bırak. Yazıya çift tık: yerinde düzenleme.
  * - Jarvis: seçili bloğu isteğe göre yaz, diğer dillere çevir; sayfaya bölüm öner (BlockAssist).
+ *
+ * Burada durum, sayfa / çerçeve, değişiklik akışı ve kısayollar; parçalar builder/'da: actions (blok işlemleri,
+ * kitaplık, sürükle-bırak), fields (sağ panel, yerinde düzenleme), publish (yayın, eski haller, yeni sayfa), jarvis.
+ * Parçalar aynı bileşenin yöntemleridir (`this`); çerçeve, zamanlayıcılar ve geçmiş `ctx`'te paylaşılır.
  */
 import { api } from './api.js';
 import { href, replaceUrl, navigate } from './routes.js';
 import { toast } from '../ui/toast.js';
-import { confirmAction } from '../ui/confirm/confirm.js';
 import { createStage } from './builder/stage.js';
-import { startDrag } from './builder/drag.js';
 import * as M from './builder/model.js';
+import { actionsPart } from './builder/actions.js';
+import { fieldsPart } from './builder/fields.js';
+import { publishPart } from './builder/publish.js';
+import { jarvisPart } from './builder/jarvis.js';
 import { fmt } from '../domain/format.js';
 import { t } from '../shell/i18n.js';
 
@@ -29,23 +35,29 @@ const DEVICES = [
 /** Jarvis'in hazır istekleri (seçili blok). */
 const PROMPTS = [t('builder.prompt.shorter'), t('builder.prompt.friendlier'), t('builder.prompt.corporate'), t('builder.prompt.sales')];
 
-const CLIPBOARD = 'km-builder-clipboard';
 const SAVE_DELAY = 700;
 const RENDER_DELAY = 160;
 
 const px = (n) => `${Math.round(n)}px`;
 
+/** Parçaları tek bileşende birleştirir; getter'lar korunur (`...` onları o anki değere çevirirdi). */
+function compose(...parts) {
+    return parts.reduce((all, part) => Object.defineProperties(all, Object.getOwnPropertyDescriptors(part)), {});
+}
+
 export function kmBuilder() {
     // Alpine'ın reaktif vekili dışında: çerçeve, zamanlayıcılar, geçmiş.
-    let stage = null;
-    const timers = {};
-    const renders = {};
-    const history = M.createHistory();
-    let lastEdit = { key: '', at: 0 };
-    let token = { value: '', expires: 0 };
-    let scrollKeep = null;
+    const ctx = {
+        stage: null,
+        timers: {},
+        renders: {},
+        history: M.createHistory(),
+        lastEdit: { key: '', at: 0 },
+        token: { value: '', expires: 0 },
+        scrollKeep: null,
+    };
 
-    return {
+    const core = {
         // init / destroy'da atananlar burada tanımlı olmalı: Alpine bileşende olmayan özelliği en dıştaki bileşene
         // (panel) yazar; ör. kapanan görünümün `destroyed`'ı sonraki görünüme geçerdi.
         _resize: null,
@@ -129,13 +141,13 @@ export function kmBuilder() {
             // Veri gelmeden ekrandan çıkıldıysa (Panele dön) açılış sürmez.
             if (this.destroyed || !this.pageName) return;
 
-            stage = createStage({
+            ctx.stage = createStage({
                 onReady: () => {
                     if (this.destroyed) return;
                     this.frameReady = true;
-                    if (scrollKeep !== null) {
-                        stage.scrollTo(scrollKeep);
-                        scrollKeep = null;
+                    if (ctx.scrollKeep !== null) {
+                        ctx.stage.scrollTo(ctx.scrollKeep);
+                        ctx.scrollKeep = null;
                     }
                     this.overlay();
                 },
@@ -151,7 +163,7 @@ export function kmBuilder() {
             });
             this.$nextTick(() => {
                 if (this.destroyed || !this.$refs.frame) return;
-                stage.mount(this.$refs.frame);
+                ctx.stage.mount(this.$refs.frame);
                 this.resize();
                 this.openPage();
             });
@@ -223,11 +235,11 @@ export function kmBuilder() {
         },
 
         async previewKey() {
-            if (!token.value || token.expires * 1000 - Date.now() < 5 * 60 * 1000) {
+            if (!ctx.token.value || ctx.token.expires * 1000 - Date.now() < 5 * 60 * 1000) {
                 const res = await api.previewToken();
-                token = { value: res.token, expires: res.expires };
+                ctx.token = { value: res.token, expires: res.expires };
             }
-            return token.value;
+            return ctx.token.value;
         },
 
         async openPage({ keepScroll = false } = {}) {
@@ -247,10 +259,10 @@ export function kmBuilder() {
                 return;
             }
             this.frameNote = '';
-            scrollKeep = keepScroll && stage.ready ? stage.scrollY() : null;
+            ctx.scrollKeep = keepScroll && ctx.stage.ready ? ctx.stage.scrollY() : null;
             try {
                 const key = await this.previewKey();
-                stage.load(`${url}${url.includes('?') ? '&' : '?'}km-preview=${key}`);
+                ctx.stage.load(`${url}${url.includes('?') ? '&' : '?'}km-preview=${key}`);
             } catch (error) {
                 toast.error(error);
             }
@@ -285,7 +297,7 @@ export function kmBuilder() {
 
         setMode(mode) {
             this.mode = mode;
-            stage?.setMode(mode);
+            ctx.stage?.setMode(mode);
             if (mode !== 'edit') this.selected = null;
             this.overlay();
         },
@@ -299,7 +311,7 @@ export function kmBuilder() {
             const width = device.width || box.clientWidth;
             const scale = device.width && width > available ? available / width : 1;
             this.fit = { scale, width };
-            stage?.setScale(scale);
+            ctx.stage?.setScale(scale);
         },
 
         get deviceStyle() {
@@ -311,26 +323,26 @@ export function kmBuilder() {
         // ------------------------------------------------------------ katman (çerçeveler, araç çubuğu)
         overlay() {
             const container = this.$refs.stage;
-            if (!stage || !container || !this.frameReady || this.mode !== 'edit') {
+            if (!ctx.stage || !container || !this.frameReady || this.mode !== 'edit') {
                 this.boxes = { hover: null, selected: null, insert: null, drop: this.boxes.drop, zones: [] };
                 return;
             }
             const sel = this.selected;
             const hov = this.hover && !(sel && sel.zone === this.hover.zone && sel.id === this.hover.id) ? this.hover : null;
             this.boxes = {
-                hover: hov ? stage.blockRect(hov.zone, hov.id, container) : null,
-                selected: sel ? stage.blockRect(sel.zone, sel.id, container) : null,
+                hover: hov ? ctx.stage.blockRect(hov.zone, hov.id, container) : null,
+                selected: sel ? ctx.stage.blockRect(sel.zone, sel.id, container) : null,
                 insert: this.insertAt ? this.insertLine(this.insertAt, container) : null,
                 drop: this.boxes.drop,
-                zones: this.pageZones.map((key) => ({ key, label: this.zoneLabel(key), empty: !(this.layout[key] || []).length, rect: stage.zoneRect(key, container) })).filter((z) => z.rect),
+                zones: this.pageZones.map((key) => ({ key, label: this.zoneLabel(key), empty: !(this.layout[key] || []).length, rect: ctx.stage.zoneRect(key, container) })).filter((z) => z.rect),
             };
         },
 
         insertLine({ zone, index }, container) {
             const blocks = this.layout[zone] || [];
-            const zr = stage.zoneRect(zone, container);
+            const zr = ctx.stage.zoneRect(zone, container);
             if (!zr) return null;
-            const at = blocks[index] ? stage.blockRect(zone, blocks[index].id, container) : blocks.length ? stage.blockRect(zone, blocks[blocks.length - 1].id, container) : null;
+            const at = blocks[index] ? ctx.stage.blockRect(zone, blocks[index].id, container) : blocks.length ? ctx.stage.blockRect(zone, blocks[blocks.length - 1].id, container) : null;
             const top = blocks[index] && at ? at.top : at ? at.top + at.height : zr.top + zr.height / 2;
             return { top, left: zr.left, width: zr.width };
         },
@@ -386,12 +398,12 @@ export function kmBuilder() {
         },
 
         select(hit) {
-            stage?.endInline(true);
+            ctx.stage?.endInline(true);
             this.selected = hit && this.blocksOf(hit.zone).some((b) => b.id === hit.id) ? hit : null;
             this.insertAt = null;
             if (this.selected) {
                 this.rightOpen = true;
-                stage?.reveal(hit.zone, hit.id);
+                ctx.stage?.reveal(hit.zone, hit.id);
             }
             this.overlay();
         },
@@ -409,12 +421,12 @@ export function kmBuilder() {
         /** Geri al noktası; aynı alana art arda yazmak tek adımdır. */
         remember(key = '') {
             const now = Date.now();
-            if (key && key === lastEdit.key && now - lastEdit.at < 1200) {
-                lastEdit.at = now;
+            if (key && key === ctx.lastEdit.key && now - ctx.lastEdit.at < 1200) {
+                ctx.lastEdit.at = now;
                 return;
             }
-            lastEdit = { key, at: now };
-            history.push(this.snapshot());
+            ctx.lastEdit = { key, at: now };
+            ctx.history.push(this.snapshot());
             this.canUndo = true;
             this.canRedo = false;
         },
@@ -422,12 +434,12 @@ export function kmBuilder() {
         queueSave(zone) {
             this.pending = { ...this.pending, [zone]: true };
             this.$store.panel.dirty = true;
-            clearTimeout(timers[zone]);
-            timers[zone] = setTimeout(() => this.save(zone), SAVE_DELAY);
+            clearTimeout(ctx.timers[zone]);
+            ctx.timers[zone] = setTimeout(() => this.save(zone), SAVE_DELAY);
         },
 
         async save(zone) {
-            clearTimeout(timers[zone]);
+            clearTimeout(ctx.timers[zone]);
             const sent = JSON.stringify(this.blocksOf(zone));
             this.saving++;
             try {
@@ -478,16 +490,16 @@ export function kmBuilder() {
         /** Tek blok (alan değişti): kısa beklemeyle, yalnızca son istek uygulanır. */
         renderBlock(zone, id, { now = false } = {}) {
             const key = `${zone}:${id}`;
-            clearTimeout(renders[key]?.timer);
+            clearTimeout(ctx.renders[key]?.timer);
             const run = async () => {
                 const block = this.blocksOf(zone).find((b) => b.id === id);
-                if (!block || !stage) return;
-                const seq = (renders[key]?.seq || 0) + 1;
-                renders[key] = { seq };
+                if (!block || !ctx.stage) return;
+                const seq = (ctx.renders[key]?.seq || 0) + 1;
+                ctx.renders[key] = { seq };
                 try {
                     const res = await api.renderBlocks({ block, locale: this.locale });
-                    if (renders[key]?.seq === seq) {
-                        stage.replaceBlock(zone, id, res.html);
+                    if (ctx.renders[key]?.seq === seq) {
+                        ctx.stage.replaceBlock(zone, id, res.html);
                         this.overlay();
                     }
                 } catch (error) {
@@ -495,15 +507,15 @@ export function kmBuilder() {
                 }
             };
             if (now) run();
-            else renders[key] = { ...(renders[key] || {}), timer: setTimeout(run, RENDER_DELAY) };
+            else ctx.renders[key] = { ...(ctx.renders[key] || {}), timer: setTimeout(run, RENDER_DELAY) };
         },
 
         /** Bölgenin tamamı (geri al, yapıştır, eski hal, Jarvis önerisi). */
         async renderZone(zone) {
-            if (!stage?.hasZone(zone)) return;
+            if (!ctx.stage?.hasZone(zone)) return;
             try {
                 const res = await api.renderBlocks({ blocks: this.blocksOf(zone), locale: this.locale });
-                stage.replaceZone(zone, res.items);
+                ctx.stage.replaceZone(zone, res.items);
                 this.overlay();
             } catch (error) {
                 toast.error(error);
@@ -516,612 +528,6 @@ export function kmBuilder() {
             await this.flush();
             this.openPage({ keepScroll: true });
             return true;
-        },
-
-        // ------------------------------------------------------------ işlemler
-        async insert(type, target = null) {
-            const def = this.def(type);
-            if (!def) return;
-            if (!def.inLibrary) {
-                try {
-                    Object.assign(def, await api.toggleBlock(type, true));
-                    toast.success(t('builder.addedToLibrary', { name: def.label }));
-                } catch (error) {
-                    toast.error(error);
-                    return;
-                }
-            }
-            const at = target || this.insertAt || M.insertTarget(this.page, this.layout, this.selected);
-            if (!at) return;
-            this.remember();
-            const block = M.blockFromDefaults(def, type);
-            const list = [...this.blocksOf(at.zone)];
-            list.splice(at.index, 0, block);
-            this.layout[at.zone] = list;
-            this.queueSave(at.zone);
-            this.insertAt = null;
-            this.tab = 'layers';
-            this.leftOpen = false;
-            if (await this.needsReload(def)) {
-                this.selected = { zone: at.zone, id: block.id };
-                return;
-            }
-            try {
-                const res = await api.renderBlocks({ block, locale: this.locale });
-                stage.insertBlock(at.zone, at.index, res.html);
-            } catch (error) {
-                toast.error(error);
-            }
-            this.select({ zone: at.zone, id: block.id });
-        },
-
-        remove(hit = this.selected) {
-            if (!hit) return;
-            const list = this.blocksOf(hit.zone);
-            const index = list.findIndex((b) => b.id === hit.id);
-            if (index === -1) return;
-            this.remember();
-            this.layout[hit.zone] = list.filter((b) => b.id !== hit.id);
-            stage?.removeBlock(hit.zone, hit.id);
-            this.queueSave(hit.zone);
-            const next = this.layout[hit.zone][index] || this.layout[hit.zone][index - 1];
-            this.selected = next ? { zone: hit.zone, id: next.id } : null;
-            toast.info(t('builder.removed'));
-            this.overlay();
-        },
-
-        async duplicate(hit = this.selected) {
-            const block = hit && this.blocksOf(hit.zone).find((b) => b.id === hit.id);
-            if (!block) return;
-            this.remember();
-            const copy = M.copyBlock(block);
-            const list = [...this.blocksOf(hit.zone)];
-            const index = list.findIndex((b) => b.id === hit.id) + 1;
-            list.splice(index, 0, copy);
-            this.layout[hit.zone] = list;
-            this.queueSave(hit.zone);
-            const res = await api.renderBlocks({ block: copy, locale: this.locale }).catch((error) => toast.error(error));
-            if (res) stage.insertBlock(hit.zone, index, res.html);
-            this.select({ zone: hit.zone, id: copy.id });
-        },
-
-        toggleHidden(hit = this.selected) {
-            const block = hit && this.blocksOf(hit.zone).find((b) => b.id === hit.id);
-            if (!block) return;
-            this.remember();
-            this.replace(hit.zone, { ...block, hidden: !block.hidden });
-            stage?.setHidden(hit.zone, hit.id, !block.hidden);
-            this.queueSave(hit.zone);
-            toast.info(block.hidden ? t('builder.shown') : t('builder.hidden'));
-        },
-
-        /** Bloğu taşır (aynı ya da başka bölge). */
-        moveTo(from, to) {
-            if (!from || !to) return;
-            const next = M.moveBlock(this.layout, from, to);
-            if (next === this.layout) return;
-            this.remember();
-            this.layout = next;
-            const index = next[to.zone].findIndex((b) => b.id === from.id);
-            stage?.moveBlock(from.zone, from.id, to.zone, index);
-            this.queueSave(from.zone);
-            if (to.zone !== from.zone) this.queueSave(to.zone);
-            this.selected = { zone: to.zone, id: from.id };
-            this.$nextTick(() => {
-                stage?.reveal(to.zone, from.id);
-                this.overlay();
-            });
-        },
-
-        move(step, hit = this.selected) {
-            if (!hit) return;
-            const index = this.blocksOf(hit.zone).findIndex((b) => b.id === hit.id);
-            const to = index + step;
-            if (index === -1 || to < 0 || to >= this.blocksOf(hit.zone).length) return;
-            this.moveTo(hit, { zone: hit.zone, index: step > 0 ? to + 1 : to });
-        },
-
-        copy(hit = this.selected) {
-            const block = hit && this.blocksOf(hit.zone).find((b) => b.id === hit.id);
-            if (!block) return;
-            try {
-                localStorage.setItem(CLIPBOARD, JSON.stringify(block));
-                toast.success(t('builder.copied', { name: this.label(block) }));
-            } catch {
-                // Tarayıcı depolaması kapalı.
-            }
-        },
-
-        async paste() {
-            let block = null;
-            try {
-                block = JSON.parse(localStorage.getItem(CLIPBOARD) || 'null');
-            } catch {
-                block = null;
-            }
-            if (!block?.type || !this.def(block.type)) return;
-            const at = this.insertAt || M.insertTarget(this.page, this.layout, this.selected);
-            if (!at) return;
-            this.remember();
-            const copy = M.copyBlock(M.normalizeBlock(block));
-            const list = [...this.blocksOf(at.zone)];
-            list.splice(at.index, 0, copy);
-            this.layout[at.zone] = list;
-            this.queueSave(at.zone);
-            if (await this.needsReload(this.def(copy.type))) return;
-            await this.renderZone(at.zone);
-            this.select({ zone: at.zone, id: copy.id });
-        },
-
-        async restoreSnapshot(snapshot) {
-            const before = this.layout;
-            this.layout = snapshot;
-            this.canUndo = history.canUndo;
-            this.canRedo = history.canRedo;
-            for (const zone of Object.keys(snapshot)) {
-                if (JSON.stringify(before[zone]) === JSON.stringify(snapshot[zone])) continue;
-                this.queueSave(zone);
-                if (this.pageZones.includes(zone)) await this.renderZone(zone);
-            }
-            if (this.selected && !this.selectedBlock) this.selected = null;
-            this.rev++;
-            this.overlay();
-        },
-
-        undo() {
-            const prev = history.undo(this.snapshot());
-            if (prev) this.restoreSnapshot(prev);
-        },
-
-        redo() {
-            const next = history.redo(this.snapshot());
-            if (next) this.restoreSnapshot(next);
-        },
-
-        // ------------------------------------------------------------ alanlar (sağ panel)
-        get fields() {
-            return this.selectedDef?.fields || [];
-        },
-
-        value(field) {
-            return M.valueOf(this.selectedBlock, this.selectedDef, field, this.locale, this.defaultLocale);
-        },
-
-        /** Alanı yazar; önizlemedeki blok kısa beklemeyle yenilenir. */
-        set(field, value) {
-            const sel = this.selected;
-            const block = this.selectedBlock;
-            if (!block) return;
-            this.remember(`${sel.zone}:${sel.id}:${field.name}`);
-            this.replace(sel.zone, M.setValue(block, field, this.locale, value));
-            this.queueSave(sel.zone);
-            this.renderBlock(sel.zone, sel.id);
-        },
-
-        rows(field) {
-            const value = this.value(field);
-            return Array.isArray(value) ? value : [];
-        },
-
-        setCell(field, index, column, value) {
-            const rows = M.deepClone(this.rows(field));
-            if (!rows[index]) return;
-            rows[index] = { ...rows[index], [column.name]: value };
-            this.set(field, rows);
-        },
-
-        addRow(field) {
-            if (field.max && this.rows(field).length >= field.max) return;
-            lastEdit = { key: '', at: 0 };
-            this.set(field, [...M.deepClone(this.rows(field)), M.blankRow(field)]);
-        },
-
-        removeRow(field, index) {
-            lastEdit = { key: '', at: 0 };
-            this.set(field, this.rows(field).filter((_, i) => i !== index));
-        },
-
-        moveRow(field, index, step) {
-            const rows = M.deepClone(this.rows(field));
-            const to = index + step;
-            if (to < 0 || to >= rows.length) return;
-            const [row] = rows.splice(index, 1);
-            rows.splice(to, 0, row);
-            lastEdit = { key: '', at: 0 };
-            this.set(field, rows);
-        },
-
-        /** Seçenekler `{ değer: etiket }` → liste. */
-        options(field) {
-            return Object.entries(field.options || {}).map(([value, label]) => ({ value, label }));
-        },
-
-        /** Bağlantı alanı: sitenin sayfaları (`route:<ad>`), blok sayfaları (`page:<kimlik>`) ya da elle adres. */
-        get linkPages() {
-            return [
-                ...this.pages.filter((p) => !p.dynamic && !p.records && !p.record).map((p) => ({ value: `route:${p.name}`, label: p.label })),
-                ...this.pages.filter((p) => p.record).map((p) => ({ value: `page:${p.record.id}`, label: t('builder.blockPageValue', { name: p.label }) })),
-            ];
-        },
-
-        linkKind(value) {
-            return /^(route|page):/.test(String(value || '')) ? 'page' : value ? 'url' : 'none';
-        },
-
-        async pickImage(field, row = null, column = null) {
-            const picked = await this.$store.media.pick({});
-            if (!picked?.[0]) return;
-            const value = { id: picked[0].id, src: picked[0].thumb || picked[0].src };
-            this.media = { ...this.media, [value.id]: value.src };
-            if (row === null) this.set(field, value);
-            else this.setCell(field, row, column, value);
-        },
-
-        /** Görsel alanının küçük resmi: seçilen nesne ya da kayıtlı kimlik (sunucunun `media` haritası). */
-        imageSrc(value) {
-            if (value && typeof value === 'object') return value.src || this.media[value.id] || '';
-            return value ? this.media[value] || '' : '';
-        },
-
-        /** Bu dilde kendi metni olmayan (varsayılan dilinkini gösteren) alan. */
-        untranslated(field) {
-            const block = this.selectedBlock;
-            return !!(field.localized && this.locale !== this.defaultLocale && block && block.i18n?.[this.locale]?.[field.name] === undefined && block.i18n?.[this.defaultLocale]?.[field.name] !== undefined);
-        },
-
-        // ------------------------------------------------------------ yerinde düzenleme
-        inline({ zone, id, path, el }) {
-            this.select({ zone, id });
-            const block = this.blocksOf(zone).find((b) => b.id === id);
-            const def = this.def(block?.type);
-            const target = M.resolvePath(def, path);
-            if (!target) return;
-            const current = target.row === null ? M.valueOf(block, def, target.field, this.locale, this.defaultLocale) : this.rowsValue(block, def, target);
-            const type = (target.column || target.field).type;
-            if (!['text', 'textarea'].includes(type)) return;
-            this.remember();
-            stage.beginInline(el, String(current ?? ''), {
-                multiline: type === 'textarea',
-                onInput: (text) => {
-                    const fresh = this.blocksOf(zone).find((b) => b.id === id);
-                    if (!fresh) return;
-                    this.replace(zone, M.setPath(fresh, def, path, this.locale, this.defaultLocale, text));
-                    this.queueSave(zone);
-                },
-                onDone: () => this.renderBlock(zone, id, { now: true }),
-            });
-        },
-
-        rowsValue(block, def, target) {
-            const rows = M.valueOf(block, def, target.field, this.locale, this.defaultLocale) || [];
-            return rows[target.row]?.[target.column.name] ?? '';
-        },
-
-        // ------------------------------------------------------------ kitaplık (sol panel › Ekle)
-        /** Bu sayfada eklenebilen bloklar: "Kayıt sayfası" blokları (`scope: entry`) yalnızca kayıt sayfası şablonunda. */
-        get usable() {
-            return Object.entries(this.defs).map(([type, def]) => ({ ...def, type })).filter((b) => b.scope !== 'entry' || this.page?.dynamic);
-        },
-
-        get library() {
-            const q = this.query.trim().toLocaleLowerCase('tr');
-            return this.usable
-                .filter((b) => this.category === 'all' || b.category === this.category)
-                .filter((b) => !q || `${b.label} ${b.description}`.toLocaleLowerCase('tr').includes(q));
-        },
-
-        get libraryCategories() {
-            const used = new Set(this.usable.map((d) => d.category));
-            return [{ key: 'all', label: t('ui.all') }, ...Object.entries(this.categories).filter(([key]) => used.has(key)).map(([key, label]) => ({ key, label }))];
-        },
-
-        /** Kartın küçük resmi yoksa ikonlu yer tutucu. */
-        preview(def) {
-            return def.preview || '';
-        },
-
-        /** Seçili bloğun üstüne (0) ya da altına (1) ekleme yeri. */
-        insertNear(offset) {
-            const sel = this.selected;
-            if (sel) this.openInsert(sel.zone, this.blocksOf(sel.zone).findIndex((b) => b.id === sel.id) + offset);
-        },
-
-        openInsert(zone, index) {
-            this.insertAt = { zone, index };
-            this.tab = 'add';
-            this.leftOpen = true;
-            this.overlay();
-            this.$nextTick(() => this.$refs.libraryQuery?.focus());
-        },
-
-        // ------------------------------------------------------------ sürükle-bırak
-        /** Kütüphaneden (`type`) ya da katmandan / sahneden (`from`) sürükleme. */
-        drag(event, { type = null, from = null }) {
-            const def = type ? this.def(type) : this.def(this.blocksOf(from.zone).find((b) => b.id === from.id)?.type);
-            if (!def) return;
-            let target = null;
-            startDrag(event, {
-                label: def.label,
-                icon: def.icon,
-                onStart: () => {
-                    this.dragging = true;
-                    this.hover = null;
-                    this.overlay();
-                },
-                onMove: (x, y) => {
-                    target = this.dropTarget(x, y);
-                    this.layerDrop = target?.where === 'layers' ? target : null;
-                    this.boxes.drop = target?.where === 'stage' ? target.line : null;
-                    stage?.autoscroll(y);
-                },
-                onDrop: () => {
-                    this.dragging = false;
-                    this.layerDrop = null;
-                    this.boxes.drop = null;
-                    if (!target) return;
-                    if (type) this.insert(type, { zone: target.zone, index: target.index });
-                    else this.moveTo(from, { zone: target.zone, index: target.index });
-                },
-                onCancel: () => {
-                    this.dragging = false;
-                    this.layerDrop = null;
-                    this.boxes.drop = null;
-                },
-                onClick: () => (type ? this.insert(type) : this.select(from)),
-            });
-        },
-
-        dropTarget(x, y) {
-            const list = document.elementFromPoint(x, y)?.closest?.('[data-layer-zone]');
-            if (list) {
-                const zone = list.dataset.layerZone;
-                const items = [...list.querySelectorAll('[data-layer-id]')];
-                let index = items.findIndex((item) => {
-                    const r = item.getBoundingClientRect();
-                    return y < r.top + r.height / 2;
-                });
-                if (index === -1) index = items.length;
-                return { where: 'layers', zone, index };
-            }
-            const hit = stage?.dropAt(x, y, this.$refs.stage, this.pageZones);
-            return hit ? { where: 'stage', ...hit } : null;
-        },
-
-        // ------------------------------------------------------------ yayın, taslak, geçmiş
-        async publish() {
-            if (this.publishing) return;
-            this.publishing = true;
-            try {
-                await this.flush();
-                const res = await api.publishLayouts(null, this.pageIsDraft ? [this.page.record.id] : []);
-                for (const zone of res.published) {
-                    this.zones[zone] = { ...this.zones[zone], ...res.zones[zone] };
-                }
-                const pages = res.pages || [];
-                if (pages.length) this.pages = this.pages.map((p) => (pages.includes(p.record?.id) ? { ...p, record: { ...p.record, status: 'publish' } } : p));
-                if (this.pageIsDraft) toast.warning(t('builder.noPublishRight'));
-                else if (pages.length) toast.success(t('builder.pageLive'));
-                else toast.success(res.published.length ? t('builder.publishedZones', { count: res.published.length }) : t('builder.nothingToPublish'));
-            } catch (error) {
-                toast.error(error);
-            } finally {
-                this.publishing = false;
-            }
-        },
-
-        async discard() {
-            this.menu = false;
-            const zones = this.draftZones;
-            if (!zones.length) return;
-            const ok = await confirmAction({
-                title: t('builder.discardTitle'),
-                message: t('builder.discardText', { count: zones.length }),
-                confirmText: t('builder.discardOk'),
-                tone: 'danger',
-            });
-            if (!ok) return;
-            Object.keys(timers).forEach((zone) => clearTimeout(timers[zone]));
-            this.pending = {};
-            try {
-                for (const zone of zones) {
-                    const res = await api.discardLayout(zone);
-                    this.zones[zone] = { ...this.zones[zone], draft: null, published: res.published ?? this.zones[zone].published };
-                    this.layout[zone] = M.workingCopy(this.zones[zone]);
-                }
-                history.clear();
-                this.canUndo = this.canRedo = false;
-                this.$store.panel.dirty = false;
-                this.openPage({ keepScroll: true });
-                toast.success(t('builder.discarded'));
-            } catch (error) {
-                toast.error(error);
-            }
-        },
-
-        async openRevisions(zone) {
-            this.menu = false;
-            this.revisions = { open: true, zone, items: [], loading: true };
-            try {
-                this.revisions.items = (await api.layoutRevisions(zone)).items;
-            } catch (error) {
-                toast.error(error);
-            } finally {
-                this.revisions.loading = false;
-            }
-        },
-
-        async restore(item) {
-            const zone = this.revisions.zone;
-            await this.flush();
-            try {
-                const res = await api.restoreLayout(zone, item.id);
-                this.remember();
-                this.zones[zone] = { ...this.zones[zone], draft: res.draft };
-                this.layout[zone] = res.draft.map(M.normalizeBlock);
-                this.revisions.open = false;
-                await this.renderZone(zone);
-                toast.success(t('builder.restored'));
-            } catch (error) {
-                toast.error(error);
-            }
-        },
-
-        /** Bölgeyi derlemenin varsayılan bloklarına döndürür (taslak olarak). */
-        async resetZone(zone) {
-            this.remember();
-            this.layout[zone] = M.deepClone(this.zones[zone].defaults || []).map(M.normalizeBlock);
-            this.queueSave(zone);
-            await this.renderZone(zone);
-        },
-
-        // ------------------------------------------------------------ blok sayfaları
-        openNewPage() {
-            this.pagePicker = false;
-            this.newPage = { open: true, title: this.pageQuery.trim(), slug: '', busy: false, errors: {} };
-            this.pageQuery = '';
-            this.$nextTick(() => this.$refs.newPageTitle?.focus());
-        },
-
-        /** Başlıktan önerilen adres (sunucu kayıtta aynı kuralla türetir; elle değiştirilebilir). */
-        get newPageSlug() {
-            return M.slugify(this.newPage.slug || this.newPage.title);
-        },
-
-        /** Yeni sayfanın bu dildeki adresi (önizleme): blok sayfasının kalıbıyla. */
-        get newPagePath() {
-            const pattern = this.pages.find((p) => p.records)?.paths?.[this.locale] || '/:slug/';
-            return pattern.replace(':slug', this.newPageSlug || '…');
-        },
-
-        /**
-         * Yeni blok sayfası: taslak olarak bu dilde açılır; ilk bölümü sayfanın başlığıyla bir karşılama (taslak).
-         * Yayına almak düzenleyicinin Yayınla düğmesinde.
-         */
-        async createPage() {
-            const title = this.newPage.title.trim();
-            if (!title || this.newPage.busy) return;
-            this.newPage.busy = true;
-            this.newPage.errors = {};
-            const locale = this.locale;
-            try {
-                await this.flush();
-                const item = await api.create('pages', { status: 'draft', locales: { [locale]: { status: 'publish' } }, cover: 0, i18n: { [locale]: { title, slug: this.newPage.slug.trim(), description: '' } } });
-                this.merge(await api.layouts());
-                const name = `page@${item.id}`;
-                const zone = this.pages.find((p) => p.name === name)?.zones.find((z) => z.includes('@'));
-                const hero = this.def('hero');
-                if (zone && hero) {
-                    const texts = { ...(hero.defaults?.i18n?.[locale] || {}), eyebrow: '', title, titleAccent: '', lead: '', secondary: '' };
-                    this.layout[zone] = [M.normalizeBlock({ type: 'hero', data: M.deepClone(hero.defaults?.data || {}), i18n: { [locale]: texts } })];
-                    await this.save(zone);
-                }
-                this.newPage = { open: false, title: '', slug: '', busy: false, errors: {} };
-                history.clear();
-                this.canUndo = this.canRedo = false;
-                this.pageName = name;
-                this.openPage();
-                toast.success(t('builder.pageCreated'));
-            } catch (error) {
-                this.newPage.errors = error?.fields || {};
-                if (!error?.fields) toast.error(error);
-            } finally {
-                this.newPage.busy = false;
-            }
-        },
-
-        /** Hata: alan adından (`i18n.tr.slug`) ilk mesaj. */
-        newPageError(name) {
-            const key = Object.keys(this.newPage.errors).find((k) => k === name || k.endsWith(`.${name}`));
-            return key ? this.newPage.errors[key] : '';
-        },
-
-        /** Sunucudan gelen yeni sayfa ve bölgeleri ekler (açık düzen ve kaydı bekleyen değişiklikler korunur). */
-        merge(data) {
-            this.pages = data.pages || this.pages;
-            for (const [key, zone] of Object.entries(data.zones || {})) {
-                if (this.zones[key]) continue;
-                this.zones[key] = zone;
-                this.layout[key] = M.workingCopy(zone);
-            }
-            this.media = { ...this.media, ...(data.media || {}) };
-        },
-
-        /** Sayfa ayarları (başlık, adres, açıklama, paylaşım görseli, diller): içerik düzenleyicisinde. */
-        pageSettingsUrl() {
-            return this.page?.record ? href('editor', { type: 'pages', id: this.page.record.id }) : '';
-        },
-
-        // ------------------------------------------------------------ Jarvis
-        async assist(instruction = this.ai.prompt) {
-            const sel = this.selected;
-            const block = this.selectedBlock;
-            if (!block || this.ai.busy || !String(instruction || '').trim()) return;
-            this.ai.busy = true;
-            try {
-                const res = await api.assistBlock({ type: block.type, locale: this.locale, values: M.textsOf(block, this.selectedDef, this.locale, this.defaultLocale), instruction });
-                const fresh = this.blocksOf(sel.zone).find((b) => b.id === sel.id);
-                if (!fresh) return;
-                this.remember();
-                this.replace(sel.zone, M.applyTexts(fresh, this.def(fresh.type), this.locale, this.defaultLocale, res.texts));
-                this.queueSave(sel.zone);
-                this.renderBlock(sel.zone, sel.id, { now: true });
-                this.ai.prompt = '';
-                this.rev++;
-                toast.success(t('builder.aiWrote'));
-            } catch (error) {
-                toast.error(error);
-            } finally {
-                this.ai.busy = false;
-            }
-        },
-
-        async translate() {
-            const sel = this.selected;
-            const block = this.selectedBlock;
-            const to = this.locales.filter((code) => code !== this.locale);
-            if (!block || !to.length || this.ai.translating) return;
-            this.ai.translating = true;
-            try {
-                const res = await api.translateBlock({ type: block.type, from: this.locale, to, values: M.textsOf(block, this.selectedDef, this.locale, this.defaultLocale) });
-                let next = this.blocksOf(sel.zone).find((b) => b.id === sel.id);
-                this.remember();
-                for (const [code, texts] of Object.entries(res.i18n || {})) next = M.applyTexts(next, this.def(next.type), code, this.defaultLocale, texts);
-                this.replace(sel.zone, next);
-                this.queueSave(sel.zone);
-                this.rev++;
-                toast.success(t('builder.translated', { codes: Object.keys(res.i18n || {}).map((c) => c.toUpperCase()).join(', ') }));
-            } catch (error) {
-                toast.error(error);
-            } finally {
-                this.ai.translating = false;
-            }
-        },
-
-        async suggest() {
-            if (this.ai.suggesting) return;
-            const at = M.insertTarget(this.page, this.layout, null);
-            if (!at) return;
-            this.ai.suggesting = true;
-            try {
-                const res = await api.suggestBlocks({ page: this.page.label, locale: this.locale, brief: this.ai.brief });
-                this.remember();
-                const blocks = res.blocks.filter((s) => this.def(s.type)).map((s) => M.applyTexts(M.blockFromDefaults(this.def(s.type), s.type), this.def(s.type), this.locale, this.defaultLocale, s.values));
-                const list = [...this.blocksOf(at.zone)];
-                list.splice(at.index, 0, ...blocks);
-                this.layout[at.zone] = list;
-                this.queueSave(at.zone);
-                this.ai.suggest = false;
-                this.ai.brief = '';
-                // Veri isteyen blok (Son yazılar) geldiyse çerçeve taslakla yeniden açılır; yoksa yalnızca bölge çizilir.
-                const needs = blocks.flatMap((b) => this.def(b.type)?.needs || []);
-                if (!(await this.needsReload({ needs }))) await this.renderZone(at.zone);
-                if (blocks[0]) this.select({ zone: at.zone, id: blocks[0].id });
-                toast.success(t('builder.suggested', { count: blocks.length }));
-            } catch (error) {
-                toast.error(error);
-            } finally {
-                this.ai.suggesting = false;
-            }
         },
 
         // ------------------------------------------------------------ kısayollar
@@ -1180,4 +586,5 @@ export function kmBuilder() {
             return this.pageUrl() || '/';
         },
     };
+    return compose(core, actionsPart(ctx), fieldsPart(ctx), publishPart(ctx), jarvisPart());
 }

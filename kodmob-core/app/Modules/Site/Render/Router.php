@@ -330,7 +330,7 @@ final class Router
     /** Adresin dili: önekinden; önek yoksa varsayılan dil. */
     public function localeOf(string $path): string
     {
-        $first = explode('/', ltrim($path, '/'))[0] ?? '';
+        $first = explode('/', ltrim($path, '/'))[0];
         foreach ((array) ($this->manifest['locales'] ?? []) as $code => $info) {
             if (($info['prefix'] ?? '') !== '' && $info['prefix'] === $first) {
                 return (string) $code;

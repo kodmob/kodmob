@@ -111,6 +111,24 @@ final class Extensions
         return array_filter(array_map(static fn (ToolManifest $tool) => is_dir($tool->dir.'/views') ? $tool->dir.'/views' : '', self::loaded()));
     }
 
+    /**
+     * Paketlerin ayar dosyaları (`config/<ad>.php` → `config('<ad>')`): `.env` değerlerini `env()` ile burada okuyun.
+     * Ayar önbelleği kurulurken okunur, canlıda önbellekten gelir (Core\Sites\BootCache).
+     *
+     * @return array<string,string> ad → dosya
+     */
+    public static function configs(): array
+    {
+        $files = [];
+        foreach (self::loaded() as $tool) {
+            foreach (glob($tool->dir.'/config/*.php') ?: [] as $file) {
+                $files[basename($file, '.php')] = $file;
+            }
+        }
+
+        return $files;
+    }
+
     /** @return list<string> */
     public static function migrations(): array
     {
@@ -132,7 +150,7 @@ final class Extensions
         if (isset(self::$scanned[$root])) {
             return self::$scanned[$root];
         }
-        $loaded = $problems = $accountKeys = [];
+        $loaded = $problems = [];
         $version = (string) config('kodmob.version');
         $dirs = is_dir($root) ? (glob($root.'/*', GLOB_ONLYDIR) ?: []) : [];
         sort($dirs);
@@ -154,16 +172,12 @@ final class Extensions
 
                 continue;
             }
-            // Hesap sayfası anahtarı paketler arasında tektir: önce yüklenenin (ad sırası) kalır.
-            $taken = array_values(array_filter(array_column($tool->accountPages, 'key'), static fn ($key) => isset($accountKeys[$key])));
             if (self::reserved($name)) {
                 $problems[$name] = "Anahtar çatının \"{$name}\" modülüyle çakışıyor; paket yüklenmedi.";
             } elseif ($tool->data['shell']) {
                 $problems[$name] = 'Ücretli paketin vitrin kopyası (kodu yok); satın alınca lisans anahtarıyla kurulur: kodmob:add '.$name.' --license=…';
             } elseif (! $tool->compatible($version)) {
                 $problems[$name] = "Çatının {$version} sürümüyle uyumsuz (paket: {$tool->data['kodmob']}).";
-            } elseif ($taken !== []) {
-                $problems[$name] = 'Hesap sayfası anahtarı başka paketin ('.implode(', ', array_map(static fn ($key) => "{$key}: {$accountKeys[$key]}", $taken)).'); paket yüklenmedi.';
             } else {
                 self::autoload($tool->data['namespace'], $dir.'/php');
                 if (! is_subclass_of($tool->moduleClass(), Module::class)) {
@@ -178,9 +192,6 @@ final class Extensions
                     continue;
                 }
                 $loaded[$name] = $tool;
-                foreach (array_column($tool->accountPages, 'key') as $key) {
-                    $accountKeys[$key] = $name;
-                }
             }
         }
         ksort($loaded);
@@ -200,7 +211,7 @@ final class Extensions
     private static function manifests(string $root, array $dirs): array
     {
         $file = self::cacheFile();
-        $key = config('kodmob.version').'@'.@filemtime(__DIR__.'/ToolManifest.php');
+        $key = config('kodmob.version').'@'.ToolManifest::codeStamp();
         $stored = null;
         if ($file !== null && is_file($file)) {
             try {

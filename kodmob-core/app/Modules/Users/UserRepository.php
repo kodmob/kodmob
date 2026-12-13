@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Kullanıcılar listesi (ortak tablo): arama ad / kullanıcı adı / e-posta /
  * telefon; sekmeler `status` (aktif / pasif), süzgeç `role`.
+ *
+ * @extends TableRepository<UserRow>
  */
 final class UserRepository extends TableRepository
 {

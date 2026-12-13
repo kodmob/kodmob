@@ -19,6 +19,9 @@ kayıtlar ve kancalarla eklenir.
 - [08 Bloklar](gelistirici/08-bloklar.md): sayfa düzenleyici, bölgeler (zone), blok yazmak, şablon dili
 - [09 Yasal belgeler](gelistirici/09-yasal-belgeler.md): kodmob-frontend/src/legal, modüle göre belgeler, Module::legal(), panelden özelleştirme
 - [10 Kayıtlar ve kurallar](gelistirici/10-kayitlar.md): hangi iş hangi kayıtla (modül kancaları, yetki, ayar, bildirim, CSP, ek, harita…), site sayfaları, panel
+- [English: Kodmob in English](en/index.md): quick start, concepts, writing a package, stability
+- [00 Kavram haritası](gelistirici/00-kavramlar.md): bütün kavramlar bir sayfada (çatı, proje, profil, modül, paket, blok, yetki)
+- [11 Kararlılık](gelistirici/11-kararlilik.md): sürüm sözü, korunan yüzey, kullanımdan kalkma (Sistem Sağlığı › Eski kullanım)
 - [Araç paketi](arac-paketi.md): kodmob:tool new, kodmob:add, katalog ve katkı kontrol listesi
 
 ## Ek

@@ -22,6 +22,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property int|null $avatar_id
  * @property array<string,mixed>|null $profile profil bilgileri (Account\Privacy, K59)
  * @property array<string,mixed>|null $privacy gizlilik ayarları (Account\Privacy, K59)
+ * @property list<string>|null $two_factor_recovery yedek kodların özetleri (TwoFactor)
  * @property string $role
  * @property string $status
  */

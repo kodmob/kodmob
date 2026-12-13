@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class SeoBackup
 {
-    /** @return array{pages:array,robots:string,redirects:list<array>,media:list<int>} */
+    /** @return array{pages:object,robots:string,redirects:array<int,array<string,mixed>>,media:list<int>} */
     public static function export(): array
     {
         $pages = PageMeta::all();

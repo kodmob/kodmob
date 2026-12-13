@@ -321,14 +321,14 @@ abstract class ContentType implements EditableContent, OwnedContent, Searchable
         }
         $data['locales'] = $this->stampSources($languages, $data, $record?->data);
         $errors += Fields::missingAlts($this->shared(), $data);
-        $errors += $this->validate($data, $record?->id ?? 0);
+        $errors += $this->validate($data, $record->id ?? 0);
         if ($errors) {
             throw ValidationException::fields($errors);
         }
 
-        $data = $this->fillSlugs($data, $record?->id ?? 0);
+        $data = $this->fillSlugs($data, $record->id ?? 0);
         $status = $this->statusOf((string) ($input['status'] ?? ''));
-        $this->rememberSlugs($record?->id ?? 0, $record?->data ?? [], $data);
+        $this->rememberSlugs($record->id ?? 0, $record->data ?? [], $data);
         $title = Text::stripTags($this->listTitle($data)) ?: $this->labels()[1];
         $columns = $this->lifecycle($record, $status);
         if ($record) {

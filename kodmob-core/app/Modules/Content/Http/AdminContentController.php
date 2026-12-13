@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * İçerik uçları (6.0, K37): kaynağın adresinde, app ve yönetim aynı uçları çağırır; yetki türün kendisinin, kapsam
- * ContentScope'tan. Eski `/admin/…` adresleri 6.x boyunca takma ad (K68). `{type}`: projects, services, references,
+ * ContentScope'tan. Eski `/admin/…` adresleri 1.x boyunca takma ad (K68). `{type}`: projects, services, references,
  * posts. Türün yetkisi olmayan, "Kendi kayıtlarını girme" yetkisi olan kişi üye girişli türde (`memberEntry()`) şema,
  * liste, kayıt, ekleme, düzenleme ve silmede kısa formla çalışır (K69; Modules\Content\MemberEntry): gövde
  * `{ status, values }`, dil `?locale=`.
@@ -214,7 +214,7 @@ final class AdminContentController extends Controller
         $posts = $content instanceof BlogPosts;
         $base = DB::table($posts ? 'posts' : 'contents')->whereNull('deleted_at');
         if (! $posts) {
-            $base->where('type', $content->postType());
+            $base->where('type', $content instanceof ContentType ? $content->postType() : $content->name());
         }
         if (! ContentScope::all($user = $request->user())) {
             $uid = (int) $user?->getAuthIdentifier();

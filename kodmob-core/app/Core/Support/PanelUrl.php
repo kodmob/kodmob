@@ -35,7 +35,7 @@ final class PanelUrl
             return $base.'/';
         }
         $parts = [];
-        foreach (array_filter(explode('/', $pattern), 'strlen') as $part) {
+        foreach (array_filter(explode('/', $pattern), static fn (string $s): bool => $s !== '') as $part) {
             $optional = str_ends_with($part, '?');
             $token = rtrim($part, '?');
             if (! str_starts_with($token, ':')) {
@@ -96,7 +96,7 @@ final class PanelUrl
         $value = (string) preg_replace('#^\#?/?#', '', $hash);
         [$path, $search] = array_pad(explode('?', $value, 2), 2, '');
         parse_str($search, $q);
-        $segments = array_values(array_filter(explode('/', $path), 'strlen'));
+        $segments = array_values(array_filter(explode('/', $path), static fn (string $s): bool => $s !== ''));
         $head = $segments[0] ?? '';
         $id = $segments[1] ?? null;
         $num = static fn ($v): ?int => preg_match('/^[1-9]\d*$/', (string) $v) ? (int) $v : null;

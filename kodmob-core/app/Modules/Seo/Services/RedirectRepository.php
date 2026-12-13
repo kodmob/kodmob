@@ -5,7 +5,11 @@ namespace App\Modules\Seo\Services;
 use App\Core\Database\Row;
 use App\Core\Database\TableRepository;
 
-/** Yönlendirme listesi (ortak tablo): sekme `code`, süzgeç regex/aktif, arama kaynak/hedef/not. */
+/**
+ * Yönlendirme listesi (ortak tablo): sekme `code`, süzgeç regex/aktif, arama kaynak/hedef/not.
+ *
+ * @extends TableRepository<Row>
+ */
 final class RedirectRepository extends TableRepository
 {
     protected function tableName(): string

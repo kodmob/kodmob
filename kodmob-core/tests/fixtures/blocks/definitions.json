@@ -1,0 +1,72 @@
+{
+    "about": "block.json + block.html denetiminin ortak örnekleri: derleme (kodmob-frontend/vite/blocks.js blockFolderProblems) ve çalışma anı (Site\\Blocks\\ModuleBlocks::problem) aynı kararı verir. Yeni kural iki tarafa birlikte, örneğiyle eklenir.",
+    "cases": [
+        {
+            "case": "en küçük geçerli blok",
+            "valid": true,
+            "name": "duyuru",
+            "def": { "label": "Duyuru", "category": "section", "fields": [] },
+            "template": "<section>{{title}}</section>"
+        },
+        {
+            "case": "bütün alan türleri",
+            "valid": true,
+            "name": "tam-blok",
+            "def": {
+                "label": "Tam",
+                "category": "content",
+                "fields": [
+                    { "name": "title", "type": "text" },
+                    { "name": "lead", "type": "textarea" },
+                    { "name": "body", "type": "html" },
+                    { "name": "url", "type": "link" },
+                    { "name": "wide", "type": "bool" },
+                    { "name": "count", "type": "int" },
+                    { "name": "tone", "type": "select", "options": { "plain": "Sade", "soft": "Açık" } },
+                    { "name": "icon", "type": "icon" },
+                    { "name": "image", "type": "image" },
+                    { "name": "items", "type": "rows", "columns": [
+                        { "name": "q", "type": "text" },
+                        { "name": "a", "type": "textarea" },
+                        { "name": "on", "type": "bool" },
+                        { "name": "n", "type": "int" },
+                        { "name": "kind", "type": "select", "options": { "a": "A" } },
+                        { "name": "go", "type": "link" },
+                        { "name": "ic", "type": "icon" },
+                        { "name": "pic", "type": "image" }
+                    ] }
+                ]
+            },
+            "template": "<section class=\"is-{{tone}}\">{{#items.length}}<ul>{{#items}}<li data-km-field=\"items.{{@index}}.q\">{{q}}</li>{{/items}}</ul>{{/items.length}}{{{body}}}{{^title}}boş{{/title}}</section>"
+        },
+        {
+            "case": "kayıt sayfası bloğu, bütün kategoriler gibi",
+            "valid": true,
+            "name": "entry-x",
+            "def": { "label": "Kayıt", "category": "entry", "scope": "entry", "fields": [] },
+            "template": "<div>{{title}}</div>"
+        },
+        { "case": "ad büyük harfle", "valid": false, "name": "Hero", "def": { "label": "A", "category": "section", "fields": [] }, "template": "<p></p>" },
+        { "case": "ad tek harf", "valid": false, "name": "a", "def": { "label": "A", "category": "section", "fields": [] }, "template": "<p></p>" },
+        { "case": "tanım nesne değil", "valid": false, "name": "blok", "def": "metin", "template": "<p></p>" },
+        { "case": "etiket yok", "valid": false, "name": "blok", "def": { "category": "section", "fields": [] }, "template": "<p></p>" },
+        { "case": "kategori bilinmiyor", "valid": false, "name": "blok", "def": { "label": "A", "category": "misc", "fields": [] }, "template": "<p></p>" },
+        { "case": "alanlar liste değil", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": { "title": { "type": "text" } } }, "template": "<p></p>" },
+        { "case": "alanlar yok", "valid": false, "name": "blok", "def": { "label": "A", "category": "section" }, "template": "<p></p>" },
+        { "case": "alan adı rakamla", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": [{ "name": "1x", "type": "text" }] }, "template": "<p></p>" },
+        { "case": "alan adı tireli", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": [{ "name": "a-b", "type": "text" }] }, "template": "<p></p>" },
+        { "case": "alan iki kez", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": [{ "name": "t", "type": "text" }, { "name": "t", "type": "textarea" }] }, "template": "<p></p>" },
+        { "case": "alan türü bilinmiyor", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": [{ "name": "c", "type": "color" }] }, "template": "<p></p>" },
+        { "case": "seçeneksiz select", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": [{ "name": "s", "type": "select" }] }, "template": "<p></p>" },
+        { "case": "boş seçenekli select", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": [{ "name": "s", "type": "select", "options": {} }] }, "template": "<p></p>" },
+        { "case": "sütunsuz rows", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": [{ "name": "r", "type": "rows" }] }, "template": "<p></p>" },
+        { "case": "rows içinde html sütunu", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": [{ "name": "r", "type": "rows", "columns": [{ "name": "b", "type": "html" }] }] }, "template": "<p></p>" },
+        { "case": "rows içinde rows", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": [{ "name": "r", "type": "rows", "columns": [{ "name": "x", "type": "rows" }] }] }, "template": "<p></p>" },
+        { "case": "şablon yok", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": [] }, "template": "" },
+        { "case": "satır içi stil", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": [] }, "template": "<p style=\"color:red\">x</p>" },
+        { "case": "betik", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": [] }, "template": "<p>x</p><script>alert(1)</script>" },
+        { "case": "olay özniteliği", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": [] }, "template": "<button onclick=\"x()\">x</button>" },
+        { "case": "kapanmayan bölüm", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": [] }, "template": "{{#items}}<p></p>" },
+        { "case": "yanlış kapanan bölüm", "valid": false, "name": "blok", "def": { "label": "A", "category": "section", "fields": [] }, "template": "{{#a}}{{#b}}{{/a}}{{/b}}" }
+    ]
+}

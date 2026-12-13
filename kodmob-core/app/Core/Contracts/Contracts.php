@@ -152,6 +152,7 @@ final class Contracts
             $caps = [];
             $module = null;
             $throttle = null;
+            $deprecated = null;
             foreach ($middleware as $m) {
                 if (! is_string($m)) {
                     continue;
@@ -164,6 +165,8 @@ final class Contracts
                     $module = substr($m, 7);
                 } elseif (str_starts_with($m, 'throttle:')) {
                     $throttle = str_replace(',', '/', substr($m, 9));
+                } elseif (str_starts_with($m, 'deprecated:')) {
+                    $deprecated = true;
                 }
             }
             $caps = array_values(array_unique(array_diff($caps, [Capability::ACCESS_PANEL])));
@@ -179,6 +182,7 @@ final class Contracts
                     'auth' => in_array('auth.jwt', $middleware, true),
                     'caps' => $caps ?: null,
                     'throttle' => $throttle,
+                    'deprecated' => $deprecated,
                 ], static fn ($v) => $v !== null);
             }
         }

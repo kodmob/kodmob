@@ -25,7 +25,7 @@
                   <span class="pn-kpi-value" x-text="w.data.value"></span>
                   <template x-if="w.data.delta"><span class="pn-delta" :class="'is-' + w.data.delta.tone"><svg class="icon h-3.5 w-3.5" x-show="w.data.delta.tone === 'up'" aria-hidden="true"><use href="#i-trending-up"/></svg><span x-text="w.data.delta.text"></span></span></template>
                 </span>
-                <template x-if="w.data.progress"><span class="pn-progress mt-2" role="progressbar" :aria-valuenow="w.data.progress.value" aria-valuemin="0" :aria-valuemax="w.data.progress.max"><span :style="{ width: Math.round(w.data.progress.value / w.data.progress.max * 100) + '%' }"></span></span></template>
+                <template x-if="w.data.progress"><span class="pn-progress mt-2" role="progressbar" :aria-label="w.label" :aria-valuenow="w.data.progress.value" aria-valuemin="0" :aria-valuemax="w.data.progress.max"><span :style="{ width: Math.round(w.data.progress.value / w.data.progress.max * 100) + '%' }"></span></span></template>
                 <span class="pn-kpi-sub" x-show="w.data.sub" x-text="w.data.sub"></span>
               </span>
             </template>
@@ -47,7 +47,7 @@
         <span class="pn-steps-count" x-text="stepsDone + ' / ' + steps.length"></span>
         <button type="button" class="btn btn-ghost btn-sm" @click="toggleSteps(true)" data-testid="next-steps-hide" x-t="ui.hide"></button>
       </div>
-      <div class="pn-steps-bar" role="progressbar" :aria-valuenow="stepsDone" aria-valuemin="0" :aria-valuemax="steps.length"><span :style="{ width: Math.round(stepsDone / steps.length * 100) + '%' }"></span></div>
+      <div class="pn-steps-bar" role="progressbar" x-t:aria-label="overview.nextSteps" :aria-valuenow="stepsDone" aria-valuemin="0" :aria-valuemax="steps.length"><span :style="{ width: Math.round(stepsDone / steps.length * 100) + '%' }"></span></div>
       <ol class="pn-steps-list">
         <template x-for="(step, i) in steps" :key="step.key">
           <li :class="step.done ? 'is-done' : (step === nextStep ? 'is-next' : '')" :data-step="step.key">

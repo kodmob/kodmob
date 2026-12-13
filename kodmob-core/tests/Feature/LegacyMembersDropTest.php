@@ -34,4 +34,32 @@ class LegacyMembersDropTest extends TestCase
         $this->assertFalse(Schema::hasTable('members'));
         $this->assertFalse(Schema::hasTable('member_moves'));
     }
+
+    /**
+     * Paketlerin 2.x tabloları (Mesajlar, Sosyal) `members`'a yabancı anahtarla bağlı; onları silen paket migration'ları
+     * sırada sonra. Bağ önce kalkar (MySQL / PostgreSQL silmeyi durdururdu); paketin tablosu kendi migration'ına kalır.
+     */
+    public function test_tables_still_referenced_by_package_tables_are_dropped(): void
+    {
+        $migration = require database_path('migrations/2026_12_11_000100_drop_legacy_members.php');
+        Schema::create('members', function (Blueprint $table) {
+            $table->id();
+        });
+        Schema::create('member_moves', function (Blueprint $table) {
+            $table->unsignedBigInteger('member_id')->primary();
+        });
+        Schema::create('legacy_member_posts', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('member_id')->constrained('members');
+        });
+        $member = DB::table('members')->insertGetId([]);
+        DB::table('member_moves')->insert(['member_id' => $member]);
+        DB::table('legacy_member_posts')->insert(['member_id' => $member]);
+
+        $migration->up();
+
+        $this->assertFalse(Schema::hasTable('members'));
+        $this->assertTrue(Schema::hasTable('legacy_member_posts'));
+        Schema::drop('legacy_member_posts');
+    }
 }

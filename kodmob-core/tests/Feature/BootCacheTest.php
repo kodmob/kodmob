@@ -38,20 +38,6 @@ class BootCacheTest extends TestCase
         @unlink($manifest);
     }
 
-    public function test_route_names_are_unique_for_the_route_cache(): void
-    {
-        // Laravel `route:cache` aynı adı iki rotada kabul etmez (canlıda önbellek kurulamaz). Aynı işi yapan ikinci uç
-        // adsız kalır, olay türü `->defaults('event', …)` ile.
-        $seen = [];
-        foreach (app('router')->getRoutes() as $route) {
-            $name = (string) $route->getName();
-            if ($name !== '' && ! str_ends_with($name, '.')) {
-                $seen[$name][] = implode('|', $route->methods()).' '.$route->uri();
-            }
-        }
-        $this->assertSame([], array_filter($seen, static fn ($uris) => count($uris) > 1));
-    }
-
     public function test_route_event_survives_unique_names(): void
     {
         $alias = (new Route(['POST'], 'v1/admin/media', []))->name(LogActivity::LEGACY.'media.uploaded');

@@ -27,6 +27,7 @@
 .km-stats.is-navy .stat-value { color: #fff; }
 .km-stats.is-navy .stat-label { color: var(--color-navy-ink); }
 .km-stats.is-navy .eyebrow { color: var(--color-navy-ink); }
+.km-stats.is-navy .lead { color: var(--color-navy-ink); }
 
 /* Güven rozetleri */
 .km-badges { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }

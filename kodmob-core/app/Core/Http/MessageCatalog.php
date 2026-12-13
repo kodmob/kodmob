@@ -203,6 +203,11 @@ final class MessageCatalog
                         }
                     }
                 }
+            } elseif ($file->getFilename() === 'block-variants.json') {
+                // Profilin blok görünümleri: blok → değer → ad (vite/blocks.js applyVariants).
+                foreach ((array) json_decode((string) file_get_contents($path), true) as $options) {
+                    array_push($texts, ...array_map('strval', array_values((array) $options)));
+                }
             } elseif ($file->getExtension() === 'njk' && preg_match_all("/\\bzone\\(\\s*[^)]*?,\\s*'([^']+)'\\s*\\)/", (string) file_get_contents($path), $zones)) {
                 foreach ($zones[1] as $label) {
                     array_push($texts, ...explode(' · ', $label));
@@ -210,7 +215,10 @@ final class MessageCatalog
             }
         }
         $vite = is_file($root.'/vite/blocks.js') ? (string) file_get_contents($root.'/vite/blocks.js') : '';
-        if (preg_match('/CATEGORIES\s*=\s*\{([^}]*)\}/', $vite, $m) && preg_match_all("/:\\s*'([^']+)'/", $m[1], $names)) {
+        // Blok kategorileri ve görünüm alanının adları (CATEGORIES, VARIANT_TEXTS).
+        preg_match_all('/(?:CATEGORIES|VARIANT_TEXTS)\s*=\s*\{([^}]*)\}/', $vite, $lists);
+        foreach ($lists[1] as $list) {
+            preg_match_all("/:\\s*'([^']+)'/", $list, $names);
             array_push($texts, ...$names[1]);
         }
 
@@ -347,7 +355,11 @@ final class MessageCatalog
         $class = $tool->moduleClass();
         $names = [$tool->data['label'], $tool->data['description']];
         foreach ($tool->panelPages as $page) {
-            $names = [...$names, (string) $page['label'], (string) ($page['guide'] ?? ''), (string) ($page['hint'] ?? '')];
+            // Dil → metin verilen ad (`labels`) çevirisini taşır; katalogda yalnızca düz metin ad.
+            $names = [...$names, isset($page['labels']) ? '' : (string) $page['label'], (string) ($page['guide'] ?? ''), (string) ($page['hint'] ?? '')];
+        }
+        foreach ($tool->appPages as $page) {
+            $names[] = count($page['label']) === 1 ? (string) $page['label']['tr'] : '';
         }
         $all = (is_dir($tool->dir.'/php') ? self::scan($tool->dir.'/php') : [])
             + (class_exists($class) ? self::labels([new $class]) : [])
@@ -391,6 +403,8 @@ final class MessageCatalog
             // \$errors['alan'] = 'mesaj';  ·  ValidationException::fields(['alan' => 'mesaj'
             "/\\\$errors\\[[^\\]]+\\]\\s*=\\s*('(?:[^'\\\\]|\\\\.)*'|\"[^\"\$]*\")\\s*;/",
             "/::fields\\(\\[\\s*'[^']*'\\s*=>\\s*('(?:[^'\\\\]|\\\\.)*')/",
+            // paket tanımının bölüm okuyucusu (Core\Extensions\Manifest): [[], 'mesaj'] = [boş değer, hata]
+            "/\\[\\[\\],\\s*('(?:[^'\\\\]|\\\\.)*')\\]/",
         ];
         $messages = [];
         $files = new \AppendIterator;

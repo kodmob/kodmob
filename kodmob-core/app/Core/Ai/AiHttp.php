@@ -22,8 +22,7 @@ final class AiHttp
         if ($response->successful()) {
             return (array) $response->json();
         }
-        $message = (string) ($response->json('error.message') ?? $response->json('error') ?? '');
-        $message = is_string($message) ? mb_substr($message, 0, 300) : '';
+        $message = mb_substr((string) ($response->json('error.message') ?? $response->json('error') ?? ''), 0, 300);
         throw match (true) {
             $response->status() === 401 => new DomainException('km_ai_auth', $label.' API anahtarı geçersiz ya da iptal edilmiş. Ayarlar > Yapay zekâ\'dan yeni anahtar girin.', 401),
             $response->status() === 403 => new DomainException('km_ai_forbidden', $label.': bu anahtarın seçili modele ya da bu işleme erişimi yok.'.($message !== '' ? ' ('.$message.')' : ''), 403),

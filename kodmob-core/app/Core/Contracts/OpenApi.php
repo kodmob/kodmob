@@ -28,6 +28,9 @@ final class OpenApi
                 if (isset($route['summary'])) {
                     $operation['summary'] = $route['summary'];
                 }
+                if (! empty($route['deprecated'])) {
+                    $operation['deprecated'] = true;
+                }
                 $params = [];
                 if (preg_match_all('/\{([a-zA-Z_]+)\??\}/', $route['path'], $m)) {
                     foreach ($m[1] as $name) {

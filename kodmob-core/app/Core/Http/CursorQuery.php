@@ -61,7 +61,7 @@ final class CursorQuery
     /** @param  list<scalar|null>  $values */
     public static function encode(array $values): string
     {
-        return rtrim(strtr(base64_encode((string) json_encode(array_values($values), JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=');
+        return rtrim(strtr(base64_encode((string) json_encode($values, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=');
     }
 
     /** @return list<scalar|null>|null çözülemezse null */

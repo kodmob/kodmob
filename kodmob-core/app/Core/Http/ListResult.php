@@ -20,7 +20,7 @@ use JsonSerializable;
 final class ListResult implements JsonSerializable
 {
     /**
-     * @param  list<array<string,mixed>>  $items
+     * @param  list<array<string,mixed>|object>  $items  fromQuery'nin satırları stdClass (`->map()` biçimler)
      * @param  array<string,int|float>  $totals
      * @param  array<string,array<string,int>>  $facets
      */

@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse, render } from '../src/blocks/template.js';
-import { blockProblems, instanceOf, readBlocks, renderInstance, resolveRefs, spriteIcons, linkHref } from '../vite/blocks.js';
+import { applyVariants, blockFolderProblems, blockProblems, instanceOf, readBlocks, renderInstance, resolveRefs, spriteIcons, linkHref } from '../vite/blocks.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const API_TESTS = path.resolve(HERE, '../../kodmob-core/tests');
@@ -28,6 +28,35 @@ test('şablon: kodmob-core ile aynı örnekler', () => {
     for (const c of cases) assert.equal(render(c.template, c.data), c.html, c.name);
     assert.throws(() => parse('{{#a}}açık'), /kapanmadı/);
     assert.throws(() => parse('{{#a}}{{/b}}'), /beklenmedik/);
+});
+
+test('blok tanımı: kodmob-core ile aynı denetim örnekleri', () => {
+    // Çalışma anındaki eşi ModuleBlocks::problem (BlocksTest) aynı dosyayla sınanır.
+    const { cases } = JSON.parse(fs.readFileSync(path.join(API_TESTS, 'fixtures/blocks/definitions.json'), 'utf-8'));
+    for (const c of cases) {
+        const problems = blockFolderProblems(c.name, c.def, c.template);
+        assert.equal(problems.length === 0, c.valid, `${c.case}: ${problems.join('; ')}`);
+    }
+});
+
+test('blok görünümü: profil çatının bloğuna seçenek ekler, sarmalayıcıda data-km-variant', () => {
+    const blocks = { stats: { def: { label: 'Rakamlar', category: 'section', fields: [{ name: 'title', type: 'text' }] }, template: '<p>{{title}}</p>' } };
+    applyVariants(blocks, { stats: { scale: 'Ölçekli' } });
+    const field = blocks.stats.def.fields.at(-1);
+    assert.deepEqual([field.name, field.type, field.label, field.options, field.default], ['variant', 'select', 'Görünüm', { '': 'Varsayılan', scale: 'Ölçekli' }, '']);
+    assert.deepEqual(blockProblems(blocks.stats.def), []);
+    const html = (data) => renderInstance(blocks.stats, { id: 'b1', type: 'stats', data: { title: 'T', ...data } }, 'tr', () => null);
+    assert.equal(html({ variant: 'scale' }), '<div class="km-block" data-km-block="stats" data-km-id="b1" data-km-variant="scale"><p>T</p></div>');
+    // Seçilmemiş ya da seçeneklerde olmayan görünüm yazılmaz (sunucudaki BlockRenderer de; BlocksTest).
+    assert.equal(html({}), '<div class="km-block" data-km-block="stats" data-km-id="b1"><p>T</p></div>');
+    assert.equal(html({ variant: 'yok' }), '<div class="km-block" data-km-block="stats" data-km-id="b1"><p>T</p></div>');
+    // Olmayan blok, ikinci kez variant, geçersiz değer ya da boş ad derlemeyi durdurur.
+    assert.throws(() => applyVariants(blocks, { hero: { wide: 'Geniş' } }), /blok yok: hero/);
+    assert.throws(() => applyVariants(blocks, { stats: { other: 'Başka' } }), /variant alanı zaten var/);
+    const fresh = () => ({ text: { def: { label: 'Metin', category: 'content', fields: [] }, template: '<p></p>' } });
+    assert.throws(() => applyVariants(fresh(), { text: { Wide: 'Geniş' } }), /küçük harf/);
+    assert.throws(() => applyVariants(fresh(), { text: { wide: '' } }), /küçük harf/);
+    assert.throws(() => applyVariants(fresh(), { text: {} }), /küçük harf/);
 });
 
 test('blok: sunucudaki çizimle aynı sarmalayıcı ve bağlantı', () => {

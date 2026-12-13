@@ -38,9 +38,9 @@ final class Sms
         $valid = [];
         $invalid = [];
         foreach ($recipients as $recipient) {
-            $number = SmsText::number((string) ($recipient['to'] ?? ''));
+            $number = SmsText::number($recipient['to']);
             if ($number === null) {
-                $invalid[] = ['name' => (string) ($recipient['name'] ?? ''), 'to' => (string) ($recipient['to'] ?? '')];
+                $invalid[] = ['name' => (string) ($recipient['name'] ?? ''), 'to' => $recipient['to']];
 
                 continue;
             }

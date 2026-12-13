@@ -79,7 +79,7 @@ final class IndexNow
     /** @param list<string> $urls */
     public static function queue(array $urls): void
     {
-        $urls = array_values(array_filter($urls, static fn ($u) => is_string($u) && str_starts_with($u, 'http')));
+        $urls = array_values(array_filter($urls, static fn (string $u) => str_starts_with($u, 'http')));
         if (! $urls) {
             return;
         }

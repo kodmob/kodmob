@@ -4,7 +4,10 @@
 {{#eyebrow}}
       <span class="eyebrow" data-km-field="eyebrow">{{eyebrow}}</span>
 {{/eyebrow}}
-      <h2 class="h2 mt-2" data-km-field="title">{{title}}</h2>
+      <h2 class="h2 mt-2"><span data-km-field="title">{{title}}</span>{{#titleAccent}}&#32;<span class="accent" data-km-field="titleAccent">{{titleAccent}}</span>{{/titleAccent}}</h2>
+{{#lead}}
+      <p class="lead mt-3 max-w-2xl" data-km-field="lead">{{lead}}</p>
+{{/lead}}
     </div>
     <div class="km-faq reveal reveal-delay-1">
 {{#items}}

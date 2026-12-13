@@ -2,9 +2,10 @@
    Kayıt sayfasında hedef kaydın çevirisidir ($store.km.alt). #}
 {% set panelId = langPanelId or "lang-panel" %}
 <div class="lang-menu" x-data="kmLangSwitch" @click.outside="close()" @keydown.escape="close()">
-  <button type="button" class="lang-trigger" @click="toggle()" :aria-expanded="open" aria-haspopup="true" aria-controls="{{ panelId }}" aria-label="{{ t('nav.chooseLanguage', { current: localeInfo.label }) }}">
+  {# Erişilebilir ad görünen kısaltmayı da içerir (WCAG 2.5.3): "TR Dil seçin: Türkçe". #}
+  <button type="button" class="lang-trigger" @click="toggle()" :aria-expanded="open" aria-haspopup="true" aria-controls="{{ panelId }}">
     <svg class="icon icon-sm text-primary" aria-hidden="true"><use href="#i-globe"/></svg>
-    <span>{{ localeInfo.short }}</span>
+    <span>{{ localeInfo.short }}</span><span class="sr-only">{{ t('nav.chooseLanguage', { current: localeInfo.label }) }}</span>
     <svg class="icon icon-sm chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
   </button>
   <div id="{{ panelId }}" class="lang-panel" x-show="open" x-cloak x-transition.origin.top.right>

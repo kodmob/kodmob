@@ -70,7 +70,7 @@ final class GeminiProvider implements AiProvider
         if ($tools) {
             $body['tools'] = [['functionDeclarations' => array_map(function (array $t) {
                 $declaration = ['name' => $t['name'], 'description' => $t['description']];
-                $schema = $this->schema($t['inputSchema'] ?? []);
+                $schema = $this->schema($t['inputSchema']);
                 if (! empty($schema['properties'])) {
                     $declaration['parameters'] = $schema;
                 }

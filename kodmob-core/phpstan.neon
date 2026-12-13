@@ -18,4 +18,8 @@ parameters:
     excludePaths:
         - extensions/*/tests/*
     reportUnmatchedIgnoredErrors: false
+    # env() yalnızca ayar dosyalarında (çatının ve paketlerin; ayar önbelleğinde .env okunmaz).
+    configDirectories:
+        - config
+        - extensions/*/config
     level: 5

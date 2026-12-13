@@ -114,6 +114,7 @@ final class BootCache
     {
         return self::hash([
             ...(glob($core.'/config/*.php') ?: []),
+            ...(glob($core.'/extensions/*/config/*.php') ?: []),
             $core.'/.env',
             $core.'/bootstrap/app.php',
             $core.'/vendor/composer/installed.json',

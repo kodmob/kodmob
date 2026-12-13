@@ -33,6 +33,38 @@ const PREVIEWS = Object.keys(PREVIEW_TYPES);
 const FIELD_NAME = /^[a-zA-Z][a-zA-Z0-9]{0,40}$/;
 export const ZONE_KEY = /^[a-zA-Z][a-zA-Z0-9-]*(\.[a-zA-Z0-9-]+)+$/;
 
+/** Profilin görünümleri için bloğa eklenen seçim alanının metinleri (kodmob:messages bunları da tarar). */
+export const VARIANT_TEXTS = { label: 'Görünüm', none: 'Varsayılan' };
+const VARIANT_VALUE = /^[a-z][a-z0-9-]{1,30}$/;
+
+/**
+ * Profilin blok görünümleri (`src/profiles/<ad>/block-variants.json`: blok → değer → Türkçe ad): çatının ya da
+ * profilin bloğuna `variant` seçim alanı eklenir; seçilince sarmalayıcıya `data-km-variant="<değer>"` yazılır
+ * (renderInstance, sunucuda BlockRenderer), stil profilin site.css'inde. Bloğun şablonu ve alanları çatınınki kalır.
+ * Hatalı tanım derlemeyi durdurur.
+ */
+export function applyVariants(blocks, variants, where = 'block-variants.json') {
+    if (!variants || typeof variants !== 'object' || Array.isArray(variants)) throw new Error(`[blok] ${where}: blok adı → { değer: ad } olmalı`);
+    for (const [name, options] of Object.entries(variants)) {
+        const block = blocks[name];
+        if (!block) throw new Error(`[blok] ${where}: blok yok: ${name} (görünüm yalnızca çatının ve profilin bloklarına)`);
+        if ((block.def.fields || []).some((f) => f.name === 'variant')) throw new Error(`[blok] ${where}: ${name} bloğunda variant alanı zaten var`);
+        const entries = options && typeof options === 'object' && !Array.isArray(options) ? Object.entries(options) : [];
+        if (!entries.length || entries.some(([value, label]) => !VARIANT_VALUE.test(value) || typeof label !== 'string' || !label.trim())) {
+            throw new Error(`[blok] ${where}: ${name}: değer küçük harf, rakam ve tire; ad boş olmayan metin (ör. {"scale": "Ölçekli"})`);
+        }
+        block.def = { ...block.def, fields: [...(block.def.fields || []), { name: 'variant', type: 'select', label: VARIANT_TEXTS.label, options: { '': VARIANT_TEXTS.none, ...options }, default: '' }] };
+    }
+    return blocks;
+}
+
+/** Sarmalayıcının görünüm özniteliği (bloğun `variant` alanı seçiliyse). */
+export function variantAttr(block, instance) {
+    const value = String(instance.data?.variant || '');
+    const field = (block.def?.fields || block.fields || []).find((f) => f.name === 'variant');
+    return value && field && Object.hasOwn(field.options || {}, value) ? ` data-km-variant="${value}"` : '';
+}
+
 /** Bir klasördeki bloklar: ad → { def, template, dir, source }. Hatalı tanım derlemeyi durdurur. */
 export function readBlocks(dir, source) {
     if (!dir || !fs.existsSync(dir)) return {};
@@ -41,24 +73,16 @@ export function readBlocks(dir, source) {
         const folder = path.join(dir, entry.name);
         if (!entry.isDirectory() || !fs.existsSync(path.join(folder, 'block.json'))) continue;
         const where = `${source}: ${entry.name}`;
-        if (!NAME.test(entry.name)) throw new Error(`[blok] ${where}: ad küçük harf, rakam ve tire olmalı`);
         let def;
         try {
             def = JSON.parse(fs.readFileSync(path.join(folder, 'block.json'), 'utf-8'));
         } catch (error) {
             throw new Error(`[blok] ${where}: block.json okunamadı (${error.message})`);
         }
-        const problems = blockProblems(def);
-        if (problems.length) throw new Error(`[blok] ${where}:\n  ${problems.join('\n  ')}`);
         const file = path.join(folder, 'block.html');
-        if (!fs.existsSync(file)) throw new Error(`[blok] ${where}: block.html yok`);
-        const template = fs.readFileSync(file, 'utf-8').trim();
-        try {
-            parse(template);
-        } catch (error) {
-            throw new Error(`[blok] ${where}: ${error.message}`);
-        }
-        if (/\sstyle\s*=|<script\b/i.test(template)) throw new Error(`[blok] ${where}: şablonda satır içi stil ya da betik olamaz (CSP)`);
+        const template = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8').trim() : '';
+        const problems = blockFolderProblems(entry.name, def, template);
+        if (problems.length) throw new Error(`[blok] ${where}:\n  ${problems.join('\n  ')}`);
         const preview = PREVIEWS.map((ext) => path.join(folder, `preview.${ext}`)).find((file) => fs.existsSync(file));
         out[entry.name] = {
             def,
@@ -71,6 +95,29 @@ export function readBlocks(dir, source) {
         };
     }
     return out;
+}
+
+/**
+ * Blok klasörünün denetimi: ad, block.json ve block.html. Çalışma anındaki eşi (paketlerin blokları)
+ * Site\Blocks\ModuleBlocks::problem; ikisi kodmob-core/tests/fixtures/blocks/definitions.json'daki örneklerle aynı
+ * kararı verir (blocks.test.mjs, BlocksTest).
+ */
+export function blockFolderProblems(name, def, template) {
+    const problems = NAME.test(name || '') ? [] : ['ad küçük harf, rakam ve tire olmalı'];
+    return [...problems, ...blockProblems(def), ...templateProblems(template)];
+}
+
+/** Şablonun sorunları: yok, ayrıştırılamıyor ya da satır içi stil, betik, olay özniteliği var (CSP). */
+export function templateProblems(template) {
+    if (!template) return ['block.html yok'];
+    const problems = [];
+    try {
+        parse(template);
+    } catch (error) {
+        problems.push(error.message);
+    }
+    if (/\sstyle\s*=|<script\b|\son[a-z]+\s*=/i.test(template)) problems.push('şablonda satır içi stil, betik ya da olay özniteliği olamaz (CSP)');
+    return problems;
 }
 
 /** block.json denetimi: eksik etiket, bilinmeyen kategori ya da alan türü, yinelenen alan. */
@@ -208,7 +255,7 @@ export function viewData(block, instance, locale, url) {
 export function renderInstance(block, instance, locale, url, { preview = false } = {}) {
     let html = render(block.template, viewData(block, instance, locale, url));
     if (!preview) html = html.replace(/\sdata-km-field="[^"]*"/g, '');
-    return `<div class="km-block" data-km-block="${instance.type}" data-km-id="${instance.id}">${html}</div>`;
+    return `<div class="km-block" data-km-block="${instance.type}" data-km-id="${instance.id}"${variantAttr(block, instance)}>${html}</div>`;
 }
 
 /** Sprite'taki ikon adları (src/shell/icons.html `id="i-…"`): ikon alanının seçenekleri. */

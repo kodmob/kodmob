@@ -168,7 +168,7 @@ class ContentScopeTest extends TestCase
         $this->getJson('/v1/media', $zeynep)->assertOk();
         $this->postJson('/v1/media', ['file' => UploadedFile::fake()->image('kapak.jpg', 40, 40)], $zeynep)->assertCreated();
 
-        // Eski adres yönetime girebilene (6.x boyunca takma ad); yönetici iki adresi de kullanır.
+        // Eski adres yönetime girebilene (1.x boyunca takma ad); yönetici iki adresi de kullanır.
         $this->getJson('/v1/admin/content/projects', $zeynep)->assertForbidden();
         $this->getJson('/v1/admin/content/projects', $admin)->assertOk();
         $this->getJson("/v1/content/projects/$id", $admin)->assertOk()->assertJsonPath('i18n.tr.title', 'App\'ten düzeltildi');

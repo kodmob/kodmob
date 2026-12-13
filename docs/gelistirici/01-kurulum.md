@@ -121,6 +121,8 @@ projenin derlemesiyle. Projenin senaryosu `e2e/specs/`'e değil profiline yazıl
 Çatının senaryoları kurulu paketlerden Kodmob'un ücretsiz olanlarıyla (Talepler, Bülten, Üyelik…) ve örnek paketle
 (`merhaba`) koşar (`.e2e/extensions`); paketi kurulu olmayan senaryo atlanır (`requires(request, { packages: […] })`,
 `e2e/helpers.js`).
+Erişilebilirlik (`a11y.spec`, axe-core, WCAG 2.1 A ve AA): sitenin ana sayfası, giriş, yönetimin ve app'in Genel
+bakış'ı; bütün bulgular `.e2e/a11y.json`'da, kritik ve ciddi bulgu testi düşürür (`npm run e2e -- --no-build a11y`).
 Testler kodla birlikte yazılır: hata düzeltmesinde önce hatayı yakalayan test.
 
 ## Windows notları

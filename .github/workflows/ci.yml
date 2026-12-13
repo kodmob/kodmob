@@ -51,7 +51,7 @@ jobs:
           esac
       - run: vendor/bin/pint --test
         if: matrix.db == 'sqlite'
-      # Statik analiz (Larastan, seviye 5; eski uyarılar phpstan-baseline.neon'da).
+      # Statik analiz (Larastan, seviye 5; eski uyarı listesi phpstan-baseline.neon boş).
       - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
         if: matrix.db == 'sqlite'
       - run: vendor/bin/phpunit

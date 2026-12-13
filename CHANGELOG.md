@@ -6,6 +6,103 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 1.0.0 — 2026-12-13
+
+- **İlk kararlı sürüm:** kararlılık sözü ([11 Kararlılık](docs/gelistirici/11-kararlilik.md)) bu sürümle başlar.
+  Aşağıdaki 2.4–6.3, 1.0 öncesi geliştirme döneminin iç numaralarıdır (Kasım–Aralık 2026); 6.x'ten 1.0.0'a geçiş
+  kırıcı değildir (`php artisan kodmob:upgrade`).
+
+### Eklendi
+
+- **Erişilebilirlik ölçümü:** uçtan uca `a11y.spec` (axe-core, WCAG 2.1 A ve AA) sitenin ana sayfasını, girişi,
+  yönetimin ve app'in Genel bakış'ını tarar; bulgular `.e2e/a11y.json`'da, kritik ve ciddi bulgu testi düşürür. Çıkan
+  bulgular düzeltildi, dört sayfa da temiz: ikincil metnin rengi (`--color-muted` #7A86A1 → #64708C, açık zeminlerde
+  4,5:1; sitenin alt bilgisi ve giriş ekranı), dil düğmesinin ve kullanıcı menüsünün erişilebilir adı görünen yazıyı
+  içerir (WCAG 2.5.3), Genel bakış'ın ilerleme çubuklarının adı var.
+- **İngilizce temel belgeler:** [docs/en](docs/en/index.md): genel bakış, hızlı başlangıç (15 dakikalık turla),
+  kavramlar, paket yazma (Keşfet'e girme dahil) ve kararlılık sözü; belge sitesinde "English" bölümü, README'nin
+  İngilizce özeti oraya bağlanır. Uzun başvuru Türkçe kalır.
+- **İlk 15 dakika ve kavram haritası:** [İlk proje](docs/rehber/ilk-proje.md) kurulumdan sonra 10 dakikalık turla
+  sürer (panelden sayfa, yeni içerik türü, roller, araç ve Sistem Sağlığı); [00 Kavram haritası](docs/gelistirici/00-kavramlar.md)
+  çatı, proje, profil, modül, paket, blok, yetki ve yüzeyleri tek sayfada, "hangi soruda hangi kavram" tablosuyla gösterir.
+- **Kararlılık sözü ve Eski kullanım kartı:** [docs/gelistirici/11-kararlilik.md](docs/gelistirici/11-kararlilik.md)
+  korunan yüzeyi (paket tanımı, kancalar, kayıtlar, uçlar, bloklar, profil, komutlar), sürüm numarasının anlamını ve
+  bir şeyin nasıl kalktığını yazar: ara sürümde duyurulur, ana sürüm boyunca çalışır, sonrakinde kalkar. Kalkacak şeyin
+  kurulumdaki kullanımı Sistem Sağlığı'nda **Eski kullanım** kartında (`Core\Support\Deprecations`; `kodmob:health`):
+  eski içerik adresleri (`v1/admin/content`…; `deprecated:` ara katmanı, son 30 gün), portal kancaları, paket tanımının
+  `account` / `portal` bölümü; üçü de 7.0'da kalkar. Eski adresler sözleşmede ve OpenAPI'de `deprecated`.
+- **Bloklarda ortak başlık alanları:** Sık sorulanlar, Özellik kartları, Son yazılar, Rakamlar, Adımlar, Yorumlar,
+  Metin ve Görsel + metin bloklarına eksik olan "Başlığın vurgulu devamı" ve / veya "Açıklama" alanları eklendi
+  (karşılama ve iletişim bloklarındaki gibi). Boş bırakılınca görünmez; var olan sayfalar değişmez.
+- **Profil çatının bloğuna görünüm ekler:** `src/profiles/<ad>/block-variants.json` (blok → değer → ad) bloğa
+  "Görünüm" seçimi ekler; seçilince sarmalayıcıda `data-km-variant`, stil profilin `site.css`'inde. Yalnızca görünüm
+  için kopyalanan profil blokları yerine çatının bloğu kalır: düzeltmesi ve yeni alanları projeye gelir
+  (docs/gelistirici/08-bloklar.md › Bloğun yeri).
+- **Paketin ayar dosyası:** paket `config/<ad>.php` taşıyabilir; çatı onu `config('<ad>')` olarak birleştirir. `.env`
+  değerleri burada `env()` ile okunur ve canlıda kendiliğinden kurulan ayar önbelleğine girer (paketin başka
+  dosyasındaki `env()` önbellekte boş döner). Statik analiz `env()`'i yalnızca çatının ve paketlerin `config/`
+  klasöründe kabul eder ([docs/arac-paketi.md](docs/arac-paketi.md) §2).
+
+### Değişti
+
+- **Sürüm numarası 1.0.0:** paketlerin uyum aralığı `">=1.0 <2"` (Kodmob'un 22 paketi ve modülleri birer yama
+  ilerledi); kullanımdan kalkanlar 2.0'da kalkar. Desteklenen sürüm 1.x; 1.0 öncesi desteklenmez
+  ([SECURITY.md](SECURITY.md)).
+
+- **Güvenlik politikası güncel:** [SECURITY.md](SECURITY.md) "son ana sürüm (3.x)" diyordu. Artık yanıt süreleri
+  (ilk yanıt 7 gün, kritik ve yüksek açıkta 14 gün içinde yama sürümü), desteklenen sürümler (6.x tam; 5.x yalnızca
+  kritik güvenlik düzeltmesi, 10 Mart 2027'ye dek) ve kapsamda Kodmob'un Keşfet'teki paketleri.
+- **Paket tanımının `account` / `portal` bölümleri okunmaz:** 5.x'in Hesabım ve portal sayfaları 6.0'dan beri
+  kullanılmıyordu ama hâlâ denetleniyordu; iki paket aynı hesap sayfası anahtarını verince ikincisi yüklenmiyordu.
+  Bölümler artık yok sayılır, `kodmob:tool check` uyarır (sayfalar `app` listesine).
+- **Blok tanımının denetimi derlemede ve çalışma anında aynı:** `block.json` + `block.html` iki yerde denetleniyor
+  (derlemede çatının ve profilin blokları, çalışma anında paketlerinki); kurallar ortak örnek dosyasıyla
+  (`tests/fixtures/blocks/definitions.json`) kilitlendi. Derleme artık şablonda olay özniteliğini de (`onclick=`…)
+  reddeder; paketlerde zaten reddediliyordu.
+- **Panel ve app sayfası aynı biçimleri kabul eder:** paket tanımında adres `path` + `en` ya da
+  `{"tr": …, "en": …}`, ad düz metin ya da dil → metin, iki yüzeyde de (önceden panel yalnızca ilkini, app yalnızca
+  ikincisini alıyordu). App sayfasının düz metin adı da panel sayfasınınki gibi paketin `messages.en.json`'undan
+  çevrilir (önceden İngilizce app'te Türkçe kalıyordu).
+- **Paket tanımının denetimi bölümlere ayrıldı** (`Core\Extensions\Manifest`: panel, site, app, rehber, yasal,
+  sürüm koşulu): `ToolManifest::read` 216 satırdan ~50'ye; kurallar ve hata metinleri aynı.
+- **Çatının komutları sınıf oldu:** `routes/console.php`'deki 27 `kodmob:*` kapanışı (1151 satır)
+  `app/Modules/System/Console/<Ad>Command.php`'ye taşındı (`bootstrap/app.php` bulur). Adlar, seçenekler ve çıktılar
+  aynı; statik analiz artık her komutun gövdesini görüyor.
+- **Sayfa düzenleyicinin kodu parçalara ayrıldı:** panelin `builder.js`'i 1183 satırdan ~590'a; blok işlemleri,
+  alanlar, yayın ve Jarvis `src/panel/builder/` altında ayrı dosyalarda (aynı bileşenin yöntemleri). Davranış aynı.
+- **Yapay zekâ motorları sadeleşti:** `ActionEngine::execute` 321 satırdan 167'ye (plan, TOCTOU denetimi, çalıştırma
+  ve doğrulama hatası ayrı yöntemlerde), `AutonomyPolicyEngine::evaluateExecution` seviye başına bir yönteme. Kararlar
+  ve metinler aynı; önce davranışı kilitleyen test (`AiNativeEngineTest`: 29 durumluk karar tablosu ve yürütmenin hata
+  yolları). Reddetme gerekçeleri artık mesaj kataloğunda: İngilizce panelde İngilizce döner.
+
+### Düzeltildi
+
+- **Eski üye tabloları MySQL ve PostgreSQL'de de kalkar:** 6.1'in `drop_legacy_members` migration'ı Mesajlar 2.x ve
+  Sosyal 2.x'in tabloları `members`'a bağlıyken duruyordu (o tabloları silen paket migration'ları sırada sonra;
+  testler SQLite'ta ve eski tablolar olmadan koştuğu için görülmedi). Bu tablolara giden bağlar önce kalkar
+  (`Sql::foreignKeysTo`, tek sorgu: Laravel'in tablo başına sorgusu MySQL'de 99 tabloda on dakikayı aşıyordu).
+- **Statik analizin eski uyarı listesi boş (34 → 0) ve paketler de taranıyor:** baseline'daki uyarılar düzeltildi
+  (çoğu gereksiz `array_values` / `??`, `'strlen'` geri çağrısı, eksik tür açıklaması); `StaticAnalysisTest` artık
+  listenin boş kalmasını ister. `TableRepository` kayıt türünü bildirir (`@extends TableRepository<Brief>`; find / get
+  / save o türü döndürür). Bu depoda paketler kaynaklarına bağlantı olduğu için tam taramaya hiç girmiyordu: sürüm
+  aracı (`tools/surum.mjs`) testlerden sonra çatıyı paketlerle birlikte tarar; çıkan altı bulgu da düzeltildi
+  (domains, netgsm).
+- **Çöp kutusu paketin kendi içerik türünde çökmüyor:** Kayıtlar'daki sil / geri al / tür adı yalnızca çatının içerik
+  türlerinde çalışır; paketin düzenlenebilir türü (`EditableContent`) 500 yerine 404 alır.
+- **Lisans kilidi canlıda `.env`'i görür (lisans kilidi 3.2.0):** kilit `.env`'i doğrudan `env()` ile okuyordu;
+  6.2'den beri canlıda kendiliğinden kurulan ayar önbelleğinde `env()` boş döner ve README'deki gibi `.env`'e yazılan
+  kilit ilk istekten sonra kapalı kalırdı. Değerler artık paketin ayar dosyasında okunur. Kilidi kullanan ürün yoktu.
+- **Statik analiz yeniden temiz:** 6.2–6.3'te giren beş bulgu (Genel bakış kartının `surface`'i hook tipinde yoktu,
+  `ListResult` stdClass satırları belgelemiyordu, `CursorQuery::encode`'da gereksiz `array_values`, ilişki seçicisi
+  türü daraltmadan `postType()` çağırıyordu). Davranış aynı.
+- **Topluluk paketinin Keşfet'e girme yolu belgede doğru:** [docs/arac-paketi.md](docs/arac-paketi.md) §5 elle
+  yazılan `download` / `sha256` girdisini anlatıyordu; Keşfet'te paket klasörü `tools/<anahtar>/`'a çekme isteğiyle girer,
+  zip'i ve `catalog.json`'u CI üretir. Beş adım (hazırla, `build-catalog.mjs --check`, çekme isteği, birleşme,
+  `verified.json`), kontrol listesi Keşfet deposunun çekme isteği şablonunda.
+- **Paketteki yinelenen rota adı yükseltmede testte durur:** rota adlarının tekilliği (`route:cache` aynı adı iki uçta
+  kabul etmez) paketsiz koşan çatı testindeydi; projenin kendi paketindeki çakışma ancak canlıda önbellek kurulurken
+  görülüyordu. Denetim kurulu paketleri yükleyen `ArchitectureTest`'e taşındı.
+
 ## 6.3.0 — 2026-12-12
 
 ### Eklendi

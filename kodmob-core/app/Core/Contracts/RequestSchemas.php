@@ -20,7 +20,7 @@ final class RequestSchemas
         'PUT /v1/seo/redirects/{id}' => 'App\Modules\Seo\Services\Redirects::schema',
         'POST /v1/push/subscribe' => 'App\Core\Push\PushSubscriptions::schema',
         'POST /v1/content/{type}/{id}/review' => 'App\Modules\Content\Http\AdminContentController::reviewSchema',
-        // 6.x boyunca eski adres (K68; 7.0'da kalkar).
+        // 1.x boyunca eski adres (K68; 2.0'da kalkar).
         'POST /v1/admin/content/{type}/{id}/review' => 'App\Modules\Content\Http\AdminContentController::reviewSchema',
         'PUT /v1/admin/site-pages/{name}' => 'App\Modules\Site\Http\LayoutsController::switchSchema',
         'POST /v1/auth/forgot' => 'App\Modules\Auth\Http\AuthController::forgotSchema',

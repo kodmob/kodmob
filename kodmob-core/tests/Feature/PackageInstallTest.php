@@ -100,7 +100,7 @@ class PackageInstallTest extends TestCase
     private function publish(string $version, string $body, ?string $sha = null): void
     {
         file_put_contents($this->catalog, json_encode(['tools' => [[
-            'key' => 'merhaba', 'label' => 'Merhaba', 'description' => 'Örnek', 'version' => $version, 'kodmob' => '>=2.4',
+            'key' => 'merhaba', 'label' => 'Merhaba', 'description' => 'Örnek', 'version' => $version, 'kodmob' => '>=1.0',
             'download' => 'https://paket.test/merhaba.zip', 'sha256' => $sha ?? hash('sha256', $body), 'verified' => true,
         ]]]));
         $this->download = $body;
@@ -148,7 +148,7 @@ class PackageInstallTest extends TestCase
     private function publishPaid(string $version, string $shell): void
     {
         file_put_contents($this->catalog, json_encode(['tools' => [[
-            'key' => 'merhaba', 'label' => 'Merhaba', 'description' => 'Ücretli örnek', 'version' => $version, 'kodmob' => '>=2.4',
+            'key' => 'merhaba', 'label' => 'Merhaba', 'description' => 'Ücretli örnek', 'version' => $version, 'kodmob' => '>=1.0',
             'download' => 'https://paket.test/merhaba-vitrin.zip', 'sha256' => hash('sha256', $shell), 'verified' => true,
             'commercial' => [
                 'price' => 1000, 'currency' => 'TRY', 'prices' => ['USD' => 20, 'EUR' => 20, 'GBP' => 5], 'period' => 'once',

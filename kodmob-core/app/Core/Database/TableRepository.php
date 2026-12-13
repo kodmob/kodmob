@@ -5,6 +5,7 @@ namespace App\Core\Database;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Http\ListQuery;
 use App\Core\Http\ListResult;
+use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -23,7 +24,10 @@ use Illuminate\Support\Facades\DB;
  *         protected function filterable(): array   { return ['status' => ['column' => 't.status', 'type' => 'in']]; }
  *     }
  *
- * SQL MySQL ve SQLite'ta (testler) aynı çalışacak biçimde yazılır.
+ * SQL MySQL ve SQLite'ta (testler) aynı çalışacak biçimde yazılır. Alt sınıf kayıt türünü bildirir
+ * (`@extends TableRepository<Brief>`): find / get / save o türü döndürür (statik analiz).
+ *
+ * @template TEntity of Entity
  */
 abstract class TableRepository
 {
@@ -37,7 +41,7 @@ abstract class TableRepository
     /** Öneksiz tablo adı, ör. `briefs`. */
     abstract protected function tableName(): string;
 
-    /** @return class-string<Entity> */
+    /** @return class-string<TEntity> */
     abstract protected function entityClass(): string;
 
     /** API sıralama anahtarı => SQL ifadesi. */
@@ -113,6 +117,7 @@ abstract class TableRepository
         return $this->t($this->tableName());
     }
 
+    /** @return TEntity|null */
     public function find(int $id): ?Entity
     {
         $row = $this->first("SELECT t.* FROM {$this->table()} t WHERE t.id = ?", [$id]);
@@ -120,12 +125,17 @@ abstract class TableRepository
         return $row ? $this->hydrate($row) : null;
     }
 
+    /** @return TEntity */
     public function get(int $id): Entity
     {
         return $this->find($id) ?? throw NotFoundException::for($this->tableName(), $id);
     }
 
-    /** Transaction içinde satırı kilitleyerek okur (MySQL; SQLite zaten tek yazıcılıdır). */
+    /**
+     * Transaction içinde satırı kilitleyerek okur (MySQL; SQLite zaten tek yazıcılıdır).
+     *
+     * @return TEntity
+     */
     public function getForUpdate(int $id): Entity
     {
         $row = $this->first("SELECT t.* FROM {$this->table()} t WHERE t.id = ?".$this->lockClause(), [$id]);
@@ -180,6 +190,10 @@ abstract class TableRepository
 
     // ------------------------------------------------------------------ yazma
 
+    /**
+     * @param  TEntity  $entity
+     * @return TEntity
+     */
     public function save(Entity $entity): Entity
     {
         $row = $entity->toRow();
@@ -199,9 +213,10 @@ abstract class TableRepository
 
     protected function t(string $name): string
     {
-        return $this->db->getTablePrefix().$name;
+        return ($this->db instanceof Connection ? $this->db->getTablePrefix() : '').$name;
     }
 
+    /** @return TEntity */
     protected function hydrate(array $row): Entity
     {
         $class = $this->entityClass();
@@ -234,7 +249,7 @@ abstract class TableRepository
 
     protected function lockClause(): string
     {
-        return in_array($this->db->getDriverName(), ['mysql', 'mariadb', 'pgsql'], true) ? ' FOR UPDATE' : '';
+        return in_array(Sql::driver($this->db), ['mysql', 'mariadb', 'pgsql'], true) ? ' FOR UPDATE' : '';
     }
 
     /** LIKE değeri: joker karakterler kaçırılır (Sql::like ile kullanılır). */
@@ -243,7 +258,11 @@ abstract class TableRepository
         return Sql::pattern($value);
     }
 
-    /** Sütun => değer eşitliğiyle tek kayıt. */
+    /**
+     * Sütun => değer eşitliğiyle tek kayıt.
+     *
+     * @return TEntity|null
+     */
     protected function findOneBy(array $criteria, bool $forUpdate = false): ?Entity
     {
         [$where, $params] = $this->criteria($criteria);
@@ -252,7 +271,7 @@ abstract class TableRepository
         return $row ? $this->hydrate($row) : null;
     }
 
-    /** @return list<Entity> */
+    /** @return list<TEntity> */
     protected function findBy(array $criteria, string $orderColumn = 'id', string $direction = 'ASC', int $limit = 0): array
     {
         [$where, $params] = $this->criteria($criteria);
@@ -299,7 +318,7 @@ abstract class TableRepository
 
             switch ($type) {
                 case 'in':
-                    $values = is_array($value) ? $value : array_values(array_filter(array_map('trim', explode(',', $value)), 'strlen'));
+                    $values = is_array($value) ? $value : array_values(array_filter(array_map('trim', explode(',', $value)), static fn (string $s): bool => $s !== ''));
                     if (! $values) {
                         break;
                     }
