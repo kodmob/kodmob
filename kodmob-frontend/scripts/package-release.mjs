@@ -132,7 +132,8 @@ const DIST = path.join(TV, 'dist');
 if (!fs.existsSync(path.join(DIST, 'km-manifest.json'))) fail('dist/km-manifest.json yok; derleme eksik.');
 const manifest = JSON.parse(fs.readFileSync(path.join(DIST, 'km-manifest.json'), 'utf-8'));
 // Sayfa kabukları _pages/<dil>/ altında (vite/site-urls.js SHELLS); varsayılan dilin ana sayfası olmalı.
-for (const required of [`_pages/${manifest.default || 'tr'}/index.html`, '.htaccess', 'panel/index.html']) {
+// Yönetimin kabuğu 6.0'dan beri /yonetim/'de (panel/'de yalnızca SDK kalır).
+for (const required of [`_pages/${manifest.default || 'tr'}/index.html`, '.htaccess', 'yonetim/index.html']) {
     if (!fs.existsSync(path.join(DIST, required))) fail(`dist/${required} yok; derleme eksik.`);
 }
 const PRODUCT = String(typeof manifest.profile === 'string' ? manifest.profile : manifest.profile?.name || 'kodmob').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'kodmob';

@@ -6,6 +6,18 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 1.1.1 — 2026-12-14
+
+### Düzeltildi
+
+- **Canlı paket yeniden alınıyor:** `node build.mjs` paketlemede "dist/panel/index.html yok" diye duruyordu; yönetimin
+  kabuğu 6.0'dan beri `/yonetim/`'de, denetim oraya bakıyor.
+
+### Eklendi
+
+- **Görevler 3.2.1 (paket):** yeni görev adresten planlı işiyle açılır (`?yeni=1&is=<işin anahtarı>&p_<ayar>=…&saat=…`;
+  modülün "Planlı oluştur" düğmesi). Olmayan iş yeniden denenirken son durumu korunur: iş kaldığı yerden sürer.
+
 ## 1.1.0 — 2026-12-14
 
 ### Eklendi
