@@ -74,7 +74,10 @@ export default defineConfig({
     lastUpdated: true,
     srcExclude: EXCLUDE,
     rewrites: { 'gelistirici/README.md': 'gelistirici/index.md' },
-    head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/kodmob/favicon.svg' }]],
+    head: [
+        ['link', { rel: 'icon', type: 'image/svg+xml', href: '/kodmob/favicon.svg' }],
+        ['link', { rel: 'preload', href: '/kodmob/fonts/GoogleSansFlex-Variable.woff2', as: 'font', type: 'font/woff2', crossorigin: '' }],
+    ],
     sitemap: { hostname: SITE },
     // Belgelerdeki `<ad>` gibi yer tutucular HTML etiketi değil, metin.
     markdown: { html: false, languageAlias: { njk: 'jinja' }, config: (md) => md.use(githubLinks).use(plainMustache) },

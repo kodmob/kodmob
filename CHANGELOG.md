@@ -12,10 +12,14 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
   çalıştırır. İlk taramada çıkan kullanılmayan içe aktarım ve değişkenler kalktı.
 - **Test kapsamı CI'da:** SQLite işi PHPUnit'i pcov ile çalıştırır, `app/`'in kapsam özeti işin sonuç sayfasında.
   Eşik yok: kapsam görünür olsun, düşen kapsam CI'yı durdurmasın.
-- **Keşfet'in sayfası:** [kodmob.github.io/kodmob-explore](https://kodmob.github.io/kodmob-explore/) yayımlanmış
-  modülleri (ne eklediği, kurulum komutu, fiyatı, uyumu), paketlerin sayfa bloklarını ve çatıyla gelen modülleri ve
-  blokları listeler; Keşfet deposunun CI'ı her katalog güncellemesinde yeniden üretir. Belgelerin üst menüsünde,
-  ana sayfasında ve README'lerde bağlantısı var.
+- **Keşfet'in sayfası:** [kodmob.github.io/kodmob-explore](https://kodmob.github.io/kodmob-explore/) bir vitrin:
+  modüller (ne eklediği, kurulum komutu, fiyatı, uyumu; ayrıntısı yan panelde), paketlerin ve çatının sayfa blokları,
+  çatıyla gelen modüller; arama, süzgeç ve sayfalama. Alpine.js ve Tailwind CSS, Kodmob'un yazı tipi ve paketlerin
+  panel ikonları. Keşfet deposunun CI'ı her katalog güncellemesinde verisini yeniden üretir. Belgelerin üst
+  menüsünde, ana sayfasında ve README'lerde bağlantısı var.
+- **Belgelerin ana sayfası yeniden:** "Gelecek burada. Yapay zekâ ile konuşabilen sistemler inşa edeceğiz." girişi,
+  Jarvis'in onay kartıyla çalıştığı örnek konuşma, yapay zekânın üç yeri (site, panel, kod), Keşfet ve 1.0 sözü
+  bölümleri; 1.0 öncesinin sürüm çizelgesi kalktı. Belgeler sitesinin yazı tipi panelinkiyle aynı (Google Sans Flex).
 
 ### Değişti
 

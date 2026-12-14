@@ -1,23 +1,6 @@
 ---
 layout: home
-
-hero:
-  name: Kodmob
-  text: Kurumsal site ve modern yönetim paneli, tek çatıda
-  tagline: Kimlik, roller, çok dil, SEO, yedek, görevler ve sistem sağlığı hazır; siz yalnızca projenize özgü kodu yazın. Paylaşımlı hostinge sunucuda derleme gerekmeden kurulur. Açık kaynak (AGPL-3.0).
-  actions:
-    - theme: brand
-      text: 15 dakikada ilk proje
-      link: /rehber/ilk-proje
-    - theme: alt
-      text: Ne yapmak istiyorsun?
-      link: /rehber/
-    - theme: alt
-      text: "Keşfet: modüller ve bloklar"
-      link: https://kodmob.github.io/kodmob-explore/
-    - theme: alt
-      text: GitHub
-      link: https://github.com/kodmob/kodmob
+description: Kodmob, yapay zekâ ile konuşabilen kurumsal siteler ve yönetim paneli için açık kaynak çatı (AGPL-3.0). Laravel 12, Vite, Alpine, Tailwind.
 
 features:
   - icon: { src: /ikon/panel.svg, width: 26, height: 26 }
@@ -37,10 +20,7 @@ features:
     details: Panelden sürükle-bırak bloklar, yerinde yazma, taslak ve yayın geçmişi. Blok yazmak bir block.json ve bir şablondur.
   - icon: { src: /ikon/araclar.svg, width: 26, height: 26 }
     title: İsteğe bağlı araçlar
-    details: Görevler, Harita, Mağaza (Stripe, PayTR), Rezervasyon, Bülten, Mesajlar, Kurumlar, Google / Apple / telefonla giriş, Jarvis asistanı, çok proje. Keşfet'ten kurulur, Araç Pazarı'ndan proje başına açılıp kapanır.
-  - icon: { src: /ikon/yapay.svg, width: 26, height: 26 }
-    title: Yapay zekâ ile geliştirmeye hazır
-    details: Asistan rehberi (CLAUDE.md / AGENTS.md), koddan üretilen sözleşme ve OpenAPI, niyet dosyasından içerik türü, WebMCP ile sitenin araçları ajanlara açık.
+    details: Mağaza (Stripe, PayTR), Rezervasyon, Bülten, Mesajlar, Kurumlar, Görevler, Harita, Google / Apple / SMS ile giriş, çok proje. Keşfet'ten kurulur, proje başına açılıp kapanır.
 ---
 
 ## Hızlı başlangıç
@@ -61,6 +41,8 @@ Alpine 3, Tailwind 4 ve Nunjucks; SQLite, MySQL / MariaDB ve PostgreSQL; tek kur
 Kodmob is an open source (AGPL-3.0) starter framework for company websites with a multi-user admin panel (Laravel 12 API,
 Vite + Alpine.js + Tailwind front end). It installs on shared hosting without a server-side build and ships users,
 roles, two-factor sign-in, an activity log, content types, multilingual URLs, SEO, backups, mail and SMS, background
-jobs, a page builder and optional tools (shop, bookings, newsletter, AI assistant). The panel and these docs are in
+jobs, a page builder and optional tools (shop, bookings, newsletter, messaging). It is built for systems that talk with
+AI: sites describe themselves to agents (WebMCP, llms.txt), the panel ships Jarvis, an assistant that works through
+approval cards, and every project carries an assistant guide (AGENTS.md) and a generated OpenAPI contract. The panel and these docs are in
 Turkish for now; English issues and pull requests are welcome.
 :::
