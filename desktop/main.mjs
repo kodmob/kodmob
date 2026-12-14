@@ -7,7 +7,8 @@
  *                         public_html          storage/  media/  onbellek/  yedekler/  masaustu.log
  *
  * Açılış: tek örnek → veri klasörü ve anahtarlar → (sürüm değiştiyse önce yedek) tablolar → PHP havuzu (php-pool.mjs,
- * yalnızca 127.0.0.1) → hiç kullanıcı yoksa kurulum sihirbazı → panel. Kapanış: havuz durur, günlük yedek.
+ * yalnızca 127.0.0.1) → hiç kullanıcı yoksa kurulum sihirbazı → panel. Açıkken dakikada bir `schedule:run` (cron'un
+ * karşılığı: planlı işler, temizlik). Kapanış: zamanlayıcı ve havuz durur, günlük yedek.
  * Projenin kancası: `proje.mjs` varsa (profilin desktop/proje.mjs'i) `baslat({ app, pencere, veri, env, ayar })`.
  */
 import { app, BrowserWindow, Menu, dialog, shell, ipcMain } from 'electron';
@@ -230,6 +231,24 @@ async function sunucuBaslat() {
     env = ortam(port);
     havuz = await startPool({ php: PHP, port, root: SITE, router: ROUTER, env, workers: 3, stdio: 'ignore' });
     log(`sunucu http://127.0.0.1:${port}`);
+    zamanlayiciBaslat();
+}
+
+/** Zamanlanmış görevler: dakikada bir `artisan schedule:run`; önceki tur bitmeden yenisi başlamaz, yalnızca hata günlüğe. */
+let zamanlayici = null;
+function zamanlayiciBaslat() {
+    if (zamanlayici) return;
+    let mesgul = false;
+    const tur = () => {
+        if (mesgul || !havuz) return;
+        mesgul = true;
+        execFile(PHP, ['artisan', 'schedule:run', '--no-ansi', '--no-interaction'], { cwd: CORE, env, windowsHide: true, timeout: 300_000 }, (err, stdout, stderr) => {
+            mesgul = false;
+            if (err) log(`schedule:run → HATA ${(stderr || stdout || err.message).trim().split('\n').slice(-3).join(' ')}`);
+        });
+    };
+    zamanlayici = setInterval(tur, 60_000);
+    setTimeout(tur, 10_000);
 }
 
 async function baslat() {
@@ -386,6 +405,7 @@ app.on('before-quit', async (e) => {
     if (kapaniyor) return;
     kapaniyor = true;
     e.preventDefault();
+    clearInterval(zamanlayici);
     havuz?.close();
     havuz = null;
     const gunluk = !ayar.sonYedek || Date.now() - Date.parse(ayar.sonYedek) > 20 * 3600_000;

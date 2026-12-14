@@ -20,6 +20,7 @@ test('satırda ilk işlem de `inline` ise iki kez girmez (yinelenen anahtar dü�
 test('ikiye kadar işlem satırda; tehlikeli ve genel Sil menüde', () => {
     assert.deepEqual(keys(inlineActions([{ key: 'edit' }, { key: 'delete', tone: 'danger' }, { key: 'km-hide' }], 'km-hide')), ['edit']);
     assert.deepEqual(keys(inlineActions([{ key: 'a' }, { key: 'b' }], 'km-hide')), ['a', 'b']);
+    assert.deepEqual(keys(inlineActions([{ key: 'a' }, { key: 'b', menu: true }], 'km-hide')), ['a']);
 });
 
 test('fazlasında birincil ve ilk vurgulu', () => {

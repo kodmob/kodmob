@@ -17,7 +17,7 @@
  *
  * Üç liste de dfGrid (ui/grid): arama, sekmeli süzgeç, sayfalama, mobilde kart.
  */
-import { href, navigate, replaceUrl } from './routes.js';
+import { hasRoute, href, navigate, replaceUrl } from './routes.js';
 import { api } from './api.js';
 import { toast } from '../ui/toast.js';
 import { confirmAction } from '../ui/confirm/confirm.js';
@@ -195,6 +195,9 @@ export function kmTools(route = {}) {
                     { key: 'state', type: 'tabs', label: t('grid.status'), options: Object.entries(STATE).map(([value, s]) => ({ value, label: s.label })) },
                 ],
                 rowActions: [
+                    // Aracın kendisine: yönetimdeki ve sitedeki sayfası (sunucunun `panel` / `site`'i; araç açıkken).
+                    { key: 'open-panel', label: t('tools.openPanel'), icon: 'arrow-right', menu: true, when: (r) => r.enabled && !!r.panel && hasRoute(r.panel) },
+                    { key: 'open-site', label: t('tools.openSite'), icon: 'external', menu: true, when: (r) => r.enabled && !!r.site },
                     { key: 'update', label: t('tools.update'), icon: 'download', tone: 'primary', inline: true, when: (r) => r.source === 'extension' && self.installable && !!self.updates[r.key] },
                     { key: 'uninstall', label: t('tools.uninstall'), icon: 'trash', tone: 'danger', when: (r) => r.added },
                     { key: 'remove-package', label: t('tools.removePackage'), icon: 'trash', tone: 'danger', when: (r) => r.source === 'extension' && self.installable },
@@ -269,6 +272,8 @@ export function kmTools(route = {}) {
                 case 'license': return this.installPackage(row, true);
                 case 'buy': return this.openPurchase(row);
                 case 'remove-package': return this.removePackage(row);
+                case 'open-panel': return navigate(href(row.panel));
+                case 'open-site': return window.open(row.site, '_blank', 'noopener');
                 case 'repository': return window.open(row.repository, '_blank', 'noopener');
                 case 'add':
                 case 'remove': return this.toggleBlock(block);

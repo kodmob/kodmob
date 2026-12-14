@@ -139,7 +139,8 @@ final class ListResult implements JsonSerializable
             ->limit($query->perPage)->offset($query->offset())->get()->all();
         $counts = [];
         foreach ($facets as $name => $column) {
-            $counts[$name] = $build($name)->reorder()->selectRaw($column.' as k, COUNT(*) as n')->groupByRaw($column)
+            // select(): temel sorgunun sütunları (ör. `s.*`) düşer; yoksa MySQL only_full_group_by GROUP BY'ı reddeder.
+            $counts[$name] = $build($name)->reorder()->select(DB::raw($column.' as k'), DB::raw('COUNT(*) as n'))->groupByRaw($column)
                 ->pluck('n', 'k')->mapWithKeys(static fn ($n, $k) => [(string) $k => (int) $n])->all();
         }
 

@@ -5,6 +5,7 @@ sihirbazı, otomatik yedek. `Kurulum.exe` olarak dağıtılır.
 
 Program; Electron penceresi, taşınabilir PHP 8.4 ve SQLite'tan oluşur. Hostinge gerek yok, veri kullanıcının
 bilgisayarında kalır.
+Program açıkken zamanlanmış görevleri (planlı işler, temizlik) dakikada bir kendisi çalıştırır; cron gerekmez.
 
 ## Gerekenler
 

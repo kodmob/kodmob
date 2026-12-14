@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Core\Http\ListQuery;
+use App\Core\Http\ListResult;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
@@ -13,6 +17,21 @@ class ListContractTest extends TestCase
     private function project(array $h, string $title, string $status = 'publish'): int
     {
         return $this->postJson('/v1/content/projects', ['status' => $status, 'i18n' => ['tr' => ['title' => $title, 'tagline' => 'Tarım', 'summary' => $title.' özeti']]], $h)->assertCreated()->json('id');
+    }
+
+    /** Sayım sorgusu temel sorgunun seçtiği sütunları taşımaz (MySQL only_full_group_by: `s.*` + GROUP BY reddedilir). */
+    public function test_facet_counts_ignore_the_base_select(): void
+    {
+        Schema::create('list_probe', static function ($t) {
+            $t->id();
+            $t->string('kind');
+        });
+        DB::table('list_probe')->insert([['kind' => 'a'], ['kind' => 'a'], ['kind' => 'b']]);
+        $list = ListResult::fromQuery(
+            static fn () => DB::table('list_probe as p')->leftJoin('list_probe as o', 'o.id', '=', 'p.id')->select('p.*'),
+            new ListQuery, ['id' => 'p.id'], 'id', [], ['kind' => 'p.kind'], key: 'p.id'
+        );
+        $this->assertSame(['a' => 2, 'b' => 1], $list->facets['kind'] ?? null);
     }
 
     public function test_paged_query_is_validated_and_capped(): void

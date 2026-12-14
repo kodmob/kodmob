@@ -42,6 +42,7 @@ abstract class Module
         'erasePersonalData' => Hooks\ErasesPersonalData::class,
         'boot' => Hooks\Boots::class,
         'schedule' => Hooks\Schedules::class,
+        'plannedActions' => Hooks\ProvidesPlannedActions::class,
     ];
 
     /**

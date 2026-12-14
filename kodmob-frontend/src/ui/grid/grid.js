@@ -40,7 +40,8 @@
  *   columnFilters true: her sütun türüne göre süzgeç olur (tarih aralık, sayı en az / en çok, metin seçim; grid-filters.js);
  *               sütunda filter: false, filterKey, filterLabel, filterFormat. Bellek içi kaynakta localSource(…, { autoFacets: true })
  *               select seçenekleri verilmezse sunucunun `facets` sayılarından üretilir.
- *   rowActions  [{ key, label, icon, tone: 'primary' | 'secondary' | 'ghost' | 'danger', can, when: (row) => bool, primary, inline }]
+ *   rowActions  [{ key, label, icon, tone: 'primary' | 'secondary' | 'ghost' | 'danger', can, when: (row) => bool, primary, inline, menu }]
+ *               (`menu: true`: yalnızca "⋮" menüsünde)
  *   bulkActions [{ key, label, icon, tone, can, when }]  "Seç" ile seçilen satırlara (grid-bulk olayı; `when()`
  *               false ise görünmez). Yapılacak toplu iş
  *               yoksa "Seç" görünmez; silme yetkisi varsa menüde genel "Seçilenleri Sil" de çıkar.

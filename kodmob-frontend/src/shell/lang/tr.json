@@ -1044,6 +1044,8 @@
     "update": "Güncelle",
     "uninstall": "Projeden çıkar",
     "removePackage": "Paketi kaldır",
+    "openPanel": "Yönetimde aç",
+    "openSite": "Sitede gör",
     "nothingToAdd": "Eklenecek araç yok",
     "nothingToAddText": "Çatının bütün araçları bu projede kurulu; Keşfet kataloğunda da yeni paket yok.",
     "icon": "Simge",

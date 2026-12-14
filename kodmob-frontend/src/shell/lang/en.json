@@ -1044,6 +1044,8 @@
     "update": "Update",
     "uninstall": "Remove from project",
     "removePackage": "Uninstall package",
+    "openPanel": "Open in admin",
+    "openSite": "View on site",
     "nothingToAdd": "No tools to add",
     "nothingToAddText": "Every framework tool is installed in this project, and there's nothing new in the Discover catalog.",
     "icon": "Icon",

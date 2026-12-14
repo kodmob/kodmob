@@ -6,6 +6,8 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 1.1.0 — 2026-12-14
+
 ### Eklendi
 
 - **JS denetimi:** `npm run lint` (ESLint, önerilen kurallar; `kodmob-frontend/eslint.config.js`); CI ve sürüm aracı
@@ -20,6 +22,21 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 - **Belgelerin ana sayfası yeniden:** "Gelecek burada. Yapay zekâ ile konuşabilen sistemler inşa edeceğiz." girişi,
   Jarvis'in onay kartıyla çalıştığı örnek konuşma, yapay zekânın üç yeri (site, panel, kod), Keşfet ve 1.0 sözü
   bölümleri; 1.0 öncesinin sürüm çizelgesi kalktı. Belgeler sitesinin yazı tipi panelinkiyle aynı (Google Sans Flex).
+- **Araç Pazarı'ndan araca:** kurulu ve açık aracın "⋮" menüsünde "Yönetimde aç" (ilk panel sayfası) ve "Sitede gör"
+  (varsayılan dildeki ilk site sayfası). `/api/v1/tools` her araç için `panel` (sayfa anahtarı) ve `site` (adres)
+  döndürür. Tablonun satır işleminde `menu: true`: işlem satıra çıkmaz, yalnızca "⋮" menüsündedir.
+- **Planlanabilir işler (kanca):** modül, kişinin bir zamana ya da tekrara bağlayabileceği işlerini bildirir
+  (`plannedActions()`, `Core\Hooks\ProvidesPlannedActions`; `Core\Planning\PlannedAction`, `PlannedResult`). Çatı
+  yalnızca sözleşmedir: listeyi, yetki süzmesini ve bir turluk çalıştırmayı verir (`Core\Planning\PlannedActions`);
+  saklayan ve zamanlayan planlayıcı pakettir (Görevler). Uzun iş durumunu taşır (`running`), `local: true` iş
+  yalnızca yerel kurulumda çalışır. Kancayı kullanan paket `kodmob >=1.1` ister.
+- **Zamanlanmış görevler yerelde de:** `npm start` ve masaüstü programı açıkken dakikada bir `schedule:run`
+  çalıştırır (sunucuda cron'un yaptığı; planlı işler, kuyruk, temizlik). `KM_SCHEDULE=0` yerel sunucuda kapatır.
+- **Görevler 3.2.0 (paket):** planlı iş: görev açık modüllerin işlerinden birini ayarlarıyla taşır, gün ve saatinde
+  kendiliğinden yapılır (dakikalık zamanlanmış görev); sonuç görevin yorumuna yazılır, olmayan iş iki kez yeniden
+  denenir, üçüncüde açana bildirim. Tekrar (her gün, birkaç günde bir, haftanın günleri): görev bitince sıradaki aynı
+  saatle açılır, geride kalan zamanlar atlanır. Formda teslim saati; pano, liste ve takvimde planlı işin durumu.
+  Çatı 1.0'da planlı iş görünmez, tekrar çalışır.
 
 ### Değişti
 
@@ -55,6 +72,9 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ### Düzeltildi
 
+- MySQL'de sekme sayısı olan listeler (ör. Şikâyetler) "Veritabanı işlemi tamamlanamadı" veriyordu: sayım sorgusu
+  temel sorgunun seçtiği sütunları (`s.*`) taşıyordu, `only_full_group_by` reddediyordu. `ListResult::fromQuery`
+  sayımda seçimi yeniden kurar.
 - Uçtan uca testlerde panele giriş yavaş makinede 20 sn'de düşüyordu: giriş sayfasından dönüş ve kabuğun açılışı ayrı
   beklenir (45 sn), düşerse hangi aşama olduğu yazar.
 - Uçtan uca testte onay penceresinin düğmesi pencerenin içinde aranır (app fotoğrafı kaldırma, geçiş anahtarı silme):

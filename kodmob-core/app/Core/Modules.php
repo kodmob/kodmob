@@ -3,6 +3,7 @@
 namespace App\Core;
 
 use App\Core\Content\ContentType;
+use App\Core\Content\Locales;
 use App\Core\Extensions\Extensions;
 use App\Core\Extensions\ToolManifest;
 use App\Core\Hooks\ProvidesContentTypes;
@@ -183,7 +184,8 @@ final class Modules
      * Paketlerde kaynak (`extension`), sürüm, yazar, lisans da. `requires` / `dependents`: takıldığı ve ona
      * takılan modüller; `waiting`: bu projede kapatılmamış ama takıldığı modül kapalı olduğu için çalışmıyor.
      * `added`: panelden eklendi (profilde yok; panelden çıkarılabilir). `pages`: derlemede sitede sayfası (rota adları;
-     * araç kapalıyken 404).
+     * araç kapalıyken 404). `panel`: paketin menüdeki ilk panel sayfasının anahtarı, `site`: sitedeki ilk sayfasının
+     * varsayılan dildeki adresi (Araç Pazarı › Yönetimde aç / Sitede gör; yoksa boş).
      *
      * @return list<array<string,mixed>>
      */
@@ -193,12 +195,28 @@ final class Modules
         $on = self::keys();
         $off = ModuleState::disabled();
         $added = ModuleState::added();
-        $pages = [];
+        $tools = Extensions::loaded();
+        $locale = Locales::default();
+        $pages = $site = [];
         foreach ((array) (SiteManifest::data()['routes'] ?? []) as $route) {
             if (! empty($route['module'])) {
                 $pages[(string) $route['module']][(string) $route['name']] = true;
+                if (($route['locale'] ?? '') === $locale && is_string($route['path'] ?? null)) {
+                    $site[(string) $route['module']] ??= $route['path'];
+                }
             }
         }
+        $panel = static fn (?ToolManifest $tool) => (string) (array_values(array_filter($tool->panelPages ?? [], static fn ($p) => ($p['menu'] ?? true) !== false))[0]['key'] ?? '');
+        $sitePath = static function (?ToolManifest $tool) use ($locale): string {
+            foreach ($tool->sitePages ?? [] as $route) {
+                $path = $route['paths'][$locale] ?? null;
+                if (is_string($path) && ! str_contains($path, ':') && empty($route['dynamic'])) {
+                    return rtrim(SiteManifest::home($locale), '/').'/'.ltrim($path, '/');
+                }
+            }
+
+            return '';
+        };
 
         return array_values(array_map(static fn (ModuleDescriptor $m) => [
             'key' => $m->key, 'label' => $m->label, 'description' => $m->description, 'kind' => $m->kind->value,
@@ -207,6 +225,8 @@ final class Modules
             'waiting' => in_array($m->key, $installed, true) && ! in_array($m->key, $off, true) && ! in_array($m->key, $on, true),
             'added' => in_array($m->key, $added, true) && $m->framework(),
             'pages' => array_keys($pages[$m->key] ?? []),
+            'panel' => $panel($tools[$m->key] ?? null),
+            'site' => $site[$m->key] ?? $sitePath($tools[$m->key] ?? null),
         ] + ($m->framework() ? [] : ['version' => $m->version, 'author' => $m->author, 'license' => $m->license, 'homepage' => $m->homepage]), self::optional()));
     }
 

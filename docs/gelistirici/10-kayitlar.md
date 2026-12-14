@@ -104,7 +104,13 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
 - E-posta: `Core\Mail\SendMail::to($adres, new SiteMail(…), 'tür')`. Panel kullanıcısına giden alıcının panel dilinde:
   `UiLanguage::using($dil = UiLanguage::of($user), fn () => new SiteMail(MessageCatalog::text('Konu'), […],
   mailLocale: $dil))` (adresle girilen alıcıda `UiLanguage::ofEmail()`); ziyaretçiye giden sitenin sözlüğünden.
-- Zamanlanmış görev: `Core\Jobs\Scheduler::define()` ya da modülün `schedule()`'ı (alt siteler aynı listeyi çalıştırır)
+- Zamanlanmış görev: `Core\Jobs\Scheduler::define()` ya da modülün `schedule()`'ı (alt siteler aynı listeyi çalıştırır).
+  Sunucuda cron çalıştırır; `npm start` ve masaüstü programı açıkken dakikada bir kendileri (`KM_SCHEDULE=0` kapatır)
+- Planlanabilir iş (1.1; kişinin bir zamana ya da tekrara bağladığı iş, ör. "videoyu paylaş"): modülün
+  `plannedActions()`'ı (`Core\Hooks\ProvidesPlannedActions`) `Core\Planning\PlannedAction` listesi döndürür; iş bir turda
+  `PlannedResult::done | running($state) | failed` verir, uzun iş durumunu taşır. Çatı yalnızca sözleşmedir
+  (`Core\Planning\PlannedActions`: liste, yetki süzmesi, `run()`); saklayan ve zamanlayan planlayıcı pakettir (Görevler).
+  `local: true` iş yalnızca yerel kurulumda (masaüstü, localhost) çalışır. Paketin aralığı `>=1.1`
 - Rezervasyonlu tür: `Modules\Commerce\Booking\Bookable` (`bookingProfile()`: birim person | day | fixed | night, özellikler,
   sayfa bölümleri); alanlar `BookingFields`, sitedeki çıktı `BookingView`; `kodmob:module … --bookable=<birim>`
 - Yasal belge (gizlilik, KVKK, sözleşme…): `kodmob-frontend/src/legal/<ad>/` (`doc.json`: grup, `module`, adresler; `<dil>.html`
