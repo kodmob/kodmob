@@ -25,7 +25,7 @@ final class SiteCommand extends Command
 
     protected $description = 'Alt siteler: list, create, migrate, remove, export';
 
-    public function handle()
+    public function handle(): int
     {
         $action = (string) $this->argument('action');
         $key = $this->argument('key');

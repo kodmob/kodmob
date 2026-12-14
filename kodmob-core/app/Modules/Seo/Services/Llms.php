@@ -40,8 +40,6 @@ final class Llms
         }
         $m = $router->manifest();
         $site = rtrim((string) $m['siteUrl'], '/');
-        $noindex = SeoMeta::noindexSet();
-        $pages = PageMeta::all();
         $intro = trim((string) Seo::setting('seo.llms_intro'));
         [$homeTitle, $homeDescription] = PageMeta::defaults($router, self::route($m, 'home', Locales::default()) ?? []);
 
@@ -51,79 +49,94 @@ final class Llms
             $out[] = '';
         }
 
-        $routes = SiteManifest::pageRoutes();
+        $noindex = SeoMeta::noindexSet();
+        $pages = PageMeta::all();
         foreach (Locales::active() as $locale) {
-            [$pagesTitle, $blogTitle] = self::HEAD[$locale] ?? self::HEAD['en'];
-            $language = (string) (Languages::find($locale)['native'] ?? $locale);
-            $out[] = '## '.$language;
-            $out[] = '';
-            $out[] = '### '.$pagesTitle;
-            foreach ($m['routes'] as $route) {
-                if ($route['locale'] !== $locale || empty($route['path']) || empty($route['sitemap']) || ! empty($pages[$route['name']][$locale]['noindex']) || Renderer::routeOff($route)) {
-                    continue;
-                }
-                [$title, $description] = PageMeta::defaults($router, $route);
-                $o = $pages[$route['name']][$locale] ?? [];
-                $out[] = '- ['.(($o['title'] ?? '') ?: $title).']('.$site.$route['path'].')'.((($o['description'] ?? '') ?: $description) !== '' ? ': '.(($o['description'] ?? '') ?: $description) : '');
-            }
-            $out[] = '';
-
-            // Kendi sayfası olan türler (ör. projeler); bölüm başlığı kayıt listesinin adı (derlemenin metinleri).
-            $records = [];
-            foreach (Types::paged() as $kind => $type) {
-                $items = array_filter($type->publicList($locale), static fn ($p) => ! isset($noindex[$kind.':'.$p['id']]));
-                if (! $items) {
-                    continue;
-                }
-                $records[$kind] = $items;
-                $list = (string) (self::route($m, $routes[$kind], $locale)['fallback'] ?? '');
-                $out[] = '### '.($m['strings'][$locale]['lists'][$list] ?? $m['strings'][$locale][$list] ?? $type->labels()[0]);
-                foreach ($items as $p) {
-                    $seo = SeoContent::resolve($kind, $p, $locale);
-                    $out[] = '- ['.$p['title'].']('.$site.$router->url($routes[$kind], $locale, (string) $p['slug']).'): '.$seo['description'];
-                }
-                $out[] = '';
-            }
-
-            $posts = DB::table('posts')->whereNull('deleted_at')->where('status', 'publish')->where('published_at', '<=', Clock::now())->where('locale', $locale)->orderByDesc('published_at')->get();
-            $posts = $posts->filter(static fn ($p) => ! isset($noindex['post:'.$p->id]));
-            if ($posts->isNotEmpty()) {
-                $out[] = '### '.$blogTitle;
-                foreach ($posts as $p) {
-                    $description = $p->excerpt !== '' ? $p->excerpt : Text::words(Text::stripTags((string) $p->html), 30, '…');
-                    $out[] = '- ['.$p->title.']('.$site.$router->url('post', $locale, (string) $p->slug).'): '.$description;
-                }
-                $out[] = '';
-            }
-
-            if ($full) {
-                foreach ($records as $kind => $items) {
-                    foreach ($items as $p) {
-                        $text = Types::page($kind)?->llmsText($p) ?? ['title' => (string) $p['title'], 'paragraphs' => []];
-                        $out[] = '---';
-                        $out[] = '';
-                        $out[] = '#### '.$text['title'];
-                        $out[] = $site.$router->url($routes[$kind], $locale, (string) $p['slug']);
-                        $out[] = '';
-                        foreach ($text['paragraphs'] as $paragraph) {
-                            $out[] = trim($paragraph);
-                            $out[] = '';
-                        }
-                    }
-                }
-                foreach ($posts as $p) {
-                    $out[] = '---';
-                    $out[] = '';
-                    $out[] = '#### '.$p->title;
-                    $out[] = $site.$router->url('post', $locale, (string) $p->slug).' · '.substr((string) $p->published_at, 0, 10);
-                    $out[] = '';
-                    $out[] = self::markdown((string) $p->html);
-                    $out[] = '';
-                }
-            }
+            array_push($out, ...self::section($router, $site, $locale, $full, $noindex, $pages));
         }
 
         return rtrim(implode("\n", $out))."\n";
+    }
+
+    /**
+     * Bir dilin bölümü: sayfalar, kendi sayfası olan türlerin kayıtları (bölüm başlığı kayıt listesinin adı), blog;
+     * `$full`'da kayıtların ve yazıların metni de.
+     *
+     * @param  array<string,true>  $noindex
+     * @param  array<string,array<string,array>>  $pages  sayfa → dil → SEO düzenlemesi
+     * @return list<string>
+     */
+    private static function section(Router $router, string $site, string $locale, bool $full, array $noindex, array $pages): array
+    {
+        $m = $router->manifest();
+        $routes = SiteManifest::pageRoutes();
+        [$pagesTitle, $blogTitle] = self::HEAD[$locale] ?? self::HEAD['en'];
+        $out = ['## '.(string) (Languages::find($locale)['native'] ?? $locale), '', '### '.$pagesTitle];
+        foreach ($m['routes'] as $route) {
+            if ($route['locale'] !== $locale || empty($route['path']) || empty($route['sitemap']) || ! empty($pages[$route['name']][$locale]['noindex']) || Renderer::routeOff($route)) {
+                continue;
+            }
+            [$title, $description] = PageMeta::defaults($router, $route);
+            $o = $pages[$route['name']][$locale] ?? [];
+            $out[] = '- ['.(($o['title'] ?? '') ?: $title).']('.$site.$route['path'].')'.((($o['description'] ?? '') ?: $description) !== '' ? ': '.(($o['description'] ?? '') ?: $description) : '');
+        }
+        $out[] = '';
+
+        $records = [];
+        foreach (Types::paged() as $kind => $type) {
+            $items = array_filter($type->publicList($locale), static fn ($p) => ! isset($noindex[$kind.':'.$p['id']]));
+            if (! $items) {
+                continue;
+            }
+            $records[$kind] = $items;
+            $list = (string) (self::route($m, $routes[$kind], $locale)['fallback'] ?? '');
+            $out[] = '### '.($m['strings'][$locale]['lists'][$list] ?? $m['strings'][$locale][$list] ?? $type->labels()[0]);
+            foreach ($items as $p) {
+                $seo = SeoContent::resolve($kind, $p, $locale);
+                $out[] = '- ['.$p['title'].']('.$site.$router->url($routes[$kind], $locale, (string) $p['slug']).'): '.$seo['description'];
+            }
+            $out[] = '';
+        }
+
+        $posts = DB::table('posts')->whereNull('deleted_at')->where('status', 'publish')->where('published_at', '<=', Clock::now())->where('locale', $locale)->orderByDesc('published_at')->get();
+        $posts = $posts->filter(static fn ($p) => ! isset($noindex['post:'.$p->id]));
+        if ($posts->isNotEmpty()) {
+            $out[] = '### '.$blogTitle;
+            foreach ($posts as $p) {
+                $description = $p->excerpt !== '' ? $p->excerpt : Text::words(Text::stripTags((string) $p->html), 30, '…');
+                $out[] = '- ['.$p->title.']('.$site.$router->url('post', $locale, (string) $p->slug).'): '.$description;
+            }
+            $out[] = '';
+        }
+
+        return $full ? [...$out, ...self::fullText($router, $site, $locale, $records, $posts->all())] : $out;
+    }
+
+    /**
+     * llms-full.txt: kayıtların (türün `llmsText` kancası) ve yazıların metni, adresiyle.
+     *
+     * @param  array<string,array>  $records  tür → kayıtlar
+     * @param  array<int,object>  $posts
+     * @return list<string>
+     */
+    private static function fullText(Router $router, string $site, string $locale, array $records, array $posts): array
+    {
+        $routes = SiteManifest::pageRoutes();
+        $out = [];
+        foreach ($records as $kind => $items) {
+            foreach ($items as $p) {
+                $text = Types::page($kind)?->llmsText($p) ?? ['title' => (string) $p['title'], 'paragraphs' => []];
+                array_push($out, '---', '', '#### '.$text['title'], $site.$router->url($routes[$kind], $locale, (string) $p['slug']), '');
+                foreach ($text['paragraphs'] as $paragraph) {
+                    array_push($out, trim($paragraph), '');
+                }
+            }
+        }
+        foreach ($posts as $p) {
+            array_push($out, '---', '', '#### '.$p->title, $site.$router->url('post', $locale, (string) $p->slug).' · '.substr((string) $p->published_at, 0, 10), '', self::markdown((string) $p->html), '');
+        }
+
+        return $out;
     }
 
     /** Basit HTML → Markdown (başlıklar, listeler, bağlantılar, vurgular). */

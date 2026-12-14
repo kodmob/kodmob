@@ -21,7 +21,7 @@ final class DeployCommand extends Command
 
     protected $description = 'Canlıya yüklemeden sonra: tablolar ve derlenenler, ardından denetim (--check: yalnızca denetim)';
 
-    public function handle()
+    public function handle(): int
     {
         $json = (bool) $this->option('json');
         $applied = null;

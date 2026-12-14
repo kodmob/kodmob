@@ -15,7 +15,7 @@ final class CspCommand extends Command
 
     protected $description = 'İçerik Güvenliği Politikasını modüllerin dış kaynaklarıyla eşitler';
 
-    public function handle()
+    public function handle(): void
     {
         $result = Csp::sync();
         $this->line($result['policy']);

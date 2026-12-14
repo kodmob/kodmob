@@ -1,4 +1,5 @@
-# Tek depo CI: backend (pint + Larastan + PHPUnit; SQLite, MySQL ve PostgreSQL matrisi) ve ön yüz (birim + uçtan uca).
+# Tek depo CI: backend (pint + Larastan + PHPUnit; SQLite, MySQL ve PostgreSQL matrisi; SQLite işinde test kapsamı)
+# ve ön yüz (birim + uçtan uca).
 # Uçtan uca testler <depo>/.e2e'de kendi SQLite veritabanı ve 8091 portuyla çalışır.
 name: CI
 
@@ -40,7 +41,7 @@ jobs:
           php-version: '8.4'
           extensions: gd, intl, mbstring, pdo_sqlite, sqlite3, pdo_mysql, pdo_pgsql, zip
           tools: composer
-          coverage: none
+          coverage: ${{ matrix.db == 'sqlite' && 'pcov' || 'none' }}
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: cp .env.example .env && php artisan key:generate --force
       - name: Veritabanı (${{ matrix.db }})
@@ -51,10 +52,17 @@ jobs:
           esac
       - run: vendor/bin/pint --test
         if: matrix.db == 'sqlite'
-      # Statik analiz (Larastan, seviye 5; eski uyarı listesi phpstan-baseline.neon boş).
+      # Statik analiz (Larastan, seviye 6; dizi değer türü hariç; eski uyarı listesi phpstan-baseline.neon boş).
       - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
         if: matrix.db == 'sqlite'
       - run: vendor/bin/phpunit
+        if: matrix.db != 'sqlite'
+      # Test kapsamı (pcov, app/; eşik yok, görünür olsun diye): özet işin sonuç sayfasına yazılır.
+      - name: PHPUnit ve test kapsamı
+        if: matrix.db == 'sqlite'
+        run: |
+          vendor/bin/phpunit --coverage-text=coverage.txt --only-summary-for-coverage-text
+          { echo '### Test kapsamı (kodmob-core/app)'; echo '```'; cat coverage.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   frontend:
     runs-on: ubuntu-latest
@@ -79,6 +87,9 @@ jobs:
           cache: npm
           cache-dependency-path: kodmob-frontend/package-lock.json
       - run: npm ci
+        working-directory: kodmob-frontend
+      # JS denetimi (ESLint, önerilen kurallar; kodmob-frontend/eslint.config.js).
+      - run: npm run lint
         working-directory: kodmob-frontend
       - run: npm test
         working-directory: kodmob-frontend

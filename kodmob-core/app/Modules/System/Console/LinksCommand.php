@@ -18,7 +18,7 @@ final class LinksCommand extends Command
 
     protected $description = 'Çoklu dil ve bağlantı denetimi (hata varsa 1 döner; paketten önce)';
 
-    public function handle()
+    public function handle(): int
     {
         try {
             LinkChecker::run(false);

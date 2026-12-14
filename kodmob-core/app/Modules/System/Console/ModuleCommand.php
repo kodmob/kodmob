@@ -23,7 +23,7 @@ final class ModuleCommand extends Command
 
     protected $description = 'Yeni içerik türü iskeleti: tür sınıfı, kayıt, panel menüsü, test';
 
-    public function handle()
+    public function handle(): int
     {
         $name = $this->argument('name');
         $frontend = (string) $this->option('frontend') ?: dirname(base_path()).DIRECTORY_SEPARATOR.'kodmob-frontend';

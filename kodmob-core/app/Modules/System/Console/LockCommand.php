@@ -14,7 +14,7 @@ final class LockCommand extends Command
 
     protected $description = 'Projede kurulu çatı sürümünü işaretler (kodmob.lock.json)';
 
-    public function handle()
+    public function handle(): int
     {
         try {
             $framework = FrameworkFiles::load($this->frameworkRoot());

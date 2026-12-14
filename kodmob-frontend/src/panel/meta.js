@@ -190,16 +190,6 @@ export function defaultMenu() {
     return GROUPS.map((g) => ({ ...g, items: PAGES.filter((p) => p.group === g.key && !p.hidden && p.menu !== false).map((p) => p.key) })).filter((g) => g.items.length);
 }
 
-/**
- * Kullanıcının menüsü: rolün menüsü (yoksa varsayılan), yetkisi olmayan sayfalar ve boş
- * gruplar çıkarılmış. `can`: (yetki) => bool.
- */
-export function buildMenu(roleMenu, can) {
-    return (roleMenu?.length ? roleMenu : defaultMenu())
-        .map((g) => ({ key: g.key, label: g.label, bottom: !!GROUPS.find((d) => d.key === g.key)?.bottom, items: (g.items || []).map(pageByKey).filter((p) => p && !p.app && can(p.can)) }))
-        .filter((g) => g.items.length);
-}
-
 /** Mobil alt menü adayları (ilk dört yetkili sayfa; sonuncusu çekmeceyi açar). Modülün sayfası kapalıysa yoktur. */
 export const BOTTOM_CANDIDATES = [
     { ...BY_KEY.get('overview'), label: t('bottom.overview') },

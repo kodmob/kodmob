@@ -79,24 +79,6 @@ final class CausalContext
         return self::$current;
     }
 
-    public static function toActionContext(): ActionContext
-    {
-        $c = self::current();
-
-        return new ActionContext(
-            actorType: $c['actor_type'],
-            actorId: $c['actor_id'],
-            deviceId: $c['device_id'],
-            ticketJti: $c['ticket_jti'],
-            traceId: $c['trace_id'],
-            causalParentId: $c['causal_parent_id'],
-            accessMode: $c['access_mode'],
-            scopes: $c['scopes'],
-            userId: $c['user_id'],
-            stepUpVerified: $c['step_up_verified'],
-        );
-    }
-
     public static function reset(): void
     {
         self::$current = null;

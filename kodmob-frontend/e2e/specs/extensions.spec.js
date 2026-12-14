@@ -4,7 +4,7 @@
  * projenin ayarını okur, Araç Pazarı'nda "Paket" olarak görünür ve kapatılınca menüden kalkar.
  */
 import { test, expect } from '@playwright/test';
-import { confirmYes, consoleErrors, gridRow, login, openFromMenu, rowAction } from '../helpers.js';
+import { confirmYes, consoleErrors, gridRow, login, openFromMenu } from '../helpers.js';
 
 test.skip(['starter', 'shop', 'tools'].includes(process.env.E2E_MODE), 'örnek paket yalnızca tam derlemede (--starter / --shop / --tools paketsiz)');
 

@@ -35,7 +35,7 @@ Mimarinin kuralları [CLAUDE.md](CLAUDE.md)'de (yapay zekâ araçları da onu ok
 
 ```bash
 cd kodmob-core && vendor/bin/pint && vendor/bin/phpstan analyse --memory-limit=1G && php artisan test
-cd kodmob-frontend && npm test && npm run e2e
+cd kodmob-frontend && npm test && npm run lint && npm run e2e
 ```
 
 Değişiklik kullanıcıya görünüyorsa `CHANGELOG.md`'nin **Yayımlanmadı** bölümüne bir satır, geliştiriciyi
@@ -60,7 +60,7 @@ Kabul: çekme isteği şablonundaki CLA kutusunu işaretleyin ya da commit'lerin
 
 **English:** issues and pull requests are welcome. Please open an issue before large changes, keep pull requests
 small, add tests (they must pass on SQLite, MySQL and PostgreSQL) and run `pint`, `phpstan`, `php artisan test`,
-`npm test` and `npm run e2e` before submitting. UI texts, comments and docs are in Turkish; English issues are fine.
+`npm test`, `npm run lint` and `npm run e2e` before submitting. UI texts, comments and docs are in Turkish; English issues are fine.
 Security issues: see [SECURITY.md](SECURITY.md). Every contribution is accepted under the
 [Contributor License Agreement](CLA.md): contributions are unpaid and create no royalty, revenue or patent share;
 contributors use Kodmob under the same AGPL-3.0 terms as everyone; the copyright holder may also release contributions

@@ -2,27 +2,18 @@
 
 namespace App\Modules\Site\Render;
 
-use App\Core\Content\ContentRepository;
-use App\Core\Content\ContentType;
 use App\Core\Content\Languages;
-use App\Core\Content\MediaPayload;
 use App\Core\Content\PageCache;
-use App\Core\Content\Record;
 use App\Core\Content\SlugHistory;
 use App\Core\Content\Types;
 use App\Core\Modules;
-use App\Core\Support\Clock;
-use App\Core\Support\SiteManifest;
 use App\Core\Support\Text;
-use App\Modules\Blog\BlogPosts;
 use App\Modules\Content\PageData;
 use App\Modules\Content\PageTexts;
 use App\Modules\Seo\Seo;
 use App\Modules\Seo\Services\Llms;
-use App\Modules\Seo\Services\PageMeta;
 use App\Modules\Seo\Services\SeoContent;
 use App\Modules\Seo\Services\SeoHead;
-use App\Modules\Seo\Services\SeoMeta;
 use App\Modules\Site\Blocks\BlockLibrary;
 use App\Modules\Site\Blocks\Layouts;
 use App\Modules\Site\Blocks\ZoneSsr;
@@ -30,7 +21,6 @@ use App\Modules\Site\Legal\LegalSsr;
 use App\Modules\Site\Pages\PageSwitch;
 use App\Modules\Site\Pages\PageType;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Sayfa kabuğunu (dist'teki HTML) içerikle tamamlar: veri sayfaya JSON olarak
@@ -48,6 +38,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class Renderer
 {
+    use SiteFeeds;
+
     private const DATA_TAG = '<script type="application/json" id="km-data">null</script>';
 
     /** Site haritasının parçası başına kayıt (dil başına bir adres: 10 dile kadar 50 bin adres sınırının altında). */
@@ -91,7 +83,7 @@ final class Renderer
         if (! empty($data['notFound']) && isset($match['or'])) {
             // Son kalıplar zinciri (Router::findLast): adresi değişmiş kayıt sıradakine düşmeden yeni adresine.
             if (! empty($route['last']) && ! empty($route['dynamic'])) {
-                $moved = SlugHistory::resolve((string) $route['dynamic'], $match['locale'], $match['slug'], fn (string $locale, string $slug) => $this->router->url($route['name'], $locale, $slug));
+                $moved = $this->moved($match);
                 if (isset($moved['location'])) {
                     return [301, '', ['Location' => $moved['location']]];
                 }
@@ -112,9 +104,7 @@ final class Renderer
         }
 
         if (! empty($data['notFound'])) {
-            $resolved = ! empty($route['dynamic'])
-                ? SlugHistory::resolve((string) $route['dynamic'], $match['locale'], $match['slug'], fn (string $locale, string $slug) => $this->router->url($route['name'], $locale, $slug))
-                : null;
+            $resolved = ! empty($route['dynamic']) ? $this->moved($match) : null;
             if (isset($resolved['location'])) {
                 return [301, '', ['Location' => $resolved['location']]];
             }
@@ -124,20 +114,7 @@ final class Renderer
             }
             $route = $match['route'];
             $layouts = $this->layouts((string) $route['name'], $preview);
-            $data = PageData::build('notFound', $match['locale']);
-            $status = isset($resolved['gone']) ? 410 : 404;
-            if ($status === 410) {
-                // 404 sayfası "içerik kaldırıldı" metniyle.
-                $data['gone'] = true;
-            }
-            // Kayıt başka dillerde var: 404 sayfasında "şu dillerde mevcut" (dil seçici de bunlara gider).
-            if (! empty($resolved['available'])) {
-                $data['available'] = array_map(
-                    static fn (string $code, string $href) => ['code' => $code, 'label' => (string) (Languages::find($code)['native'] ?? $code), 'url' => $href],
-                    array_keys($resolved['available']),
-                    $resolved['available']
-                );
-            }
+            [$data, $status] = self::notFoundData($match['locale'], $resolved);
         }
 
         // Çalışma anında eklenen sayfa (ModulePages: modülün sayfası ya da paketin yasal belgesi): kabuk ortak derlendi.
@@ -145,12 +122,7 @@ final class Renderer
         // Kayıt sayfasında dil karşılıkları kaydın çevirilerinden (tarayıcıdaki içerik deposu; entry.slugs).
         if ($runtime && empty($data['notFound']) && empty($data['entry']) && ! isset($data['available'])) {
             // Dil seçici bu sayfanın diğer dillerdeki adresine (kabuk dilden bağımsız derlendi).
-            $alternates = ModulePages::head($route, $match['locale'], $this->router, $match['slug'])['alternates'];
-            $data['available'] = array_map(
-                static fn (string $code, string $href) => ['code' => $code, 'label' => (string) (Languages::find($code)['native'] ?? $code), 'url' => $href],
-                array_keys($alternates),
-                $alternates
-            );
+            $data['available'] = self::availableIn(ModulePages::head($route, $match['locale'], $this->router, $match['slug'])['alternates']);
         }
         if (isset($data['list'])) {
             // Sayfalayıcının adresleri ön yüzde de kurulabilsin (ListPage::url ile aynı).
@@ -162,61 +134,9 @@ final class Renderer
             ];
         }
         $this->tags = [...$this->tagsOf($route, $needs, $data, $status), ...(empty($data['notFound']) ? $provided['tags'] : [])];
-        $html = $this->router->shell($match['shell'], $match['locale']);
-        // Modülün sayfası (ModulePages): genel kabuğa modülün parçası, stili ve betiği; bölgeleri aşağıda çizilir.
-        if (! empty($route['fragment'])) {
-            $html = ModulePages::apply($html, $route, $match['locale'], $this->router);
-            if (! empty($route['pattern']) && ! empty($data['entry'])) {
-                $html = ModulePages::named($html, (string) $route['name'], (string) ($route['dynamic'] ?? ''));
-            }
-        } elseif ($runtime && empty($data['notFound'])) {
-            $html = ModulePages::named($html, (string) $route['name']);
-        }
-        // Derlenmiş sayfanın çalışma anındaki rotalara bağlantısı (`km://route/contactNotice`: paketin yasal belgesi).
-        $html = ModulePages::routeLinks($html, $match['locale'], $this->router);
-        // Tarayıcının rota bilgisine paket rotaları (adres, kayıt kalıbı, liste → kayıt rotası).
-        $html = ModulePages::clientRoutes($html, $match['locale'], $this->router);
-        // Bölgeler önce: blokların liste şablonları (Son yazılar) aşağıda ListSsr'dan geçer.
-        $html = ZoneSsr::apply($html, $layouts, $match['locale'], $this->router, $preview, $scoped);
-        // Yuvalar (`<!--km:slot ad-->`): açık modüllerin başka sayfaya kattığı parçalar (Hesabım'ın bölümleri, profilin
-        // düğmeleri, İletişim bloğunun formu). Bölgelerden sonra: bloğun içindeki yuva da dolar.
-        $html = ModulePages::fillSlots($html, $match['locale'], $this->router);
-        // Yasal belgeler (Site\Legal): metin, içindekiler, yan menü; açık modüllere ve Proje Ayarları › Yasal'a göre.
-        $html = LegalSsr::apply($html, $route, $match['locale'], $this->router);
-        // Kayıt sayfası: başlık ve metin sunucuda HTML'e (JS çalıştırmayan botlar için).
-        if (! empty($route['pattern']) && ! empty($data['entry'])) {
-            $html = EntrySsr::apply($html, $data['entry']);
-        } elseif ($provided['ssr'] !== '' && is_array($data[$provided['ssr']] ?? null)) {
-            $html = EntrySsr::apply($html, $data[$provided['ssr']], $provided['ssr']);
-        }
-        // Liste öğeleri (projeler, blog, ana sayfa kartları) de sunucuda; Alpine açılınca yerine geçer.
-        $html = ListSsr::apply($html, $data, fn (string $name, string $slug) => $this->router->url($name, $match['locale'], $slug));
-        $html = str_replace(self::DATA_TAG, '<script type="application/json" id="km-data">'.self::json($data).'</script>', $html);
         $site = rtrim($this->router->manifest()['siteUrl'], '/');
-        if (! empty($route['pattern']) && ! empty($data['entry'])) {
-            [$title, $head, $seo] = $this->entryHead($route, $match['locale'], $data['entry']);
-            $html = preg_replace('#<title>.*?</title>#s', '<title>'.self::e($title).'</title>', $html, 1) ?? $html;
-            $html = str_replace('<!--km:head-->', $head, $html);
-            $html = SeoHead::entryPage($html, $match['locale'], $site, $seo['noindex'], str_contains($head, 'og:image'));
-        } elseif (is_array($provided['head']) && empty($data['notFound'])) {
-            [$title, $head] = $this->providedHead($provided['head'], $match['locale'], $site);
-            $html = preg_replace('#<title>.*?</title>#s', '<title>'.self::e($title).'</title>', $html, 1) ?? $html;
-            $html = str_replace('<!--km:head-->', $head, $html);
-            $html = SeoHead::entryPage($html, $match['locale'], $site, ! empty($provided['head']['noindex']), str_contains($head, 'og:image'));
-            if ($runtime && (! empty($provided['head']['noindex']) || ! empty($route['noindex']))) {
-                $html = self::noindex($html);
-            }
-        } elseif ($runtime && empty($data['notFound'])) {
-            [$title, $head, $noindex] = $this->moduleHead($route, $match['locale'], $match['slug'], $site);
-            $html = preg_replace('#<title>.*?</title>#s', '<title>'.self::e($title).'</title>', $html, 1) ?? $html;
-            $html = str_replace('<!--km:head-->', $head, $html);
-            $html = SeoHead::entryPage($html, $match['locale'], $site, $noindex, false);
-            if ($noindex) {
-                $html = self::noindex($html);
-            }
-        } elseif (empty($route['pattern'])) {
-            $html = SeoHead::staticPage($html, $route, $match['locale'], $site);
-        }
+        $html = $this->body($match, $data, $layouts, $scoped, $provided, $runtime, $preview);
+        $html = $this->head($html, $match, $data, $provided, $runtime, $site);
         $html = isset($data['list']) ? ListPage::apply($html, $route, $data['list'], $site) : str_replace(ListPage::PAGER, '', $html);
         $html = $this->localizeAlternates($html);
         $html = PageTexts::apply($html, $match['locale'], (array) ($this->router->manifest()['texts'] ?? []));
@@ -224,6 +144,135 @@ final class Renderer
         $html = PageSwitch::hideLinks($html, $match['locale'], $this->router);
 
         return [$status, $html];
+    }
+
+    /**
+     * Kaydın adres geçmişi (SlugHistory::resolve): yeni adresi (`location`), silindiyse `gone`, başka dillerdeki
+     * karşılıkları (`available`).
+     */
+    private function moved(array $match): ?array
+    {
+        $route = $match['route'];
+
+        return SlugHistory::resolve((string) $route['dynamic'], $match['locale'], $match['slug'], fn (string $locale, string $slug) => $this->router->url($route['name'], $locale, $slug));
+    }
+
+    /**
+     * 404 sayfasının verisi: kayıt silinmişse 410 ("içerik kaldırıldı" metniyle), başka dillerde varsa "şu dillerde
+     * mevcut" (dil seçici de bunlara gider).
+     *
+     * @return array{0:array,1:int} veri, durum kodu
+     */
+    private static function notFoundData(string $locale, ?array $resolved): array
+    {
+        $data = PageData::build('notFound', $locale);
+        $status = isset($resolved['gone']) ? 410 : 404;
+        if ($status === 410) {
+            $data['gone'] = true;
+        }
+        if (! empty($resolved['available'])) {
+            $data['available'] = self::availableIn($resolved['available']);
+        }
+
+        return [$data, $status];
+    }
+
+    /**
+     * Dil seçicinin "şu dillerde mevcut" listesi.
+     *
+     * @param  array<string,string>  $hrefs  dil → adres
+     * @return list<array{code:string,label:string,url:string}>
+     */
+    private static function availableIn(array $hrefs): array
+    {
+        return array_map(
+            static fn (string $code, string $href) => ['code' => $code, 'label' => (string) (Languages::find($code)['native'] ?? $code), 'url' => $href],
+            array_keys($hrefs),
+            $hrefs
+        );
+    }
+
+    /**
+     * Sayfanın gövdesi: kabuk, modülün parçası ve yuvaları, bölgeler, yasal belgeler; kayıt ve liste öğeleri sunucuda
+     * HTML'e (JS çalıştırmayan botlar için); veri `#km-data`'ya.
+     *
+     * @param  array{head:mixed,tags:list<string>,ssr:string}  $provided  modülün verdiği sayfanın başlığı, etiketleri, SSR anahtarı
+     */
+    private function body(array $match, array $data, array $layouts, array $scoped, array $provided, bool $runtime, bool $preview): string
+    {
+        $route = $match['route'];
+        $locale = $match['locale'];
+        $html = $this->router->shell($match['shell'], $locale);
+        // Modülün sayfası (ModulePages): genel kabuğa modülün parçası, stili ve betiği; bölgeleri aşağıda çizilir.
+        if (! empty($route['fragment'])) {
+            $html = ModulePages::apply($html, $route, $locale, $this->router);
+            if (! empty($route['pattern']) && ! empty($data['entry'])) {
+                $html = ModulePages::named($html, (string) $route['name'], (string) ($route['dynamic'] ?? ''));
+            }
+        } elseif ($runtime && empty($data['notFound'])) {
+            $html = ModulePages::named($html, (string) $route['name']);
+        }
+        // Derlenmiş sayfanın çalışma anındaki rotalara bağlantısı (`km://route/contactNotice`: paketin yasal belgesi).
+        $html = ModulePages::routeLinks($html, $locale, $this->router);
+        // Tarayıcının rota bilgisine paket rotaları (adres, kayıt kalıbı, liste → kayıt rotası).
+        $html = ModulePages::clientRoutes($html, $locale, $this->router);
+        // Bölgeler önce: blokların liste şablonları (Son yazılar) aşağıda ListSsr'dan geçer.
+        $html = ZoneSsr::apply($html, $layouts, $locale, $this->router, $preview, $scoped);
+        // Yuvalar (`<!--km:slot ad-->`): açık modüllerin başka sayfaya kattığı parçalar (Hesabım'ın bölümleri, profilin
+        // düğmeleri, İletişim bloğunun formu). Bölgelerden sonra: bloğun içindeki yuva da dolar.
+        $html = ModulePages::fillSlots($html, $locale, $this->router);
+        // Yasal belgeler (Site\Legal): metin, içindekiler, yan menü; açık modüllere ve Proje Ayarları › Yasal'a göre.
+        $html = LegalSsr::apply($html, $route, $locale, $this->router);
+        // Kayıt sayfası: başlık ve metin sunucuda HTML'e (JS çalıştırmayan botlar için).
+        if (! empty($route['pattern']) && ! empty($data['entry'])) {
+            $html = EntrySsr::apply($html, $data['entry']);
+        } elseif ($provided['ssr'] !== '' && is_array($data[$provided['ssr']] ?? null)) {
+            $html = EntrySsr::apply($html, $data[$provided['ssr']], $provided['ssr']);
+        }
+        // Liste öğeleri (projeler, blog, ana sayfa kartları) de sunucuda; Alpine açılınca yerine geçer.
+        $html = ListSsr::apply($html, $data, fn (string $name, string $slug) => $this->router->url($name, $locale, $slug));
+
+        return str_replace(self::DATA_TAG, '<script type="application/json" id="km-data">'.self::json($data).'</script>', $html);
+    }
+
+    /**
+     * Sayfanın `<head>`'i: kayıt sayfası (entryHead), modülün verdiği başlık (providedHead), çalışma anındaki sayfa
+     * (moduleHead) ya da derlenmiş sabit sayfa (SeoHead::staticPage).
+     *
+     * @param  array{head:mixed,tags:list<string>,ssr:string}  $provided
+     */
+    private function head(string $html, array $match, array $data, array $provided, bool $runtime, string $site): string
+    {
+        $route = $match['route'];
+        $locale = $match['locale'];
+        if (! empty($route['pattern']) && ! empty($data['entry'])) {
+            [$title, $head, $seo] = $this->entryHead($route, $locale, $data['entry']);
+
+            return self::withHead($html, $title, $head, $locale, $site, $seo['noindex']);
+        }
+        if (is_array($provided['head']) && empty($data['notFound'])) {
+            [$title, $head] = $this->providedHead($provided['head'], $locale, $site);
+            $html = self::withHead($html, $title, $head, $locale, $site, ! empty($provided['head']['noindex']));
+
+            return $runtime && (! empty($provided['head']['noindex']) || ! empty($route['noindex'])) ? self::noindex($html) : $html;
+        }
+        if ($runtime && empty($data['notFound'])) {
+            [$title, $head, $noindex] = $this->moduleHead($route, $locale, $match['slug'], $site);
+            $html = self::withHead($html, $title, $head, $locale, $site, $noindex, false);
+
+            return $noindex ? self::noindex($html) : $html;
+        }
+
+        return empty($route['pattern']) ? SeoHead::staticPage($html, $route, $locale, $site) : $html;
+    }
+
+    /** Başlık ve `<head>` etiketleri yerine; SEO modülünün kayıt sayfası düzenlemeleri (SeoHead::entryPage). */
+    private static function withHead(string $html, string $title, string $head, string $locale, string $site, bool $noindex, ?bool $image = null): string
+    {
+        $html = preg_replace('#<title>.*?</title>#s', '<title>'.self::e($title).'</title>', $html, 1) ?? $html;
+        $html = str_replace('<!--km:head-->', $head, $html);
+
+        return SeoHead::entryPage($html, $locale, $site, $noindex, $image ?? str_contains($head, 'og:image'));
     }
 
     /**
@@ -379,6 +428,25 @@ final class Renderer
             $tags[] = '<meta property="article:published_time" content="'.self::e($entry['date']).'">';
         }
 
+        $tags[] = '<script type="application/ld+json">'.self::json(['@context' => 'https://schema.org', '@graph' => $this->entryGraph($route, $locale, $entry, $canonical, $description, $image)]).'</script>';
+
+        return [$title, implode("\n  ", $tags), $seo];
+    }
+
+    /**
+     * Kayıt sayfasının yapılandırılmış verisi (JSON-LD `@graph`): yazıda BlogPosting, kayıtta türün kancası
+     * (`structuredData`, yoksa CreativeWork) ve kırıntı yolu.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function entryGraph(array $route, string $locale, array $entry, string $canonical, string $description, string $image): array
+    {
+        $m = $this->router->manifest();
+        $site = rtrim($m['siteUrl'], '/');
+        $s = $m['strings'][$locale];
+        $kind = (string) $route['dynamic'];
+        $isPost = $kind === 'post';
+
         // Kırıntı yolunun ortası: kaydın listesi (rotanın `fallback`'i; adı derlemenin metinlerinden).
         $list = $isPost ? 'blog' : (string) ($route['fallback'] ?? 'home');
         $listUrl = $site.$this->router->url($list, $locale);
@@ -411,9 +479,8 @@ final class Renderer
             ],
         ];
         $graph[0] = array_filter($graph[0], static fn ($v) => $v !== null && $v !== '');
-        $tags[] = '<script type="application/ld+json">'.self::json(['@context' => 'https://schema.org', '@graph' => $graph]).'</script>';
 
-        return [$title, implode("\n  ", $tags), $seo];
+        return $graph;
     }
 
     /**
@@ -475,286 +542,6 @@ final class Renderer
     public static function routeOff(array $route): bool
     {
         return self::moduleOff($route) || PageSwitch::isOff((string) ($route['name'] ?? ''));
-    }
-
-    /**
-     * Site haritası. Kendi sayfası olan türlerin yayındaki kayıtları toplamı SITEMAP_PART'ı aşmıyorsa tek dosya
-     * (`$part` boş); aşıyorsa /sitemap.xml parçaların dizini olur: `pages` (sabit sayfalar ve blog) ve tür başına
-     * SITEMAP_PART kayıtlık `<kayıt adı>-<n>` (her parça yalnızca kendi kayıtlarını okur). Bilinmeyen parça: boş
-     * metin (404).
-     */
-    public function sitemap(string $part = ''): string
-    {
-        $parts = $this->sitemapParts();
-        if ($part === '') {
-            return $parts === [] ? $this->urlset(null) : $this->sitemapIndex($parts);
-        }
-
-        return in_array($part, $parts, true) ? $this->urlset($part) : '';
-    }
-
-    /**
-     * Site haritasındaki bütün sayfa adresleri, parçalar dahil (IndexNow'a elle gönderim); en çok `$limit`.
-     *
-     * @return list<string>
-     */
-    public function sitemapUrls(int $limit): array
-    {
-        $urls = [];
-        foreach ($this->sitemapParts() ?: [null] as $part) {
-            preg_match_all('#<url>\s*<loc>([^<]+)</loc>#', $this->urlset($part), $m);
-            array_push($urls, ...array_map(static fn ($u) => html_entity_decode($u, ENT_XML1), $m[1]));
-            if (count($urls) >= $limit) {
-                break;
-            }
-        }
-
-        return array_slice($urls, 0, $limit);
-    }
-
-    /** @return list<string> parça adları; site küçükse boş (tek dosya) */
-    private function sitemapParts(): array
-    {
-        $counts = [];
-        foreach (Types::paged() as $kind => $type) {
-            $counts[$kind] = DB::table('contents')->where('type', $type->postType())->where('status', 'publish')->whereNull('deleted_at')->count();
-        }
-        if (array_sum($counts) <= self::SITEMAP_PART) {
-            return [];
-        }
-        $parts = ['pages'];
-        foreach ($counts as $kind => $count) {
-            for ($n = 1; $n <= (int) ceil($count / self::SITEMAP_PART); $n++) {
-                $parts[] = $kind.'-'.$n;
-            }
-        }
-
-        return $parts;
-    }
-
-    /**
-     * Kategori sayfalarının dillerdeki adresleri; liste sayfası site haritasındaysa (`$static`).
-     *
-     * @param  array<string,array<string,string>>  $static  rota adı → dil → adres
-     * @return list<array<string,string>>
-     */
-    private function termPages(array $static): array
-    {
-        $out = [];
-        foreach ($this->router->manifest()['routes'] as $route) {
-            $list = $route['list'] ?? null;
-            if (! is_array($list) || empty($list['terms']) || isset($out[$route['name']]) || ! isset($static[$route['name']])) {
-                continue;
-            }
-            $taxonomy = Types::get((string) ($list['type'] ?? ''))?->taxonomyOf((string) $list['terms']);
-            $out[$route['name']] = [];
-            foreach ($taxonomy?->records(true) ?? [] as $record) {
-                $alternates = [];
-                foreach ($static[$route['name']] as $locale => $path) {
-                    $slug = (string) ($taxonomy->localize($record, (string) $locale)['slug'] ?? '');
-                    if ($slug !== '' && $path !== $this->router->homeOf((string) $locale)) {
-                        $alternates[$locale] = $path.rawurlencode($slug).'/';
-                    }
-                }
-                if ($alternates !== []) {
-                    $out[$route['name']][] = $alternates;
-                }
-            }
-        }
-
-        return array_merge(...array_values($out));
-    }
-
-    /** @param list<string> $parts */
-    private function sitemapIndex(array $parts): string
-    {
-        $site = rtrim($this->router->manifest()['siteUrl'], '/');
-        $rows = array_map(function (string $part) use ($site) {
-            $lastmod = $this->partLastmod($part);
-
-            return '  <sitemap><loc>'.self::x($site.'/sitemap-'.$part.'.xml').'</loc>'.($lastmod !== null ? '<lastmod>'.self::x($lastmod).'</lastmod>' : '').'</sitemap>';
-        }, $parts);
-
-        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\">\n".$this->sitemapViewer()."\n".implode("\n", $rows)."\n</sitemapindex>\n";
-    }
-
-    /**
-     * Tarayıcıda okunabilir görünüm (public/assets/sitemap/sitemap.js): XML'i tabloya çevirir. XSLT kullanılmaz (Chrome 2026
-     * Kasım'da kaldırdı); XHTML ad alanındaki betiği tarayıcı çalıştırır, arama motoru tanımadığı öğeyi yok sayar.
-     * `data-site`: başlıkta gösterilen site adı.
-     */
-    private function sitemapViewer(): string
-    {
-        $name = (string) ($this->router->manifest()['strings'][$this->router->defaultLocale()]['siteName'] ?? '');
-
-        return '  <xhtml:script src="/assets/sitemap/sitemap.js" defer="defer" data-site="'.self::x($name).'"/>';
-    }
-
-    /** Parçanın son değişikliği (türün parçası: kayıtlarının en yenisi); sabit sayfalarda tarih uydurulmaz. */
-    private function partLastmod(string $part): ?string
-    {
-        foreach (Types::paged() as $kind => $type) {
-            if (preg_match('/^'.preg_quote($kind, '/').'-(\d+)$/', $part, $hit)) {
-                $ids = DB::table('contents')->where('type', $type->postType())->where('status', 'publish')->whereNull('deleted_at')
-                    ->orderBy('id')->offset(((int) $hit[1] - 1) * self::SITEMAP_PART)->limit(self::SITEMAP_PART)->pluck('id');
-                $latest = $ids->isEmpty() ? null : DB::table('contents')->whereIn('id', $ids)->max('updated_at');
-
-                return $latest !== null ? Clock::atom((string) $latest) : null;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Türün site haritasındaki kayıtları: hepsi (`$chunk` null) ya da kimlik sırasıyla n. parça.
-     *
-     * @return list<Record>
-     */
-    private static function sitemapRecords(ContentType $type, ?int $chunk): array
-    {
-        if ($chunk === null) {
-            return $type->records(true);
-        }
-        $ids = DB::table('contents')->where('type', $type->postType())->where('status', 'publish')->whereNull('deleted_at')
-            ->orderBy('id')->offset(($chunk - 1) * self::SITEMAP_PART)->limit(self::SITEMAP_PART)->pluck('id')->map(fn ($id) => (int) $id)->all();
-
-        return ContentRepository::many($type->postType(), $ids);
-    }
-
-    /** `$part`: null bütün site (tek dosya), `pages` ya da `<kayıt adı>-<n>`. */
-    private function urlset(?string $part): string
-    {
-        $m = $this->router->manifest();
-        $site = rtrim($m['siteUrl'], '/');
-        $rows = [];
-        // SEO modülü (site haritası) açıksa: son değişiklik ve görseller; noindex sayfalar haritaya girmez.
-        $extras = Seo::on('sitemap');
-        $images = $extras && (bool) Seo::setting('seo.sitemap_images');
-        $noindex = Seo::on('meta') ? SeoMeta::noindexSet() : [];
-        $pageMeta = Seo::on('meta') ? PageMeta::all() : [];
-        $router = $this->router;
-        $default = $router->defaultLocale();
-        // Yalnızca yayındaki diller; birden çok dil varsa x-default varsayılan dildeki karşılık.
-        $add = static function (array $alternates, ?string $lastmod = null, array $pictures = []) use (&$rows, $site, $extras, $images, $router, $default) {
-            $alternates = array_filter($alternates, static fn ($code) => $router->isActive((string) $code), ARRAY_FILTER_USE_KEY);
-            $xDefault = count($alternates) > 1 ? ($alternates[$default] ?? reset($alternates)) : null;
-            foreach ($alternates as $href) {
-                $links = '';
-                foreach ($alternates as $code => $alt) {
-                    $links .= "\n    <xhtml:link rel=\"alternate\" hreflang=\"".self::x($router->hreflang((string) $code)).'" href="'.self::x($site.$alt).'"/>';
-                }
-                if ($xDefault !== null) {
-                    $links .= "\n    <xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"".self::x($site.$xDefault).'"/>';
-                }
-                if ($extras && $lastmod) {
-                    $links .= "\n    <lastmod>".self::x($lastmod).'</lastmod>';
-                }
-                if ($images) {
-                    foreach (array_slice($pictures, 0, 20) as $picture) {
-                        $links .= "\n    <image:image><image:loc>".self::x(str_starts_with($picture, 'http') ? $picture : $site.$picture).'</image:loc></image:image>';
-                    }
-                }
-                $rows[] = '  <url>'."\n    <loc>".self::x($site.$href).'</loc>'.$links."\n  </url>";
-            }
-        };
-
-        $static = [];
-        foreach ($m['routes'] as $route) {
-            if (! empty($route['path']) && ! empty($route['sitemap']) && empty($pageMeta[$route['name']][$route['locale']]['noindex']) && ! self::routeOff($route)) {
-                $static[$route['name']][$route['locale']] = $route['path'];
-            }
-        }
-        $pages = $part === null || $part === 'pages';
-        foreach ($pages ? $static : [] as $alternates) {
-            $add($alternates);
-        }
-        // Sayfalı listenin kategori sayfaları (`/ilanlar/meyve/`; rotanın `list.terms`'i): kategori o dilde yayındaysa.
-        foreach ($pages ? $this->termPages($static) : [] as $alternates) {
-            $add($alternates);
-        }
-        // Kendi sayfası olan türlerin kayıtları (ör. projeler); görseller türün görsel alanlarından.
-        $pageRoutes = SiteManifest::pageRoutes();
-        foreach (Types::paged() as $kind => $type) {
-            $chunk = null;
-            if ($part !== null) {
-                if (! preg_match('/^'.preg_quote($kind, '/').'-(\d+)$/', $part, $hit)) {
-                    continue;
-                }
-                $chunk = (int) $hit[1];
-            }
-            foreach (self::sitemapRecords($type, $chunk) as $record) {
-                if (isset($noindex[$kind.':'.$record->id])) {
-                    continue;
-                }
-                $alternates = [];
-                foreach ($type->slugs($record->data) as $code => $slug) {
-                    if ($url = $this->router->url($pageRoutes[$kind], $code, $slug)) {
-                        $alternates[$code] = $url;
-                    }
-                }
-                $pictures = [];
-                if ($images) {
-                    foreach ($type->imagesOf($record->data) as $id) {
-                        if ($id > 0 && ($src = MediaPayload::image($id, 'large')['src'] ?? '')) {
-                            $pictures[] = $src;
-                        }
-                    }
-                }
-                $add($alternates, Clock::atom($record->updatedAt), $pictures);
-            }
-        }
-        foreach ($pages ? (new BlogPosts)->sitemapGroups() : [] as $group) {
-            $alternates = [];
-            $lastmod = null;
-            $pictures = [];
-            foreach ($group as $code => $post) {
-                if (isset($noindex['post:'.$post['id']])) {
-                    continue;
-                }
-                if ($url = $this->router->url('post', $code, $post['slug'])) {
-                    $alternates[$code] = $url;
-                    $lastmod = max((string) $lastmod, (string) Clock::atom($post['updated_at']));
-                    if ($images && $post['cover_id'] && ($src = MediaPayload::image((int) $post['cover_id'], 'large')['src'] ?? '')) {
-                        $pictures[$src] = $src;
-                    }
-                }
-            }
-            if ($alternates) {
-                $add($alternates, $lastmod, array_values($pictures));
-            }
-        }
-
-        $ns = $images ? ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"' : '';
-
-        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\"{$ns}>\n".$this->sitemapViewer()."\n".implode("\n", $rows)."\n</urlset>\n";
-    }
-
-    /** /llms.txt ve /llms-full.txt (SEO modülü llms açıkken). */
-    public function llms(bool $full): string
-    {
-        return Llms::build($full);
-    }
-
-    public function rss(string $locale): string
-    {
-        $m = $this->router->manifest();
-        $site = rtrim($m['siteUrl'], '/');
-        $s = $m['strings'][$locale];
-        $blog = $site.$this->router->url('blog', $locale);
-        $items = [];
-        foreach ((new BlogPosts)->publicList($locale) as $post) {
-            $url = self::x($site.$this->router->url('post', $locale, $post['slug']));
-            $items[] = "    <item>\n      <title>".self::x($post['title'])."</title>\n      <link>{$url}</link>\n      <guid isPermaLink=\"true\">{$url}</guid>\n      <pubDate>".gmdate(DATE_RSS, (int) strtotime($post['date']))."</pubDate>\n      <description>".self::x($post['excerpt'])."</description>\n    </item>";
-        }
-
-        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">\n  <channel>\n"
-            .'    <title>'.self::x($s['blogTitle'])."</title>\n"
-            .'    <link>'.self::x($blog)."</link>\n"
-            .'    <atom:link href="'.self::x($blog.'feed.xml')."\" rel=\"self\" type=\"application/rss+xml\"/>\n"
-            .'    <description>'.self::x($s['blogDescription'])."</description>\n"
-            ."    <language>{$locale}</language>\n"
-            .implode("\n", $items)."\n  </channel>\n</rss>\n";
     }
 
     /**

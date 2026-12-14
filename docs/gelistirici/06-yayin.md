@@ -42,7 +42,7 @@ yoksa kurulum adresini bir kez açın. Sürüm notları [CHANGELOG](../../CHANGE
 `php artisan kodmob:deploy --check`: sunucu (PHP, eklentiler), `.env` (anahtarlar, canlıda `APP_DEBUG` kapalı ve
 `https`, kurulum bitince `SETUP_TOKEN` boş), paketin iki yarısı aynı derlemeden mi, tablolar (çatının, paketlerin, alt
 projelerin), yazma izinleri, ön yüz dosyaları, cron. Hata varsa çıkış kodu 1; `--json` izleme için. SSH yoksa aynı
-denetim panelde: Sistem Sağlığı › Kurulum (Kodmob 4.12).
+denetim panelde: Sistem Sağlığı › Kurulum.
 
 ## Alt projeler
 

@@ -25,8 +25,8 @@ Paylaşımlı hostinge sunucuda derleme gerekmeden kurulur. [kodmob.com](https:/
   SQLite / MySQL / PostgreSQL, çatı güncellemesi (`kodmob:upgrade`).
 - **İsteğe bağlı araçlar:** Mağaza (Stripe, PayTR), Rezervasyon, Oteller, Bülten, talepler, Jarvis yapay zekâ
   asistanı (Claude, OpenAI, Gemini), domain arama ve teklif hesaplayıcı (Keşfet'ten paket); Araç Pazarı'ndan proje
-  başına açılıp kapanır. Topluluk araç
-  paketleri: [docs/arac-paketi.md](docs/arac-paketi.md).
+  başına açılıp kapanır. Bütün modüller ve sayfa blokları:
+  [Keşfet](https://kodmob.github.io/kodmob-explore/); kendi paketini yazmak: [docs/arac-paketi.md](docs/arac-paketi.md).
 - **Yapay zekâ ile geliştirmeye hazır:** asistan rehberi ([CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md)), kayıt
   tabanlı mimari, koddan üretilen sözleşme ve OpenAPI (`docs/contracts/`), niyet dosyasından içerik türü.
 

@@ -59,7 +59,6 @@ export function kmSecurity(route = {}) {
         blockGrid: null,
 
         async init() {
-            const self = this;
             this.sessionGrid = {
                 id: 'security-sessions',
                 source: serverSource('/security/sessions'),

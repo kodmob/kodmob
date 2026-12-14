@@ -78,15 +78,6 @@ final class SettingsService
         $this->cache = null;
     }
 
-    /** Bütün ayar değerlerini siler; her ayar varsayılana döner. */
-    public function resetAll(): int
-    {
-        $deleted = DB::table('settings')->delete();
-        $this->cache = null;
-
-        return $deleted;
-    }
-
     /** Bellekteki değerleri bırakır (tablo dışarıdan değiştiyse). */
     public function flush(): void
     {

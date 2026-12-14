@@ -12,7 +12,7 @@ final class ExportCommand extends Command
 
     protected $description = 'İçeriği Kodmob yedeği olarak dışa aktarır (isteğe bağlı görsel asıllarıyla)';
 
-    public function handle()
+    public function handle(): int
     {
         $file = (string) $this->argument('file');
         $backup = (new Backup)->export((bool) $this->option('personal'));

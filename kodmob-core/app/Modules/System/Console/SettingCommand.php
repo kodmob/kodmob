@@ -16,7 +16,7 @@ final class SettingCommand extends Command
 
     protected $description = 'Bir ayarı komut satırından yazar (paneldeki doğrulamayla)';
 
-    public function handle()
+    public function handle(): int
     {
         $key = (string) $this->argument('key');
         $value = (string) $this->argument('value');

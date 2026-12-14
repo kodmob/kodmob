@@ -33,9 +33,12 @@ export async function login(page) {
     await page.fill('#login-user', USER);
     await page.fill('#login-pass', password());
     await page.click('button[type=submit]');
+    // İki aşama ayrı beklenir, düşerse hangisi olduğu yazar. Yerel PHP sunucusu tek iş parçacıklı: panelin açılış
+    // istekleri sırayla yanıtlanır, yavaş makinede kabuk 20 sn'yi aşabiliyordu; süre senaryonun süresinden (90 sn) pay.
+    await expect(page, 'giriş sayfasından yönetime dönülmedi').toHaveURL((url) => url.pathname.startsWith('/yonetim/'), { timeout: 45000 });
     // Kabuk çizildi, menü kuruldu (Genel bakış her yöneticide); senaryolar sitenin profiline bağlı değil.
-    await expect(page.getByTestId('launcher-toggle')).toBeVisible({ timeout: 20000 });
-    await expect(section(page, 'overview')).toBeAttached({ timeout: 20000 });
+    await expect(page.getByTestId('launcher-toggle'), 'yönetim kabuğu açılmadı').toBeVisible({ timeout: 45000 });
+    await expect(section(page, 'overview')).toBeAttached();
 }
 
 /** Uygulama başlatıcıyı (menü; üst barda noktalı düğme) açar; açıksa dokunmaz. */
@@ -188,7 +191,7 @@ export async function appSignIn(page, who) {
     await page.fill('#login-user', who.username);
     await page.fill('#login-pass', who.pass);
     await page.click('button[type=submit]');
-    await expect(page).toHaveURL(/\/app\/$/, { timeout: 20000 });
+    await expect(page, 'giriş sayfasından app\'e dönülmedi').toHaveURL(/\/app\/$/, { timeout: 45000 });
 }
 
 /**

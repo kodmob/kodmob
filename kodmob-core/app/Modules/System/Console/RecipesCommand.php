@@ -18,7 +18,7 @@ final class RecipesCommand extends Command
 
     protected $description = 'Başlangıç tarifleri: liste ve modül uyumu denetimi';
 
-    public function handle()
+    public function handle(): int
     {
         $recipes = new Recipes($this->frameworkRoot());
         $all = $recipes->all();

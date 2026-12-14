@@ -158,6 +158,3 @@ export const http = {
     /** CSV gibi ham yanıtlar: `Response` döner. */
     download: (path, query, options = {}) => request('GET', path, { ...options, query, raw: true }),
 };
-
-/** `{ success, data }` zarflı uçlar (`ApiController` tabanlılar, ör. iletişim) için. */
-export const unwrap = (response) => (response && typeof response === 'object' && 'data' in response && 'success' in response ? response.data : response);

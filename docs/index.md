@@ -13,6 +13,9 @@ hero:
       text: Ne yapmak istiyorsun?
       link: /rehber/
     - theme: alt
+      text: "Keşfet: modüller ve bloklar"
+      link: https://kodmob.github.io/kodmob-explore/
+    - theme: alt
       text: GitHub
       link: https://github.com/kodmob/kodmob
 
@@ -34,7 +37,7 @@ features:
     details: Panelden sürükle-bırak bloklar, yerinde yazma, taslak ve yayın geçmişi. Blok yazmak bir block.json ve bir şablondur.
   - icon: { src: /ikon/araclar.svg, width: 26, height: 26 }
     title: İsteğe bağlı araçlar
-    details: Görevler, Harita, Mağaza (Stripe, PayTR), Rezervasyon, Bülten, Site üyeliği, Jarvis asistanı, çok proje. Araç Pazarı'ndan proje başına açılıp kapanır.
+    details: Görevler, Harita, Mağaza (Stripe, PayTR), Rezervasyon, Bülten, Mesajlar, Kurumlar, Google / Apple / telefonla giriş, Jarvis asistanı, çok proje. Keşfet'ten kurulur, Araç Pazarı'ndan proje başına açılıp kapanır.
   - icon: { src: /ikon/yapay.svg, width: 26, height: 26 }
     title: Yapay zekâ ile geliştirmeye hazır
     details: Asistan rehberi (CLAUDE.md / AGENTS.md), koddan üretilen sözleşme ve OpenAPI, niyet dosyasından içerik türü, WebMCP ile sitenin araçları ajanlara açık.

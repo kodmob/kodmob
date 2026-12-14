@@ -15,7 +15,7 @@ final class I18nCommand extends Command
 
     protected $description = 'Dil kaydını sitenin derlemesiyle eşitler (önek, varsayılan dil, yeni diller)';
 
-    public function handle()
+    public function handle(): int
     {
         if (! I18nConfig::compile()) {
             $this->error('Dil yapılandırması yazılamadı (günlüğe bakın).');

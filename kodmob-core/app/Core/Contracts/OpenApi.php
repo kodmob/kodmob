@@ -20,50 +20,7 @@ final class OpenApi
             }
             $tags[] = ['name' => $key, 'description' => $module['label']];
             foreach ($module['routes'] as $route) {
-                $method = strtolower($route['method']);
-                $operation = [
-                    'operationId' => $route['name'] ?? $method.str_replace(['/', '{', '}', '-'], ['_', '', '', '_'], $route['path']),
-                    'tags' => [$key],
-                ];
-                if (isset($route['summary'])) {
-                    $operation['summary'] = $route['summary'];
-                }
-                if (! empty($route['deprecated'])) {
-                    $operation['deprecated'] = true;
-                }
-                $params = [];
-                if (preg_match_all('/\{([a-zA-Z_]+)\??\}/', $route['path'], $m)) {
-                    foreach ($m[1] as $name) {
-                        $params[] = ['name' => $name, 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']];
-                    }
-                }
-                if ($params) {
-                    $operation['parameters'] = $params;
-                }
-                if (in_array($method, ['post', 'put', 'patch'], true)) {
-                    $schema = $bodies[$route['method'].' '.$route['path']] ?? ['type' => 'object'];
-                    $operation['requestBody'] = ['content' => ['application/json' => ['schema' => $schema]]];
-                }
-                $operation['security'] = $route['auth'] ? [['bearer' => []]] : [];
-                if (! empty($route['caps'])) {
-                    $operation['x-kodmob-capabilities'] = $route['caps'];
-                }
-                if (isset($route['throttle'])) {
-                    $operation['x-kodmob-throttle'] = $route['throttle'];
-                }
-                $responses = ['200' => ['description' => 'Başarılı']];
-                if ($route['auth']) {
-                    $responses['401'] = ['$ref' => '#/components/responses/Error'];
-                    $responses['403'] = ['$ref' => '#/components/responses/Error'];
-                }
-                if ($method !== 'get') {
-                    $responses['422'] = ['$ref' => '#/components/responses/Error'];
-                }
-                if (isset($route['throttle'])) {
-                    $responses['429'] = ['$ref' => '#/components/responses/Error'];
-                }
-                $operation['responses'] = $responses;
-                $paths[$route['path']][$method] = $operation;
+                $paths[$route['path']][strtolower($route['method'])] = self::operation($key, $route, $bodies);
             }
         }
         ksort($paths);
@@ -96,6 +53,63 @@ final class OpenApi
                 ],
             ],
         ];
+    }
+
+    /**
+     * Bir ucun işlemi: kimlik, etiket, adres parametreleri, istek gövdesi şeması, oturum, yetkiler, hız sınırı ve
+     * olası hata yanıtları.
+     *
+     * @param  array<string,mixed>  $route  sözleşmedeki uç
+     * @param  array<string,array>  $bodies  "YÖNTEM adres" → istek gövdesi şeması
+     * @return array<string,mixed>
+     */
+    private static function operation(string $tag, array $route, array $bodies): array
+    {
+        $method = strtolower($route['method']);
+        $operation = [
+            'operationId' => $route['name'] ?? $method.str_replace(['/', '{', '}', '-'], ['_', '', '', '_'], $route['path']),
+            'tags' => [$tag],
+        ];
+        if (isset($route['summary'])) {
+            $operation['summary'] = $route['summary'];
+        }
+        if (! empty($route['deprecated'])) {
+            $operation['deprecated'] = true;
+        }
+        $params = [];
+        if (preg_match_all('/\{([a-zA-Z_]+)\??\}/', $route['path'], $m)) {
+            foreach ($m[1] as $name) {
+                $params[] = ['name' => $name, 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']];
+            }
+        }
+        if ($params) {
+            $operation['parameters'] = $params;
+        }
+        if (in_array($method, ['post', 'put', 'patch'], true)) {
+            $schema = $bodies[$route['method'].' '.$route['path']] ?? ['type' => 'object'];
+            $operation['requestBody'] = ['content' => ['application/json' => ['schema' => $schema]]];
+        }
+        $operation['security'] = $route['auth'] ? [['bearer' => []]] : [];
+        if (! empty($route['caps'])) {
+            $operation['x-kodmob-capabilities'] = $route['caps'];
+        }
+        if (isset($route['throttle'])) {
+            $operation['x-kodmob-throttle'] = $route['throttle'];
+        }
+        $responses = ['200' => ['description' => 'Başarılı']];
+        if ($route['auth']) {
+            $responses['401'] = ['$ref' => '#/components/responses/Error'];
+            $responses['403'] = ['$ref' => '#/components/responses/Error'];
+        }
+        if ($method !== 'get') {
+            $responses['422'] = ['$ref' => '#/components/responses/Error'];
+        }
+        if (isset($route['throttle'])) {
+            $responses['429'] = ['$ref' => '#/components/responses/Error'];
+        }
+        $operation['responses'] = $responses;
+
+        return $operation;
     }
 
     /** Depodaki biçim: girintili, Türkçe karakterler ve eğik çizgiler kaçışsız, sonda satır sonu. */

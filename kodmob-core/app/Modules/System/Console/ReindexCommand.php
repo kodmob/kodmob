@@ -16,7 +16,7 @@ final class ReindexCommand extends Command
 
     protected $description = 'İçerik türlerinin indeksini (adres, liste, süzme, arama) ve ilişkilerini kayıtlardan yeniden kurar';
 
-    public function handle()
+    public function handle(): void
     {
         $this->info(sprintf('%d kayıt indekslendi.', ContentIndex::rebuild()));
         $this->info(sprintf('%d kaydın ilişkileri yazıldı.', ContentLinks::rebuild()));

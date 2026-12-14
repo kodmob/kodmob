@@ -124,7 +124,7 @@ test('replaceUrl yalnızca aynı sayfanın adresini yazar (geç kalan sayfa, ki�
         assert.deepEqual(written, [], 'başka sayfanın adresi yazılmaz');
         replaceUrl('/yonetim/sistem-ayarlari/e-posta');
         assert.deepEqual(written, ['/yonetim/sistem-ayarlari/e-posta'], 'aynı sayfanın sekmesi yazılır');
-        window.location.pathname = '/yonetim/projeler/yeni';
+        globalThis.window.location.pathname = '/yonetim/projeler/yeni';
         replaceUrl('/yonetim/blog/12');
         assert.equal(written.length, 1, 'başka içerik türünün düzenleyicisi de başka sayfadır');
     } finally {

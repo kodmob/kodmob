@@ -29,6 +29,21 @@ final class RemoteTicketVerifier
      */
     public function verifyAndConsume(string $ticket): array
     {
+        $claims = $this->signedClaims($ticket);
+        $now = time();
+        self::assertClaims($claims, $now);
+        self::consume(trim((string) ($claims['jti'] ?? '')), (int) ($claims['exp'] ?? 0), $now);
+
+        return $claims;
+    }
+
+    /**
+     * Biletin biçimi, algoritması ve imzası (Hub'ın JWKS anahtarlarıyla); geçerse gövdedeki iddialar.
+     *
+     * @return array<string,mixed>
+     */
+    private function signedClaims(string $ticket): array
+    {
         $parts = explode('.', trim($ticket));
         if (count($parts) !== 3) {
             throw new DomainException('km_remote_ticket_invalid', 'Geçersiz bilet biçimi.', 401);
@@ -62,7 +77,16 @@ final class RemoteTicketVerifier
             throw new DomainException('km_remote_ticket_invalid', 'Bilet gövdesi okunamadı.', 401);
         }
 
-        $now = time();
+        return $claims;
+    }
+
+    /**
+     * İddialar: süre (exp, iat), sağlayıcı (iss), proje (aud), iptal dönemi (Kill Switch), tekillik kimliği (jti).
+     *
+     * @param  array<string,mixed>  $claims
+     */
+    private static function assertClaims(array $claims, int $now): void
+    {
         $exp = (int) ($claims['exp'] ?? 0);
         $iat = (int) ($claims['iat'] ?? 0);
         if ($exp <= $now) {
@@ -92,8 +116,13 @@ final class RemoteTicketVerifier
         if ($jti === '' || mb_strlen($jti) > 120) {
             throw new DomainException('km_remote_ticket_invalid', 'Bilet tekillik kimliği (jti) eksik.', 401);
         }
+    }
 
-        // Tek kullanımlık jti kilidi (replay koruması): `revoked_tokens.jti` birincil anahtar olarak atomik denetim sağlar.
+    /**
+     * Tek kullanımlık jti kilidi (replay koruması): `revoked_tokens.jti` birincil anahtar olarak atomik denetim sağlar.
+     */
+    private static function consume(string $jti, int $exp, int $now): void
+    {
         $jtiKey = hash('sha256', 'krp:'.$jti);
         $expiresAt = Carbon::createFromTimestamp(max($now + 60, $exp))
             ->setTimezone((string) config('app.timezone', 'UTC'))
@@ -107,8 +136,6 @@ final class RemoteTicketVerifier
         } catch (Throwable) {
             throw new DomainException('km_remote_ticket_replayed', 'Bu tek kullanımlık bilet daha önce kullanılmış.', 401);
         }
-
-        return $claims;
     }
 
     /**
@@ -127,24 +154,6 @@ final class RemoteTicketVerifier
         }
 
         return "{$h}.{$p}.".self::b64(self::derToRawEcdsa($der));
-    }
-
-    /**
-     * EdDSA (Ed25519) imzalı KRP v1 bileti üretir (`ext-sodium` gerektirir).
-     *
-     * @param  array<string,mixed>  $claims
-     */
-    public static function signEd25519(array $claims, string $rawSecretKey, ?string $kid = null): string
-    {
-        if (! function_exists('sodium_crypto_sign_detached')) {
-            throw new \RuntimeException('Ed25519 imzalama için ext-sodium gerekli.');
-        }
-        $header = array_filter(['alg' => 'EdDSA', 'typ' => 'JWT', 'kid' => $kid], static fn ($v) => $v !== null);
-        $h = self::b64(json_encode($header, JSON_THROW_ON_ERROR));
-        $p = self::b64(json_encode($claims, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-        $sig = sodium_crypto_sign_detached("{$h}.{$p}", $rawSecretKey);
-
-        return "{$h}.{$p}.".self::b64($sig);
     }
 
     /** OpenSSL P-256 anahtarından JWK (`EC`/`P-256`) nesnesi üretir. @return array<string,string> */

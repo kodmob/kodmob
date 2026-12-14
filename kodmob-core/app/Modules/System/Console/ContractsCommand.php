@@ -19,7 +19,7 @@ final class ContractsCommand extends Command
 
     protected $description = 'Çatının sözleşmesi ve OpenAPI belgesi (docs/contracts)';
 
-    public function handle()
+    public function handle(): int
     {
         $dir = $this->frameworkRoot().'/docs/contracts';
         $stale = [];

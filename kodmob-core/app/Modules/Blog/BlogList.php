@@ -41,7 +41,41 @@ final class BlogList
         $posts = self::hashed($posts);
         $categories = SiteManifest::vocab(BlogModule::VOCAB);
         $authors = UserNames::map(array_column($posts, 'author_id'));
+        $entries = self::entries($posts, $authors, $categories);
 
+        $filter = [
+            'locale' => is_string($query->filter('locale')) ? Locales::normalize((string) $query->filter('locale')) : null,
+            'status' => self::values($query->filter('status')),
+            'category' => self::values($query->filter('category')),
+            'translation' => is_string($query->filter('translation')) ? (string) $query->filter('translation') : null,
+            'search' => ContentIndex::words($query->search),
+        ];
+        $found = array_values(array_filter($entries, static fn (array $e) => self::matches($e, $filter, $categories)));
+        self::sort($found, $query, $filter['locale'], $categories);
+
+        $slice = array_slice($found, $query->offset(), $query->perPage);
+        MediaLibrary::prime(array_map(static fn (array $e) => (int) self::pick($e, $filter['locale'])['cover_id'], $slice));
+
+        return new ListResult(
+            array_map(static fn (array $e) => self::row(self::pick($e, $filter['locale']), $e, $authors, $categories), $slice),
+            count($found),
+            $query,
+            [],
+            self::facets($entries, $filter, $categories),
+        );
+    }
+
+    /**
+     * Çeviri grupları (bir satır bir yazının bütün dilleri): kaynak yazı, çeviri durumu (eskimiş, eksik, tam) ve
+     * aranacak metin (başlıklar, yazarlar, kategori).
+     *
+     * @param  list<array<string,mixed>>  $posts
+     * @param  array<int,string>  $authors
+     * @param  array<string,string>  $categories
+     * @return list<array{key:string,group:array<string,array>,source:array,translation:string,text:string}>
+     */
+    private static function entries(array $posts, array $authors, array $categories): array
+    {
         $groups = [];
         foreach ($posts as $post) {
             $groups[BlogPosts::translationKey($post)][Locales::normalize($post['locale'])] ??= $post;
@@ -66,40 +100,56 @@ final class BlogList
             ];
         }
 
-        $locale = is_string($query->filter('locale')) ? Locales::normalize((string) $query->filter('locale')) : null;
-        $status = self::values($query->filter('status'));
-        $category = self::values($query->filter('category'));
-        $translation = is_string($query->filter('translation')) ? (string) $query->filter('translation') : null;
-        $search = ContentIndex::words($query->search);
-        $post = static fn (array $e, bool $byLocale = true): array => $byLocale && $locale !== null && isset($e['group'][$locale]) ? $e['group'][$locale] : $e['source'];
-        $match = static function (array $e, ?string $skip = null) use ($locale, $status, $category, $translation, $search, $categories, $post): bool {
-            if ($skip !== 'locale' && $locale !== null && ! isset($e['group'][$locale])) {
-                return false;
-            }
-            $p = $post($e, $skip !== 'locale');
-            if ($skip !== 'status' && $status !== [] && ! in_array(BlogPosts::status($p), $status, true)) {
-                return false;
-            }
-            if ($skip !== 'category' && $category !== [] && ! in_array($categories[$p['category']] ?? $p['category'], $category, true)) {
-                return false;
-            }
-            if ($skip !== 'translation' && $translation !== null && $translation !== '' && $e['translation'] !== $translation) {
-                return false;
-            }
-            foreach ($search as $word) {
-                if (! str_contains($e['text'], ' '.$word)) {
-                    return false;
-                }
-            }
+        return $entries;
+    }
 
-            return true;
-        };
+    /** Satırda gösterilen yazı: süzülen dildeki çevirisi (varsa), yoksa kaynak yazı. */
+    private static function pick(array $e, ?string $locale, bool $byLocale = true): array
+    {
+        return $byLocale && $locale !== null && isset($e['group'][$locale]) ? $e['group'][$locale] : $e['source'];
+    }
 
-        $found = array_values(array_filter($entries, static fn (array $e) => $match($e)));
+    /**
+     * Süzgeçlere uyuyor mu; `$skip` o süzgeci saymaz (süzgecin kendi seçenek sayıları için).
+     *
+     * @param  array{locale:?string,status:list<string>,category:list<string>,translation:?string,search:list<string>}  $f
+     * @param  array<string,string>  $categories
+     */
+    private static function matches(array $e, array $f, array $categories, ?string $skip = null): bool
+    {
+        if ($skip !== 'locale' && $f['locale'] !== null && ! isset($e['group'][$f['locale']])) {
+            return false;
+        }
+        $p = self::pick($e, $f['locale'], $skip !== 'locale');
+        if ($skip !== 'status' && $f['status'] !== [] && ! in_array(BlogPosts::status($p), $f['status'], true)) {
+            return false;
+        }
+        if ($skip !== 'category' && $f['category'] !== [] && ! in_array($categories[$p['category']] ?? $p['category'], $f['category'], true)) {
+            return false;
+        }
+        if ($skip !== 'translation' && $f['translation'] !== null && $f['translation'] !== '' && $e['translation'] !== $f['translation']) {
+            return false;
+        }
+        foreach ($f['search'] as $word) {
+            if (! str_contains($e['text'], ' '.$word)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Sıralama (SORTS); eşitlikte yeni kimlik önce.
+     *
+     * @param  array<string,string>  $categories
+     */
+    private static function sort(array &$found, ListQuery $query, ?string $locale, array $categories): void
+    {
         $sort = $query->sort ?? 'published_at';
         $desc = $query->sort === null || $query->order === 'desc';
-        usort($found, static function (array $a, array $b) use ($sort, $desc, $post, $categories): int {
-            [$x, $y] = [$post($a), $post($b)];
+        usort($found, static function (array $a, array $b) use ($sort, $desc, $locale, $categories): int {
+            [$x, $y] = [self::pick($a, $locale), self::pick($b, $locale)];
             $cmp = match ($sort) {
                 'title' => strcmp(implode('-', ContentIndex::words((string) $x['title'])), implode('-', ContentIndex::words((string) $y['title']))),
                 'modified' => strcmp((string) $x['updated_at'], (string) $y['updated_at']),
@@ -109,36 +159,38 @@ final class BlogList
 
             return ($desc ? -$cmp : $cmp) ?: ((int) $y['id'] <=> (int) $x['id']);
         });
+    }
 
+    /**
+     * Süzgeç seçeneklerinin sayıları: her süzgeç kendisi dışındaki süzgeçlere uyan satırlardan sayılır.
+     *
+     * @param  array{locale:?string,status:list<string>,category:list<string>,translation:?string,search:list<string>}  $f
+     * @param  array<string,string>  $categories
+     * @return array<string,array<string,int>>
+     */
+    private static function facets(array $entries, array $f, array $categories): array
+    {
         $facets = ['status' => [], 'locale' => [], 'category' => [], 'translation' => []];
         foreach ($entries as $e) {
-            if ($match($e, 'status')) {
-                $facets['status'][BlogPosts::status($post($e))] = ($facets['status'][BlogPosts::status($post($e))] ?? 0) + 1;
+            if (self::matches($e, $f, $categories, 'status')) {
+                $status = BlogPosts::status(self::pick($e, $f['locale']));
+                $facets['status'][$status] = ($facets['status'][$status] ?? 0) + 1;
             }
-            if ($match($e, 'locale')) {
+            if (self::matches($e, $f, $categories, 'locale')) {
                 foreach (array_keys($e['group']) as $code) {
                     $facets['locale'][$code] = ($facets['locale'][$code] ?? 0) + 1;
                 }
             }
-            if ($match($e, 'category')) {
-                $label = $categories[$post($e)['category']] ?? $post($e)['category'];
+            if (self::matches($e, $f, $categories, 'category')) {
+                $label = $categories[self::pick($e, $f['locale'])['category']] ?? self::pick($e, $f['locale'])['category'];
                 $facets['category'][$label] = ($facets['category'][$label] ?? 0) + 1;
             }
-            if ($match($e, 'translation')) {
+            if (self::matches($e, $f, $categories, 'translation')) {
                 $facets['translation'][$e['translation']] = ($facets['translation'][$e['translation']] ?? 0) + 1;
             }
         }
 
-        $slice = array_slice($found, $query->offset(), $query->perPage);
-        MediaLibrary::prime(array_map(static fn (array $e) => (int) $post($e)['cover_id'], $slice));
-
-        return new ListResult(
-            array_map(static fn (array $e) => self::row($post($e), $e, $authors, $categories), $slice),
-            count($found),
-            $query,
-            [],
-            $facets,
-        );
+        return $facets;
     }
 
     /** Çeviri kaynağına göre eskimiş mi (özeti varsa ve kaynağın bugünkü özetini tutmuyorsa). */

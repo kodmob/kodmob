@@ -49,8 +49,8 @@ php artisan kodmob:upgrade --from=../../kodmob-<sürüm>.zip
 
 **3. Çakışmaları birleştir:** her `<dosya>.kodmob-new` yeni sürümdür. Kendi dosyanla birleştir, `.kodmob-new`'u sil.
 
-- 4.3'ten eski bir paketle `resources/messages.json` çakışırsa birleştirme: `.kodmob-new`'u dosyanın üzerine taşı,
-  sonra `php artisan kodmob:messages` (projenin mesajlarıyla yeniden üretir). 4.3 ve sonrası bunu kendisi yapar.
+- Üretilen dosyalar (`resources/messages.json`) çakışmaz: yenisi yazılır, sonra `php artisan kodmob:messages` projenin
+  mesajlarıyla yeniden üretir.
 - Değişikliğin Kodmob'da zaten yapılmışsa (sık olur) yeni sürümü al: bir dahaki güncellemede o dosya çakışmaz.
 
 **4. Kur, üret, dene**
@@ -63,8 +63,8 @@ php artisan test
 cd ../kodmob-frontend && npm ci && npm test && npm run start
 ```
 
-**5. Belgeleri tara:** sürüm notlarındaki **Yükseltme** başlıkları (ör. 4.0'da komut adları İngilizce oldu: kendi
-betiklerinde ve CI'da eski adları değiştir). Araç paketlerinin `kodmob-tool.json` `"kodmob"` aralığı yeni sürümü
+**5. Belgeleri tara:** sürüm notlarındaki **Yükseltme** başlıkları (kalkacağı duyurulan bir şeyi kullanıyorsan
+Sistem Sağlığı › Eski kullanım onu gösterir). Araç paketlerinin `kodmob-tool.json` `"kodmob"` aralığı yeni sürümü
 kapsamalı (ör. `">=1.0 <2"`), yoksa paket yüklenmez.
 
 **6. Birleştir:** `git switch main && git merge cati-<sürüm>`

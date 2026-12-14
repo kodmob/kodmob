@@ -13,7 +13,7 @@ final class AddCommand extends Command
 
     protected $description = 'Araç paketini kurar: klasör, zip ya da katalog (sha256 denetimli; ücretli paket lisans anahtarıyla)';
 
-    public function handle()
+    public function handle(): int
     {
         $source = (string) $this->argument('source');
         try {

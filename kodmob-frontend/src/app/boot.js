@@ -19,7 +19,6 @@ import { createPulseStore } from '@/panel/pulse.js';
 import { kmAnnouncementPopup, kmAnnouncementsPage } from './announcements.js';
 import { appPages, appTemplate, isAppRuntime, managePage } from '@/app/runtime-pages.js';
 import { registerRuntimeView } from '@/shell/runtime-view.js';
-import { toast } from '@/ui/toast.js';
 import { createAccountSession } from '@/app/session.js';
 import { kmApp } from '@/app/app.js';
 import { kmAccountProfile } from '@/app/account/profile.js';

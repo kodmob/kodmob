@@ -30,8 +30,12 @@ gösterir (masaüstü, mobil) ve menüden ekleme yapar.
 |---|---|
 | [Yayına al](yayina-alma.md) | Paylaşımlı hostinge (Hostinger) ilk kurulum ya da sürüm yükleme |
 | [Çatıyı güncelle](guncelleme.md) | Kodmob'un yeni sürümünü projeye almak (`kodmob:upgrade`) |
-| [4.x'ten 5.0'a geç](gecis-5.md) | (1.0 öncesi) 4.x'teki projeyi 5.0'a taşımak (kırıcı sürüm: paketler, modül sınıfları, canlıya yeni kurulum) |
-| [5.x'ten 6.0'a geç](gecis-6.md) | (1.0 öncesi) 5.x'teki projeyi 6.0'a taşımak; 6.x'ten 1.0.0'a [Güncelle](guncelleme.md) (kırıcı sürüm: tek giriş, app, Site üyeliğinin paketleri) |
+
+::: details 1.0 öncesinden geçiş
+1.0.0'dan önceki iç numaralı sürümlerdeki (2.4–6.3) proje için: [4.x'ten 5.0'a geç](gecis-5.md) (paketler, modül
+sınıfları, canlıya yeni kurulum), [5.x'ten 6.0'a geç](gecis-6.md) (tek giriş, app, Site üyeliğinin paketleri). 6.x'ten
+1.0.0'a [Güncelle](guncelleme.md) yeterli.
+:::
 
 ## Hangi dosya kimin?
 

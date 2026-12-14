@@ -100,8 +100,9 @@ yenileme için `npm run dev` (5173; `/api` istekleri 8090'a gider).
 ```bash
 cd kodmob-core && php artisan test          # backend (SQLite, bellek içi)
 cd kodmob-core && vendor/bin/pint           # PHP biçimi
-cd kodmob-core && vendor/bin/phpstan analyse --memory-limit=1G   # statik analiz: app/, routes/, extensions/ (seviye 5)
+cd kodmob-core && vendor/bin/phpstan analyse --memory-limit=1G   # statik analiz: app/, routes/, extensions/ (seviye 6)
 cd kodmob-frontend && npm test                          # ön yüz birim testleri
+cd kodmob-frontend && npm run lint                      # JS denetimi (ESLint, önerilen kurallar)
 cd kodmob-frontend && npm run test:db                   # backend üç veritabanında (PostgreSQL kendiliğinden kurulur)
 cd kodmob-frontend && npm run test:db -- sqlite pgsql   # yerelde MySQL yoksa
 cd kodmob-frontend && npm run e2e                       # uçtan uca (kurulu Chrome; ayrı .e2e/ ortamı, ~7 dk)

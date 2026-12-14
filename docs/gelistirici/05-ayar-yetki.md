@@ -31,12 +31,10 @@ değer `Secret::seal()` ile saklanır ve panele geri gönderilmez (`password_set
   Yönetici'ye de gelir. İlk hesap Sistem Yöneticisi'dir (`kodmob:install`, kurulum adresi, alt site); müşterinin Yönetici'si
   `kodmob:admin <kullanıcı> <e-posta> --manager` ya da panelden. Diğer roller panelde Kullanıcılar ve Roller'den düzenlenir. Hazır rollerdeki
   yeri çatının yetkileri için `Roles::DEFAULTS`.
-- **Üye** (`member`, 6.0): siteye kayıt olan kişinin hazır rolü; yönetimin yetkisi yok. Üye ile panel kullanıcısı tek
+- **Üye** (`member`): siteye kayıt olan kişinin hazır rolü; yönetimin yetkisi yok. Üye ile panel kullanıcısı tek
   kimlikte (`users`; e-postası ve şifresi boş olabilir: telefonla ya da dış hesapla gelen kişi). Dış hesaplar (Google,
   Apple…) `user_identities` tablosunda: yöntem + dış kimlik tekil, kişi silinince gider. Telefon tablo düzeyinde tekil
   değildir; girişte yalnızca doğrulanmış telefon (`phone_verified_at`) sayılır. Kişinin tek rolü vardır.
-  Site üyeliğinin üyeleri 6.0.x'e yükseltmede kişiye taşınır; eşleme (`member_moves`) ve eski üye tabloları 6.1'de
-  kalktı.
 - **Kapsam** (`Core\Content\ContentScope`): kişi içeriğin yalnızca kendi kayıtlarını görür ve değiştirir; hepsini
   görmek `Capability::ALL_CONTENT` (`km_all_content`; Editör ve kilitli roller). Ön yüzde "yöneticiyse göster" dalı
   yazılmaz: liste ve kayıt sunucuda süzülür, başkasının kaydı 404 döner. Kendi türünüz sahipliği
@@ -60,7 +58,7 @@ Kurallar (`ArchitectureTest` denetler):
 
 - Her panel ucu `cap:` ister. Herkese açık uç (form gönderimi gibi) testteki izin listesine gerekçeyle eklenir ve
   istek sınırı (`throttle:`) alır.
-- `cap:km_access_panel` yönetimin ucudur: 6.0'dan beri yönetime giriş rolde açılıp kapanır (yetkisi olmayan personel
+- `cap:km_access_panel` yönetimin ucudur: yönetime giriş rolde açılıp kapanır (yetkisi olmayan personel
   yalnızca app'te çalışır). App'te de kullanılacak uç (iş sayfası, içerik) onu istemez, kendi yetkisini ister; o zaman
   `cap:` olmadan oturum grubunda durursa izin listesine gerekçeyle girer.
 - Yazma rotasının adı İşlem Geçmişi'nde başlığı olan bir olay olmalı: çatı için `Core\Activity\ActivityCatalog`,
@@ -89,7 +87,7 @@ yeniden üretilir (test kilitli):
 php artisan kodmob:messages        # resources/messages.json
 ```
 
-Mesaj isteğin dilinde döner (6.0): Türkçe kaynaktır, İngilizcesi elle `resources/messages.en.json`'a yazılır (her
+Mesaj isteğin dilinde döner: Türkçe kaynaktır, İngilizcesi elle `resources/messages.en.json`'a yazılır (her
 kodun İngilizcesi olmalı: `PanelLanguageTest`); içe aktarılan dilin mesaj çevirisi ondan önce gelir. Dil ön yüzden
 `X-Kodmob-Lang` başlığıyla gelir (`Core\Http\UiLanguage`; tarayıcının `Accept-Language`'ı okunmaz). Yüzey
 (yönetim ya da app) `X-Kodmob-Surface` ile gelir (`Core\Http\UiSurface`): işlem kaydı nerede yapıldığını tutar. Hata yanıtı
@@ -105,12 +103,12 @@ Panelin metinleri anahtarlı sözlükte (`kodmob-frontend/src/shell/lang/`; 10-k
 sözlüğün kataloğunu yazar (`km-panel-strings.json`: anahtar → Türkçe, İngilizce); Sistem Ayarları › Panel dili bütün
 anahtarları ve kodlu mesajları tek dosyada (`frontend-lang.json`, `kodmob-panel-lang/2`) verir, doldurulan dosya içe
 aktarılınca dil kurulur; kişi dilini yönetimin kullanıcı menüsünden seçer. Çeviriler ön yüzde çatının sözlüğünün üstüne yazılır
-(`src/shell/i18n.js` `useImportedLanguage`), mesajları sunucu çevirir. 6.0 öncesinin dosyası (`kodmob-panel-lang/1`,
+(`src/shell/i18n.js` `useImportedLanguage`), mesajları sunucu çevirir. Eski biçimdeki dosya (`kodmob-panel-lang/1`,
 Türkçe metin → çeviri) de içe aktarılır: metin sözlükteki anahtarına eşlenir.
 
 ## Bildirim ve anlık bildirim
 
-Bildirimin yüzeyi gönderilişinden (6.0): yetkisi olanlara sistem bildirimi **yönetimin** zilinde ve Bildirimler
+Bildirimin yüzeyi gönderilişinden: yetkisi olanlara sistem bildirimi **yönetimin** zilinde ve Bildirimler
 sayfasında: `NotificationService::notifyCapable(Capability::…, 'tur.olay', 'Başlık', 'metin', PanelUrl::to(...),
 'success')`. Tek kişiye kişisel bildirim (görev atandı, talebiniz onaylandı) **app'in** zilinde ve `/app/bildirimler`'de:
 `(new NotificationService)->create($userId, 'tur.olay', 'Başlık', …)`. Yüzey seçilmez; yönetenlere de gidecek bildirim

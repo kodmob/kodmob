@@ -18,6 +18,7 @@ Sırayla okumanız önerilir; her belge kısa ve koddaki gerçek dosyalara bağl
 | [10 Kayıtlar ve kurallar](10-kayitlar.md) | Hangi iş hangi kayıtla: modül kancaları, yetki, ayar, bildirim, CSP, ek, harita; site sayfaları ve panel ayrıntısı |
 | [11 Kararlılık](11-kararlilik.md) | Sürüm sözü: korunan yüzey, sürüm numarası, bir şey nasıl kalkar (Sistem Sağlığı › Eski kullanım) |
 | [Araç paketi](../arac-paketi.md) | Topluluk aracı yazmak, kurmak, kataloğa eklemek |
+| [Keşfet](https://kodmob.github.io/kodmob-explore/) | Yayımlanmış modüller ve sayfa blokları: ne eklediği, kurulum komutu, fiyatı |
 
 Diğerleri: [CHANGELOG](../../CHANGELOG.md), açık riskler ve bilinen sınırlar [dikkat.md](../dikkat.md), yapay zekâ
 araçları için kurallar [CLAUDE.md](../../CLAUDE.md) (proje şablonu: [sablonlar/CLAUDE.proje.md](../sablonlar/CLAUDE.proje.md)),
@@ -27,4 +28,4 @@ belge dizini [llms.txt](../llms.txt). Tasarım kararlarının geçmişi `docs/*-
 editör, medya, blog, talepler (formlar), çoklu dil (adresler, çeviriler, 404), SEO (site haritası, yönlendirmeler,
 yapay zekâ görünürlüğü), yedek (otomatik, uzak), e-posta ve SMS, arka plan işleri, Sistem Sağlığı, panel araması,
 Kullanım Kılavuzu, tek kurulumdan çok proje, yapay zekâ sağlayıcıları (Claude, OpenAI, Gemini) ve Jarvis asistanı,
-araç paketleri. Paylaşımlı hostinge sunucuda derleme gerekmeden kurulur.
+araç paketleri (Keşfet). Paylaşımlı hostinge sunucuda derleme gerekmeden kurulur.

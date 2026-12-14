@@ -156,7 +156,7 @@ class ArchitectureTest extends TestCase
         'app/Modules/Records/RecordsController.php' => ['Blog'],
         'app/Modules/Seo/Services/LinkChecker.php' => ['Blog'],
         'app/Modules/Site/Http/LayoutsController.php' => ['Blog', 'blog'],
-        'app/Modules/Site/Render/Renderer.php' => ['Blog'],
+        'app/Modules/Site/Render/SiteFeeds.php' => ['Blog'],
         'app/Modules/Site/Render/Suggestions.php' => ['Blog'],
         'app/Modules/Users/UsersController.php' => ['sms'],
     ];

@@ -23,11 +23,12 @@ kayıtlar ve kancalarla eklenir.
 - [00 Kavram haritası](gelistirici/00-kavramlar.md): bütün kavramlar bir sayfada (çatı, proje, profil, modül, paket, blok, yetki)
 - [11 Kararlılık](gelistirici/11-kararlilik.md): sürüm sözü, korunan yüzey, kullanımdan kalkma (Sistem Sağlığı › Eski kullanım)
 - [Araç paketi](arac-paketi.md): kodmob:tool new, kodmob:add, katalog ve katkı kontrol listesi
+- [Keşfet](https://kodmob.github.io/kodmob-explore/): yayımlanmış modüller (araç paketleri), sayfa blokları, kurulum komutları; makine için catalog.json
 
 ## Ek
 
 - [Değişiklikler](../CHANGELOG.md): sürümler ve yükseltme adımları
-- [Bilinen sınırlar](dikkat.md): "yapıldı, ama…" listesi
+- [Bilinen sınırlar](dikkat.md): "çalışıyor, ama…" listesi, konuya göre
 - [Etki analizi şablonu](sablonlar/etki-analizi.md): büyük değişiklikten önce
 - [Proje CLAUDE.md şablonu](sablonlar/CLAUDE.proje.md)
 - [Yol haritası](acik-kaynak-raporu.md), [panel yapısı](done-panel-yapisi-raporu.md)

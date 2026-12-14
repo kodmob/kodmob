@@ -28,7 +28,7 @@ final class ToolCommand extends Command
 
     protected $description = 'Araç paketi: iskelet, denetim, liste';
 
-    public function handle()
+    public function handle(): int
     {
         $action = (string) $this->argument('action');
         $key = $this->argument('key');

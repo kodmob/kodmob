@@ -17,7 +17,7 @@ final class MessagesCommand extends Command
 
     protected $description = 'Sunucu mesajlarının kodlu kataloğu (resources/messages.json; çok dilli panel)';
 
-    public function handle()
+    public function handle(): int
     {
         // Paket sözlüğü (6.0, K96): her paketin metinleri kendi messages.en.json'unda; var olan İngilizce kalır, kalkan metin
         // düşer, yeni metin boş yazılır (doldurulana dek Türkçe görünür).

@@ -151,6 +151,7 @@ final class MessageController extends Controller
         return ['id' => (int) $user->id, 'name' => (string) $user->display_name, 'reason' => $reason];
     }
 
+    /** @param Collection<int,User> $users */
     private function activity(string $type, Collection $users, array $payload): void
     {
         Activity::type($type);

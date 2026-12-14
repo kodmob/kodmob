@@ -70,26 +70,7 @@ final class SiteWizard
      */
     public static function plan(array $input): array
     {
-        $name = trim((string) ($input['name'] ?? ''));
-        $sector = trim((string) ($input['sector'] ?? ''));
-        $about = trim((string) ($input['about'] ?? ''));
-        $errors = [];
-        if ($name === '' || mb_strlen($name) > 100) {
-            $errors['name'] = 'Site adı gerekli (en çok 100 karakter).';
-        }
-        if (mb_strlen($sector) < 2 || mb_strlen($sector) > 80) {
-            $errors['sector'] = 'Sektörü yazın (ör. diş kliniği).';
-        }
-        if (mb_strlen($about) < 20) {
-            $errors['about'] = 'İşletmeyi birkaç cümleyle anlatın (en az 20 karakter).';
-        }
-        $color = strtolower(trim((string) ($input['color'] ?? '')));
-        if ($color !== '' && ! preg_match('/^#[0-9a-f]{6}$/', $color)) {
-            $errors['color'] = 'Renk #1f5eff biçiminde olmalı.';
-        }
-        if ($errors) {
-            throw ValidationException::fields($errors);
-        }
+        [$name, $sector, $about, $color] = self::validated($input);
         $tone = isset(self::TONES[$input['tone'] ?? '']) ? (string) $input['tone'] : 'corporate';
         $default = Locales::default();
         $languages = array_values(array_unique([$default, ...array_intersect(array_map('strval', (array) ($input['languages'] ?? [])), Locales::active())]));
@@ -141,9 +122,53 @@ final class SiteWizard
             $plan['warnings'][] = sprintf('Yapay zekâ %d metnin %d tanesini uyarladı; kalanlar şablondaki gibi kalır.', count($source), count($texts));
         }
 
-        // Diğer diller: aynı içerik çevrilir (metinler, hizmetler, açıklama).
+        return self::translated($plan, $texts, $default);
+    }
+
+    /**
+     * Sihirbazın girdisi denetlenir: site adı, sektör, işletmenin anlatımı, isteğe bağlı renk.
+     *
+     * @param  array<string,mixed>  $input
+     * @return array{0:string,1:string,2:string,3:string} ad, sektör, anlatım, renk (#rrggbb ya da boş)
+     */
+    private static function validated(array $input): array
+    {
+        $name = trim((string) ($input['name'] ?? ''));
+        $sector = trim((string) ($input['sector'] ?? ''));
+        $about = trim((string) ($input['about'] ?? ''));
+        $errors = [];
+        if ($name === '' || mb_strlen($name) > 100) {
+            $errors['name'] = 'Site adı gerekli (en çok 100 karakter).';
+        }
+        if (mb_strlen($sector) < 2 || mb_strlen($sector) > 80) {
+            $errors['sector'] = 'Sektörü yazın (ör. diş kliniği).';
+        }
+        if (mb_strlen($about) < 20) {
+            $errors['about'] = 'İşletmeyi birkaç cümleyle anlatın (en az 20 karakter).';
+        }
+        $color = strtolower(trim((string) ($input['color'] ?? '')));
+        if ($color !== '' && ! preg_match('/^#[0-9a-f]{6}$/', $color)) {
+            $errors['color'] = 'Renk #1f5eff biçiminde olmalı.';
+        }
+        if ($errors) {
+            throw ValidationException::fields($errors);
+        }
+
+        return [$name, $sector, $about, $color];
+    }
+
+    /**
+     * Diğer diller: aynı içerik çevrilir (metinler, hizmetler, açıklama); çevrilemeyen dil uyarıyla şablondaki
+     * metinlerle kalır.
+     *
+     * @param  array<string,mixed>  $plan
+     * @param  array<string,string>  $texts  varsayılan dildeki metinler
+     * @return array<string,mixed>
+     */
+    private static function translated(array $plan, array $texts, string $default): array
+    {
         $i18n = [];
-        foreach (array_diff($languages, [$default]) as $locale) {
+        foreach (array_diff($plan['languages'], [$default]) as $locale) {
             try {
                 $out = (new ContentTranslator)->translate(['texts' => $texts, 'services' => $plan['services'], 'description' => $plan['description']], $default, $locale);
                 $plan['texts'][$locale] = array_map('strval', (array) $out['texts']);

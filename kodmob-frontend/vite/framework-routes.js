@@ -2,7 +2,6 @@
  * Çatının rotaları: her profilde aynı, profilin rota tablosuna eklenir (vite.config.js). Şablon ve betik
  * kodmob-frontend/src altında (profilde değil). Alan anlamları profilin routes.config.js'indeki gibi.
  */
-import { onlyLocales } from './route-locales.js';
 import { legalRoutes } from './legal.js';
 import { panelBaseFor } from '../src/panel/routes.js';
 import { AUTH_ROUTE_NAMES, authPath } from '../src/auth/paths.js';

@@ -18,6 +18,7 @@
     "serve:local": "node scripts/serve-local.mjs",
     "release": "node scripts/package-release.mjs",
     "test": "node scripts/test.mjs",
+    "lint": "eslint .",
     "e2e": "node e2e/run.mjs",
     "blocks:previews": "node scripts/block-previews.mjs",
     "module:build": "node scripts/module-build.mjs",
@@ -37,12 +38,15 @@
     "mobile:open": "node ../mobile/kodmob.mjs open"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "1.62.1",
     "@tailwindcss/postcss": "^4.1.18",
     "autoprefixer": "^10.4.23",
     "axe-core": "4.14.1",
     "embedded-postgres": "18.4.0-beta.17",
     "esbuild": "^0.27.7",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
     "nunjucks": "^3.2.4",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.1.18",

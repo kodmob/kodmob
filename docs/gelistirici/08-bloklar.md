@@ -176,7 +176,7 @@ görünmez. Tur ve otel sayfasının bölgesi `tour.sections` / `hotel.sections`
 
 ## Sayfa metninden bloğa geçiş
 
-6.0'da Metinler sayfası kalktı: `tx()` ile yazılmış sayfa bloklara çevrilir (başlangıç profilinin İletişim'i çatının
+`tx()` ile yazılmış sayfanın metni panelde düzenlenmez; sayfa bloklara çevrilir (başlangıç profilinin İletişim'i çatının
 `contact` bloğuyla, Blog'u sayfa başlığı boyunda `hero` (`compact`) ve `post-list` bloğuyla). Bloğun içindeki yuva
 (`<!--km:slot contact.form-->`) bölgeler çizildikten sonra dolar.
 

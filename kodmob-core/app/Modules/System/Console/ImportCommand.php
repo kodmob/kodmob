@@ -14,7 +14,7 @@ final class ImportCommand extends Command
 
     protected $description = 'Kodmob yedeğini (JSON) içe aktarır; mevcut içerik çöpe taşınır';
 
-    public function handle()
+    public function handle(): int
     {
         $file = $this->argument('file');
         $file ??= Backup::dir().'/'.SetupController::SEED;

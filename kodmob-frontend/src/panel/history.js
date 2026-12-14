@@ -32,8 +32,6 @@ const canOpen = (url) => {
     return !!page && window.Alpine.store('session').can(page.can);
 };
 
-const SCOPES = ['mine', 'all'];
-
 function dayLabel(iso) {
     if (!iso) return '—';
     const day = String(iso).slice(0, 10);

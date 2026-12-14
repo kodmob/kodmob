@@ -18,7 +18,7 @@ final class UpgradeCommand extends Command
 
     protected $description = 'Çatıyı yeni sürüme günceller; projenin dosyalarına ve projede değişmiş çatı dosyalarına dokunmaz';
 
-    public function handle()
+    public function handle(): int
     {
         $root = $this->frameworkRoot();
         $from = (string) $this->option('from');
@@ -44,33 +44,9 @@ final class UpgradeCommand extends Command
             if ($package['lock']['name'] !== $project->manifest['name']) {
                 throw ValidationException::field('from', "Paket başka bir çatının: {$package['lock']['name']}");
             }
-            // Yükseltici önce kendini yeniler: planı yeni sürümün kuralı çıkarsın (ör. 4.11'de eski modüllerin taşınması).
-            // Paketteki Upgrader projedekinden farklıysa yerine konur ve komut yeni süreçte yeniden çalışır; denemede
-            // ya da hata olursa eski hali geri yazılır. (Ağaç yukarıda temiz bulundu: alt süreç --force ile.)
-            $self = 'kodmob-core/app/Core/Setup/Upgrader.php';
-            $fresh = $package['dir'].'/'.$self;
-            $mine = $root.'/'.$self;
-            if (getenv('KODMOB_UPGRADER_FRESH') !== '1' && is_file($fresh) && is_file($mine) && hash_file('sha256', $fresh) !== hash_file('sha256', $mine)) {
-                $original = (string) file_get_contents($mine);
-                copy($fresh, $mine);
-                $this->line('Yükseltici paketteki sürümüyle yenilendi; plan onunla çıkar.');
-                $argv = [PHP_BINARY, 'artisan', 'kodmob:upgrade', '--from='.(realpath($from) ?: $from), '--force', '--root='.$root];
-                if ((string) $this->option('ref') !== '') {
-                    $argv[] = '--ref='.$this->option('ref');
-                }
-                if ($this->option('dry-run')) {
-                    $argv[] = '--dry-run';
-                }
-                $run = Process::path(base_path())->env(['KODMOB_UPGRADER_FRESH' => '1'])->forever()
-                    ->run($argv, fn (string $type, string $output) => $this->output->write($output));
-                if ($this->option('dry-run') || ! $run->successful()) {
-                    file_put_contents($mine, $original);
-                }
-                if ($package['temp']) {
-                    File::deleteDirectory($package['dir']);
-                }
-
-                return $run->exitCode() ?? 1;
+            $fresh = $this->runFreshUpgrader($root, $from, $package);
+            if ($fresh !== null) {
+                return $fresh;
             }
             $upgrader = new Upgrader($project, $package);
             $plan = $upgrader->plan();
@@ -79,6 +55,65 @@ final class UpgradeCommand extends Command
 
             return 1;
         }
+        $counts = $this->describe($plan, $project, $package);
+        if ($this->option('dry-run')) {
+            self::cleanup($package);
+            $this->info('Deneme: hiçbir dosya yazılmadı.');
+
+            return 0;
+        }
+        $upgrader->apply($plan);
+        self::cleanup($package);
+        $this->info("Çatı {$package['lock']['version']} sürümüne güncellendi.");
+        $this->nextSteps($root, $counts);
+
+        return 0;
+    }
+
+    /**
+     * Yükseltici önce kendini yeniler: planı yeni sürümün kuralı çıkarsın (ör. 4.11'de eski modüllerin taşınması).
+     * Paketteki Upgrader projedekinden farklıysa yerine konur ve komut yeni süreçte yeniden çalışır; denemede ya da
+     * hata olursa eski hali geri yazılır. (Ağaç temiz bulundu: alt süreç --force ile.) Yenilenmediyse null.
+     *
+     * @param  array{dir:string,lock:array{name:string,version:string,files:array<string,string>},temp:bool,ref?:string}  $package
+     */
+    private function runFreshUpgrader(string $root, string $from, array $package): ?int
+    {
+        $self = 'kodmob-core/app/Core/Setup/Upgrader.php';
+        $fresh = $package['dir'].'/'.$self;
+        $mine = $root.'/'.$self;
+        if (getenv('KODMOB_UPGRADER_FRESH') === '1' || ! is_file($fresh) || ! is_file($mine) || hash_file('sha256', $fresh) === hash_file('sha256', $mine)) {
+            return null;
+        }
+        $original = (string) file_get_contents($mine);
+        copy($fresh, $mine);
+        $this->line('Yükseltici paketteki sürümüyle yenilendi; plan onunla çıkar.');
+        $argv = [PHP_BINARY, 'artisan', 'kodmob:upgrade', '--from='.(realpath($from) ?: $from), '--force', '--root='.$root];
+        if ((string) $this->option('ref') !== '') {
+            $argv[] = '--ref='.$this->option('ref');
+        }
+        if ($this->option('dry-run')) {
+            $argv[] = '--dry-run';
+        }
+        $run = Process::path(base_path())->env(['KODMOB_UPGRADER_FRESH' => '1'])->forever()
+            ->run($argv, fn (string $type, string $output) => $this->output->write($output));
+        if ($this->option('dry-run') || ! $run->successful()) {
+            file_put_contents($mine, $original);
+        }
+        self::cleanup($package);
+
+        return $run->exitCode() ?? 1;
+    }
+
+    /**
+     * Planı yazar: dosya başına adım, paket olarak taşınan ve kalkan eski modüller, adım türü başına sayı.
+     *
+     * @param  list<array{action:string,path:string,to?:string}>  $plan
+     * @param  array{dir:string,lock:array{name:string,version:string,files:array<string,string>},temp:bool,ref?:string}  $package
+     * @return array<string,int> adım türü → dosya sayısı
+     */
+    private function describe(array $plan, FrameworkFiles $project, array $package): array
+    {
         $labels = [
             'update' => 'güncellenir', 'add' => 'eklenir', 'delete' => 'silinir',
             'conflict' => 'çakışma: projede değişmiş, yenisi yanına (.kodmob-new)',
@@ -111,20 +146,17 @@ final class UpgradeCommand extends Command
                 $this->line("  {$counts[$action]} dosya {$label}");
             }
         }
-        $cleanup = static function () use ($package) {
-            if ($package['temp']) {
-                File::deleteDirectory($package['dir']);
-            }
-        };
-        if ($this->option('dry-run')) {
-            $cleanup();
-            $this->info('Deneme: hiçbir dosya yazılmadı.');
 
-            return 0;
-        }
-        $upgrader->apply($plan);
-        $cleanup();
-        $this->info("Çatı {$package['lock']['version']} sürümüne güncellendi.");
+        return $counts;
+    }
+
+    /**
+     * Güncellemeden sonra yapılacaklar (docs/rehber/guncelleme.md).
+     *
+     * @param  array<string,int>  $counts
+     */
+    private function nextSteps(string $root, array $counts): void
+    {
         $this->line('Sıradakiler (docs/rehber/guncelleme.md):');
         if (is_file($root.'/kodmob.project.json')) {
             $this->line('  0. projenin paketleri: node kodmob-frontend/scripts/project-deps.mjs apply (kodmob.project.json; bağımlılık dosyalarının .kodmob-new\'i burada çözülür)');
@@ -136,7 +168,17 @@ final class UpgradeCommand extends Command
         if (! empty($counts['conflict'])) {
             $this->warn('Çakışmalar: *.kodmob-new dosyalarını kendi dosyanızla birleştirip silin.');
         }
+    }
 
-        return 0;
+    /**
+     * Geçici klasöre açılmış paketi siler.
+     *
+     * @param  array{dir:string,temp:bool}  $package
+     */
+    private static function cleanup(array $package): void
+    {
+        if ($package['temp']) {
+            File::deleteDirectory($package['dir']);
+        }
     }
 }

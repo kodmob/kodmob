@@ -13,7 +13,7 @@ final class AdminCommand extends Command
 
     protected $description = 'Sistem Yöneticisi (varsayılan) ya da --manager ile müşterinin Yönetici hesabını oluşturur, şifresini / e-postasını günceller';
 
-    public function handle()
+    public function handle(): int
     {
         $username = (string) $this->argument('username');
         $email = (string) $this->argument('email');

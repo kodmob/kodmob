@@ -6,6 +6,61 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+### Eklendi
+
+- **JS denetimi:** `npm run lint` (ESLint, önerilen kurallar; `kodmob-frontend/eslint.config.js`); CI ve sürüm aracı
+  çalıştırır. İlk taramada çıkan kullanılmayan içe aktarım ve değişkenler kalktı.
+- **Test kapsamı CI'da:** SQLite işi PHPUnit'i pcov ile çalıştırır, `app/`'in kapsam özeti işin sonuç sayfasında.
+  Eşik yok: kapsam görünür olsun, düşen kapsam CI'yı durdurmasın.
+- **Keşfet'in sayfası:** [kodmob.github.io/kodmob-explore](https://kodmob.github.io/kodmob-explore/) yayımlanmış
+  modülleri (ne eklediği, kurulum komutu, fiyatı, uyumu), paketlerin sayfa bloklarını ve çatıyla gelen modülleri ve
+  blokları listeler; Keşfet deposunun CI'ı her katalog güncellemesinde yeniden üretir. Belgelerin üst menüsünde,
+  ana sayfasında ve README'lerde bağlantısı var.
+
+### Değişti
+
+- **Belgeler 1.0'a göre:** Bilinen sınırlar (`docs/dikkat.md`) konuya göre baştan yazıldı; yalnızca bugünkü sınırlar,
+  1.0 öncesinin geçiş notları geçiş rehberlerinde. Başvuru ve rehberlerdeki iç sürüm etiketleri ("6.0", karar
+  numaraları) kalktı; eskiyen kancaların kalkacağı sürüm 2.0 diye düzeltildi. Araç paketi belgesine tanımın `site` ve
+  `types` alanları eklendi; paketin site sayfası ve blokları derlemesiz geldiği için "bugün olmayanlar"dan çıktı.
+  `build.md`'nin klasör ağacı bugünkü yapıya göre. Geçiş rehberleri (4.x → 5.0, 5.x → 6.0) menüde "1.0 öncesinden
+  geçiş" altında.
+- **Statik analiz seviye 6:** yöntemlerin parametre ve dönüş türleri yazılı (komutların `handle()`'ı, uzak depo,
+  şifreli dosya). Dizinin değer türü istenmez (`missingType.iterableValue`, PHPStan'ın belgelediği seçim). Domain
+  arama 2.1.2: kelime listesi bölünemezse boş liste.
+- **İç düzen (davranış aynı):** panelin tablo bileşeni `grid.js` süzgeç, hücre ve satır parçalarına bölündü
+  (`grid-filter-state.js`, `grid-cells.js`, `grid-rows.js`); SEO sayfasının yönlendirme ve IndexNow araçları
+  `seo-tools.js`'e, düzenleyicinin kayıt aktarımı `editor-transfer.js`'e, derlemenin dil denetimi ve manifest
+  parçaları `vite/i18n-check.js` ve `vite/page-manifest.js`'e taşındı. Dışa aktarılan adlar değişmedi. Çatıda büyük
+  sınıflar aynı ad alanında trait'lere bölündü, yöntemleri ve görünürlükleri aynı (alt sınıf yine ezer): `ContentType`
+  (`ContentTaxonomy`, `ContentLanguages`, `ContentSeo`, `ContentTransfer`), `BlogPosts` (`BlogTranslations`), `Renderer`
+  (`SiteFeeds`: site haritası, RSS, llms.txt), `ActionEngine` (`ActionRollback`; `execute` adımlara bölündü).
+  80 satırı aşan yöntemler adımlarına bölündü: sayfa çizimi, yedek alma ve geri yükleme, yükseltme komutu, blog
+  listesi, site haritası, llms.txt, güvenlik denetimi, MCP aracı, alan temizliği, site sihirbazı, OpenAPI, doğrulama
+  orakılı, Remote bileti, Jarvis dökümü.
+- **README İngilizce:** ana `README.md` İngilizce, Türkçesi `README.tr.md`; ikisi birbirine bağlantı verir.
+- **SECURITY.md:** 1.0'a giden geliştirme sürümlerinin (iç numaralar 2.4–6.3) yolu 1.0'a yükseltme; düzeltmeler 1.x'te.
+  1.0.0'ın notlarında kalan eski destek satırı (6.x, 5.x) düzeldi.
+
+### Kaldırıldı
+
+- Kullanılmayan kod: ön yüzde `buildMenu`, `panelLocale`, `unwrap`, `APP_NAME`, `DEBUG` ve `vite/route-locales.js`;
+  `.env` örneklerinde okunmayan `VITE_APP_NAME`, `VITE_DEBUG_MODE`; çatıda `SettingsService::resetAll`,
+  `TokenService::revokeAll` (oturumları `Sessions::endAll` kapatır), `CausalContext::toActionContext`,
+  `RemoteTicketVerifier::signEd25519`. Hiçbiri korunan yüzeyde değil.
+
+### Düzeltildi
+
+- Uçtan uca testlerde panele giriş yavaş makinede 20 sn'de düşüyordu: giriş sayfasından dönüş ve kabuğun açılışı ayrı
+  beklenir (45 sn), düşerse hangi aşama olduğu yazar.
+- Uçtan uca testte onay penceresinin düğmesi pencerenin içinde aranır (app fotoğrafı kaldırma, geçiş anahtarı silme):
+  sayfadaki aynı adlı düğmeyi yakalayıp CI'da düşüyordu.
+
+### Yükseltme
+
+- Statik analiz seviye 6'da: projenin kendi kodunda (`app/Project`, kendi paketi) yeni uyarı çıkarsa düzeltin ya da
+  projenin eski uyarı listesine alın: `vendor/bin/phpstan analyse --memory-limit=1G --generate-baseline phpstan-project.neon`.
+
 ## 1.0.0 — 2026-12-13
 
 - **İlk kararlı sürüm:** kararlılık sözü ([11 Kararlılık](docs/gelistirici/11-kararlilik.md)) bu sürümle başlar.

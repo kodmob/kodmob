@@ -178,11 +178,11 @@ public function memberEntry(): ?array
 - **Onay:** Üyelik › "Üye kayıtları onaydan geçsin" (`account.content_review`, varsayılan açık; türün `review`'i önce
   gelir). Düzenleyicide Onayla / Reddet (yayınlama yetkisi), Genel bakış'ta "Onay bekleyen üye kayıtları" kartı, türün
   yetkisi olanlara bildirim (`content.pending`).
-- **Uçlar (6.0, K69):** içerik uçlarının kendisi (`/content/{tür}…`, `/schema/{tür}`, görsel `POST /media`); türün
+- **Uçlar:** içerik uçlarının kendisi (`/content/{tür}…`, `/schema/{tür}`, görsel `POST /media`); türün
   yetkisi olmayan kişi için ikinci strateji `Modules\Content\MemberEntry`: şema kısa form (`entry: true`, alanlar,
   `limit`, `active`, `days`, `review`, `verified`), gövde `{ status: publish | draft, values }`, dil `?locale=`. Sıralama,
   onay, seçenek, çeviri türün yetkisini ister. Kişi kendi kaydını siler (Silinenler'e).
-- **App'te (4b2):** kişi türü app'in İçerik bölümünde görür (`/auth/me` `entry_types`); liste ve kayıt adresleri
+- **App'te:** kişi türü app'in İçerik bölümünde görür (`/auth/me` `entry_types`); liste ve kayıt adresleri
   (`/app/icerik/<tür>`, `/app/olustur/<tür>`) ona Kayıtlarım'ı (kısa form) açar, türün yetkisi olana yönetimle aynı
   düzenleyiciyi. Onay ya da ret sahibine app'in zilinde bildirilir (`content.reviewed`; ret gerekçesi iletide).
 - **Form:** türün alanları; alan tanımında `member: false` olan alan kişiye görünmez, kişi değiştiremez (öne çıkan,
@@ -195,7 +195,7 @@ public function memberEntry(): ?array
 
 ### Herkese açık profil (kullanıcı adı, fotoğraf, projenin alanları)
 
-Kişinin profili çatıda (6.0, `App\Modules\Account\PublicProfile`): kullanıcı adı, fotoğraf, "hakkında" ve projenin
+Kişinin profili çatıda (`App\Modules\Account\PublicProfile`): kullanıcı adı, fotoğraf, "hakkında" ve projenin
 alanları (Hesabım › Profil ve Gizlilik):
 
 ```php
@@ -313,7 +313,7 @@ Kancalar (yöntem → arayüz; `Module::HOOKS`): `capabilities` `ProvidesCapabil
 `ProvidesWidgets`, `schemas` `ProvidesSchemas`, `overview` `ProvidesOverview`, `aiOverview` `ProvidesAiOverview`,
 `badges` `ProvidesBadges`, `csp` `ProvidesCsp`, `aiCapabilities` `ProvidesAiCapabilities`, `oracles`
 `ProvidesOracles`, `portalRoles` / `portalGroups` / `portalPages` `ProvidesPortalRoles` / `ProvidesPortalGroups` /
-`ProvidesPortalPages` (6.0'dan etkisiz: portal Site üyeliğiyle kalktı, kişinin sayfaları app'te; 7.0'da kalkar), `panelNotices` `ProvidesPanelNotices`, `loginMethods` `ProvidesLoginMethods`, `personalData`
+`ProvidesPortalPages` (etkisiz: kişinin sayfaları app'te; 2.0'da kalkar), `panelNotices` `ProvidesPanelNotices`, `loginMethods` `ProvidesLoginMethods`, `personalData`
 `ProvidesPersonalData`, `erasePersonalData` `ErasesPersonalData`, `boot` `Boots`, `schedule` `Schedules`. Her arayüzün
 belgesi kendi dosyasında (`app/Core/Hooks/`). Yöntemi yazılıp arayüzü bildirilmeyen kanca çağrılmazdı: böyle paket
 yüklenmez (Araç Pazarı nedenini yazar), çatının ve projenin modülünü `ArchitectureTest` durdurur. Kancayı uygulayan

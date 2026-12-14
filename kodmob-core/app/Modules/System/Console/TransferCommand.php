@@ -20,7 +20,7 @@ final class TransferCommand extends Command
 
     protected $description = 'Aktarım: seçilen içerik / modül verisini dışa aktarır ya da birleştirerek içe aktarır';
 
-    public function handle()
+    public function handle(): int
     {
         $action = (string) $this->argument('action');
         $file = $this->argument('file');

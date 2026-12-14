@@ -20,7 +20,7 @@ final class DbMoveCommand extends Command
 
     protected $description = 'Siteyi başka veritabanına taşır (SQLite, MySQL/MariaDB, PostgreSQL)';
 
-    public function handle()
+    public function handle(): int
     {
         $url = (string) ($this->option('to') ?: getenv('KODMOB_DB_MOVE_TO') ?: '');
         if ($url === '') {

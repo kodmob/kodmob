@@ -17,7 +17,7 @@ final class OptimizeCommand extends Command
 
     protected $description = 'Rota ve ayar önbelleğini kurar (--clear: siler); site KODMOB_SITE ile seçilir';
 
-    public function handle()
+    public function handle(): int
     {
         $site = SiteContext::current() ?? SiteContext::boot(base_path());
         if ($this->option('clear')) {

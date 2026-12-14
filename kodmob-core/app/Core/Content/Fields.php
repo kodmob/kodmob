@@ -106,40 +106,60 @@ final class Fields
 
                 return array_slice($ids, 0, $max ?? self::TERMS_MAX);
             case 'gallery':
-                $ids = (array) $value;
-                MediaLibrary::prime(array_map(static fn ($v) => (int) (is_array($v) ? ($v['id'] ?? 0) : $v), $ids));
-                $ids = array_values(array_filter(array_map([self::class, 'imageId'], $ids)));
-
-                return array_slice(array_values(array_unique($ids)), 0, $max ?? self::GALLERY_MAX);
+                return self::gallery($value, $max);
             case 'list':
                 $items = array_map(static fn ($item) => self::cut(self::plain(is_scalar($item) ? (string) $item : '', false), self::TEXT_MAX), (array) $value);
 
                 return array_slice(array_values(array_filter($items, static fn ($item) => $item !== '')), 0, $max ?? self::LIST_MAX);
             case 'rows':
-                $rows = [];
-                foreach ((array) $value as $row) {
-                    if (! is_array($row)) {
-                        continue;
-                    }
-                    $clean = [];
-                    $filled = false;
-                    foreach ($field['columns'] as $name => $column) {
-                        $clean[$name] = self::clean($column, $row[$name] ?? '');
-                        // Boş satır: yazı sütunlarının hepsi boş, sayı sütunlarının hepsi 0 (ikon her zaman dolu olur).
-                        if ((in_array($column['type'], ['text', 'textarea', 'url'], true) && $clean[$name] !== '')
-                            || (in_array($column['type'], ['int', 'money'], true) && $clean[$name] !== 0)) {
-                            $filled = true;
-                        }
-                    }
-                    if ($filled) {
-                        $rows[] = $clean;
-                    }
-                }
-
-                return array_slice($rows, 0, $max ?? self::LIST_MAX);
+                return self::rows($field, $value, $max);
         }
 
         return '';
+    }
+
+    /**
+     * Galeri: var olan görsellerin kimlikleri, tekrarsız, en çok `max` (30).
+     *
+     * @return list<int>
+     */
+    private static function gallery(mixed $value, ?int $max): array
+    {
+        $ids = (array) $value;
+        MediaLibrary::prime(array_map(static fn ($v) => (int) (is_array($v) ? ($v['id'] ?? 0) : $v), $ids));
+        $ids = array_values(array_filter(array_map([self::class, 'imageId'], $ids)));
+
+        return array_slice(array_values(array_unique($ids)), 0, $max ?? self::GALLERY_MAX);
+    }
+
+    /**
+     * Satırlar (`columns`): her hücre kendi türüyle temizlenir; boş satır atılır, en çok `max` (50).
+     *
+     * @return list<array<string,mixed>>
+     */
+    private static function rows(array $field, mixed $value, ?int $max): array
+    {
+        $rows = [];
+        foreach ((array) $value as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $clean = [];
+            $filled = false;
+            foreach ($field['columns'] as $name => $column) {
+                $clean[$name] = self::clean($column, $row[$name] ?? '');
+                // Boş satır: yazı sütunlarının hepsi boş, sayı sütunlarının hepsi 0 (ikon her zaman dolu olur).
+                if ((in_array($column['type'], ['text', 'textarea', 'url'], true) && $clean[$name] !== '')
+                    || (in_array($column['type'], ['int', 'money'], true) && $clean[$name] !== 0)) {
+                    $filled = true;
+                }
+            }
+            if ($filled) {
+                $rows[] = $clean;
+            }
+        }
+
+        return array_slice($rows, 0, $max ?? self::LIST_MAX);
     }
 
     /**

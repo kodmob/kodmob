@@ -21,7 +21,7 @@ final class E2eResetCommand extends Command
 
     protected $description = 'Uçtan uca test veritabanını sıfırlar (yalnızca .e2e SQLite)';
 
-    public function handle()
+    public function handle(): int
     {
         $database = (string) config('database.connections.sqlite.database');
         if (app()->environment('production') || config('database.default') !== 'sqlite' || ! preg_match('#[\\\\/]\.e2e[\\\\/][^\\\\/]+\.sqlite$#', $database)) {

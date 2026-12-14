@@ -24,7 +24,7 @@ final class PackCommand extends Command
 
     protected $description = 'Çatı paketi: kodmob.json\'daki çatı dosyaları ve kilit (kodmob:upgrade bunu okur)';
 
-    public function handle()
+    public function handle(): int
     {
         $root = $this->frameworkRoot();
         // Paket diskteki dosyaları alır: commit'lenmemiş (başka bir işin yarım kalmış) çatı dosyası projelere sızmasın.

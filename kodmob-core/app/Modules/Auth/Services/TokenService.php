@@ -181,17 +181,6 @@ final class TokenService
         }
     }
 
-    /** Kullanıcının bütün oturumlarını kapatır (pasife alma, şifre sıfırlama); `$except` açık kalır. */
-    public function revokeAll(int $userId, ?string $except = null): int
-    {
-        $query = DB::table('refresh_tokens')->where('user_id', $userId);
-        if ($except) {
-            $query->where('session_id', '<>', $except);
-        }
-
-        return $query->delete();
-    }
-
     /** Süresi dolan kayıtları siler. */
     public function prune(): void
     {

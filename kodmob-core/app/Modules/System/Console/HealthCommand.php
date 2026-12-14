@@ -15,7 +15,7 @@ final class HealthCommand extends Command
 
     protected $description = 'Sistem Sağlığı: sunucu, güvenlik, hız, veritabanı, depolama, arka plan, modüllerin kartları (kritikse 1 döner)';
 
-    public function handle()
+    public function handle(): int
     {
         $report = Health::report();
         if ($this->option('json')) {

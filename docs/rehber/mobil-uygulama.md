@@ -102,7 +102,7 @@ iOS: macOS'ta `npm run mobile:ios:pack`, sonra Xcode'dan App Store Connect'e.
 | `JAVA_HOME` / Gradle hatası | Java 21 gerekli. Android Studio'nun `jbr` klasörünü `JAVA_HOME` yap. |
 | "SDK location not found" | `ANDROID_HOME`'u Android SDK klasörüne ayarla (Windows: `%LOCALAPPDATA%\Android\Sdk`). |
 | Play'den kurulan uygulamada bağlantılar tarayıcıda açılıyor | Play Console › Uygulama bütünlüğü › Uygulama imzalama sertifikasının SHA-256'sını `android.certFingerprints`'e ekle, siteyi yeniden derle ve yükle. |
-| Bildirime dokununca uygulama açılmıyor | Uygulamayı Kodmob 3.7 öncesi derlediysen yeniden derle ve yayımla. |
+| Bildirime dokununca uygulama açılmıyor | Uygulamayı eski bir Kodmob kabuğuyla derlediysen yeniden derle ve yayımla. |
 | Uygulama "reklam içerir" uyarısı | AdMob eklentisi pakette; kimlik boşsa reklam gösterilmez ama mağaza beyanını kontrol et. |
 
 ## Ayrıntı

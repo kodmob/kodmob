@@ -79,6 +79,44 @@ final class Backup
     /** @param  bool  $personal  kişisel veri taşıyan modül tabloları da (siparişler, talepler, aboneler) */
     public function export(bool $personal = false): array
     {
+        [$content, $mediaIds] = $this->exportContent();
+
+        // SEO: sayfa düzenlemeleri, robots kuralları, yönlendirmeler (görselleri de pakete).
+        $seo = SeoBackup::export();
+        $mediaIds = array_merge($mediaIds, $seo['media'], [(int) SettingsService::instance()->get('seo.default_image'), (int) SettingsService::instance()->get('seo.org_logo')]);
+        unset($seo['media']);
+
+        // Sayfa düzenleyicinin bölgeleri (yayındaki ve taslak bloklar) ve bloklardaki görseller.
+        $layouts = Layouts::export();
+        $mediaIds = array_merge($mediaIds, $layouts['media'], $this->partMediaIds($personal));
+
+        return [
+            'format' => self::FORMAT,
+            'version' => self::VERSION,
+            'created' => now()->utc()->format(DATE_ATOM),
+            'site' => url('/'),
+            'counts' => array_map('count', $content),
+            'settings' => self::exportSettings(),
+            'languages' => Languages::all(),
+            'texts' => (object) PageTexts::overrides(),
+            'seo' => $seo,
+            'layouts' => (object) $layouts['zones'],
+            // Panelden özelleştirilmiş yasal belgeler (belge|dil → metin).
+            'legal' => (object) LegalPages::export(),
+            'media' => (object) self::mediaOf($mediaIds),
+            'content' => $content,
+            'slug_history' => SlugHistory::export(),
+            'records' => (object) $this->exportRecords($personal),
+        ];
+    }
+
+    /**
+     * İçerik türlerinin kayıtları ve blog yazıları (kendi sayfası olan türün kaydı ve yazı SEO'sunu da taşır).
+     *
+     * @return array{0:array<string,list<array>>,1:list<int>} tür → kayıtlar, kullandıkları görseller
+     */
+    private function exportContent(): array
+    {
         $content = [];
         $mediaIds = [];
         $paged = Types::paged();
@@ -110,27 +148,39 @@ final class Backup
             $content['posts'][] = $item;
         }
 
-        // SEO: sayfa düzenlemeleri, robots kuralları, yönlendirmeler (görselleri de pakete).
-        $seo = SeoBackup::export();
-        $mediaIds = array_merge($mediaIds, $seo['media'], [(int) SettingsService::instance()->get('seo.default_image'), (int) SettingsService::instance()->get('seo.org_logo')]);
-        unset($seo['media']);
+        return [$content, $mediaIds];
+    }
 
-        // Sayfa düzenleyicinin bölgeleri (yayındaki ve taslak bloklar) ve bloklardaki görseller.
-        $layouts = Layouts::export();
-        $mediaIds = array_merge($mediaIds, $layouts['media']);
-
-        // Modül tablolarının görselleri (üyenin avatarı…): parça yedeğe giriyorsa.
+    /**
+     * Modül tablolarının görselleri (üyenin avatarı…): parça yedeğe giriyorsa.
+     *
+     * @return list<int>
+     */
+    private function partMediaIds(bool $personal): array
+    {
+        $ids = [];
         foreach (self::parts() as $part) {
             if ($part->personal && ! $personal) {
                 continue;
             }
             foreach ($part->mediaLinks as $table => $columns) {
                 foreach ($columns as $column) {
-                    array_push($mediaIds, ...DB::table($table)->where($column, '>', 0)->pluck($column)->map('intval')->all());
+                    array_push($ids, ...DB::table($table)->where($column, '>', 0)->pluck($column)->map('intval')->all());
                 }
             }
         }
 
+        return $ids;
+    }
+
+    /**
+     * Pakete giren görseller: kimlik → adres, dosya adı, alt metinler.
+     *
+     * @param  list<mixed>  $mediaIds
+     * @return array<int,array{url:string,file:mixed,alts:mixed}> kimlik → görsel
+     */
+    private static function mediaOf(array $mediaIds): array
+    {
         $media = [];
         $ids = array_values(array_unique(array_filter(array_map('intval', $mediaIds))));
         MediaLibrary::prime($ids);
@@ -141,33 +191,25 @@ final class Backup
             }
         }
 
+        return $media;
+    }
+
+    /**
+     * Ayarlar; gizli ayarlar (API anahtarları) yedeğe girmez, geri yüklenen kurulumda yeniden girilir.
+     *
+     * @return array<string,mixed>
+     */
+    private static function exportSettings(): array
+    {
         $settings = [];
         foreach (SettingsRegistry::all() as $key => $definition) {
-            // Gizli ayarlar (API anahtarları) yedeğe girmez; geri yüklenen kurulumda yeniden girilir.
             if ($definition->format === 'secret') {
                 continue;
             }
             $settings[$key] = SettingsService::instance()->get($key);
         }
 
-        return [
-            'format' => self::FORMAT,
-            'version' => self::VERSION,
-            'created' => now()->utc()->format(DATE_ATOM),
-            'site' => url('/'),
-            'counts' => array_map('count', $content),
-            'settings' => $settings,
-            'languages' => Languages::all(),
-            'texts' => (object) PageTexts::overrides(),
-            'seo' => $seo,
-            'layouts' => (object) $layouts['zones'],
-            // Panelden özelleştirilmiş yasal belgeler (belge|dil → metin).
-            'legal' => (object) LegalPages::export(),
-            'media' => (object) $media,
-            'content' => $content,
-            'slug_history' => SlugHistory::export(),
-            'records' => (object) $this->exportRecords($personal),
-        ];
+        return $settings;
     }
 
     /** @return array<string,BackupPart> açık modüllerin yedek parçaları (anahtarla) */
@@ -268,94 +310,10 @@ final class Backup
             ContentRepository::forget();
             ContentIndex::rebuild();
 
-            // Kayıtlar yeni kimlik alır: kayıt türü (project) → yedekteki kimlik → yeni kimlik. Başka
-            // türe bağlanan alanlar (`post`) bu eşlemeyle bağlanır; türler yapılandırma sırasıyla yazılır.
-            $idMaps = [];
-            $owned = [];
-            foreach (Types::all() as $name => $type) {
-                $counts[$name] = 0;
-                $own = [];
-                foreach ((array) ($backup['content'][$name] ?? []) as $record) {
-                    $data = $this->mapLinks($type, $this->mapImages($type, (array) ($record['data'] ?? []), $mediaMap), $idMaps);
-                    $id = $type->restore($record, $data);
-                    $idMaps[$type->recordKind()][(int) ($record['id'] ?? 0)] = $id;
-                    if (! empty($record['owner'])) {
-                        $owned[$id] = $record['owner'];
-                    }
-                    $own[$id] = (array) ($record['data'] ?? []);
-                    if (! empty($record['seo']) && is_array($record['seo'])) {
-                        SeoMeta::import($type->recordKind(), $id, $record['seo'], $mediaMap);
-                    }
-                    ContentRepository::forget();
-                    $counts[$name]++;
-                }
-                // Kendi türüne bağlanan alanlar (üst kategori): bağlanılan kayıt yedekte sonra gelmiş olabilir, tür bitince.
-                $this->mapOwnLinks($type, $own, $idMaps);
-            }
-
-            $blog = new BlogPosts;
-            $postMap = [];
-            $counts['posts'] = 0;
-            foreach ((array) ($backup['content']['posts'] ?? []) as $record) {
-                $record['cover'] = $mediaMap[(int) ($record['cover'] ?? 0)] ?? 0;
-                $record['html'] = strtr((string) ($record['html'] ?? ''), $urlMap);
-                $postId = $blog->restore($record);
-                $postMap[(int) ($record['id'] ?? 0)] = $postId;
-                if (! empty($record['seo']) && is_array($record['seo'])) {
-                    SeoMeta::import('post', $postId, $record['seo'], $mediaMap);
-                }
-                $counts['posts']++;
-            }
-
-            // Eski adresler (301) yeni kimliklere bağlanır. Eski yedeklerde yok: mevcut geçmiş kalır.
-            if (isset($backup['slug_history']) && is_array($backup['slug_history'])) {
-                $counts['slugs'] = SlugHistory::restore($backup['slug_history'], $idMaps + ['post' => $postMap]);
-            }
-
-            // Eski yedeklerde yok: mevcut metinler kalır.
-            if (isset($backup['texts']) && is_array($backup['texts'])) {
-                $counts['texts'] = PageTexts::replace($backup['texts']);
-            }
-
-            // Eski yedeklerde yok: mevcut sayfa düzeni kalır.
-            if (isset($backup['layouts']) && is_array($backup['layouts'])) {
-                $counts['layouts'] = Layouts::import($backup['layouts'], $mediaMap, $idMaps['page'] ?? []);
-            }
-
-            // Eski yedeklerde yok: mevcut özelleştirmeler kalır.
-            if (isset($backup['legal']) && is_array($backup['legal'])) {
-                $counts['legal'] = LegalPages::import($backup['legal']);
-            }
-
-            if (isset($backup['seo']) && is_array($backup['seo'])) {
-                $counts['seo'] = SeoBackup::import($backup['seo'], $mediaMap);
-            }
-
-            // Modüllerin tabloları: yedekte olmayan parça (eski yedek, indirilirken alınmamış) ve seçilmeyen kişisel
-            // kayıtlar dokunulmadan kalır; kapalı modülün parçası yazılmaz.
-            $contentMap = [];
-            foreach ($idMaps as $map) {
-                $contentMap += $map;
-            }
-            $parts = self::parts();
-            foreach ((array) ($backup['records'] ?? []) as $key => $saved) {
-                $part = $parts[$key] ?? null;
-                $label = (string) ($part->label ?? ($saved['label'] ?? $key));
-                if (! $part || ! is_array($saved) || ($part->personal && ! $personal)) {
-                    $records['skipped'][] = $label;
-
-                    continue;
-                }
-                $counts[$key] = TableDump::replace((array) ($saved['tables'] ?? []), $part->tables, $part->contentLinks, $contentMap, $part->mediaLinks, $mediaMap);
-                // Parçanın seçenekleri: yedekte olan anahtar yazılır (boş değer seçeneği siler), olmayan kalır.
-                $savedOptions = (array) ($saved['options'] ?? []);
-                foreach ($part->options as $option) {
-                    if (array_key_exists($option, $savedOptions)) {
-                        $savedOptions[$option] === null ? Options::forget($option) : Options::set($option, $savedOptions[$option]);
-                    }
-                }
-                $records['restored'][] = $label;
-            }
+            [$idMaps, $owned] = $this->restoreContent($backup, $mediaMap, $counts);
+            $postMap = $this->restorePosts($backup, $mediaMap, $urlMap, $counts);
+            $this->restoreSiteData($backup, $mediaMap, $idMaps, $postMap, $counts);
+            $records = $this->restoreParts($backup, $personal, $idMaps, $mediaMap, $counts);
 
             // Üyenin kayıtları: sahip, üyeler (kişisel veri) geri yüklendikten sonra yedekteki anahtarından bu sitedeki
             // üyeye eşlenir; bulunamazsa kayıt sahipsiz kalır (panelin kaydı gibi).
@@ -364,26 +322,171 @@ final class Backup
             }
             ContentRepository::forget();
 
-            $counts['settings'] = 0;
-            foreach ((array) ($backup['settings'] ?? []) as $key => $value) {
-                if (in_array($key, ['seo.default_image', 'seo.org_logo'], true)) {
-                    $value = $mediaMap[(int) $value] ?? 0;
-                }
-                if (SettingsRegistry::get((string) $key)) {
-                    try {
-                        SettingsService::instance()->set((string) $key, $value);
-                        $counts['settings']++;
-                    } catch (ValidationException) {
-                        // Geçersiz değer: mevcut ayar kalır.
-                    }
-                }
-            }
+            $counts['settings'] = $this->restoreSettings((array) ($backup['settings'] ?? []), $mediaMap);
         });
         ContentRepository::forget();
         PageCache::flush();
         PulseFile::touch('content');
 
         return ['counts' => $counts, 'media' => $mediaReport, 'snapshot' => $snapshot, 'records' => $records];
+    }
+
+    /**
+     * İçerik türlerinin kayıtları yeni kimlik alır: kayıt türü (project) → yedekteki kimlik → yeni kimlik. Başka türe
+     * bağlanan alanlar (`post`) bu eşlemeyle bağlanır; türler yapılandırma sırasıyla yazılır.
+     *
+     * @param  array<int,int>  $mediaMap
+     * @param  array<mixed>  $counts  tür → yazılan kayıt (eklenir)
+     * @return array{0:array<string,array<int,int>>,1:array<int,mixed>} kimlik eşlemeleri, yeni kimlik → yedekteki sahip
+     */
+    private function restoreContent(array $backup, array $mediaMap, array &$counts): array
+    {
+        $idMaps = [];
+        $owned = [];
+        foreach (Types::all() as $name => $type) {
+            $counts[$name] = 0;
+            $own = [];
+            foreach ((array) ($backup['content'][$name] ?? []) as $record) {
+                $data = $this->mapLinks($type, $this->mapImages($type, (array) ($record['data'] ?? []), $mediaMap), $idMaps);
+                $id = $type->restore($record, $data);
+                $idMaps[$type->recordKind()][(int) ($record['id'] ?? 0)] = $id;
+                if (! empty($record['owner'])) {
+                    $owned[$id] = $record['owner'];
+                }
+                $own[$id] = (array) ($record['data'] ?? []);
+                if (! empty($record['seo']) && is_array($record['seo'])) {
+                    SeoMeta::import($type->recordKind(), $id, $record['seo'], $mediaMap);
+                }
+                ContentRepository::forget();
+                $counts[$name]++;
+            }
+            // Kendi türüne bağlanan alanlar (üst kategori): bağlanılan kayıt yedekte sonra gelmiş olabilir, tür bitince.
+            $this->mapOwnLinks($type, $own, $idMaps);
+        }
+
+        return [$idMaps, $owned];
+    }
+
+    /**
+     * Blog yazıları: kapak ve gövdedeki görseller bu sitedeki karşılıklarına.
+     *
+     * @param  array<int,int>  $mediaMap
+     * @param  array<string,string>  $urlMap
+     * @param  array<mixed>  $counts
+     * @return array<int,int> yedekteki kimlik → yeni kimlik
+     */
+    private function restorePosts(array $backup, array $mediaMap, array $urlMap, array &$counts): array
+    {
+        $blog = new BlogPosts;
+        $postMap = [];
+        $counts['posts'] = 0;
+        foreach ((array) ($backup['content']['posts'] ?? []) as $record) {
+            $record['cover'] = $mediaMap[(int) ($record['cover'] ?? 0)] ?? 0;
+            $record['html'] = strtr((string) ($record['html'] ?? ''), $urlMap);
+            $postId = $blog->restore($record);
+            $postMap[(int) ($record['id'] ?? 0)] = $postId;
+            if (! empty($record['seo']) && is_array($record['seo'])) {
+                SeoMeta::import('post', $postId, $record['seo'], $mediaMap);
+            }
+            $counts['posts']++;
+        }
+
+        return $postMap;
+    }
+
+    /**
+     * Sitenin içerik dışı verisi: eski adresler, sayfa metinleri, sayfa düzeni, yasal belgeler, SEO. Eski yedeklerde
+     * olmayan parça yazılmaz, mevcut hali kalır.
+     *
+     * @param  array<int,int>  $mediaMap
+     * @param  array<string,array<int,int>>  $idMaps
+     * @param  array<int,int>  $postMap
+     * @param  array<mixed>  $counts
+     */
+    private function restoreSiteData(array $backup, array $mediaMap, array $idMaps, array $postMap, array &$counts): void
+    {
+        // Eski adresler (301) yeni kimliklere bağlanır.
+        if (isset($backup['slug_history']) && is_array($backup['slug_history'])) {
+            $counts['slugs'] = SlugHistory::restore($backup['slug_history'], $idMaps + ['post' => $postMap]);
+        }
+        if (isset($backup['texts']) && is_array($backup['texts'])) {
+            $counts['texts'] = PageTexts::replace($backup['texts']);
+        }
+        if (isset($backup['layouts']) && is_array($backup['layouts'])) {
+            $counts['layouts'] = Layouts::import($backup['layouts'], $mediaMap, $idMaps['page'] ?? []);
+        }
+        if (isset($backup['legal']) && is_array($backup['legal'])) {
+            $counts['legal'] = LegalPages::import($backup['legal']);
+        }
+        if (isset($backup['seo']) && is_array($backup['seo'])) {
+            $counts['seo'] = SeoBackup::import($backup['seo'], $mediaMap);
+        }
+    }
+
+    /**
+     * Modüllerin tabloları: yedekte olmayan parça (eski yedek, indirilirken alınmamış) ve seçilmeyen kişisel kayıtlar
+     * dokunulmadan kalır; kapalı modülün parçası yazılmaz.
+     *
+     * @param  array<string,array<int,int>>  $idMaps
+     * @param  array<int,int>  $mediaMap
+     * @param  array<mixed>  $counts
+     * @return array{restored:list<string>,skipped:list<string>} geri yüklenen ve atlanan parçaların adları
+     */
+    private function restoreParts(array $backup, bool $personal, array $idMaps, array $mediaMap, array &$counts): array
+    {
+        $records = ['restored' => [], 'skipped' => []];
+        $contentMap = [];
+        foreach ($idMaps as $map) {
+            $contentMap += $map;
+        }
+        $parts = self::parts();
+        foreach ((array) ($backup['records'] ?? []) as $key => $saved) {
+            $part = $parts[$key] ?? null;
+            $label = (string) ($part->label ?? ($saved['label'] ?? $key));
+            if (! $part || ! is_array($saved) || ($part->personal && ! $personal)) {
+                $records['skipped'][] = $label;
+
+                continue;
+            }
+            $counts[$key] = TableDump::replace((array) ($saved['tables'] ?? []), $part->tables, $part->contentLinks, $contentMap, $part->mediaLinks, $mediaMap);
+            // Parçanın seçenekleri: yedekte olan anahtar yazılır (boş değer seçeneği siler), olmayan kalır.
+            $savedOptions = (array) ($saved['options'] ?? []);
+            foreach ($part->options as $option) {
+                if (array_key_exists($option, $savedOptions)) {
+                    $savedOptions[$option] === null ? Options::forget($option) : Options::set($option, $savedOptions[$option]);
+                }
+            }
+            $records['restored'][] = $label;
+        }
+
+        return $records;
+    }
+
+    /**
+     * Ayarlar: kayıtlı olanlar yazılır, geçersiz değerde mevcut ayar kalır; görsel ayarları bu sitedeki görsele.
+     *
+     * @param  array<string,mixed>  $settings
+     * @param  array<int,int>  $mediaMap
+     * @return int yazılan ayar
+     */
+    private function restoreSettings(array $settings, array $mediaMap): int
+    {
+        $count = 0;
+        foreach ($settings as $key => $value) {
+            if (in_array($key, ['seo.default_image', 'seo.org_logo'], true)) {
+                $value = $mediaMap[(int) $value] ?? 0;
+            }
+            if (SettingsRegistry::get((string) $key)) {
+                try {
+                    SettingsService::instance()->set((string) $key, $value);
+                    $count++;
+                } catch (ValidationException) {
+                    // Geçersiz değer: mevcut ayar kalır.
+                }
+            }
+        }
+
+        return $count;
     }
 
     // ------------------------------------------------------------ görseller

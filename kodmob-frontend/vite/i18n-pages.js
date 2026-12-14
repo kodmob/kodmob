@@ -36,6 +36,8 @@ import { panelManifest } from '../src/panel/routes.js';
 import { pathFor as sitePath, entryOf, shellPath, localeProblems, updateHistory, withPrefix } from './site-urls.js';
 import { CATEGORIES, ZONE_KEY, applyVariants, blockEntry, instanceOf, readBlocks, renderInstance, spriteIcons } from './blocks.js';
 import { legalManifest } from './legal.js';
+import { manifestRoute, manifestStrings } from './page-manifest.js';
+import { translationProblems } from './i18n-check.js';
 import { modulePathOf, moduleRoutePaths, siteNav } from './site-nav.js';
 
 /** Dinamik rotanın kabuk adresindeki yer tutucu. */
@@ -110,25 +112,6 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
             const base = deepMerge(read(path.join(i18nDir, `${code}.json`)), read(path.join(profileI18n, `${code}.json`)));
             return [code, overlay ? deepMerge(base, read(path.join(overlay, 'i18n', `${code}.json`))) : base];
         }));
-    }
-
-    function leafKeys(obj, prefix = '') {
-        return Object.entries(obj).flatMap(([key, value]) => {
-            const full = prefix ? `${prefix}.${key}` : key;
-            return value && typeof value === 'object' && !Array.isArray(value) ? leafKeys(value, full) : [full];
-        });
-    }
-
-    /** Varsayılan dildeki her anahtar diğer dillerde de olmalı (ve tersi). */
-    function translationProblems() {
-        const base = new Set(leafKeys(dicts[defaultLocale]));
-        return codes.filter((c) => c !== defaultLocale).flatMap((code) => {
-            const keys = new Set(leafKeys(dicts[code]));
-            return [
-                ...[...base].filter((k) => !keys.has(k)).map((k) => `${code}.json: eksik "${k}"`),
-                ...[...keys].filter((k) => !base.has(k)).map((k) => `${code}.json: fazla "${k}" (${defaultLocale}.json'da yok)`),
-            ];
-        });
     }
 
     const lookup = (dict, key) => key.split('.').reduce((node, part) => (node == null ? undefined : node[part]), dict);
@@ -456,29 +439,7 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
                 const t = translator(code);
                 // Modüle ya da profile bağlı metinler: profilde yoksa boş (ör. projeler türü olmayan site).
                 const opt = (key) => (lookup(dicts[code], key) ?? lookup(dicts[defaultLocale], key) ?? '');
-                return [code, {
-                    siteName: t('meta.siteName'),
-                    titleSuffix: t('meta.titleSuffix'),
-                    // Logo yazısı (üst bar ve alt bilgi); sunucu panelde değiştirilmişse kabukta değiştirir.
-                    brand: t('nav.brand'),
-                    brandSub: t('nav.brandSub'),
-                    home: t('nav.home'),
-                    projects: opt('nav.projects'),
-                    blog: opt('nav.blog'),
-                    // Kayıt sayfalarının listesi (rotanın `fallback`'i) → menüdeki adı: kırıntı yolu, llms.txt.
-                    lists: Object.fromEntries([...new Set(routes.filter((r) => r.dynamic).map((r) => r.fallback || 'home'))].map((name) => [name, opt(`nav.${name}`)])),
-                    blogTitle: `${opt('nav.blog')} · ${t('meta.siteName')}`,
-                    blogDescription: opt('blog.meta.description'),
-                    // Sunucunun bastığı metinler (kodmob-core SiteManifest::string).
-                    description: t('meta.description'),
-                    toc: opt('post.toc'),
-                    briefReplySubject: opt('brief.reply.subject'),
-                    briefReplyBody: opt('brief.reply.body'),
-                    // Üyenin kaydı: anlık bildirim başlıkları (kodmob-core MembersModule::tell).
-                    memberApproved: opt('account.push.approved'),
-                    memberRejected: opt('account.push.rejected'),
-                    memberExpired: opt('account.push.expired'),
-                }];
+                return [code, manifestStrings(t, opt, routes)];
             })),
             // Sözlükler (site.config.js vocab): dil → anahtar → etiket. Sunucu panel seçeneklerini ve doğrulamayı buradan alır.
             vocab: Object.fromEntries(Object.entries(site.vocab || {}).map(([name, key]) => [name, Object.fromEntries(codes.map((code) => {
@@ -496,27 +457,7 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
             moduleShells: Object.fromEntries(pages.filter((p) => p.route.shellOnly && p.route.name === 'module').map((p) => [p.locale, path.posix.relative(normalizePath(srcDir), p.file)])),
             // Paketlerin yasal belgelerinin kabuğu, dil başına (vite/legal.js legalShellRoute; kodmob-core Site\Legal\LegalRoutes).
             legalShells: Object.fromEntries(pages.filter((p) => p.route.shellOnly && p.route.name === 'legalShell').map((p) => [p.locale, path.posix.relative(normalizePath(srcDir), p.file)])),
-            routes: pages.filter((p) => !p.route.dev && !p.route.shellOnly && p.route.prefix !== false).map((p) => ({
-                name: p.route.name,
-                locale: p.locale,
-                ...(p.route.dynamic ? { pattern: pathFor(p.route, p.locale), dynamic: p.route.dynamic, fallback: p.route.fallback || 'home' } : { path: p.urlPath }),
-                // En son denenen kalıp (blok sayfaları `/:slug/`; kodmob-core Router::findLast).
-                ...(p.route.last ? { last: true } : {}),
-                // Çok parçalı adres (`/:slug/` → hizmet/il/ilçe; kodmob-core Router::routeRegex, Text::path).
-                ...(p.route.deep ? { deep: true } : {}),
-                // Tek sayfa (app, 6.0): kökün altındaki her adres bu kabuk (kodmob-core Router::find, render.php).
-                ...(p.route.spa ? { spa: true } : {}),
-                shell: path.posix.relative(normalizePath(srcDir), p.file),
-                needs: p.route.needs || [],
-                // Sayfalı liste (kodmob-core Router::listed, PageData): sayfa sözcüğü dilin sözlüğünden (`/ilanlar/sayfa/2/`).
-                ...(p.route.list && !p.route.dynamic ? { list: listOf(p.route.list, p.locale) } : {}),
-                // Rotanın ait olduğu isteğe bağlı modül: projede kapalıysa sayfa 404 (kodmob-core Renderer::moduleOff).
-                ...(p.route.module ? { module: p.route.module } : {}),
-                // Yasal belge (vite/legal.js; gövdesini sunucu yazar: Site\Legal\LegalSsr).
-                ...(p.route.legal ? { legal: p.route.legal } : {}),
-                sitemap: !p.route.dynamic && p.route.sitemap !== false,
-                ...(p.route.name === 'notFound' ? { status: 404 } : {}),
-            })),
+            routes: pages.filter((p) => !p.route.dev && !p.route.shellOnly && p.route.prefix !== false).map((p) => manifestRoute(p, { pathFor, listOf, srcDir })),
             // Panel adresleri (src/panel/routes.js): kodmob-core PanelUrl bildirim, e-posta ve işlem kaydı bağlantılarını buradan üretir.
             panel: panelManifest(),
             // Eski adresler (profilin i18n/url-history.json): render.php 301 ile yenisine yönlendirir.
@@ -556,7 +497,7 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
         },
 
         buildStart() {
-            const problems = translationProblems();
+            const problems = translationProblems(dicts, codes, defaultLocale);
             if (!problems.length) return;
             const message = `Eksik ya da fazla çeviri:\n  ${problems.join('\n  ')}`;
             if (isDev) this.warn(message);
@@ -618,7 +559,7 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
             const isDict = (f.startsWith(normalizePath(i18nDir)) || f.startsWith(normalizePath(profileI18n))) && f.endsWith('.json');
             if (isDict) {
                 loadDicts();
-                const problems = translationProblems();
+                const problems = translationProblems(dicts, codes, defaultLocale);
                 if (problems.length) server.config.logger.warn(`Eksik ya da fazla çeviri:\n  ${problems.join('\n  ')}`);
             }
             const isBlock = /\/blocks\/[^/]+\/block\.(json|html)$/.test(f) || f.endsWith('/block-variants.json');

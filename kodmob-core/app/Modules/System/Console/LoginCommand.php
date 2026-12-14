@@ -20,7 +20,7 @@ final class LoginCommand extends Command
 
     protected $description = 'Panele şifresiz giriş: tek kullanımlık bağlantıyla tarayıcıyı açar (yerel kurulum)';
 
-    public function handle()
+    public function handle(): int
     {
         // Masaüstü kurulum (KODMOB_MASAUSTU=1, desktop/main.mjs) canlı ayarlarla çalışır ama bilgisayarın başındakinindir: açık.
         // Bayrak .env'de değil, masaüstünün süreç ortamında: ayar önbelleği olsa da env() okur (config'e yazılırsa önbellekte donardı).

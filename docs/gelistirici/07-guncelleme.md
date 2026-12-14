@@ -13,8 +13,8 @@ kodmob.lock.json   projede kurulu çatı sürümü ve her çatı dosyasının sh
 ```bash
 cd kodmob-core
 php artisan kodmob:lock                                 # bir kez: kurulu sürümü işaretle (değiştirilmemiş kurulumda)
-php artisan kodmob:upgrade --from=kodmob-2.6.0.zip --dry-run   # ne olacağını göster
-php artisan kodmob:upgrade --from=kodmob-2.6.0.zip      # uygula (Git'te kaydedilmemiş değişiklik varken çalışmaz; --force)
+php artisan kodmob:upgrade --from=kodmob-1.1.0.zip --dry-run   # ne olacağını göster
+php artisan kodmob:upgrade --from=kodmob-1.1.0.zip      # uygula (Git'te kaydedilmemiş değişiklik varken çalışmaz; --force)
 ```
 
 | Durum | Sonuç |
@@ -27,28 +27,15 @@ php artisan kodmob:upgrade --from=kodmob-2.6.0.zip      # uygula (Git'te kaydedi
 | Birleştirilen dosya (`merge`: `.gitignore`'lar) | çatının eksik satırları bölümüyle sona eklenir; projenin satırları kalır |
 | Üretilen dosya (`generated`: `resources/messages.json`) | çakışma çıkmaz, yenisi yazılır; sonra `php artisan kodmob:messages` |
 
-Adım adım ve çakışma çözme: [Rehber › Çatıyı güncelle](../rehber/guncelleme.md). 1.0 öncesinin kırıcı
-sürümleri (iç numaralar; 6.x'ten 1.0.0'a geçiş kırıcı değil): [Rehber › 4.x'ten 5.0'a geç](../rehber/gecis-5.md), [5.x'ten 6.0'a geç](../rehber/gecis-6.md).
+Adım adım ve çakışma çözme: [Rehber › Çatıyı güncelle](../rehber/guncelleme.md). 1.x içinde güncelleme kırıcı
+değildir ([11 Kararlılık](11-kararlilik.md)). 1.0 öncesi (iç numaralı) projenin kırıcı geçişleri: [4.x'ten 5.0'a](../rehber/gecis-5.md),
+[5.x'ten 6.0'a](../rehber/gecis-6.md); 6.x'ten 1.0.0'a geçiş kırıcı değildir.
 
 Araç paketinin `kodmob-tool.json` `"kodmob"` aralığı yeni sürümü kapsamalı (ör. `">=1.0 <2"`): kapsamayan paket
 yüklenmez.
 
 Sonra: `composer install`, `cd kodmob-frontend && npm ci`, testler (`php artisan test`, `npm test`), derleme ve yayın
 ([06 Yayın](06-yayin.md)). Sürüm notları ve yükseltme adımları [CHANGELOG](../../CHANGELOG.md)'da.
-
-## 3.0'dan sonraki sürüme: klasör adları
-
-3.1'den itibaren klasörler `kodmob-core/` (eski `kodmob-api/`) ve `kodmob-frontend/` (eski `tv/`). 3.0 ile başlamış
-projede güncellemeden önce klasörleri ve kilitteki yolları bir kez yeniden adlandırın:
-
-```bash
-git mv kodmob-api kodmob-core && git mv tv kodmob-frontend
-node -e "const fs=require('fs');for(const f of ['kodmob.json','kodmob.lock.json'])fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(/kodmob-api\//g,'kodmob-core/').replace(/\"tv\//g,'\"kodmob-frontend/'))"
-```
-
-Sonra yukarıdaki adımlar. Projenin kendi dosyalarındaki (`CLAUDE.md`, betikler, CI) eski yollar elle düzeltilir.
-Canlı sunucu etkilenmez: orada Laravel klasörü zaten `kodmob-core/` adıyla kuruludur. Yereldeki `.local/kodmob-core`
-bağlantısı eski klasörü gösteriyorsa `npm run deploy:local` onu kendiliğinden yeniler.
 
 ## Çatı paketi üretmek (çatıyı geliştirenler için)
 
@@ -61,7 +48,7 @@ varsa komut listeyi gösterip durur: aynı depoda yarım kalmış bir iş pakete
 Commit'leyin ya da sürümün temiz kopyasından paketleyin:
 
 ```bash
-git worktree add --detach ../kodmob-paket v4.8.2
+git worktree add --detach ../kodmob-paket v1.0.0
 php artisan kodmob:pack --root=../../kodmob-paket   # sonra: git worktree remove ../kodmob-paket
 ```
 

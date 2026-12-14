@@ -144,6 +144,7 @@ final class EncryptedFile
     }
 
     /** Tam `$length` bayt (dosya sonunda daha az); fread tek seferde eksik dönebilir. */
+    /** @param resource $handle */
     private static function read($handle, int $length): string
     {
         $data = '';

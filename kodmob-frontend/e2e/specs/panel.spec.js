@@ -12,7 +12,6 @@ const title = (page) => page.locator('h1[x-text="title"]');
 
 test('menüdeki ve Tüm İşlemler\'deki her sayfa açılıyor, konsol hatası yok', async ({ page, request }) => {
     const errors = consoleErrors(page);
-    const modules = (await (await apiClient(request)).get('/me')).json?.modules || [];
     await login(page);
     // Yan menü: en çok altı bölüm (grup), her grubun ilk sayfası bölümün adresi. Sayfası olmayan bölüm (ör. iş modülleri
     // kapalı projede "work") görünmez; görünenler bu sırada.

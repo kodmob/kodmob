@@ -12,7 +12,7 @@
  *
  * `km_manage_languages` yoksa (yalnızca metin yetkisi) sayfa Metinler'e açılır.
  */
-import { href, navigate, replaceUrl } from './routes.js';
+import { href, replaceUrl } from './routes.js';
 import { api } from './api.js';
 import { typeByRecord } from './meta.js';
 import { fmt } from '../domain/format.js';

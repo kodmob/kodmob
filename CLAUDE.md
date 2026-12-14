@@ -42,6 +42,7 @@ cd kodmob-core && php artisan test          # backend (SQLite bellek içi)
 cd kodmob-core && vendor/bin/pint           # PHP biçimi (CI --test ile denetler)
 cd kodmob-core && vendor/bin/phpstan analyse --memory-limit=1G   # statik analiz (Larastan; eski uyarı listesi boş kalır)
 cd kodmob-frontend && npm test                          # ön yüz birim testleri
+cd kodmob-frontend && npm run lint                      # JS denetimi (ESLint; CI ve sürüm aracı da çalıştırır)
 cd kodmob-frontend && npm run test:db                   # backend: SQLite + MySQL + PostgreSQL
 cd kodmob-frontend && npm run e2e                       # uçtan uca (Playwright, .e2e/ ayrı ortam, ~6 dk; --starter, --shop | --tools)
 cd kodmob-frontend && npm start                         # yerel site (port profile.js LOCAL_PORT; KM_HOST=0.0.0.0 aynı ağa açar)
@@ -82,7 +83,7 @@ gerekçeyle eklenir. Uç, yetki, ayar ya da olay değişince `php artisan kodmob
 yalnızca `app/Core/Database` altında. Migration'lar taşınabilir; canlıdaki tabloya değişiklik yeni migration'la.
 
 **Sayfalar.** Site: profilin `routes.config.js` + şablonları, sunucu kabuğu `public/render.php`; panelden değişen metin
-bölgenin bloğunda (`zone()`; `tx()` 6.0'da yalnızca eski sayfalar), değişmeyen `t()`; CSP satır içi stil ve betiğe kapalı. Profilin bloğu çatı bloğunun işini yapıyorsa ayrı blok
+bölgenin bloğunda (`zone()`; `tx()` yalnızca eski sayfalar), değişmeyen `t()`; CSP satır içi stil ve betiğe kapalı. Profilin bloğu çatı bloğunun işini yapıyorsa ayrı blok
 yazılmaz, profil çatı bloğuna görünüm ekler (`block-variants.json`; 08-bloklar › Bloğun yeri). Panel menüsü beş bölüm (`meta.js` `SECTIONS`); projenin
 panel sayfası profilin `panel.js`'inde. Ayrıntı: docs/gelistirici/10-kayitlar.md (Site sayfaları, Panel).
 

@@ -3,7 +3,8 @@
 A package adds a module to a Kodmob project: its own endpoints, permissions, settings, panel and app pages, blocks,
 tables and scheduled jobs. It is installed per installation from **Tool market › Discover** (or a zip) and turned on
 or off per project. A package belongs neither to the framework nor to the project: `kodmob:upgrade` never touches it.
-The full reference, in Turkish: [docs/arac-paketi.md](../arac-paketi.md).
+The full reference, in Turkish: [docs/arac-paketi.md](../arac-paketi.md). Published packages and the page blocks they
+add: [Discover](https://kodmob.github.io/kodmob-explore/).
 
 ## Scaffold
 

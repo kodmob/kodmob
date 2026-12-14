@@ -19,7 +19,7 @@ kancalarla eklenir; çatı dosyasını değiştirmeniz gerekiyorsa önce bir kan
               önbellekte varsa Laravel'siz döner; yoksa Laravel: Modules/Site/Render (Router → Renderer)
               derlenmiş kabuk (_pages/<dil>/…) + içerik → HTML (kişiye özel kısımlar oturum varsa /v1/auth/me ile)
 2. Sistem Yöneticisi → /yonetim/ ya da /manage/ (sitenin varsayılan dilinden; derlenmiş Alpine uygulaması) → /api/v1/… (JSON; erişim jetonu + HttpOnly yenileme çerezi)
-3. App (herkesin hesabı ve işleri; 6.0) → /app/ ya da /<dil>/app/ (dil başına derlenen Alpine uygulaması, yönetimle ortak kabuk; render.php kökün altındaki her adreste kabuğu verir) → /api/v1/… (yönetimle aynı oturum)
+3. App (herkesin hesabı ve işleri) → /app/ ya da /<dil>/app/ (dil başına derlenen Alpine uygulaması, yönetimle ortak kabuk; render.php kökün altındaki her adreste kabuğu verir) → /api/v1/… (yönetimle aynı oturum)
 Cron       → php artisan schedule:run (her dakika; yoksa panel istekleri tetikler)
 ```
 

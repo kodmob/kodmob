@@ -143,7 +143,7 @@ const HEAD = {
  * büyük, doğu küçük olmalı) düzeltilir.
  */
 export function parsePoints(text) {
-    const lines = String(text).replace(/^﻿/, '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+    const lines = String(text).replace(/^\uFEFF/, '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
     if (!lines.length) return [];
     // Ayırıcı: noktalı virgül, sekme, boşluk (en az üç alan), yoksa virgül ("ad,y,x,z"). Ondalık virgül boşluklu satırda kalır.
     const split = (l) => {

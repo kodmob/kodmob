@@ -23,7 +23,7 @@ final class InstallCommand extends Command
 
     protected $description = 'Yeni projenin yerel kurulumu: .env, anahtarlar, SQLite, tablolar, ilk yönetici, profil, kilit';
 
-    public function handle()
+    public function handle(): int
     {
         $root = $this->frameworkRoot();
         $installer = new Installer($root);

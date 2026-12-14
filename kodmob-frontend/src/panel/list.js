@@ -122,7 +122,6 @@ export function kmList(type) {
         },
 
         gridConfig() {
-            const self = this;
             const columns = [
                 { key: 'image', label: isPosts ? t('list.cover') : t('list.image'), format: 'image', icon: meta.icon, export: false },
                 { key: 'title', label: t('ui.title'), strong: true, sortable: true, card: 'title' },

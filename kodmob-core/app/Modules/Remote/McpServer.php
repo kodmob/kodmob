@@ -200,79 +200,7 @@ final class McpServer
         }
 
         try {
-            if ($name === 'kodmob.pulse') {
-                return $this->toolResult($this->pulseSnapshot(), false);
-            }
-            if ($name === 'kodmob.causal.graph') {
-                $eventId = trim((string) ($args['event_id'] ?? ''));
-                if ($eventId !== '') {
-                    $event = $this->ledger->find($eventId);
-
-                    return $this->toolResult([
-                        'event' => $event,
-                        'upstream' => $event ? $this->ledger->upstream($eventId) : [],
-                        'downstream' => $event ? $this->ledger->downstream($eventId) : [],
-                    ], $event === null);
-                }
-
-                return $this->toolResult(['items' => $this->ledger->recent(['limit' => (int) ($args['limit'] ?? 30)])], false);
-            }
-            if ($name === 'kodmob.approvals.list') {
-                $status = isset($args['status']) ? (string) $args['status'] : 'pending';
-                $limit = max(1, min(100, (int) ($args['limit'] ?? 30)));
-
-                return $this->toolResult(['items' => $this->policy->listApprovals($status, $limit)], false);
-            }
-            if ($name === 'kodmob.action.rollback') {
-                $executionId = trim((string) ($args['execution_id'] ?? ''));
-                $res = $this->engine->rollback(
-                    executionId: $executionId,
-                    ctx: $ctx,
-                    rollbackToken: isset($args['rollback_token']) ? (string) $args['rollback_token'] : null,
-                    reason: isset($args['reason']) ? (string) $args['reason'] : null,
-                );
-
-                return $this->toolResult($res, false);
-            }
-
-            if (! CapabilityRegistry::has($name)) {
-                return $this->toolResult(['error' => "Bilinmeyen MCP aracı: {$name}"], true);
-            }
-
-            $def = CapabilityRegistry::get($name)->definition();
-            $mode = (string) ($args['mode'] ?? ($def->trustTier >= 2 ? 'dry_run' : 'execute'));
-            $input = array_diff_key($args, array_flip(['mode', 'simulation_id', 'approval_id', 'reason']));
-
-            if ($mode === 'dry_run') {
-                return $this->toolResult($this->engine->dryRun($name, $input, $ctx), false);
-            }
-
-            $simulationId = isset($args['simulation_id']) && is_string($args['simulation_id']) && trim($args['simulation_id']) !== ''
-                ? trim($args['simulation_id'])
-                : null;
-            $plan = null;
-            if ($simulationId === null && $def->trustTier >= 2) {
-                $plan = $this->engine->dryRun($name, $input, $ctx);
-                if (! $plan['valid']) {
-                    return $this->toolResult($plan, true);
-                }
-                $simulationId = (string) $plan['simulation_id'];
-            }
-
-            $res = $this->engine->execute($name, [
-                'simulation_id' => $simulationId,
-                'approval_id' => isset($args['approval_id']) ? (string) $args['approval_id'] : null,
-                'reason' => isset($args['reason']) ? (string) $args['reason'] : null,
-                'input' => $input,
-            ], $ctx);
-
-            if ($plan !== null && ($res['status'] ?? null) === 'approval_required') {
-                $res['diff'] = $plan['diff'];
-                $res['impact_summary'] = $plan['impact_summary'];
-                $res['warnings'] = $plan['warnings'];
-            }
-
-            return $this->toolResult($res, false);
+            return $this->builtinTool($name, $args, $ctx) ?? $this->capabilityTool($name, $args, $ctx);
         } catch (DomainException $e) {
             return $this->toolResult([
                 'code' => $e->errorCode(),
@@ -280,6 +208,101 @@ final class McpServer
                 'details' => $e->details(),
             ], true);
         }
+    }
+
+    /**
+     * Çatının kendi araçları: anlık durum, nedensellik grafiği, onay kartları, geri alma. Başka adda null.
+     *
+     * @param  array<string,mixed>  $args
+     * @return array{content:list<array{type:string,text:string}>,isError:bool}|null
+     */
+    private function builtinTool(string $name, array $args, ActionContext $ctx): ?array
+    {
+        if ($name === 'kodmob.pulse') {
+            return $this->toolResult($this->pulseSnapshot(), false);
+        }
+        if ($name === 'kodmob.causal.graph') {
+            $eventId = trim((string) ($args['event_id'] ?? ''));
+            if ($eventId !== '') {
+                $event = $this->ledger->find($eventId);
+
+                return $this->toolResult([
+                    'event' => $event,
+                    'upstream' => $event ? $this->ledger->upstream($eventId) : [],
+                    'downstream' => $event ? $this->ledger->downstream($eventId) : [],
+                ], $event === null);
+            }
+
+            return $this->toolResult(['items' => $this->ledger->recent(['limit' => (int) ($args['limit'] ?? 30)])], false);
+        }
+        if ($name === 'kodmob.approvals.list') {
+            $status = isset($args['status']) ? (string) $args['status'] : 'pending';
+            $limit = max(1, min(100, (int) ($args['limit'] ?? 30)));
+
+            return $this->toolResult(['items' => $this->policy->listApprovals($status, $limit)], false);
+        }
+        if ($name === 'kodmob.action.rollback') {
+            $executionId = trim((string) ($args['execution_id'] ?? ''));
+            $res = $this->engine->rollback(
+                executionId: $executionId,
+                ctx: $ctx,
+                rollbackToken: isset($args['rollback_token']) ? (string) $args['rollback_token'] : null,
+                reason: isset($args['reason']) ? (string) $args['reason'] : null,
+            );
+
+            return $this->toolResult($res, false);
+        }
+
+        return null;
+    }
+
+    /**
+     * Yetenek aracı (CapabilityRegistry): Tier 2 ve üstünde simülasyon verilmediyse önce dry-run; onay gerekirse
+     * planın farkı, etkisi ve uyarıları yanıtta.
+     *
+     * @param  array<string,mixed>  $args
+     * @return array{content:list<array{type:string,text:string}>,isError:bool}
+     */
+    private function capabilityTool(string $name, array $args, ActionContext $ctx): array
+    {
+        if (! CapabilityRegistry::has($name)) {
+            return $this->toolResult(['error' => "Bilinmeyen MCP aracı: {$name}"], true);
+        }
+
+        $def = CapabilityRegistry::get($name)->definition();
+        $mode = (string) ($args['mode'] ?? ($def->trustTier >= 2 ? 'dry_run' : 'execute'));
+        $input = array_diff_key($args, array_flip(['mode', 'simulation_id', 'approval_id', 'reason']));
+
+        if ($mode === 'dry_run') {
+            return $this->toolResult($this->engine->dryRun($name, $input, $ctx), false);
+        }
+
+        $simulationId = isset($args['simulation_id']) && is_string($args['simulation_id']) && trim($args['simulation_id']) !== ''
+            ? trim($args['simulation_id'])
+            : null;
+        $plan = null;
+        if ($simulationId === null && $def->trustTier >= 2) {
+            $plan = $this->engine->dryRun($name, $input, $ctx);
+            if (! $plan['valid']) {
+                return $this->toolResult($plan, true);
+            }
+            $simulationId = (string) $plan['simulation_id'];
+        }
+
+        $res = $this->engine->execute($name, [
+            'simulation_id' => $simulationId,
+            'approval_id' => isset($args['approval_id']) ? (string) $args['approval_id'] : null,
+            'reason' => isset($args['reason']) ? (string) $args['reason'] : null,
+            'input' => $input,
+        ], $ctx);
+
+        if ($plan !== null && ($res['status'] ?? null) === 'approval_required') {
+            $res['diff'] = $plan['diff'];
+            $res['impact_summary'] = $plan['impact_summary'];
+            $res['warnings'] = $plan['warnings'];
+        }
+
+        return $this->toolResult($res, false);
     }
 
     /** @return list<array{uri:string,name:string,description:string,mimeType:string}> */

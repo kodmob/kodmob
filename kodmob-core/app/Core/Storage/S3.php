@@ -5,6 +5,7 @@ namespace App\Core\Storage;
 use App\Core\Exceptions\DomainException;
 use App\Core\Http\MessageCatalog;
 use GuzzleHttp\Psr7\Utils;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -83,7 +84,7 @@ final class S3
         return ['url' => $scheme.'://'.$host.$path, 'headers' => $headers];
     }
 
-    private function send(string $method, string $key, mixed $body, string $payloadHash, array $headers = [])
+    private function send(string $method, string $key, mixed $body, string $payloadHash, array $headers = []): Response
     {
         foreach (['endpoint', 'bucket', 'key', 'secret'] as $required) {
             if (trim((string) ($this->config[$required] ?? '')) === '') {
@@ -98,7 +99,7 @@ final class S3
         return Http::withHeaders($request['headers'])->timeout(600)->withBody($body, $type)->send($method, $request['url']);
     }
 
-    private function assert($response, string $action, array $ok = [200]): void
+    private function assert(Response $response, string $action, array $ok = [200]): void
     {
         if (! in_array($response->status(), $ok, true)) {
             $message = preg_match('#<Message>([^<]+)</Message>#', (string) $response->body(), $m) ? $m[1] : 'HTTP '.$response->status();

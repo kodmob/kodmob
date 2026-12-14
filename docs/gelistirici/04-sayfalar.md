@@ -29,8 +29,7 @@ panel.js            projenin panel türleri ve sayfaları
 
 **Şablonda:** `url('blog')` adres; `t('anahtar')` derlemede sabit metin; panelden değişecek metin bölgenin bloğunda
 (`{{ zone('contact.main', 'İletişim') }}`, ilk blokları profilin `site.config.js` `zones`'unda; 08-bloklar). `tx('anahtar')`
-6.0'da eski sayfalar için kalır: kayıtlı metni sitede basılır ama panelde düzenleme yeri yok (Metinler sayfası
-kalktı); yeni sayfada kullanılmaz. Çatının bileşenleri `kodmob-frontend/src/ui/` (ör. sayfalama `ui/pager/pager.njk`). Paketin bileşeni (ör. Talepler'in
+eski sayfalar için kalır: kayıtlı metni sitede basılır ama panelde düzenleme yeri yok; yeni sayfada kullanılmaz. Çatının bileşenleri `kodmob-frontend/src/ui/` (ör. sayfalama `ui/pager/pager.njk`). Paketin bileşeni (ör. Talepler'in
 iletişim formu) sayfaya yuvayla gelir: `<!--km:slot contact.form-->`; paket kapalıyken yuva boş kalır. Çatının ön yüzü
 paket adı bilmez (`tests/framework-layers.test.mjs`).
 CSP satır içi stil ve betiğe kapalıdır: stil Tailwind sınıfı ya da belirteç (`theme.css` renkleri), betik `main.js`.
@@ -44,7 +43,7 @@ Panel her zaman çatının yazı tipiyle. `public/` altındaki hash'siz görsel 
 (`.htaccess`); dosya değişince adını değiştirin.
 
 **Kullanıcı menüsü ve mobil alt menü.** Üst barın sağında kullanıcı menüsü, mobilde altta yüzen sekme çubuğu
-gösterilebilir. Hesap çatıdadır (6.0): menü kişinin oturumundan, bağlantıları app'in sayfalarına (`/app/…`), giriş
+gösterilebilir. Hesap çatıdadır: menü kişinin oturumundan, bağlantıları app'in sayfalarına (`/app/…`), giriş
 ve kayıt sayfalarına, kişinin herkese açık profiline. Şablon üst barda `{% include "ui/site/user-menu.njk" %}`, kabukta
 (ör. `shell/contact-dock.njk`) `{% include "ui/site/bottom-nav.njk" %}`; ayar `site.config.js`'te:
 
@@ -66,7 +65,7 @@ Etiket metin, `{ tr, en }` ya da `@sözlük.anahtarı`; `badge`: `messages` | `n
 (`vite/site-nav.js`), geçersizse derleme durur. App sayfasının anahtarı çatının sayfası (`overview`, `accountProfile`,
 `accountSignIn`, `accountPrivacy`, `accountContact`, `notifications`; `src/app/pages.js`) ya da paketin app sayfası
 (`messages`, `orgs`, `social`): paketin sayfa adı derlemede bilinmez, adres anahtarla yazılır, app doğru adrese çevirir.
-Site üyeliğinin eski anahtarları (`profile`, `security`, `privacy`) da kabul edilir. Sayfa herkese aynıdır: kişiye
+Eski anahtarlar (`profile`, `security`, `privacy`) da kabul edilir. Sayfa herkese aynıdır: kişiye
 özel kısım (ad, fotoğraf, menüdeki paket sayfaları, rozetler) oturum varsa tarayıcıda gelir (`$store.member`,
 `ui/site/member.js`: `/auth/me`, menü açılınca `/extensions`). Görünüm Kodmob belirteçleriyle (`ui/site/site-nav.css`);
 profil `site.css`'te ezer.

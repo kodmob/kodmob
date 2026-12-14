@@ -3,8 +3,6 @@
  */
 const env = import.meta.env;
 
-export const APP_NAME = env.VITE_APP_NAME || 'Kodmob';
-export const DEBUG = env.VITE_DEBUG_MODE === 'true';
 
 export const API = {
     base: (env.VITE_BASE_URL || '/api').replace(/\/$/, ''),

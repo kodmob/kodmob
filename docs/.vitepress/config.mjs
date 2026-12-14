@@ -85,6 +85,7 @@ export default defineConfig({
             { text: 'Rehberler', link: '/rehber/', activeMatch: '^/rehber/' },
             { text: 'Başvuru', link: '/gelistirici/', activeMatch: '^/gelistirici/' },
             { text: 'Araç paketi', link: '/arac-paketi' },
+            { text: 'Keşfet', link: 'https://kodmob.github.io/kodmob-explore/' },
             { text: 'Sürüm geçmişi', link: '/degisiklikler' },
         ],
         sidebar: [
@@ -100,8 +101,6 @@ export default defineConfig({
                     { text: 'Masaüstü programı', link: '/rehber/masaustu-programi' },
                     { text: 'Yayına al', link: '/rehber/yayina-alma' },
                     { text: 'Çatıyı güncelle', link: '/rehber/guncelleme' },
-                    { text: "4.x'ten 5.0'a geç", link: '/rehber/gecis-5' },
-                    { text: "5.x'ten 6.0'a geç", link: '/rehber/gecis-6' },
                 ],
             },
             {
@@ -125,6 +124,7 @@ export default defineConfig({
                     { text: '09 Yasal belgeler', link: '/gelistirici/09-yasal-belgeler' },
                     { text: '10 Kayıtlar ve kurallar', link: '/gelistirici/10-kayitlar' },
                     { text: 'Araç paketi', link: '/arac-paketi' },
+                    { text: 'Keşfet: modüller ve bloklar', link: 'https://kodmob.github.io/kodmob-explore/' },
                 ],
             },
             {
@@ -136,6 +136,15 @@ export default defineConfig({
                     { text: '11 Kararlılık', link: '/gelistirici/11-kararlilik' },
                     { text: 'Paket ayrıntısı', link: '/build' },
                     { text: 'Bilinen sınırlar', link: '/dikkat' },
+                ],
+            },
+            {
+                // 1.0 öncesinin (iç numaralar 2.4–6.3) kırıcı geçişleri: yalnızca eski projeler için.
+                text: '1.0 öncesinden geçiş',
+                collapsed: true,
+                items: [
+                    { text: "4.x'ten 5.0'a geç", link: '/rehber/gecis-5' },
+                    { text: "5.x'ten 6.0'a geç", link: '/rehber/gecis-6' },
                 ],
             },
             {

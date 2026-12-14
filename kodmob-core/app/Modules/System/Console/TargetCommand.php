@@ -22,7 +22,7 @@ final class TargetCommand extends Command
 
     protected $description = 'Var olan projeye mobil uygulama ya da masaüstü programı ekler (status: hangileri ekli)';
 
-    public function handle()
+    public function handle(): int
     {
         $root = $this->frameworkRoot();
         $profile = (new Installer($root))->activeProfile();

@@ -39,7 +39,6 @@ export function useSiteLocale(locale) {
     LOCALE = slugLocale(locale);
     BASE = ROOTS[LOCALE];
 }
-export const panelLocale = () => LOCALE;
 const kebab = (s) => String(s).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 
 /**

@@ -36,7 +36,7 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
   `kodmob:reindex`)
 - Üyenin girdiği tür (ilan, gönderi): `ContentType::memberEntry()` (`days`, `limit`, `review`; durumlar `pending`,
   `rejected`, `expired`), alanda `member: false`; yetki `km_submit_content` (Üye), aynı içerik uçlarında kısa form
-  `Modules\Content\MemberEntry` (K69), onay (`POST /content/{tür}/{id}/review`; karar sahibine `content.reviewed`),
+  `Modules\Content\MemberEntry`, onay (`POST /content/{tür}/{id}/review`; karar sahibine `content.reviewed`),
   panel.js türünde `members: true`; app'te Kayıtlarım (`src/app/entries.js`; türler `/auth/me` `entry_types`);
   sahibin adı / yedek anahtarı `Core\Content\Owners`
 - Arama: `ContentType::searchText()` → `content_locales.search` (sadeleştirilmiş), sorgu `Core\Database\Sql::search`
@@ -47,7 +47,7 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
 - Sayfa herkese aynı (önbellekte, kenar önbelleğinde de: `Core\Content\EdgeCache`); kişiye özel kısım ayrı istekle
   (sitenin kullanıcı menüsü `$store.member`: oturum varsa `/auth/me`). Ağır iş `Background::dispatch()` (görsel boyutları `MakeImageSizes`);
   sürücü yalnızca .env (`CACHE_STORE`, `QUEUE_CONNECTION`, `KODMOB_QUEUE_WORKER`)
-- Giriş (6.0, Üyelik modülü `Modules\Account`): herkes aynı uçlardan girer (`v1/auth/…`), rolüne göre yönetime ya da
+- Giriş (Üyelik modülü `Modules\Account`): herkes aynı uçlardan girer (`v1/auth/…`), rolüne göre yönetime ya da
   app'e. Yeni giriş yöntemi `Core\Hooks\ProvidesLoginMethods` (`loginMethods()`: `Core\Security\LoginMethod` — anahtar,
   ad, simge, tür form | passkey | redirect | code, `strong`: ikinci adımın yerini tutar mı). Yöntem kimliği kendi ucunda
   doğrular, sonra `Modules\Account\LoginChain::finish($kişi, $yöntem, $istek)`: hesap durumu, iki adımlı doğrulama
@@ -58,16 +58,16 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
   'email' => …, 'name' => …])`'ı çağırır (e-posta yalnızca sağlayıcı doğruladıysa); durum, eşleşme, hesap açma, bağlama
   ve zincir çekirdekte. Kod yöntemi (`code`; SMS ile giriş paketi) `POST /auth/<anahtar>/start` ve `/enter` uçlarını
   verir, giriş sayfası onları çağırır; `/enter` kişiyi bulunca `LoginChain::finish()`.
-- Kişiye bağlı veri (6.0, KVKK): kişinin satırını tutan modül ve paket `Core\Hooks\ProvidesPersonalData`
+- Kişiye bağlı veri (KVKK): kişinin satırını tutan modül ve paket `Core\Hooks\ProvidesPersonalData`
   (`personalData($kişi)`: okunur bölümler, gizli değer yok; Hesabım › Gizlilik › verimi indir) ve
   `Core\Hooks\ErasesPersonalData` (`erasePersonalData($kişi)`: hesap silinirken veriyi siler ya da kişiden ayırır;
   `Modules\Account\AccountErasure`). Kişinin telefonu `Modules\Account\PhoneChange` (SMS varsa kodla doğrulanınca).
-- Kayıt ve e-posta doğrulama (6.0, `Modules\Account`): ayar `account.registration` (kapalı | açık | onaylı; varsayılan
+- Kayıt ve e-posta doğrulama (`Modules\Account`): ayar `account.registration` (kapalı | açık | onaylı; varsayılan
   kapalı), `POST /auth/register` (`Registration`: tuzak alan `website`, doldurma süresi `fill_ms`, onay, şifre kuralı;
   rol Üye). Onaylıda kişi `pending` doğar, Kullanıcılar › Etkinleştir onaylar. Doğrulama `EmailVerification` (kod +
   bağlantı; `POST /auth/verify`, `GET /auth/verify?token=`, `POST /auth/verify/resend`); kişinin özeti ve sonraki adımı
   `GET /auth/me`. Boş kullanıcı adı `Modules\Users\Usernames::free()`.
-- Giriş sayfaları (6.0; `kodmob-frontend/src/auth/`): kök dizinde, her dilde (`paths.js`: `/giris/`, `/kayit-ol/`,
+- Giriş sayfaları (`kodmob-frontend/src/auth/`): kök dizinde, her dilde (`paths.js`: `/giris/`, `/kayit-ol/`,
   `/sifremi-unuttum/`, `/sifre-yenile/`, `/e-posta-dogrula/`; İngilizcesi `/login/`… öbür diller İngilizce adla,
   önekli). Derleme rotaları `vite/framework-routes.js` `authRoutes` (dizinlenmez); yalın kabuk `layouts/auth.njk`
   (logo, dil seçici, kart, alt bağlantılar), kart `auth/cards/<rota>.njk`, akış `auth/pages.js` (bileşenler
@@ -78,21 +78,20 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
   Sunucu e-postalardaki bağlantıyı `Core\Support\SiteManifest::page('authReset', $dil)` ile kurar. Yönetimin kendi
   giriş ekranı yok: oturumsuz yönetim ve oturumu düşen istek (`services/http.js`) giriş sayfasına `?next=` ile gider
   (`auth/flow.js` `loginUrl`); yönetime giremeyen oturum (403 `km_forbidden`) `?denied=1` ile.
-- Site üyeliği (paket `members`) 6.0'da çatıya katıldı ve kalktı (K65): kişi tek hesapta (`users`), Hesabım ve kişinin
-  sayfaları app'te (`/app/`; paketin sayfası tanımın `app`'i). Herkese açık profil `App\Modules\Account\PublicProfile`
+- Kişi tek hesapta (`users`): site ziyaretçisi de yönetimin kullanıcısı da; Hesabım ve kişinin sayfaları app'te (`/app/`; paketin sayfası tanımın `app`'i). Herkese açık profil `App\Modules\Account\PublicProfile`
   (çatının rotası `profile`, `/uye/:slug/`; kişinin Gizlilik ayarları), bölüm `PublicProfile::section()`, düğme yuvası
   `profile.actions`, kısa kart `PublicProfile::cards()`. İçerik türü olmayan sayfanın verisi ve <head>'i modülden:
-  `PageData::provide()`. Eski üye tabloları ve taşıma eşlemesi (`member_moves`) 6.1'de kalktı; taşıma 6.0.x'te
-  ([Geçiş 6.0](../rehber/gecis-6.md)). Çatı `members` anahtarlı paketi yüklemez (`Extensions::RETIRED`). Tanımın `account` / `portal` bölümleri
-  okunmaz (`kodmob:tool check` uyarır); `ProvidesPortal*` kancaları 6.0'dan etkisiz (7.0'da kalkar)
-- Kurumlar ve güvenlik, kişiye (6.0): paket `orgs` (`Kodmob\Orgs\Orgs`: `role()`, `context($istek, $kişi, 'manager')`, silinirken
+  `PageData::provide()`. Eski Site üyeliği paketi (`members`) yüklenmez (`Extensions::RETIRED`; 1.0 öncesinden geçiş:
+  [Geçiş 6.0](../rehber/gecis-6.md)). Tanımın `account` / `portal` bölümleri okunmaz (`kodmob:tool check` uyarır);
+  `ProvidesPortal*` kancaları etkisiz (2.0'da kalkar)
+- Kurumlar ve güvenlik: paket `orgs` (`Kodmob\Orgs\Orgs`: `role()`, `context($istek, $kişi, 'manager')`, silinirken
   `onDelete()`; ayar `orgs.mode`; app'te Kurumlarım, yönetimde Gelenler › Kurumlar). Paket `safety` (`Kodmob\Safety\Blocks::between()`,
   şikâyet edilebilen konu modülün `boot()`'unda `Kodmob\Safety\Reports::subject($tür, $ad, $bul, $kaldır, $modül)`; app'te
   Hesabım › Engellediklerim, yönetimde Gelenler › Şikâyetler, `km_moderate_reports`). Paketi kurulu olmayabilir:
   araç sınıfın varlığını ve modülün açıklığını sorar (`Modules::enabled('safety')`)
-- Mesajlar: paket `messages` (`Kodmob\Messages\Conversations`, 6.0'dan kişiye; app'te Mesajlar, `AppUrl::to('messages',
+- Mesajlar: paket `messages` (`Kodmob\Messages\Conversations`; app'te Mesajlar, `AppUrl::to('messages',
   $dil, ['yaz' => $kullanıcıAdı])`; engel ve şikâyet `safety`'den, kuruluysa). Sosyal: paket `social`
-  (`Kodmob\Social\Posts`, 6.0'dan kişiye; site Akış `/akis/`, görsel `POST /social/images`, yönetimde İçerik ›
+  (`Kodmob\Social\Posts`; site Akış `/akis/`, görsel `POST /social/images`, yönetimde İçerik ›
   Gönderiler). Aracın kaydı (şikâyet konusu) araç adıyla yapılır: kapalı araçta görünmez
 - Bildirim: `NotificationService::notifyCapable()` yetkisi olanlara, yönetimin zilinde; `->create($userId, …)` kişiye,
   app'in zilinde (`notifications.surface`; uçlar `?surface=manage|app`, ortak ön yüz `src/shell/notifications.js`). İkisi
@@ -164,7 +163,7 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
   `Core\ModuleState`); kurulu olanlar profilden ve Keşfet'ten eklenenler (`Modules::installed()`, `ModuleState::added()`).
   Aracın site sayfası her derlemede (`kodmob-frontend/vite/framework-routes.js` `toolRoutes()`; araç kapalıyken 404)
 - Modül (tek sözleşme; docs/modul-sozlesmesi-raporu.md): paket `kodmob-core/extensions/<anahtar>/` (Kodmob'unkiler
-  `Kodmob\…`, ör. newsletter, members, messages, social, news; Keşfet'ten kurulur). Site sayfası tanımın
+  `Kodmob\…`, ör. newsletter, messages, social, news; Keşfet'ten kurulur). Site sayfası tanımın
   `site.routes`'u (temanın genel modül kabuğu `pages/module`), başka sayfaya parça `site.slots` (yuva `<!--km:slot ad-->`),
   blok `blocks/`, sözlük `i18n/<dil>.json` (`client` istemci metinleri), istek şeması `ProvidesSchemas`, statik önbellek
   sıfırlama `Sites::onForget()`; site SDK'sı `/sdk/site.js`, panel SDK'sı `/panel/sdk.js`
@@ -173,7 +172,7 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
   Zip'ten yükle (`kodmob:tool pack`). Kodmob'un paketleri de Keşfet'ten kurulur (açık depoda paket yok). Biçim ve
   kurallar `docs/arac-paketi.md`;
   çalışma anı `Core\Extensions`. Çatının testleri paketlerden bağımsız (`TestCase::$extensions`)
-- Paketin app sayfası (6.0, K63): tanımın `app` listesi (`ToolManifest::appPage`; adres ve ad dil başına, `can` boş |
+- Paketin app sayfası: tanımın `app` listesi (`ToolManifest::appPage`; adres ve ad dil başına, `can` boş |
   `verified` | yetki, kişiye göre koşul `Modules\Account\AppPageGates::define()` → `/auth/me` `app_pages`; şablon
   `app/<ad>.{lang}.html`), `GET /extensions` `app`; app'te `src/app/runtime-pages.js` yükler,
   `routes.js` `addPages` adresleri, `meta.js` `SECTIONS` menüyü kurar; SDK app'te de (`surface: 'app'`). Sunucuda adres
@@ -191,7 +190,7 @@ Projenin sitesi profil klasöründe: `kodmob-frontend/src/profiles/<ad>/` (etkin
 (karar A): profilin `routes.config.js` ve `locales.js` →
 `km-manifest.json`. Sunucu kabuğu (`_pages/…`) içerikle tamamlar: `public/render.php` (önbellek yolunda Laravel'siz),
 `Modules/Site/Render` (Router, Renderer, SitePage). Panelden değişen metin bölgenin bloğunda (`zone()`); değişmeyen
-`t()` (`tx()` 6.0'da yalnızca eski sayfalar için). CSP satır içi stil ve betiğe kapalı: stil sınıf / belirteçle, betik dosyayla. Sayfa düzenleyici
+`t()` (`tx()` yalnızca eski sayfalar için: metni panelde düzenlenmez). CSP satır içi stil ve betiğe kapalı: stil sınıf / belirteçle, betik dosyayla. Sayfa düzenleyici
 (docs/gelistirici/08-bloklar.md): blok `kodmob-frontend/src/blocks/<ad>/` (`block.json` + `block.html`; profilin ve paketin
 `blocks/`'u da; profilin bloğu çatı bloğunun işini yapıyorsa ayrı blok değil, çatı bloğunun görünüm seçeneği: 08 ›
 Bloğun yeri), bölge şablonda `zone('x.y')`, ilk blokları profilin `site.config.js` `zones`'u; derleme
@@ -206,7 +205,7 @@ oturumu; docs/gelistirici/04-sayfalar.md).
 
 ## Panel
 
-**Ortak kabuk (6.0, K51):** yönetim ve app aynı iskeleti kullanır: `kodmob-frontend/src/shell/layout.njk` (üst çubuk,
+**Ortak kabuk:** yönetim ve app aynı iskeleti kullanır: `kodmob-frontend/src/shell/layout.njk` (üst çubuk,
 başlatıcı, bildirim zili, kullanıcı menüsü, alt menü, içerik alanı) ve `src/shell/surface.js` (gezinme, kaydedilmemiş
 değişiklik uyarısı, menü yardımcıları, çıkış). Yüzey iskeleti bloklarla doldurur (`launcher`, `topbarSearch`,
 `topbarActions`, `userMenuLinks`, `notices`, `views`, `afterShell`) ve bileşenini `compose(surface({ parse, isOwnPath,
@@ -215,7 +214,7 @@ Yönetimin ve app'in stil paketi aynı (`styles/panel/index.css`): yeni şablon 
 paketinden (`styles/app.css`) `@source not` ile çıkarılır (`tests/panel-css-sources.test.mjs`); kabuktaki ikon adı
 `shell/icons.html`'de olmalı (`tests/shell-icons.test.mjs`).
 
-**App (6.0, aşama 3f):** herkesin hesabı ve işleri. Sayfa `pages/app/index.njk` (rota `app`, `vite/framework-routes.js`;
+**App:** herkesin hesabı ve işleri. Sayfa `pages/app/index.njk` (rota `app`, `vite/framework-routes.js`;
 dil başına derlenir, `spa: true`), bileşen `src/app/app.js` (`kmApp`), adresler `src/app/routes.js` (`PAGES`: sayfa
 adı dil başına, Türkçe dışında İngilizce), menü `src/app/meta.js` (`SECTIONS`), oturum `src/app/session.js`
 (`/auth/me`). Görünümü `pages/app/_<sayfa>.njk`, metinleri kabuğun sözlüğünde (`src/shell/lang/*.json` `app.*`). Yeni
@@ -225,10 +224,10 @@ her adreste o dilin kabuğunu verir (`Router` `spa`, `render.php`; önbellek yok
 `src/app/account/api.js` (kişinin kendi hesabı, herkese açık; yönetiminkiler `src/panel/api.js`). Yönetim app'e
 `accountUrl()` (`src/panel/account-link.js`) ile bağlanır; e-postadaki bağlantı sunucuda `Account\AppUrl` (aynı adres
 tablosu, iki taraf aynı adresleri sınar). Yönetimden app'e taşınan eski sayfa rotada kalır, `parse()` ona `external`
-verir: kabuk (`shell/surface.js` `go`) başka yüzeyin adresini sayfa yenileyerek açar. Böyle taşınanlar (6.0, 4e):
+verir: kabuk (`shell/surface.js` `go`) başka yüzeyin adresini sayfa yenileyerek açar. Böyle taşınanlar:
 içerik türlerinin listesi ve kaydı (blok sayfaları hariç), Medya ve `surface: app` paket sayfaları; yönetimin sayfa
 tablosunda `hidden` + `app`, adresi `appTarget(route, PROJECT_PAGES)` (`account-link.js`).
-İçerik listesi ve kayıt düzenleyicisi (6.0, 4b) iki yüzeyde aynı görünüm ve şablon (`pages/panel/_list.njk`,
+İçerik listesi ve kayıt düzenleyicisi iki yüzeyde aynı görünüm ve şablon (`pages/panel/_list.njk`,
 `_editor.njk`; yükleyicileri `src/panel/content-views.js`): adresi `src/shell/nav.js`'ten kurar (`href('list', { type
 })`, `href('editor', { type, id })`, `navigate`, `replaceUrl`; her yüzey açılışta `useNav` ile kendininkini verir), türleri
 `src/panel/content-types.js`'ten, dil kaydı ve durumları `src/panel/content-meta.js`'ten okur; yönetimin menüsüne ve
@@ -240,7 +239,7 @@ Menü (uygulama başlatıcı: üst barda logonun solundaki noktalı düğme, yü
 (Sıradaki adımlar), **İçerik** (`content`: sayfalar, blog, içerik türleri), **Gelenler** (`inbox`: talepler, siparişler,
 rezervasyonlar), **Görünürlük** (`growth`: SEO, diller, bülten), **Ayarlar** (`settings`). Bölümün sayfaları
 başlatıcıda döşeme (`buildSections`); sayfanın bölümü `SECTION_OF` ya da sayfa tanımında `section`, döşeme adı
-`TAB_LABEL`. Üst barın altındaki bölüm sekme şeridi varsayılan kapalı (4.4; proje `MENU.tabs: true` ile açar).
+`TAB_LABEL`. Üst barın altındaki bölüm sekme şeridi varsayılan kapalı (proje `MENU.tabs: true` ile açar).
 Seyrek sayfa `PAGES`'te `menu: false` (Tüm İşlemler'de kalır; Tüm İşlemler üst bardan açılır).
 Proje menüsünü çatıya dokunmadan sadeleştirir: profilin `panel.js` `MENU = { hide: [sayfa anahtarları] }`.
 Sıradaki adımlar modülün `steps()` kancasından (`Core\Setup\Onboarding`). Ayarlar iki sayfa: Proje Ayarları (`projectSettings`) ve Sistem Ayarları
@@ -249,15 +248,15 @@ küçük harf ve tire (Hızlı İşlem anahtarı olur). **Projenin** panel sayfa
 `PAGES`'ine yazılır (`key`, `path`, `label`, `section`, `can`, `guide`, `load`, `template`; biçim
 `kodmob-frontend/src/panel/extension.js`): menü, Tüm İşlemler ("Siteye özel"), tur, arama, adresler ve tembel yükleme
 kendiliğinden; yetkisi projenin modülünün `capabilities()`'inden. **Çatının** yeni sayfası: `kodmob-frontend/src/panel/routes.js` (rota), `meta.js` (`PAGES`, yetki), `views.js` (tembel yükleme),
-`src/pages/panel/index.njk` (`views` bloğu) + `_<ad>.njk`, `api.js`, `operations.js` (Diğer İşlemler; test her sayfayı arar),
+`src/pages/panel/index.njk` (`views` bloğu) + `_<ad>.njk`, `api.js`, `operations.js` (Tüm İşlemler; test her sayfayı arar),
 `kodmob-core/tests/fixtures/panel-urls.json` ve `tests/fixtures/site/km-manifest.json` (`panel.routes`). Menüde
 görünen sayfanın Kullanım Kılavuzu turu metni `panel/guide.js` `NAV_TEXT`'te (test arar); ekranı değişen işin
 rehberi `panel/guides/<dil>/*.html`, Türkçesi ve İngilizcesi birlikte, kaydı `shell/guides.js` `GUIDES` (`surface`:
-yönetimin ya da app'in Kılavuz'u; 6.0, K90) (bağlantı adres yazmaz: `data-route` / `data-tab`; bölüm kimlikleri ve
-bağlantılar iki dilde aynı, yüzeyin adres tablosunda; test denetler). Paketin rehberi tanımının `guides`'ında (K91). Tablolar dfGrid (`kodmob-frontend/src/ui/grid`),
+yönetimin ya da app'in Kılavuz'u) (bağlantı adres yazmaz: `data-route` / `data-tab`; bölüm kimlikleri ve
+bağlantılar iki dilde aynı, yüzeyin adres tablosunda; test denetler). Paketin rehberi tanımının `guides`'ında. Tablolar dfGrid (`kodmob-frontend/src/ui/grid`),
 formlar alan şemasından.
 
-**Arayüz metinleri (6.0):** yönetimin metinleri anahtarlı sözlükte, `kodmob-frontend/src/shell/lang/tr.json` ve
+**Arayüz metinleri:** yönetimin metinleri anahtarlı sözlükte, `kodmob-frontend/src/shell/lang/tr.json` ve
 `en.json` (ikisi de tam, aynı anahtarlar). Şablonda `x-t="shell.user.profile"` (yazı), `x-t:aria-label="…"`
 (öznitelik), ifadede `$t('anahtar', { count })`; betikte `import { t } from '@/shell/i18n.js'`. Çoğul biçim
 `{ "one": "…", "other": "…" }`, parametre `{ad}`. Değişken anahtar yazılmaz (`$t('x.' + ad)` değil,

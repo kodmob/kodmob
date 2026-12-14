@@ -31,7 +31,8 @@ in this repository are in Turkish; English issues and pull requests are welcome.
   projects from one installation, SQLite / MySQL / PostgreSQL, framework upgrades (`kodmob:upgrade`).
 - **Optional tools:** Shop (Stripe, PayTR), Bookings, Hotels, Newsletter, requests, the Jarvis AI assistant (Claude,
   OpenAI, Gemini), domain search and an estimate calculator (packages from Discover); switched on or off per
-  project in the tool marketplace. Community tool packages: [docs/en/packages.md](docs/en/packages.md).
+  project in the tool marketplace. Browse all modules and page blocks on
+  [Discover](https://kodmob.github.io/kodmob-explore/); writing your own: [docs/en/packages.md](docs/en/packages.md).
 - **Ready for AI-assisted development:** assistant guides ([CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md)), a
   registry-based architecture, contracts and OpenAPI generated from code (`docs/contracts/`), content types from an
   intent file.

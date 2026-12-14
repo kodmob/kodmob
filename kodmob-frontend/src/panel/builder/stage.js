@@ -15,7 +15,7 @@ const BLOCK = ':scope > [data-km-block]';
 function readText(el) {
     const copy = el.cloneNode(true);
     copy.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
-    return copy.textContent.replace(/ /g, ' ');
+    return copy.textContent.replace(/\u00a0/g, ' ');
 }
 
 export function createStage(hooks) {
