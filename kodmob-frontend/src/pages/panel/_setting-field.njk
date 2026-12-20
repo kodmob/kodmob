@@ -38,7 +38,11 @@
       <button type="button" class="btn btn-ghost btn-sm" x-show="values[s.key]" @click="values[s.key] = 0" x-t="ui.remove"></button>
     </div>
   </template>
-  <template x-if="(s.type === 'int' || s.type === 'float') && s.format !== 'image'">
+  {# İlçe (1.7; adres seçicinin il ve ilçesi; değer ilçe kimliği, 0 = yok) #}
+  <template x-if="s.format === 'district'">
+    <div x-data="kmAddress({ value: { district: values[s.key] }, levels: 'district', onChange: (v) => { values[s.key] = v.district || 0 } })" :data-testid="'setting-district-' + s.key"></div>
+  </template>
+  <template x-if="(s.type === 'int' || s.type === 'float') && s.format !== 'image' && s.format !== 'district'">
     <div class="pn-number">
       <input class="input" type="number" :id="'set-' + s.key" x-model.number="values[s.key]" :min="s.min ?? null" :max="s.max ?? null" :step="s.type === 'float' ? 'any' : 1" :aria-invalid="!!errors[s.key]">
       <span class="pn-unit" x-show="s.unit" x-text="s.unit"></span>

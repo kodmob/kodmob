@@ -26,4 +26,44 @@
     .km-cal-event > * { @apply hidden; }
     .km-cal-day { @apply items-center; }
   }
+
+  /* ---------------------------------------------------------------- yıl-ay takvimi (tema motoru)
+     Noktalı görünüm (`variant: 'dots'`), solda yıl ve ay listesi (`aside: 'months'`), yanda gün paneli (`panel`).
+     Üçü birlikte kartın içinde tek parça; dar ekranda ay listesi yatay şerit, panel altta. */
+  .km-cal-main { @apply flex min-w-0 flex-col gap-3; }
+  .km-cal.has-aside, .km-cal.has-panel { @apply grid gap-0 overflow-hidden rounded-card border border-line bg-surface; grid-template-columns: minmax(0, 1fr); }
+  .km-cal.has-aside .km-cal-main, .km-cal.has-panel .km-cal-main { @apply p-4 sm:p-5; }
+  @media (min-width: 64rem) {
+    .km-cal.has-aside { grid-template-columns: 12rem minmax(0, 1fr); }
+    .km-cal.has-panel { grid-template-columns: minmax(0, 1fr) 17rem; }
+    .km-cal.has-aside.has-panel { grid-template-columns: 12rem minmax(0, 1fr) 17rem; }
+  }
+
+  .km-cal-aside {
+    @apply flex flex-col gap-3 p-4 text-white lg:py-6;
+    background: linear-gradient(165deg, var(--color-primary-strong), color-mix(in oklab, var(--color-primary-strong) 55%, #E11D48));
+  }
+  .km-cal-year { @apply flex items-center justify-center gap-2 text-2xl font-semibold tabular-nums lg:justify-start; }
+  .km-cal-year-btn { @apply grid h-9 w-9 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/15 hover:text-white; }
+  .km-cal-months { @apply flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible; scrollbar-width: none; }
+  .km-cal-month { @apply w-full shrink-0 rounded-control px-3 py-1.5 text-start text-sm font-medium whitespace-nowrap text-white/85 transition-colors first-letter:uppercase hover:bg-white/15 hover:text-white; }
+  .km-cal-month[aria-current="true"] { @apply bg-white/25 font-semibold text-white; }
+
+  .km-cal.is-dots .km-cal-title { @apply text-primary; }
+  .km-cal.is-dots .km-cal-grid { @apply gap-1 overflow-visible rounded-none border-0 bg-transparent; }
+  .km-cal.is-dots .km-cal-weekday { @apply bg-transparent pb-1 text-sm font-medium tracking-normal text-ink-2 normal-case; }
+  .km-cal.is-dots .km-cal-day { @apply min-h-14 items-center justify-center gap-1 rounded-tile bg-transparent p-1 sm:min-h-16; }
+  .km-cal.is-dots .km-cal-day:hover { @apply bg-surface-subtle; }
+  .km-cal.is-dots .km-cal-day.is-out { @apply bg-transparent opacity-35; }
+  .km-cal.is-dots .km-cal-num { @apply h-9 w-9 text-base text-ink transition-shadow; }
+  .km-cal.is-dots .km-cal-day.is-selected .km-cal-num { @apply ring-2 ring-primary ring-offset-2 ring-offset-surface; }
+  .km-cal.is-dots .km-cal-day.is-today .km-cal-num { @apply bg-primary-strong text-white shadow-[0_6px_16px_-6px_color-mix(in_oklab,var(--color-primary-strong)_70%,transparent)]; }
+  .km-cal-dots { @apply flex h-1.5 items-center gap-0.5; }
+  .km-cal-dot { @apply inline-block h-1.5 w-1.5 shrink-0 rounded-full; background: var(--c, var(--color-primary)); }
+
+  .km-cal-panel { @apply flex flex-col gap-3 border-t border-line bg-surface-subtle p-4 lg:border-t-0 lg:border-s; }
+  .km-cal-panel-title { @apply text-sm font-semibold text-ink first-letter:uppercase; }
+  .km-cal-list { @apply flex flex-col gap-1.5; }
+  .km-cal-item { @apply flex w-full items-center gap-2.5 rounded-control border border-line bg-surface px-3 py-2 text-start text-sm transition-colors hover:border-line-strong; }
+  .km-cal-item .km-cal-dot { @apply h-2.5 w-2.5; }
 }

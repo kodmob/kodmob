@@ -1,0 +1,48 @@
+{
+  "label": "Pano: sık sorulanlar",
+  "description": "Genel bakış'ta açılır kapanır sorular.",
+  "category": "panel",
+  "icon": "help",
+  "scope": "panel",
+  "fields": [
+    {
+      "name": "title",
+      "type": "text",
+      "label": "Başlık",
+      "localized": true,
+      "max": 80,
+      "default": "@blocks.panelFaq.title"
+    },
+    {
+      "name": "items",
+      "type": "rows",
+      "label": "Sorular",
+      "localized": true,
+      "max": 12,
+      "columns": [
+        {
+          "name": "q",
+          "type": "text",
+          "label": "Soru"
+        },
+        {
+          "name": "a",
+          "type": "textarea",
+          "label": "Yanıt"
+        }
+      ],
+      "default": "@blocks.panelFaq.items"
+    },
+    {
+      "name": "size",
+      "type": "select",
+      "label": "Genişlik",
+      "options": {
+        "sm": "Dar",
+        "md": "Orta",
+        "lg": "Geniş"
+      },
+      "default": "sm"
+    }
+  ]
+}

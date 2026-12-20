@@ -10,7 +10,8 @@ use App\Modules\Site\Render\ModulePages;
 
 /**
  * Sayfa düzenleyicinin blok kitaplığı: ön yüz derlemesinin yazdığı `km-blocks.json` (site kökü; kodmob-frontend/vite/blocks.js;
- * çatının ve temanın blokları) ve yüklü modüllerin blokları (ModuleBlocks; çalışma anında, derlemesiz).
+ * çatının ve temanın blokları), yüklü modüllerin blokları (ModuleBlocks; çalışma anında, derlemesiz) ve panelin
+ * bölgeleriyle veri blokları (PanelZones: app'in Genel bakış'ı, kartların blok kılıfı).
  *
  *   blocks   ad → { label, description, category, icon, library, needs, module, fields, template, defaults, preview }
  *   zones    bölge → { label, routes, blocks }   (blocks: derlemenin varsayılan örnekleri, her dilde çözülmüş)
@@ -51,14 +52,18 @@ final class BlockLibrary
         $blocks = (array) ($data['blocks'] ?? []);
         $zones = (array) ($data['zones'] ?? []);
         $pages = array_values((array) ($data['pages'] ?? []));
-        if ($modules && Extensions::loaded() !== []) {
-            // Modüllerin blokları, bölgeleri ve sayfaları (ModuleBlocks, ModulePages): derlemeninkiler önce.
+        if ($modules) {
             $id = $file.'|'.$time.'|'.Extensions::signature().'|'.implode(',', Modules::keys());
             [$blocks, $zones, $pages] = self::$merged[$id] ??= (static function () use ($blocks, $zones, $pages): array {
-                $names = array_column($pages, 'name');
-                $extra = array_values(array_filter(ModulePages::pages(), static fn (array $p) => ! in_array($p['name'], $names, true)));
+                if (Extensions::loaded() !== []) {
+                    // Modüllerin blokları, bölgeleri ve sayfaları (ModuleBlocks, ModulePages): derlemeninkiler önce.
+                    $names = array_column($pages, 'name');
+                    $extra = array_values(array_filter(ModulePages::pages(), static fn (array $p) => ! in_array($p['name'], $names, true)));
+                    [$blocks, $zones, $pages] = [$blocks + ModuleBlocks::blocks($blocks), $zones + ModulePages::zones(), [...$pages, ...$extra]];
+                }
 
-                return [$blocks + ModuleBlocks::blocks($blocks), $zones + ModulePages::zones(), [...$pages, ...$extra]];
+                // Panelin bölgeleri ve veri blokları (1.6; PanelZones): app'in Genel bakış'ı, Genel bakış kartları.
+                return [$blocks + PanelZones::blocks(), $zones + PanelZones::zones(), $pages];
             })();
         }
 

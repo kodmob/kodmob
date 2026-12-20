@@ -10,6 +10,12 @@
  * İki yüzeyde (6.0, 4e, K87): yönetimde sistemin özeti (`kmOverview`), app'te içerik ve iş kartları
  * (`kmOverview({ surface: 'app' })`; adımlar ve sayfa özeti yalnızca yönetimde). Adresler ortak kabuktan (shell/nav.js).
  * Kartların şablonu pages/panel/_overview-widgets.njk.
+ *
+ * App'in Genel bakış'ı sayfa düzenleyicide yayınlanmışsa (1.6; kodmob-core Site\Blocks\PanelZones) yanıtta `zone`:
+ * bloklar sunucudan HTML olarak gelir ve bölgeye (`data-km-zone`) olduğu gibi yazılır (düzenleyicinin çerçevesi
+ * blokları doğrudan değiştirir; Alpine'ın listesi değil). İçerik bloğu `x-ignore`; veri bloğu boş kaptır
+ * (`data-km-widget`), kartı buradaki şablondan (`x-ref="widgetTpl"`) doldurulur. Düzenleyicinin çerçevesinde
+ * (`?km-preview=`) taslak gelir; değişen blok `km:blocks` olayıyla yeniden doldurulur. Kişi bu düzende kart düzenlemez.
  */
 import { api } from './api.js';
 import { TYPES } from './content-types.js';
@@ -21,6 +27,9 @@ import { storage } from '../services/storage.js';
 import { t } from '../shell/i18n.js';
 
 const HIDDEN = 'km_steps_hidden';
+
+/** Sayfa düzenleyicinin çerçevesindeki önizleme anahtarı (`?km-preview=`; kodmob-core Site\Blocks\PreviewToken). */
+const previewKey = () => new URLSearchParams(window.location.search).get('km-preview') || '';
 
 export const SIZES = [
     { key: 'sm', label: t('overview.size.sm') },
@@ -48,10 +57,16 @@ export function kmOverview({ surface = 'manage' } = {}) {
         dragging: null,
         over: null,
         saveTimer: null,
+        /** Yayınlanmış bölge (app'in Genel bakış'ı): { key, blocks: [{ id, type, widget, html }] }; yoksa null. */
+        zone: null,
+        _blocks: null,
 
         async init() {
             this.stepsHidden = (storage.getJSON(HIDDEN, []) || []).includes(this.projectKey);
             this.loadWidgets();
+            // Düzenleyicinin çerçevesinde değişen bloklar (eklenen, değişen veri bloğu): kartı yeniden doldur.
+            this._blocks = (event) => this.zone && this.hydrate(event.detail?.root);
+            document.addEventListener('km:blocks', this._blocks);
             // Sayfa özeti ve sıradaki adımlar yönetimin (sistemin özeti).
             if (surface !== 'manage') {
                 this.loading = false;
@@ -66,9 +81,13 @@ export function kmOverview({ surface = 'manage' } = {}) {
             }
         },
 
+        destroy() {
+            document.removeEventListener('km:blocks', this._blocks);
+        },
+
         async loadWidgets() {
             try {
-                this.apply(await api.dashboard(surface));
+                this.apply(await api.dashboard(surface, previewKey()));
             } catch (error) {
                 toast.error(error);
             } finally {
@@ -80,6 +99,37 @@ export function kmOverview({ surface = 'manage' } = {}) {
             this.widgets = res.widgets || [];
             this.layout = res.layout || [];
             this.custom = !!res.custom;
+            this.zone = res.zone || null;
+            if (this.zone) this.$nextTick(() => this.renderZone());
+        },
+
+        // ------------------------------------------------------------ bölge (app'in Genel bakış'ı)
+        /** Bölgenin blokları sunucunun HTML'iyle; veri blokları kartla doldurulur. */
+        renderZone() {
+            const el = this.$refs.zone;
+            if (!el || !this.zone) return;
+            el.innerHTML = this.zone.blocks.map((b) => b.html).join('');
+            this.hydrate(el);
+        },
+
+        /** Boş veri bloklarına kartın şablonu (Alpine kendiliğinden başlatır; kart `widgetFor` ile verisini bulur). */
+        hydrate(root) {
+            const tpl = this.$refs.widgetTpl;
+            if (!root || !tpl) return;
+            const holders = root.matches?.('[data-km-widget]') ? [root] : [...(root.querySelectorAll?.('[data-km-widget]') || [])];
+            for (const holder of holders) {
+                if (!holder.firstElementChild) holder.append(tpl.content.firstElementChild.cloneNode(true));
+            }
+        },
+
+        /** Veri bloğunun kartı (x-for için tek elemanlı liste; kart yoksa boş). */
+        widgetFor(key) {
+            return this.widgets.filter((w) => w.key === key);
+        },
+
+        /** Bölgeyi sayfa düzenleyicide açan adres (yetkisi olana). */
+        get zoneEditUrl() {
+            return `${(document.body.dataset.manage || '/').replace(/\/?$/, '/')}sayfa-duzenleyici?sayfa=app-overview`;
         },
 
         /** Düzende görünen kartlar, sırasıyla (tanım + boyut). */
@@ -310,6 +360,7 @@ export function kmOverview({ surface = 'manage' } = {}) {
 
         /** Adımın ekranı; ayar adımında alanın kendisine (`#ayar=`: sekmesi açılır, alan vurgulanır). */
         stepHref(step) {
+            if (step.url) return step.url; // yönetimin dışındaki ekran (ör. paketin app sayfası; 1.5)
             const url = href(step.route, { ...step.params, ...(step.tab ? { tab: step.tab } : {}) });
             return step.anchor ? `${url}#ayar=${encodeURIComponent(step.anchor)}` : url;
         },

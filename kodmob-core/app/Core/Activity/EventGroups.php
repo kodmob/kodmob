@@ -19,7 +19,7 @@ final class EventGroups
     public const GROUPS = [
         // İçerik türlerinin olayları (project., service.… kayıt adıyla) ayrıca kayıttan: of().
         'content' => ['label' => 'İçerik', 'prefixes' => ['post.', 'content.', 'media.', 'records.']],
-        'site' => ['label' => 'Site', 'prefixes' => ['texts.', 'settings.', 'seo.', 'languages.', 'site_pages.', 'layouts.', 'blocks.', 'announcements.']],
+        'site' => ['label' => 'Site', 'prefixes' => ['texts.', 'settings.', 'seo.', 'languages.', 'site_pages.', 'layouts.', 'blocks.', 'announcements.', 'addresses.']],
         'jarvis' => ['label' => 'Jarvis', 'prefixes' => ['jarvis.']],
         'users' => ['label' => 'Kullanıcılar', 'prefixes' => ['users.', 'user.', 'roles.', 'role.']],
         'security' => ['label' => 'Güvenlik', 'prefixes' => ['auth.', 'security.', 'sessions.', 'profile.']],
@@ -63,6 +63,7 @@ final class EventGroups
         Capability::MANAGE_LANGUAGES => ['site'],
         Capability::MANAGE_SETTINGS => ['site'],
         Capability::MANAGE_ANNOUNCEMENTS => ['site'],
+        Capability::MANAGE_ADDRESSES => ['site'],
         Capability::MANAGE_AI => ['jarvis'],
         Capability::VIEW_USERS => ['users'],
         Capability::MANAGE_USERS => ['users'],

@@ -37,7 +37,8 @@ export function sitePageRows(data) {
     const zones = data.zones || {};
     const off = new Set(data.off || []);
     return (data.pages || [])
-        .filter((p) => !p.records)
+        // Blok sayfasının şablonu ve panelin sayfası (app'in Genel bakış'ı; 1.6) sitenin sayfası değil.
+        .filter((p) => !p.records && !p.panel)
         .map((p) => {
             const kind = p.record ? 'block' : p.dynamic ? 'template' : 'site';
             const paths = p.paths || {};

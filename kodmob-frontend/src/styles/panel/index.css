@@ -16,9 +16,14 @@
 @import "./guide.css";
 @import "./builder.css";
 @import "./overview.css";
+/* Tema motoru: vurgu rengi, sol menü düzeni, sayfa başlığı, kutulu sekmeler (ui/theme/shell-theme.js); ekran
+   stillerinden sonra (pn-tabs'ı genişletir). */
+@import "./theme.css";
 @import "../../ui/grid/grid.css";
 @import "../../ui/chart/chart.css";
 @import "../../ui/calendar/calendar.css";
+@import "../../ui/heatmap/heatmap.css";
+@import "../../ui/work-ui.css";
 @import "../../ui/attachments/attachments.css";
 @import "../../ui/map/map.css";
 /* Sık görünüm (masaüstü programı ölçüsü; <html data-density="compact">): en sonda, katmansız. */
@@ -26,15 +31,19 @@
 
 @source "../../pages/panel";
 @source "../../pages/_ui-panel";
+@source "../../pages/_ui-app";
 @source "../../panel";
 /* App (6.0; yönetimle aynı kabuk ve stil paketi). */
 @source "../../pages/app";
 @source "../../app";
 @source "../../ui";
+/* Panelin blokları (app'in Genel bakış'ı; block.json `scope: "panel"`). */
+@source "../../blocks/panel-*/**";
 @source "../../domain";
-/* Kurulu paketlerin panel şablonları (kodmob-core/extensions/<anahtar>/panel): derlenen projede sınıfları üretilir.
-   Derlemesiz kurulan paket çatıda olmayan sınıfı kendi stiliyle (`style`) getirir. */
+/* Kurulu paketlerin panel ve app şablonları (kodmob-core/extensions/<anahtar>/panel, …/app): derlenen projede sınıfları
+   üretilir. Derlemesiz kurulan paket çatıda olmayan sınıfı kendi stiliyle (`style`) getirir. */
 @source "../../../../kodmob-core/extensions/*/panel/**";
+@source "../../../../kodmob-core/extensions/*/app/**";
 /* Projelerin panel sayfaları (profilin panel.js `PAGES` şablonları, src/profiles/<ad>/panel). */
 @source "../../profiles/*/panel/**";
 /* Ortak kabuk (yönetim ve app; 6.0, K51): iskelet, baş, simgeler ve katmanlar (bildirim, onay penceresi). */

@@ -157,7 +157,8 @@ yeniden ele aldığında görünüm seçeneğine dönüşür.
 `kodmob-core/app/Modules/Site/Blocks`: `BlockLibrary` (km-blocks.json), `BlockData` (temizleme), `BlockRenderer`,
 `Layouts` (taslak / yayın / geçmiş; tablo `page_layouts`), `ZoneSsr` (bölgeye yazma), `PreviewToken`, `BlockAssist`
 (Jarvis). Uçlar `/admin/layouts*` ve `/admin/blocks*` (yetki `km_edit_layout`; Araç Pazarı'nda `km_manage_settings` da).
-Yedek bölgeleri taşır. Testler: `tests/Feature/BlocksTest.php`, `BlockPagesTest.php`, `kodmob-frontend/tests/blocks.test.mjs`,
+`PanelZones` (app'in Genel bakış bölgesi ve veri blokları). Yedek bölgeleri taşır. Testler: `tests/Feature/BlocksTest.php`,
+`BlockPagesTest.php`, `PanelZonesTest.php`, `kodmob-frontend/tests/blocks.test.mjs`,
 `panel-builder.test.mjs`, `e2e/specs/builder.spec.js`.
 
 ## Kayıt sayfası blokları
@@ -173,6 +174,28 @@ görünmez. Tur ve otel sayfasının bölgesi `tour.sections` / `hotel.sections`
 ```njk
 {{ zone('tour.sections', 'Tur bölümleri', ['entry-facts', 'entry-highlights', 'entry-itinerary']) }}
 ```
+
+## Pano blokları (app'in Genel bakış'ı)
+
+App'in Genel bakış'ı da bir bölgedir: `app.overview` (`PanelZones`; düzenleyicide sayfa **App › Genel bakış**,
+`?sayfa=app-overview`). Düzen yönetimin sayfa düzenleyicisinde yapılır, app yalnızca gösterir. Bölge yayımlanmadıkça
+app eski kart düzenini (kişinin kendi sırası) kullanır; yayımlanınca herkes bölgenin düzenini görür.
+
+- **Pano bloğu:** `block.json`'da `"scope": "panel"`, kategori `panel` ("Pano"). Düzenleyici onu yalnızca pano
+  bölgesinde kitaplıkta gösterir, site bloğunu da pano bölgesinde göstermez; Jarvis sayfa önerisine ve Keşfet
+  vitrinine girmez. Çatınınkiler: `panel-text`, `panel-faq`, `panel-link`. Kart görünümü panelin sınıflarıyla
+  (`card pn-widget`, `pn-card-head`, `pn-widget-title`, `pn-card-foot`).
+- **Veri bloğu:** `app` yüzeyindeki her Genel bakış kartı (`ProvidesWidgets`, `surface: app | both`) kendiliğinden
+  bir bloktur: tür `widget.<anahtar>`, kategori `data` ("Veri"), şablonu yok. Sunucu yalnızca kabuğu yazar
+  (`data-km-widget`), app kartı kendi verisiyle içine çizer; kart kişinin yetkisinde değilse blok görünmez. Yeni kart
+  için ayrı blok yazılmaz.
+- **Genişlik:** pano bloğunun `data.size`'ı `sm` (Dar) | `md` (Orta) | `lg` (Geniş); sayı kartının varsayılanı dar,
+  diğerlerininki kartın `size`'ı.
+- **Görünürlük:** bloğun `roles`'u (rol anahtarları) boşsa herkes görür (varsayılan); doluysa yalnızca o roller.
+  Düzenleyicide bloğun Görünürlük bölümünden seçilir; önizlemede gizli blok da görünür.
+
+Uç: `GET /admin/dashboard?surface=app` yanıtında bölge yayımlıysa `zone: { key, blocks: [{ id, type, widget, html }] }`;
+`preview=<anahtar>` (düzenleyicinin önizleme anahtarı, `km_edit_layout`) taslağı ve bütün blokları verir.
 
 ## Sayfa metninden bloğa geçiş
 

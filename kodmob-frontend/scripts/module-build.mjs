@@ -20,6 +20,15 @@
  *   Betiğin `t('a.b')`'si tarayıcıda sözlüğün `client.a.b`'sinden: her dilde yoksa derleme durur (checkClientKeys).
  * - `site/src/<page>.css` → `site/<page>.css` (esbuild; küçültülmüş).
  *
+ * App (tanımın `app` sayfaları; 1.4, kaynağı varsa):
+ * - `app/src/<betik>.js` → `script` (`app/<betik>.js`): panel sayfasınınki gibi, `kodmob` panel SDK'sına. Sayfalar aynı
+ *   betiği paylaşabilir; bir kez derlenir.
+ * - `app/src/<şablon>.njk` → `template`: `app/<şablon>.{lang}.html` sözlüğün her dili için (yoksa yalnızca `tr`), düz
+ *   `app/<şablon>.html` Türkçe sözlükle. `t('a.b')` ve `locale` sitedeki gibi; dilde olmayan anahtar Türkçesinden.
+ * - Betiğin metinleri (1.5): sözlüğün `client` dalı şablonun sonuna o dilde gömülür (`<script type="application/json"
+ *   data-km-strings="<modül>">`; dilde olmayan anahtar Türkçesinden), SDK'nın `t('a.b')`'si okur. `t`'yi `kodmob`'dan
+ *   alan betiğin düz anahtarı `client` dalında her dilde olmalı (sitedeki gibi; yoksa derleme durur).
+ *
  * Çatının iç dosyası içe aktarılamaz (modül yalnızca SDK'ya bağlanır). Kaynağı olmayan dosyaya dokunulmaz.
  */
 import fs from 'node:fs';
@@ -86,6 +95,33 @@ export function siteSources(dir) {
     }).filter((p) => p.njk || p.js || p.css);
 }
 
+/**
+ * Bir modülün derlenecek app dosyaları: `{ js?: [kaynak, hedef], njk?: [kaynak, hedef → dil], locales }`. Kaynağın adı
+ * hedefin adından (`app/nobet.js` ← `app/src/nobet.js`, `app/takvim.{lang}.html` ← `app/src/takvim.njk`).
+ */
+export function appSources(dir) {
+    const dicts = dictionaries(dir);
+    const locales = Object.keys(dicts).length ? Object.keys(dicts) : ['tr'];
+    const out = [];
+    const seen = new Set();
+    for (const page of read(dir).app || []) {
+        for (const field of ['script', 'template']) {
+            const target = typeof page?.[field] === 'string' ? page[field] : '';
+            if (!target.startsWith('app/') || seen.has(target)) continue;
+            seen.add(target);
+            const name = path.basename(target).replace(/(\.\{lang\})?\.(js|html)$/, '');
+            const source = exists(path.join(dir, 'app', 'src', `${name}.${field === 'script' ? 'js' : 'njk'}`));
+            if (!source) continue;
+            if (field === 'script') out.push({ js: source, script: path.join(dir, target) });
+            else {
+                const files = target.includes('{lang}') ? locales.map((l) => [l, path.join(dir, target.replace('{lang}', l))]) : [['tr', path.join(dir, target)]];
+                out.push({ njk: source, files });
+            }
+        }
+    }
+    return out;
+}
+
 /** Modülün sözlüğü: dil → metinler (`i18n/<dil>.json`). */
 export function dictionaries(dir) {
     const folder = path.join(dir, 'i18n');
@@ -101,18 +137,43 @@ const lookup = (dict, key) => key.split('.').reduce((node, part) => (node == nul
  * `#km-i18n`'inden (`client.a.b`) okur, yoksa anahtarın kendisini gösterir. Değişkenli anahtar (`t(x)`) denetlenmez.
  */
 export function checkClientKeys(dir, dicts = dictionaries(dir)) {
-    const folder = path.join(dir, 'site', 'src');
-    if (!fs.existsSync(folder) || !Object.keys(dicts).length) return;
-    for (const file of fs.readdirSync(folder, { recursive: true }).map(String).filter((f) => f.endsWith('.js')).sort()) {
-        const source = fs.readFileSync(path.join(folder, file), 'utf8');
-        for (const [, key] of source.matchAll(/\bt\(\s*['"]([\w.-]+)['"]/g)) {
-            for (const [locale, dict] of Object.entries(dicts)) {
-                if (lookup(dict, `client.${key}`) === undefined) {
-                    throw new Error(`[modül] istemci sözlüğünde yok: client.${key} (${locale}; site/src/${file.replace(/\\/g, '/')}, i18n/${locale}.json)`);
+    if (!Object.keys(dicts).length) return;
+    // Site betiği SDK'nın t'sini kullanır; app betiği (1.5) t'yi `kodmob`'dan alıyorsa (kendi t'si olan dokunulmaz).
+    const usesSdkT = /import\s*\{[^}]*\bt\b[^}]*\}\s*from\s*['"]kodmob['"]/;
+    for (const [area, onlySdk] of [['site', false], ['app', true]]) {
+        const folder = path.join(dir, area, 'src');
+        if (!fs.existsSync(folder)) continue;
+        for (const file of fs.readdirSync(folder, { recursive: true }).map(String).filter((f) => f.endsWith('.js')).sort()) {
+            const source = fs.readFileSync(path.join(folder, file), 'utf8');
+            if (onlySdk && !usesSdkT.test(source)) continue;
+            for (const [, key] of source.matchAll(/(?<![\w.$])t\(\s*['"]([\w.-]+)['"]/g)) {
+                for (const [locale, dict] of Object.entries(dicts)) {
+                    if (lookup(dict, `client.${key}`) === undefined) {
+                        throw new Error(`[modül] istemci sözlüğünde yok: client.${key} (${locale}; ${area}/src/${file.replace(/\\/g, '/')}, i18n/${locale}.json)`);
+                    }
                 }
             }
         }
     }
+}
+
+/** Nesneleri derin birleştirir (sağdaki üstün; yeni nesne). */
+function deepMerge(...sources) {
+    const out = {};
+    for (const source of sources) {
+        for (const [key, value] of Object.entries(source || {})) {
+            out[key] = value && typeof value === 'object' && !Array.isArray(value) && out[key] && typeof out[key] === 'object' ? deepMerge(out[key], value) : value;
+        }
+    }
+    return out;
+}
+
+/** App şablonunun sonuna betiğin metinleri: `client` dalı o dilde (yoksa Türkçesi); dal yoksa boş. */
+function clientBlock(key, dicts, locale, first) {
+    const strings = deepMerge(first ? dicts[first]?.client : null, dicts[locale]?.client);
+    if (!Object.keys(strings).length) return '';
+    const json = JSON.stringify(strings).replace(/</g, '\\u003c');
+    return `<script type="application/json" data-km-strings="${key}">${json}</script>\n`;
 }
 
 /** Site şablonunun ortamı: t, url, zone, locale. */
@@ -163,6 +224,16 @@ export async function compile(dir) {
         }
         if (page.js) out.set(target('.js'), await bundle(page.js, root, SITE_SDK_URL));
         if (page.css) out.set(target('.css'), await bundle(page.css, root, null, 'css'));
+    }
+    // App sayfaları (1.4): betik panel SDK'sına, şablon dil başına (yedek dil Türkçe, yoksa ilk sözlük).
+    const first = dicts.tr ? 'tr' : Object.keys(dicts)[0];
+    const key = read(root).key;
+    for (const item of appSources(root)) {
+        if (item.js) out.set(item.script, await bundle(item.js, root, SDK_URL));
+        for (const [locale, file] of item.files || []) {
+            const env = siteEnv(path.dirname(item.njk), { [locale]: dicts[locale] || {}, ...(first ? { [first]: dicts[first] } : {}) }, locale, first || locale);
+            out.set(file, `${env.render(path.basename(item.njk), {}).trim()}\n${clientBlock(key, dicts, locale, first)}`);
+        }
     }
     return out;
 }

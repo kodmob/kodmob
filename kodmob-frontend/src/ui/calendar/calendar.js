@@ -7,10 +7,17 @@
  *     onSelect: (event) => …,      // olaya tıklayınca
  *     onDay: (date) => …,          // boş güne tıklayınca (ör. o güne yeni kayıt)
  *     weekStart: 1,                // Pazartesi
+ *     // Görünüm (tema motoru; hepsi isteğe bağlı, birlikte "yıl-ay takvimi" olur):
+ *     variant: 'dots',             // olaylar günün altında renkli nokta (ev.color ya da ev.tone); güne tıklamak günü seçer
+ *     aside: 'months',             // solda yıl ve ay listesi (vurgu renginde)
+ *     panel: true,                 // seçilen günün olayları yanda (dar ekranda altta)
+ *     heading: (year, month) => 'Aralık Nöbet Listesi',   // ay başlığı (varsayılan: "Aralık 2026")
  *   }
  * Ay değişince kaynak yeniden okunur; `calendar-reload` olayı da tazeler. Klavyeyle günler arasında oklarla gezilir.
+ * Güne tıklamak `onDay(date)`'i çağırır; olaylı görünümde boş alana, noktalı görünümde günün her yerine.
  */
 import { toast } from '../toast.js';
+import { uiLanguage } from '../../shell/i18n.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 export const isoDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -39,6 +46,10 @@ export function kmCalendar(cfg = {}) {
         events: [],
         loading: false,
         weekStart: cfg.weekStart ?? 1,
+        dots: cfg.variant === 'dots',
+        aside: cfg.aside === 'months',
+        panel: !!cfg.panel,
+        selected: isoDay(today),
 
         init() {
             this.load();
@@ -46,12 +57,27 @@ export function kmCalendar(cfg = {}) {
         },
 
         get title() {
-            return new Date(this.year, this.month, 1).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+            if (typeof cfg.heading === 'function') return cfg.heading(this.year, this.month);
+            return new Date(this.year, this.month, 1).toLocaleDateString(uiLanguage(), { month: 'long', year: 'numeric' });
+        },
+
+        /** Yıl-ay panelinin ay adları (yılın 12 ayı). */
+        get monthNames() {
+            return Array.from({ length: 12 }, (_, i) => new Date(2024, i, 1).toLocaleDateString(uiLanguage(), { month: 'long' }));
+        },
+
+        /** Seçilen günün olayları (gün paneli). */
+        get selectedEvents() {
+            return this.events.filter((ev) => String(ev.date || '').slice(0, 10) === this.selected);
+        },
+
+        get selectedLabel() {
+            return new Date(`${this.selected}T12:00:00`).toLocaleDateString(uiLanguage(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
         },
 
         get weekdays() {
             // 1 Ocak 2024 Pazartesi: hafta başından yedi gün.
-            return Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + ((i + this.weekStart - 1 + 7) % 7)).toLocaleDateString('tr-TR', { weekday: 'short' }).replace('.', ''));
+            return Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + ((i + this.weekStart - 1 + 7) % 7)).toLocaleDateString(uiLanguage(), { weekday: 'short' }).replace('.', ''));
         },
 
         get days() {
@@ -91,7 +117,26 @@ export function kmCalendar(cfg = {}) {
             this.year = today.getFullYear();
             this.month = today.getMonth();
             this.focused = this.today;
+            this.selected = this.today;
             this.load();
+        },
+
+        /** Yıl-ay paneli: ay seçimi ve yıl değişimi. */
+        setMonth(month) {
+            if (month === this.month) return;
+            this.shift(month - this.month);
+        },
+
+        shiftYear(step) {
+            this.shift(step * 12);
+        },
+
+        /** Dar ekranda ay şeridi yatay kayar: açık ay ortada görünür (sayfanın kendisi kaymaz). */
+        revealMonth(list) {
+            const current = list?.querySelector('[aria-current="true"]');
+            if (!current || list.scrollWidth <= list.clientWidth) return;
+            const offset = current.getBoundingClientRect().left - list.getBoundingClientRect().left;
+            list.scrollLeft += offset - (list.clientWidth - current.offsetWidth) / 2;
         },
 
         /** Klavye: oklar gün / hafta, Enter yeni kayıt (onDay). */
@@ -114,7 +159,22 @@ export function kmCalendar(cfg = {}) {
         },
 
         day(date) {
+            this.selected = date;
             cfg.onDay?.(date);
+        },
+
+        /** Günün kutusuna tıklama: noktalı görünümde her yer, olaylıda yalnızca boş alan (olay düğmeleri kendi işinde). */
+        cellClick(event, date) {
+            if (this.dots || event.target === event.currentTarget) this.day(date);
+        },
+
+        dayClass(d) {
+            return { 'is-out': !d.inMonth, 'is-today': d.today, 'is-weekend': d.weekend, 'is-selected': (this.dots || this.panel) && d.date === this.selected, 'has-events': d.events.length > 0 };
+        },
+
+        /** Noktanın rengi: olayın kendi rengi (ör. eczanenin rengi) ya da tonu. */
+        dotStyle(ev) {
+            return ev.color ? { '--c': ev.color } : {};
         },
 
         select(ev) {

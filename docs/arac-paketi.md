@@ -61,7 +61,7 @@ stok-takibi/
 | `table_prefix` | (isteğe bağlı) tabloların kısa öneki, ör. `"apt_"`; yoksa tablo adı anahtarla (ya da tekiliyle) başlar. |
 | `requires` | (isteğe bağlı) takıldığı modüller, ör. `["commerce"]`: o modül açık değilken paket çalışmaz. |
 | `panel` | (isteğe bağlı) derlemesiz panel sayfaları: `key`, `path` (metin, İngilizcesi `en`'de; ya da `{"tr": …, "en": …}`), `label` (metin ya da dil → metin), `icon`, `section` (content, work, inbox, growth, settings), `can`, `guide`, `hint`, `menu`, `script` (`panel/*.js`), `template` (`panel/*.html`), `style` (`panel/*.css`), `surface` (`"app"`: iş sayfası app'te de açılır). §3 Panel. |
-| `app` | (isteğe bağlı) app'e (kişinin çalışma alanı, `/app/`) sayfa (adres ve ad `panel`'deki biçimlerle; düz metin ad paketin `messages.en.json`'undan çevrilir): `key`, `path` (metin, İngilizcesi `en`'de; ya da `{"tr": …, "en": …}`), `label` (metin ya da dil → metin), `icon`, `section`, `can`, `menu`, `order`, `script` (`app/*.js`), `template` (`app/*.html`; `{lang}` dil başına), `style`. §3 App sayfaları. |
+| `app` | (isteğe bağlı) app'e (kişinin çalışma alanı, `/app/`) sayfa (adres ve ad `panel`'deki biçimlerle; düz metin ad paketin `messages.en.json`'undan çevrilir): `key`, `path` (metin, İngilizcesi `en`'de; ya da `{"tr": …, "en": …}`), `label` (metin ya da dil → metin), `icon`, `section`, `can`, `menu`, `order`, `group` (menüdeki başlık), `script` (`app/*.js`), `template` (`app/*.html`; `{lang}` dil başına), `style`. §3 App sayfaları. |
 | `guides` | (isteğe bağlı) Kılavuz'a rehber: `key`, `surface` (`manage` varsayılan ya da `app`: hangi yüzeyin Kılavuz'u), `title`, `summary` (metin ya da `{"tr": …, "en": …}`), `audience`, `icon`, `tone`, `minutes`, `can` (yetki; `"km_a\|km_b"`), `file` (`guides/<ad>.{lang}.html`; Türkçesi zorunlu). Bağlantı adres yazmaz: `<a data-route="sayfa">`, yüzeyde olmayan sayfa düz metin olur. Örnek: Talepler paketi. |
 | `panel_shell` | (isteğe bağlı) panelin her sayfasındaki parça: `script` (`panel/*.js`; girişten sonra bir kez yüklenir, dışa açtığı işlevler Alpine bileşeni olur), `topbar` (`panel/*.html`; üst bardaki yuvaya girer), `style` (`panel/*.css`). Parça sayfa değişimini `km-page` olayından öğrenir (`detail.key`: adresin anahtarı). Örnek: resmî modül `collab`. |
 | `public` | (isteğe bağlı) herkese açık uçlar gerekçesiyle, ör. `{"POST v1/shop/payments/stripe": "imzalı bildirim"}`. Mimari testi bu listede olmayan yetkisiz ucu reddeder. |
@@ -132,6 +132,9 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   adresinde de), `fieldErrors(hata)` sunucunun alan hatalarını (`{ alan: 'mesaj' }`) verir, `whenChanged` canlı şerit
   izlemesini yalnızca değişimde çalıştırır (`$watch(() => $store.pulse.version('konu'), whenChanged(yükle))`; konu
   sunucuda `PulseFile::touch('konu')`). Durum rozeti: `defineStatus('stok', { … })`, şablonda `status('stok', değer)`.
+  Adres (1.7): `address.mount(öğe, { value, levels, fixed, number, onChange })` il › ilçe › mahalle › cadde / sokak
+  seçicisi, listeler `address.provinces()`, `address.districts(il)`…, `address.format(değer)`; sunucuda
+  `App\Modules\Addresses\Addresses` (docs/gelistirici/10-kayitlar.md › Adres).
   Tam liste `public/panel/sdk.js`'in başında. SDK'ya eklenen araç geriye uyumludur;
   kaldırma ya da imza değişikliği yeni SDK sürümüdür ve çatının ana sürümüyle gelir (tanımdaki `kodmob` koşulu).
 
@@ -157,7 +160,20 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   `boot()`'unda `App\Modules\Account\AppPageGates::define('<anahtar>', fn (User $u) => …)` ile (koşul tutmazsa sayfa
   menüde ve adreste yok). Sunucunun uçları kendi denetimini yine yapar. `section` app'in bir
   bölümüne (`account`…) koyar, verilmezse sayfa kendi bölümüdür; `order` menüdeki sıra (küçük önce, 50), `menu: false`
-  menüde göstermez (adresle açılır). `template`'teki `{lang}` arayüzün diliyle değişir (dosyası yoksa Türkçesi).
+  menüde göstermez (adresle açılır); `group` (isteğe bağlı, metin ya da dil → metin) menüdeki başlıktır: paketin
+  kendi bölümleri aynı başlık altında toplanır (ör. "Tanımlar", "Raporlar"; sol menü düzeninde başlık olarak görünür).
+  `template`'teki `{lang}` arayüzün diliyle değişir (dosyası yoksa Türkçesi). Şablon yönetim sayfasınınkiyle aynı
+  yükleyiciden geçer (1.4): tablo (`kmGrid`) hazır, `<!--km:grid-->`, `<!--km:calendar-->`, `<!--km:attachments-->` ve iş
+  bileşenlerinin işaretleri (`<!--km:heatmap|sortlist|log|color-->`) açılır.
+  **Kaynaktan derleme (1.4, isteğe bağlı):** `app/src/<betik>.js` → tanımdaki `script` (`app/<betik>.js`; sayfalar
+  aynı betiği paylaşabilir) ve `app/src/<şablon>.njk` → `template` (`app/<şablon>.{lang}.html` sözlüğün her dili
+  için, `i18n/<dil>.json`; şablonda `t('a.b')` ve `locale`, dilde olmayan anahtar Türkçesinden). `npm run
+  module:build -- <klasör>`. Şablonun Tailwind sınıfları panelinkiler gibi projenin derlemesinde üretilir
+  (`extensions/*/app/**`, 1.4.1); derlemesiz kurulan pakette çatıda olmayan sınıf `style` dosyasıyla gelir.
+  **Betiğin metinleri (1.5):** `import { t } from 'kodmob'`; `t('stok.kaydedildi', { ad })` sözlüğün `client` dalından
+  (`{"client": {"stok": {"kaydedildi": "{ad} kaydedildi"}}}`; çoğul `{ "one": …, "other": … }` ve `count`).
+  Derleyici dalı her dilin şablonuna gömer (`data-km-strings`; dilde olmayan anahtar Türkçesinden), anahtar her dilde
+  yoksa durur. Şablon sayfaya girince hazırdır: betiğin üst düzeyinde (modül sabiti) değil, bileşenin içinde çağırın.
   Sunucu sayfanın adresini `App\Modules\Account\AppUrl::to('stok-takibi', $dil, ['sorgu' => …])` ile kurar
   (e-postadaki bağlantı). Örnek: Kodmob'un Kurumlar paketi (`orgs`).
 - **İş sayfası app'te**: yönetim sayfasına `"surface": "app"` yazın; aynı betik ve şablon app'te de açılır
@@ -190,7 +206,11 @@ Paketin dışarıdan kütüphane ihtiyacı varsa bugün desteklenmiyor (bkz. §7
   temanınkiler), `lang`, `intlLocale`, `alternates`, `fieldErrors` (422 alan hataları), `fromMinor` / `toMinor` (para),
   `push` (anlık bildirim: `permission`, `subscribe`, `unsubscribe`), `webmcp` (yapay zekâ ajanlarına araç:
   `register({ name, description, inputSchema, execute })` destekleyen tarayıcıda kaydeder, yoksa null; `supported()`.
-  Ajana kişisel veri vermeyin):
+  Ajana kişisel veri vermeyin), `map` (1.6: `await map(öğe, { center, zoom, points: [{ lat, lng, title, text, url,
+  link, icon, color }] })` → `{ setPoints, fit, destroy }`; Leaflet ilk çağrıda iner, altlık Harita paketinden, kurulu
+  değilse söz hatayla döner; `icon` ikon setinden pin, metinler kaçışlı; öğenin yüksekliği bloğun stilinden),
+  `address` (1.7: `await address(öğe, { value: { province, district, neighborhood, street, number }, levels, fixed,
+  onChange })` → `{ value, set, destroy }`; Türkiye il › ilçe › mahalle › cadde / sokak, `value.text` tek satır):
 
   ```js
   import { component, http, t } from '/sdk/site.js';

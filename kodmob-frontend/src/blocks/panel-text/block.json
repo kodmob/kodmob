@@ -1,0 +1,35 @@
+{
+  "label": "Pano: metin",
+  "description": "Genel bakış'ta başlıklı kart: kullanım adımları, açıklama, kısa duyuru.",
+  "category": "panel",
+  "icon": "book",
+  "scope": "panel",
+  "fields": [
+    {
+      "name": "title",
+      "type": "text",
+      "label": "Başlık",
+      "localized": true,
+      "max": 80,
+      "default": "@blocks.panelText.title"
+    },
+    {
+      "name": "body",
+      "type": "html",
+      "label": "Metin",
+      "localized": true,
+      "default": "@blocks.panelText.body"
+    },
+    {
+      "name": "size",
+      "type": "select",
+      "label": "Genişlik",
+      "options": {
+        "sm": "Dar",
+        "md": "Orta",
+        "lg": "Geniş"
+      },
+      "default": "sm"
+    }
+  ]
+}

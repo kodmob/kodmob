@@ -2,17 +2,23 @@
 
 namespace App\Core\Setup;
 
+use App\Core\Content\PageCache;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Http\UiLanguage;
 use App\Core\Support\Clock;
+use App\Core\Support\PanelUrl;
+use App\Core\Support\Paths;
 use App\Modules\Auth\Models\User;
 use App\Modules\Content\Backup;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * SSH'sız paylaşımlı hosting için kurulum ekranı: /api/v1/setup?token=SETUP_TOKEN
@@ -24,6 +30,11 @@ use Illuminate\Support\Facades\Log;
  *   isteğe bağlı ilk içerik
  *   (pakette gelen storage/app/backups/ilk-icerik.json ve görselleri).
  * - Yönetici varsa yalnızca durum gösterilir; yönetici buradan eklenemez.
+ * - Temiz kurulum (`action=clean`, onay için alan adı yazılır): önce bütün verinin anlık yedeği
+ *   (storage/app/backups/, kişisel kayıtlar dahil), sonra veritabanı baştan kurulur (migrate:fresh), isteğe bağlı
+ *   yüklenen görseller (public_html/media) silinir; ekran yeniden ilk kurulum formunu gösterir. `.env`, paketin
+ *   içeriği (ilk-icerik.json) ve storage/'daki diğer dosyalar kalır; alt sitelerin verisi etkilenmez.
+ * - Panel bağlantısı yönetimin köküdür (PanelUrl::base: /yonetim/ ya da /manage/), kurulumun açıldığı alan adında.
  *
  * Yalnızca `.env`'de SETUP_TOKEN (24+ karakter) doluysa açıktır; kurulumdan
  * sonra boşaltılması önerilir.
@@ -31,6 +42,9 @@ use Illuminate\Support\Facades\Log;
 final class SetupController
 {
     public const SEED = 'ilk-icerik.json';
+
+    /** Temiz kurulumdan önce alınan yedeğin nedeni (dosya adında). */
+    public const CLEAN_SNAPSHOT = 'temiz-kurulum-oncesi';
 
     public function __invoke(Request $request): Response
     {
@@ -59,12 +73,24 @@ final class SetupController
             }
         }
 
-        $hasAdmin = $error === null && $migrated !== null && User::query()->whereIn('role', [User::ADMIN, User::DEVELOPER])->exists();
+        $cleaned = null;
+        if ($request->isMethod('post') && $request->input('action') === 'clean' && $migrated !== null) {
+            [$cleaned, $error] = $this->clean($request);
+        }
+
+        // Temiz kurulum yarıda kaldıysa tablolar eksik olabilir: o zaman form da temizlik de gösterilmez.
+        try {
+            $hasAdmin = $migrated !== null && User::query()->whereIn('role', [User::ADMIN, User::DEVELOPER])->exists();
+            $hasContent = $migrated !== null && DB::table('contents')->exists();
+        } catch (\Throwable) {
+            $migrated = null;
+            $hasAdmin = $hasContent = false;
+        }
         $seed = Backup::dir().'/'.self::SEED;
-        $canSeed = is_file($seed) && $migrated !== null && ! DB::table('contents')->exists();
+        $canSeed = is_file($seed) && $migrated !== null && ! $hasContent;
         $result = null;
 
-        if ($request->isMethod('post') && $migrated !== null && ! $hasAdmin) {
+        if ($request->isMethod('post') && $request->input('action') !== 'clean' && $migrated !== null && ! $hasAdmin) {
             [$result, $error] = $this->install($request, $canSeed ? $seed : null);
             $hasAdmin = $result !== null;
         }
@@ -77,10 +103,94 @@ final class SetupController
             'error' => $error,
             'hasAdmin' => $hasAdmin,
             'canSeed' => $canSeed && ! $hasAdmin,
+            // Temiz kurulum: silinecek bir şey varsa (yönetici ya da içerik) ve kurulum az önce tamamlanmadıysa.
+            'canClean' => $migrated !== null && $result === null && ($hasAdmin || $hasContent),
+            'cleaned' => $cleaned,
+            'seedFile' => is_file($seed),
+            'host' => $request->getHost(),
             'result' => $result,
             'old' => $request->only(['username', 'email', 'display_name', 'manager_username', 'manager_email', 'manager_display_name']),
-            'siteUrl' => rtrim((string) config('app.url'), '/'),
+            // Yönetimin kökü (/yonetim/ ya da /manage/); bağlantı kökten göreli: kurulumun açıldığı alan adında kalır.
+            'panelPath' => PanelUrl::base().'/',
         ])->header('Cache-Control', 'no-store')->header('X-Robots-Tag', 'noindex');
+    }
+
+    /**
+     * Temiz kurulum: yedek, veritabanı baştan, isteğe bağlı görseller. Onay alan adıyla; yedek alınamazsa hiçbir şey
+     * silinmez.
+     *
+     * @return array{0:?array{snapshot:string,media:int},1:?string} [sonuç, hata]
+     */
+    private function clean(Request $request): array
+    {
+        $host = mb_strtolower($request->getHost());
+        if (mb_strtolower(trim((string) $request->input('confirm'))) !== $host) {
+            return [null, 'Temiz kurulum yapılmadı: onay için alan adını ('.$host.') aynen yazın.'];
+        }
+        try {
+            $snapshot = (new Backup)->snapshot(self::CLEAN_SNAPSHOT);
+        } catch (\Throwable $e) {
+            Log::error('[Kodmob kurulum] temiz kurulum yedeği: '.$e->getMessage(), ['exception' => $e]);
+
+            return [null, 'Yedek alınamadı, hiçbir şey silinmedi: '.$e->getMessage()];
+        }
+        try {
+            self::freshDatabase();
+            Deploy::apply();
+            $media = $request->boolean('media') ? self::emptyMedia() : 0;
+            PageCache::flush();
+            Cache::flush();
+        } catch (\Throwable $e) {
+            Log::error('[Kodmob kurulum] temiz kurulum: '.$e->getMessage(), ['exception' => $e]);
+
+            return [null, 'Temiz kurulum yarıda kaldı: '.$e->getMessage().' Yedek: storage/app/backups/'.$snapshot.' (panelden Ayarlar > Yedekleme ile geri yüklenir). Bu sayfayı yeniden açın.'];
+        }
+        Log::warning('[Kodmob kurulum] temiz kurulum yapıldı', ['snapshot' => $snapshot, 'media' => $media]);
+
+        return [['snapshot' => $snapshot, 'media' => $media], null];
+    }
+
+    /**
+     * Veritabanı baştan: bütün tablolar silinir, migration'lar yeniden çalışır (varsayılan kayıtlarıyla). Açık bir işlem
+     * içindeyken (testler: RefreshDatabase) migrate:fresh çalışmaz (SQLite VACUUM); o zaman tablolar tek tek silinir.
+     */
+    private static function freshDatabase(): void
+    {
+        $db = DB::connection();
+        if ($db->transactionLevel() === 0) {
+            Artisan::call('migrate:fresh', ['--force' => true]);
+
+            return;
+        }
+        $schema = Schema::connection($db->getName());
+        $schema->withoutForeignKeyConstraints(static function () use ($schema) {
+            foreach ($schema->getTableListing(schemaQualified: false) as $table) {
+                $schema->drop($table);
+            }
+        });
+        Artisan::call('migrate', ['--force' => true]);
+    }
+
+    /** Görsel klasörünün içini boşaltır (klasör ve gizli dosyaları kalır); silinen dosya sayısı. */
+    private static function emptyMedia(): int
+    {
+        $root = Paths::mediaRoot();
+        if (! is_dir($root)) {
+            return 0;
+        }
+        $count = 0;
+        foreach (File::allFiles($root) as $file) {
+            if (! str_starts_with($file->getFilename(), '.') && @unlink($file->getPathname())) {
+                $count++;
+            }
+        }
+        foreach (File::directories($root) as $dir) {
+            if (! File::allFiles($dir, true)) {
+                File::deleteDirectory($dir);
+            }
+        }
+
+        return $count;
     }
 
     /** @return array{0:?array,1:?string} [sonuç, hata] */

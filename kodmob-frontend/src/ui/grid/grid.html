@@ -1,8 +1,10 @@
 {# km-grid işaretlemesi (dfGrid). Kapsayıcı: <div x-data="kmGrid(config)"> (bkz. grid.js). Panelde ve sitede aynıdır. #}
-<div class="card km-grid">
+<div class="card km-grid" :class="viewClass" @keydown.escape.window="maximized && toggleMaximize(false)">
+  {# Yazdırırken tablonun üstünde sayfanın başlığı (grid-view.js print). #}
+  <p class="km-grid-print-title" x-show="printing" x-cloak x-text="printTitle"></p>
 
   {# Araç çubuğu #}
-  <div class="flex flex-wrap items-center gap-2 p-3 md:p-4">
+  <div class="flex flex-wrap items-center gap-2 p-3 md:p-4" data-grid-toolbar>
     <template x-if="searchFilter">
       <label class="relative min-w-0 flex-1 basis-60">
         <span class="sr-only" x-text="searchFilter.label || $t('ui.search')"></span>
@@ -30,12 +32,17 @@
         </button>
       </template>
 
+      {# Tam ekranda çıkış düğmesi araç çubuğunda (Esc de çıkar). #}
+      <button type="button" class="btn btn-primary min-h-11 px-3" x-show="maximized" x-cloak @click="toggleMaximize(false)" data-testid="grid-restore">
+        <svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg><span class="hidden sm:inline" x-t="grid.exitFullscreen"></span>
+      </button>
+
       <div class="relative" @click.outside="columnsMenu = false" @keydown.escape="columnsMenu = false">
-        <button type="button" class="btn btn-secondary min-h-11 px-3" @click="columnsMenu = !columnsMenu" :aria-expanded="columnsMenu" x-t:aria-label="grid.columnsHint" x-t:title="grid.columns">
+        <button type="button" class="btn btn-secondary min-h-11 px-3" @click="columnsMenu = !columnsMenu" :aria-expanded="columnsMenu" x-t:aria-label="grid.columnsHint" x-t:title="grid.columns" data-testid="grid-view">
           <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
           <span class="hidden sm:inline" x-t="grid.view"></span>
         </button>
-        <div class="absolute top-full right-0 z-30 mt-2 w-60 rounded-card border border-line bg-surface p-2 shadow-pop" x-show="columnsMenu" x-cloak x-transition.opacity.duration.100ms>
+        <div class="absolute top-full right-0 z-30 mt-2 max-h-[70vh] w-64 overflow-y-auto rounded-card border border-line bg-surface p-2 shadow-pop" x-show="columnsMenu" x-cloak x-transition.opacity.duration.100ms>
           <p class="px-2 pt-1 pb-1 text-xs font-semibold tracking-wider text-muted uppercase" x-t="grid.columns"></p>
           <template x-for="col in columns" :key="col.key">
             <label class="flex min-h-10 cursor-pointer items-center gap-3 rounded-control px-2 text-sm hover:bg-surface-subtle">
@@ -43,6 +50,24 @@
               <span x-text="col.label"></span>
             </label>
           </template>
+          {# Görünüm (grid-view.js): kart, tümü, tam ekran, yazdır. #}
+          <div class="mt-1 border-t border-line pt-1">
+            <label class="flex min-h-10 cursor-pointer items-center gap-3 rounded-control px-2 text-sm hover:bg-surface-subtle">
+              <input type="checkbox" class="h-4.5 w-4.5 accent-primary" :checked="cardView" @change="setCardView($event.target.checked)" data-testid="grid-cards">
+              <span x-t="grid.cardView"></span>
+            </label>
+            <label class="flex min-h-10 cursor-pointer items-center gap-3 rounded-control px-2 text-sm hover:bg-surface-subtle" x-show="canShowAll">
+              <input type="checkbox" class="h-4.5 w-4.5 accent-primary" :checked="showAll" @change="setShowAll($event.target.checked)" data-testid="grid-all">
+              <span x-t="grid.showAll"></span>
+            </label>
+            <button type="button" class="flex min-h-10 w-full items-center gap-3 rounded-control px-2 text-left text-sm hover:bg-surface-subtle" @click="columnsMenu = false; toggleMaximize()" data-testid="grid-maximize">
+              <svg class="icon icon-sm text-muted" aria-hidden="true"><use :href="maximized ? '#i-minus' : '#i-monitor'"/></svg>
+              <span x-text="$t(maximized ? 'grid.exitFullscreen' : 'grid.fullscreen')"></span>
+            </button>
+            <button type="button" class="flex min-h-10 w-full items-center gap-3 rounded-control px-2 text-left text-sm hover:bg-surface-subtle" x-show="canPrint" @click="columnsMenu = false; print()" :disabled="printing || !total" data-testid="grid-print">
+              <svg class="icon icon-sm text-muted" aria-hidden="true"><use href="#i-printer"/></svg><span x-t="grid.print"></span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -188,7 +213,7 @@
   </template>
 
   {# Masaüstü tablo #}
-  <div class="relative hidden border-t border-line md:block" :class="loading && loadedOnce && 'opacity-60'" x-show="!isEmpty">
+  <div class="relative border-t border-line" :class="[cardView ? 'hidden' : 'hidden md:block', loading && loadedOnce && 'opacity-60']" x-show="!isEmpty" data-grid-table>
     <div class="overflow-x-auto">
       <table class="w-full border-collapse text-sm" :class="dense && 'grid-dense'">
         <thead class="sticky top-0 z-10 bg-surface-subtle">
@@ -306,7 +331,7 @@
   </div>
 
   {# Mobil kartlar #}
-  <div class="border-t border-line md:hidden" x-show="!isEmpty" :class="loading && loadedOnce && 'opacity-60'">
+  <div class="border-t border-line" x-show="!isEmpty" :class="[cardView ? 'km-grid-cards' : 'md:hidden', loading && loadedOnce && 'opacity-60']" data-grid-cards>
     <template x-if="showSkeleton">
       <div class="space-y-3 p-3"><div class="skeleton h-24"></div><div class="skeleton h-24"></div><div class="skeleton h-24"></div></div>
     </template>
@@ -407,14 +432,14 @@
   </template>
 
   {# Alt bilgi: toplamlar ve sayfalama #}
-  <div class="flex flex-col gap-3 border-t border-line px-3 py-3 md:flex-row md:items-center md:px-4" x-show="loadedOnce && total > 0">
+  <div class="flex flex-col gap-3 border-t border-line px-3 py-3 md:flex-row md:items-center md:px-4" x-show="loadedOnce && total > 0" data-grid-footer>
     <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
       <span class="num text-ink-2" x-text="rangeText"></span>
       <template x-for="def in totalsDef" :key="def.key">
         <span class="text-ink-2"><span x-text="def.label"></span>: <strong class="num font-semibold text-ink" x-text="totalText(def)"></strong></span>
       </template>
     </div>
-    <div class="flex items-center gap-2 md:ml-auto">
+    <div class="flex items-center gap-2 md:ml-auto" x-show="!showAll">
       <label class="hidden items-center gap-2 text-sm text-ink-2 sm:flex">
         <span x-t="grid.perPage"></span>
         <select class="input min-h-9 w-20 py-0 text-sm" :value="perPage" @change="setPerPage($event.target.value)">

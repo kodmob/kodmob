@@ -31,6 +31,8 @@
         .alert.ok { background: #ecfdf3; border: 1px solid #abefc6; color: var(--ink); }
         code { background: #f0f1f5; padding: 1px 5px; border-radius: 4px; }
         a { color: var(--brand); }
+        section.danger { border-color: #fecdca; }
+        button.danger { background: var(--bad); }
     </style>
 </head>
 <body>
@@ -40,6 +42,14 @@
 
     @if ($error)
         <div class="alert bad">{{ $error }}</div>
+    @endif
+
+    @if ($cleaned)
+        <div class="alert ok">
+            <strong>Temiz kurulum yapıldı.</strong> Veritabanı baştan kuruldu. @if ($cleaned['media']) {{ $cleaned['media'] }} görsel dosyası silindi. @endif
+            Önceki verinin yedeği: <code>kodmob-core/storage/app/backups/{{ $cleaned['snapshot'] }}</code> (gerekirse panelden Ayarlar &gt; Yedekleme ile geri yüklenir).
+            Şimdi aşağıdan Sistem Yöneticisi hesabını oluşturun.
+        </div>
     @endif
 
     @if ($result)
@@ -56,7 +66,7 @@
                     ({{ count($result['import']['media']['failed']) }} görsel bulunamadı)
                 @endif.
             @endif
-            <br>Panel: <a href="{{ $siteUrl }}/panel/">{{ $siteUrl }}/panel/</a> · Site: <a href="{{ $siteUrl }}/">{{ $siteUrl }}/</a>
+            <br>Yönetim: <a href="{{ $panelPath }}">{{ $host }}{{ $panelPath }}</a> · Site: <a href="/">{{ $host }}/</a>
             <br><br>Güvenlik için şimdi <code>kodmob-core/.env</code> dosyasındaki <code>SETUP_TOKEN</code> değerini silin.
         </div>
     @endif
@@ -152,8 +162,27 @@
     @elseif ($hasAdmin && ! $result)
         <section>
             <h2>Durum</h2>
-            <p style="margin:0">Yönetici hesabı var; kurulum daha önce tamamlanmış. Panel: <a href="{{ $siteUrl }}/panel/">{{ $siteUrl }}/panel/</a></p>
+            <p style="margin:0">Yönetici hesabı var; kurulum daha önce tamamlanmış. Yönetim: <a href="{{ $panelPath }}">{{ $host }}{{ $panelPath }}</a></p>
             <small>Yeni sürüm yükledikten sonra bu sayfayı açmak tabloları günceller. İşiniz bitince <code>SETUP_TOKEN</code> değerini silin.</small>
+        </section>
+    @endif
+
+    @if ($canClean)
+        <section class="danger">
+            <h2>Temiz kurulum</h2>
+            <p style="margin:0 0 .5rem">Sitedeki bütün kayıtlar silinir ve kurulum baştan yapılır: kullanıcılar, içerik, ayarlar, talepler, işlem kaydı. <strong>Bu veritabanındaki bütün tablolar silinir.</strong></p>
+            <small>Önce bütün verinin yedeği alınır (<code>kodmob-core/storage/app/backups/</code>). <code>.env</code>, paketle gelen içerik ve sunucudaki diğer dosyalar kalır; alt sitelerin verisi etkilenmez. Sonra bu sayfa ilk kurulum formunu gösterir.</small>
+            @if ($seedFile)
+                <p style="margin:.75rem 0 0">Bu pakette örnek içerik var (projeler, hizmetler, referanslar, blog, ayarlar ve görseller): sonraki adımda yönetici hesabını oluştururken <em>Paketle gelen içeriği yükle</em> işaretli kalırsa eklenir.</p>
+            @endif
+            <form method="post" action="?token={{ urlencode($token) }}" autocomplete="off">
+                <input type="hidden" name="token" value="{{ $token }}">
+                <input type="hidden" name="action" value="clean">
+                <label class="check"><input type="checkbox" name="media" value="1"> Yüklenen görselleri de sil (<code>public_html/media</code>; yedek görsel dosyalarını içermez)</label>
+                <label for="confirm">Onaylamak için alan adını yazın: <code>{{ $host }}</code></label>
+                <input id="confirm" name="confirm" type="text" required autocomplete="off" spellcheck="false">
+                <button type="submit" class="danger">Her şeyi sil ve baştan kur</button>
+            </form>
         </section>
     @endif
 </main>

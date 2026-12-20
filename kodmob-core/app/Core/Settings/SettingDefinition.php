@@ -18,9 +18,10 @@ final class SettingDefinition
 
     /**
      * Panelde özel alan: `color` metin (#rrggbb ya da boş), `image` sayı (medya kimliği, 0 = yok), `secret` metin
-     * (API anahtarı gibi: APP_KEY ile mühürlü saklanır, panele boş döner, işlem geçmişine ve yedeğe girmez).
+     * (API anahtarı gibi: APP_KEY ile mühürlü saklanır, panele boş döner, işlem geçmişine ve yedeğe girmez), `district`
+     * sayı (1.7: Türkiye ilçe kimliği, 0 = yok; panelde adres seçicinin il ve ilçesi, Modules\Addresses).
      */
-    public const FORMATS = ['', 'color', 'image', 'secret'];
+    public const FORMATS = ['', 'color', 'image', 'secret', 'district'];
 
     public const SCOPES = ['', 'project', 'system'];
 
@@ -53,7 +54,7 @@ final class SettingDefinition
         if (! in_array($type, self::TYPES, true)) {
             throw new \InvalidArgumentException('Geçersiz ayar türü: '.$type);
         }
-        if (! in_array($format, self::FORMATS, true) || (in_array($format, ['color', 'secret'], true) && $type !== 'string') || ($format === 'image' && $type !== 'int')) {
+        if (! in_array($format, self::FORMATS, true) || (in_array($format, ['color', 'secret'], true) && $type !== 'string') || (in_array($format, ['image', 'district'], true) && $type !== 'int')) {
             throw new \InvalidArgumentException("Geçersiz ayar biçimi: {$key} ({$type}, {$format})");
         }
     }

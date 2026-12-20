@@ -18,6 +18,8 @@ export const panelRoute = (defaultLocale = 'tr') => ({ name: 'panel', paths: { t
 export const FRAMEWORK_ROUTES = [
     // Panel bileşen vitrini (panel stil paketi; ortak tablo, rozetler, formlar, katmanlar). Yalnızca geliştirmede.
     { name: 'uiPanel', paths: { tr: '/_ui/panel/' }, prefix: false, ...page('_ui-panel'), titleKey: 'ui.title', dev: true, sitemap: false, noindex: true },
+    // App bileşen vitrini (tema motoru: sol menü, sekmeler, kuş bakışı, yıl-ay takvimi, kural listesi…). Yalnızca geliştirmede.
+    { name: 'uiApp', paths: { tr: '/_ui/app/' }, prefix: false, ...page('_ui-app'), titleKey: 'ui.title', dev: true, sitemap: false, noindex: true },
 ];
 
 /**

@@ -105,3 +105,10 @@ test('geri al / yinele', () => {
     assert.notEqual(copy.id, 'a');
     assert.deepEqual(copy.data, { x: 1 });
 });
+
+test('panelin bölgesinde görünürlük: roller korunur, boş liste alanı siler', () => {
+    const block = M.normalizeBlock({ id: 'a1', type: 'widget.notifications', roles: ['editor', 'editor', 'admin'] });
+    assert.deepEqual(block.roles, ['editor', 'admin']);
+    assert.equal('roles' in M.withRoles(block, []), false);
+    assert.equal('roles' in M.normalizeBlock({ id: 'b1', type: 'text' }), false);
+});

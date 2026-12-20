@@ -63,7 +63,7 @@ final class Roles
             'editor' => self::BUILT_IN['editor'] + [
                 'caps' => $grants('editor', array_merge([Capability::ACCESS_PANEL, Capability::VIEW_OVERVIEW], $content, [
                     Capability::PUBLISH_CONTENT, Capability::DELETE_CONTENT, Capability::ALL_CONTENT, Capability::MANAGE_MEDIA,
-                    Capability::EDIT_LAYOUT, Capability::MANAGE_SEO, Capability::MANAGE_LANGUAGES, Capability::USE_JARVIS,
+                    Capability::EDIT_LAYOUT, Capability::MANAGE_SEO, Capability::MANAGE_LANGUAGES, Capability::USE_JARVIS, Capability::MANAGE_ADDRESSES,
                 ])),
             ],
             'author' => self::BUILT_IN['author'] + [

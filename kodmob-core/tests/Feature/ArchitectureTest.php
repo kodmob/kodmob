@@ -101,6 +101,10 @@ class ArchitectureTest extends TestCase
         'POST v1/notifications/read' => 'kendi bildirimlerini okundu sayar',
         'POST v1/notifications/unread' => 'kendi bildirimlerini okunmadı sayar',
         'POST v1/notifications/delete' => 'kendi bildirimlerini siler (başkasınınki sayılmaz)',
+        'GET v1/addresses/provinces' => 'adres seçicisi: Türkiye illeri (çatının hazır verisi; yalnızca okuma, throttle)',
+        'GET v1/addresses/provinces/{id}/districts' => 'adres seçicisi: ilin ilçeleri (hazır veri; throttle)',
+        'GET v1/addresses/districts/{id}/neighborhoods' => 'adres seçicisi: ilçenin mahalleleri, sitenin ekledikleri dahil (kişisel veri yok; throttle)',
+        'GET v1/addresses/districts/{id}/streets' => 'adres seçicisi: mahallenin cadde / sokakları (sitenin ekledikleri; kişisel veri yok; throttle)',
         'GET v1/announcements' => 'kendi duyuruları: yayındakiler ve kişinin okundu kaydı (K39)',
         'POST v1/announcements/read' => 'kendi okundu kaydı: yalnızca yayındaki duyurular (K39)',
         'GET v1/records/plan' => 'silme planı: türün silme yetkisi denetleyicide (app tabloları da; 4d K83)',
@@ -164,6 +168,7 @@ class ArchitectureTest extends TestCase
     /** Statik dizi tutan ama site değişiminde sıfırlanması gerekmeyen sınıflar → gerekçe. */
     private const STATIC_NOT_SITE_DATA = [
         'Activity' => 'istek içi işlem kaydı durumu; LogActivity her istekte sıfırlar',
+        'Addresses' => 'çatının hazır adres verisi (il, ilçe, mahalle; dosyadan): her sitede aynı, sitenin ekledikleri her seferinde veritabanından',
         'Capability' => 'modüllerin yetkileri kodla tanımlanır (açılışta ProvidesCapabilities)',
         'CapabilityRegistry' => 'AI-Native yetenek sözleşmeleri kodla tanımlanır (açılışta Boots)',
         'CausalContext' => 'istek içi nedensellik iz bağlamı; PropagateCausalContext her istekte sıfırlar',

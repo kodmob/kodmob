@@ -86,3 +86,19 @@ export const localSource = (rows, options) => tool('localSource')(rows, options)
  * `<div x-data="kmCalendar(takvim)"><!--km:calendar--></div>`, `<div x-data="kmChart(grafik)"></div>`.
  */
 export const mount = (element, part) => tool('mount')(element, part);
+
+/**
+ * Harita (1.6): `const h = await map(öğe, { center: [enlem, boylam], zoom, points: [{ lat, lng, title, text, url, link,
+ * icon, color }] })` → `{ setPoints(noktalar), fit(), destroy() }`. Leaflet ilk çağrıda iner; altlık Harita paketinden
+ * (kurulu değilse söz hatayla döner). `icon` ikon setinden pin (ör. `hospital`), metinler kaçışlı. Öğenin yüksekliği
+ * sayfanın stilinden.
+ */
+export const map = (element, options) => tool('map')(element, options);
+
+/**
+ * Adres seçici (1.7): `const a = await address(öğe, { value: { province, district, neighborhood, street, number }, levels,
+ * fixed, number, onChange })` → `{ value, set(değer), destroy() }`. İl › ilçe › mahalle › cadde / sokak (Türkiye; hazır
+ * veri çatıdan, sitenin eklediği mahalle ve sokaklar dahil); ilçe seçilince Merkez mahallesi ve Merkez Caddesi gelir.
+ * `value.text` tek satır adres, `provinceName` / `districtName` adlar. Öğeye `km-address-change` olayı da gider.
+ */
+export const address = (element, options) => tool('address')(element, options);

@@ -83,11 +83,13 @@ final class Widgets
     }
 
     /**
-     * Panelin istediği: katalog (gizliler dahil; ekleme menüsü için), düzen ve görünen kartların verisi.
+     * Panelin istediği: katalog (gizliler dahil; ekleme menüsü için), düzen ve görünen kartların verisi. `$only`:
+     * verisi hesaplanacak kartlar (app'in düzenlenmiş Genel bakış'ı yalnızca bölgedekileri ister); null hepsi.
      *
+     * @param  list<string>|null  $only
      * @return array{widgets:list<array>,layout:list<array>,custom:bool}
      */
-    public static function build(callable $can, int $userId, ?array $saved, string $surface = 'manage'): array
+    public static function build(callable $can, int $userId, ?array $saved, string $surface = 'manage', ?array $only = null): array
     {
         $catalog = self::catalog($can, $surface);
         $layout = self::layout($catalog, $saved);
@@ -95,7 +97,7 @@ final class Widgets
         $widgets = [];
         foreach ($catalog as $key => $widget) {
             $data = null;
-            if (! isset($hidden[$key]) && isset($widget['data']) && is_callable($widget['data'])) {
+            if (! isset($hidden[$key]) && ($only === null || in_array($key, $only, true)) && isset($widget['data']) && is_callable($widget['data'])) {
                 try {
                     $data = ($widget['data'])(['user' => $userId, 'can' => $can, 'surface' => $surface]);
                 } catch (Throwable $e) {

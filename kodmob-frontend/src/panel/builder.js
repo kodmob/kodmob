@@ -76,6 +76,8 @@ export function kmBuilder() {
         locales: [],
         defaultLocale: 'tr',
         aiOn: false,
+        /** Panelin bloklarının görünürlüğü için roller: [{ key, label }]. */
+        roles: [],
         /** Bloklardaki görsellerin küçük resmi: kimlik → adres. */
         media: {},
         layout: {},
@@ -126,6 +128,7 @@ export function kmBuilder() {
                 this.locales = data.locales || [];
                 this.defaultLocale = data.defaultLocale || this.locales[0] || 'tr';
                 this.aiOn = !!data.ai;
+                this.roles = data.roles || [];
                 this.media = data.media || {};
                 this.layout = Object.fromEntries(Object.entries(this.zones).map(([key, zone]) => [key, M.workingCopy(zone)]));
                 const wanted = query.get('sayfa');

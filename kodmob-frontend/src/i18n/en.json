@@ -424,6 +424,28 @@
       "filterLabel": "Category",
       "empty": "No posts in this language yet.",
       "rss": "Follow via RSS"
+    },
+    "panelText": {
+      "title": "How to use",
+      "body": "<ol><li>Set up the definitions first.</li><li>Then add the records.</li><li>Follow progress on the calendar.</li></ol>"
+    },
+    "panelFaq": {
+      "title": "Frequently asked questions",
+      "items": [
+        {
+          "q": "What can I do in this panel?",
+          "a": "Open a page from the menu on the left; each page explains what it is for at the top."
+        },
+        {
+          "q": "Who can I ask for help?",
+          "a": "Reach your administrator using the contact details on your account page."
+        }
+      ]
+    },
+    "panelLink": {
+      "title": "Shortcut",
+      "text": "Go to a frequently used page from here.",
+      "button": "Go"
     }
   },
   "legal": {

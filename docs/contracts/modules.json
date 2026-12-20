@@ -215,6 +215,122 @@
                 }
             ]
         },
+        "addresses": {
+            "label": "Adresler",
+            "kind": "core",
+            "scope": "each",
+            "routes": [
+                {
+                    "method": "GET",
+                    "path": "/v1/addresses/districts/{id}/neighborhoods",
+                    "auth": false,
+                    "throttle": "240/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/addresses/districts/{id}/streets",
+                    "auth": false,
+                    "throttle": "240/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/addresses/provinces",
+                    "auth": false,
+                    "throttle": "240/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/addresses/provinces/{id}/districts",
+                    "auth": false,
+                    "throttle": "240/1"
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/admin/addresses/districts/{id}",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_addresses"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/admin/addresses/districts/{id}/streets",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_addresses"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "path": "/v1/admin/addresses/export",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_addresses"
+                    ],
+                    "throttle": "30/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/admin/addresses/import",
+                    "name": "addresses.imported",
+                    "summary": "Adresler içe aktarıldı",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_addresses"
+                    ],
+                    "throttle": "30/1"
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/admin/addresses/neighborhoods",
+                    "name": "addresses.created",
+                    "summary": "Mahalle eklendi",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_addresses"
+                    ],
+                    "throttle": "60/1"
+                },
+                {
+                    "method": "DELETE",
+                    "path": "/v1/admin/addresses/neighborhoods/{id}",
+                    "name": "addresses.deleted",
+                    "summary": "Mahalle silindi",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_addresses"
+                    ]
+                },
+                {
+                    "method": "POST",
+                    "path": "/v1/admin/addresses/streets",
+                    "name": "addresses.street_created",
+                    "summary": "Cadde / sokak eklendi",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_addresses"
+                    ],
+                    "throttle": "60/1"
+                },
+                {
+                    "method": "DELETE",
+                    "path": "/v1/admin/addresses/streets/{id}",
+                    "name": "addresses.street_deleted",
+                    "summary": "Cadde / sokak silindi",
+                    "auth": true,
+                    "caps": [
+                        "km_manage_addresses"
+                    ]
+                }
+            ],
+            "events": {
+                "addresses.created": "Mahalle eklendi",
+                "addresses.deleted": "Mahalle silindi",
+                "addresses.imported": "Adresler içe aktarıldı",
+                "addresses.street_created": "Cadde / sokak eklendi",
+                "addresses.street_deleted": "Cadde / sokak silindi"
+            }
+        },
         "announcements": {
             "label": "Duyurular",
             "kind": "core",
@@ -3652,6 +3768,11 @@
         },
         "km_edit_layout": {
             "label": "Sayfa düzenleyici: sayfa bölümlerini (bloklar) düzenleme ve yayınlama",
+            "group": "Site",
+            "module": "core"
+        },
+        "km_manage_addresses": {
+            "label": "Adresler: mahalle ve cadde / sokak ekleme, silme, CSV ile içe ve dışa aktarma",
             "group": "Site",
             "module": "core"
         },

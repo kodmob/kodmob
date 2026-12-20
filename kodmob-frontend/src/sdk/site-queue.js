@@ -100,6 +100,10 @@ export function installSiteSdk(Alpine = null) {
         VERSION, http, fmt, toast, lang, alternates, intlLocale, t, fieldErrors, fromMinor, toMinor, localSource,
         push: Object.freeze({ permission: pushPermission, subscribe: subscribePush, unsubscribe: unsubscribePush }),
         webmcp: Object.freeze({ register: registerTool, supported: () => !!modelContext() }),
+        // Harita (1.6): Leaflet ve altlık ilk çağrıda iner (site-map.js).
+        map: (element, options) => import('./site-map.js').then((m) => m.mountMap(element, options)),
+        // Adres seçici (1.7): il › ilçe › mahalle › cadde / sokak; ilk çağrıda iner (ui/address/address.js).
+        address: (element, options) => import('@/ui/address/address.js').then((m) => m.mountAddress(element, options)),
         ...(Alpine ? {
             define: (name, factory) => Alpine.data(name, factory),
             mount: (element, part) => mountPart(Alpine, element, part),

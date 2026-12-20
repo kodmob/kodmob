@@ -424,6 +424,28 @@
       "filterLabel": "Kategorie",
       "empty": "In dieser Sprache gibt es noch keine Beiträge.",
       "rss": "Per RSS folgen"
+    },
+    "panelText": {
+      "title": "Verwendung",
+      "body": "<ol><li>Legen Sie zuerst die Grunddaten an.</li><li>Fügen Sie dann die Einträge hinzu.</li><li>Verfolgen Sie den Fortschritt im Kalender.</li></ol>"
+    },
+    "panelFaq": {
+      "title": "Häufige Fragen",
+      "items": [
+        {
+          "q": "Was kann ich in diesem Bereich tun?",
+          "a": "Öffnen Sie eine Seite über das Menü links; oben auf jeder Seite steht, wofür sie da ist."
+        },
+        {
+          "q": "Wen frage ich bei Problemen?",
+          "a": "Wenden Sie sich über die Kontaktdaten auf Ihrer Kontoseite an Ihre Verwaltung."
+        }
+      ]
+    },
+    "panelLink": {
+      "title": "Schnellzugriff",
+      "text": "Von hier zu einer häufig genutzten Seite.",
+      "button": "Öffnen"
     }
   },
   "legal": {

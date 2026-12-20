@@ -8,6 +8,7 @@ use App\Core\Http\MessageCatalog;
 use App\Core\Jobs\Background;
 use App\Core\Sites\SiteRegistry;
 use App\Core\Sites\Sites;
+use App\Core\Support\PanelUrl;
 use App\Core\Support\Paths;
 use App\Modules\Auth\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -38,9 +39,21 @@ final class DeployCheck
         $check = new self;
         $check->server();
         $check->writable();
+        $check->panelAddress();
         $check->databaseConnection();
 
         return $check->checks;
+    }
+
+    /**
+     * .htaccess yönetimin klasörünü (`yonetim` ya da `manage`) tek sayfa olarak açıyor mu: `RewriteRule ^(yonetim|…)/…`.
+     * 6.0'dan önceki kopyada yalnızca `^panel/` vardır; yönetim 404 verir (paketleyici de aynı denetimi yapar).
+     */
+    public static function routesPanel(string $htaccess, string $folder): bool
+    {
+        $name = preg_quote($folder, '#');
+
+        return (bool) preg_match('#^\s*RewriteRule\s+\^(?:\((?:[\w-]+\|)*'.$name.'(?:\|[\w-]+)*\)|'.$name.')/#m', $htaccess);
     }
 
     /** @return list<array{key:string,group:string,label:string,level:string,detail:string,fix:string,required:bool}> */
@@ -212,6 +225,20 @@ final class DeployCheck
         $root = Paths::siteRoot();
         $this->add('htaccess', 'files', 'public_html/.htaccess', is_file($root.'/.htaccess'), $root.'/.htaccess', MessageCatalog::text('Paketin public_html/.htaccess dosyasını yükleyin (gizli dosya: FTP\'de görünür yapın). Panel adresleri ve API onunla çalışır.'), false);
         $this->add('api', 'files', 'public_html/api (index.php, render.php)', is_file(public_path('index.php')) && is_file(public_path('render.php')), public_path(), MessageCatalog::text('Paketin public_html/api/ klasörünü yükleyin.'), false);
+        $this->panelAddress();
+    }
+
+    /** Yönetim adresi: .htaccess yönetimin klasörünü açıyor mu (eski .htaccess'le /yonetim/ 404 verir). */
+    private function panelAddress(): void
+    {
+        $file = Paths::siteRoot().'/.htaccess';
+        $folder = trim(PanelUrl::base(), '/');
+        if (! is_file($file) || $folder === 'panel' || ! is_file(Paths::siteRoot().'/'.$folder.'/index.html')) {
+            return;
+        }
+        $ok = self::routesPanel((string) file_get_contents($file), $folder);
+        $this->add('htaccess.panel', 'files', MessageCatalog::text('Yönetim adresi'), $ok, $ok ? '/'.$folder.'/' : MessageCatalog::format('public_html/.htaccess eski sürümden kalmış: /{folder}/ açılmaz (404)', ['folder' => $folder]),
+            MessageCatalog::text('Paketin public_html/.htaccess dosyasını üzerine yazarak yükleyin (gizli dosya: FTP\'de görünür yapın).'), false, $ok ? null : 'error');
     }
 
     // ------------------------------------------------------------------ veritabanı

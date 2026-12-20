@@ -2,12 +2,13 @@
  * km-grid (dfGrid): panelde ve sitede
  * aynı tablo: sunucu ya da bellek içi kaynak, sayfalama, sıralama, durum sekmeleri
  * (sayılarıyla), filtre paneli ve çipleri, "Seç" ile çoklu seçim ve Toplu İşlem menüsü,
- * genel Sil ve Silinenler, gruplama, sürükle-bırak sıralama, sütun seçimi, CSV, mobilde kart, canlı güncelleme.
+ * genel Sil ve Silinenler, gruplama, sürükle-bırak sıralama, sütun seçimi, CSV, mobilde kart, canlı güncelleme; Görünüm
+ * menüsünde kart görünümü, tümünü göster, tam ekran ve yazdır (grid-view.js).
  * Her özelliğin canlı örneği /_ui/ (site) ve /_ui/panel/ (panel) sayfalarındadır.
  *
  * Dosyalar: grid.js (çekirdek: kaynak, adres, sıralama, sayfa, durum, CSV), grid-filter-state.js (süzgeçler,
  * çipler), grid-cells.js (sütunlar, hücreler, kart), grid-rows.js (satır işlemleri, menü, Sil, seçim), grid-live.js (canlı
- * güncelleme, vurgu), grid-groups.js (gruplama), grid-reorder.js (sürükle-bırak sıralama),
+ * güncelleme, vurgu), grid-groups.js (gruplama), grid-reorder.js (sürükle-bırak sıralama), grid-view.js (kart görünümü, tümünü göster, tam ekran, yazdır),
  * grid-format.js (biçimleme, compose), grid-actions.js (satırdaki işlem düğmeleri), local-source.js (bellek içi kaynak),
  * grid.html, grid.css.
  *
@@ -85,6 +86,7 @@ import { fmt } from '../../domain/format.js';
 import { statusOptions } from '../../domain/status.js';
 import { storage } from '../../services/storage.js';
 import { toCsv, downloadCsv } from './csv.js';
+import { viewFeature } from './grid-view.js';
 import { NUMERIC, formatValue, compose } from './grid-format.js';
 import { liveFeature } from './grid-live.js';
 import { groupFeature } from './grid-groups.js';
@@ -218,7 +220,8 @@ export function kmGrid(config = {}) {
             this.error = null;
             const live = this.liveBeforeLoad({ flashChanges });
             try {
-                const result = await config.source(this.query());
+                // Tümünü göster (grid-view.js): kaynağın bütün sayfaları, en çok ALL_MAX kayıt.
+                const result = this.showAll ? await this.fetchAll() : await config.source(this.query());
                 if (!isCurrent() || !(await this.liveCursor(live, isCurrent))) return;
                 this.rows = result?.items || [];
                 this.total = Number(result?.total ?? this.rows.length);
@@ -361,7 +364,7 @@ export function kmGrid(config = {}) {
         },
 
         get pages() {
-            return Math.max(1, Math.ceil(this.total / this.perPage));
+            return this.showAll ? 1 : Math.max(1, Math.ceil(this.total / this.perPage));
         },
 
         get pageWindow() {
@@ -391,6 +394,7 @@ export function kmGrid(config = {}) {
 
         get rangeText() {
             if (!this.total) return t('grid.records', { count: 0, n: '0' });
+            if (this.showAll) return this.allRangeText;
             const from = (this.page - 1) * this.perPage + 1;
             const to = Math.min(this.total, this.page * this.perPage);
             return t('grid.range', { from: fmt.number(from), to: fmt.number(to), count: this.total, n: fmt.number(this.total) });
@@ -460,7 +464,7 @@ export function kmGrid(config = {}) {
         },
     };
 
-    return compose(core, filterFeature(), cellsFeature({ prefsKey, hasCardRoles }), rowsFeature({ config }), liveFeature(config), groupFeature(config), reorderFeature(config));
+    return compose(core, filterFeature(), cellsFeature({ prefsKey, hasCardRoles }), rowsFeature({ config }), liveFeature(config), groupFeature(config), reorderFeature(config), viewFeature(config));
 }
 
 /** Eski adıyla. */

@@ -1,0 +1,8 @@
+{
+    "key": "addresses",
+    "label": "Adresler",
+    "description": "Türkiye il, ilçe, mahalle ve cadde / sokak seçimi: hazır veri çatıyla gelir, site kendi mahalle ve sokaklarını ekler ya da içe aktarır.",
+    "kind": "core",
+    "namespace": "App\\Modules\\Addresses",
+    "module": "AddressesModule"
+}

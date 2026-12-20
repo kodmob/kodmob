@@ -59,6 +59,9 @@ final class AppSection
         if (! LocalizedText::valid($entry['label'] ?? null)) {
             return "{$key}: label, metin ya da dil → metin olmalı (Türkçesi zorunlu), ör. {\"tr\": \"Kurumlarım\", \"en\": \"Organizations\"}.";
         }
+        if (isset($entry['group']) && ! LocalizedText::valid($entry['group'])) {
+            return "{$key}: group, menüdeki başlık: metin ya da dil → metin olmalı (Türkçesi zorunlu), ör. {\"tr\": \"Tanımlar\", \"en\": \"Setup\"}.";
+        }
         $can = $entry['can'] ?? '';
         if (! is_string($can) || ! (in_array($can, ToolManifest::APP_CAN, true) || preg_match('/^km_[a-z0-9_]{2,60}$/', $can))) {
             return "{$key}: can boş, \"verified\" ya da bir yetki adı (km_…) olmalı.";
@@ -90,9 +93,10 @@ final class AppSection
     }
 
     /**
-     * Denetlenmiş app sayfası, düzgün biçimde (adres ve ad Türkçe ve İngilizce; İngilizcesi yoksa Türkçesi).
+     * Denetlenmiş app sayfası, düzgün biçimde (adres ve ad Türkçe ve İngilizce; İngilizcesi yoksa Türkçesi). Menüdeki
+     * başlık (`group`) yalnızca verildiyse.
      *
-     * @return array{key:string,path:array{tr:string,en:string},label:array<string,string>,icon:string,section:string,can:string,menu:bool,order:int,script:string,template:string,style:?string}
+     * @return array{key:string,path:array{tr:string,en:string},label:array<string,string>,icon:string,section:string,can:string,menu:bool,order:int,script:string,template:string,style:?string,group?:array<string,string>}
      */
     private static function page(array $entry): array
     {
@@ -113,6 +117,7 @@ final class AppSection
             'script' => (string) $entry['script'],
             'template' => (string) $entry['template'],
             'style' => isset($entry['style']) ? (string) $entry['style'] : null,
+            ...(isset($entry['group']) ? ['group' => LocalizedText::map($entry['group'])] : []),
         ];
     }
 }

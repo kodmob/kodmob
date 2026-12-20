@@ -1,0 +1,23 @@
+{# Sıralanabilir anahtar listesi (ui/sort-list/sort-list.js, kmSortList): modül sayfasında <!--km:sortlist--> bunun yerine geçer. #}
+<ul class="km-sort" data-testid="sort-list">
+  <template x-for="(item, i) in items" :key="item.key">
+    <li class="km-sort-row" :class="{ 'is-on': item.on, 'is-dragging': dragIndex === i, 'is-over': isOver(i) }" :data-key="item.key"
+      @dragover.prevent="dragOver(i)" @drop.prevent="drop(i)">
+      <button type="button" class="km-sort-handle" draggable="true" :data-handle="item.key" @dragstart="dragStart(i, $event)" @dragend="dragEnd()" @keydown="handleKey($event, i)"
+        :aria-label="$t('sortList.move', { label: item.label })" x-t:title="sortList.dragTitle"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-grip"/></svg></button>
+      <span class="km-sort-code" x-show="item.code" x-text="item.code"></span>
+      <span class="km-sort-label">
+        <span class="block" x-text="item.label"></span>
+        <span class="km-sort-hint" x-show="item.hint" x-text="item.hint"></span>
+      </span>
+      <span class="flex shrink-0 sm:hidden">
+        <button type="button" class="btn-icon h-8 w-8" @click="moveBy(i, -1)" :disabled="i === 0" x-t:aria-label="sortList.up"><svg class="icon icon-sm rotate-180" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+        <button type="button" class="btn-icon h-8 w-8" @click="moveBy(i, 1)" :disabled="i === items.length - 1" x-t:aria-label="sortList.down"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+      </span>
+      <label class="pn-switch shrink-0" x-show="toggles">
+        <input type="checkbox" class="peer sr-only" :checked="!!item.on" :disabled="!!item.locked" @change="toggle(item, $event.target.checked)" :aria-label="item.label">
+        <span class="pn-switch-track" aria-hidden="true"></span>
+      </label>
+    </li>
+  </template>
+</ul>

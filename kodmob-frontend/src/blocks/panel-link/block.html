@@ -1,0 +1,8 @@
+{{! Pano: bağlantı kartı (panelin bloğu): açıklama ve kartın altında düğme. }}
+<section class="card pn-widget pn-link-card">
+  <div class="pn-card-head"><h3 class="pn-widget-title"><span data-km-field="title">{{title}}</span></h3></div>
+  <p class="px-5 text-sm text-ink-2" data-km-field="text">{{text}}</p>
+{{#url}}
+  <div class="pn-card-foot"><a class="btn btn-primary btn-sm" href="{{url}}"><span data-km-field="button">{{button}}</span></a></div>
+{{/url}}
+</section>

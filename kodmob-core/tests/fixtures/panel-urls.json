@@ -73,6 +73,11 @@
             "url": "/yonetim/duyurular"
         },
         {
+            "name": "addresses",
+            "params": {},
+            "url": "/yonetim/adresler"
+        },
+        {
             "name": "languages",
             "params": {},
             "url": "/yonetim/coklu-dil"
@@ -383,6 +388,11 @@
             "name": "announcements",
             "params": {},
             "url": "/manage/announcements"
+        },
+        {
+            "name": "addresses",
+            "params": {},
+            "url": "/manage/addresses"
         },
         {
             "name": "languages",

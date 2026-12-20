@@ -1,0 +1,86 @@
+{# Adresler (1.7). Mantık: panel/addresses.js; kodmob-core Modules\Addresses. #}
+<div class="pn-page" x-data="kmAddresses" data-testid="addresses">
+  <div class="pn-bar">
+    <div class="min-w-0 flex-1">
+      <p class="pn-bar-title" x-t="pages.addresses"></p>
+      <p class="pn-bar-meta"><span x-t="addresses.intro"></span></p>
+    </div>
+    <label class="btn btn-secondary" :class="importing && 'opacity-60'" data-testid="addresses-import">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-upload"/></svg> <span x-t="addresses.import"></span>
+      <input type="file" class="sr-only" accept=".csv,.txt,.gz,text/csv" @change="importFile($event)" :disabled="importing">
+    </label>
+    <button type="button" class="btn btn-secondary" @click="exportFile(false)" data-testid="addresses-export"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"/></svg> <span x-t="addresses.export"></span></button>
+  </div>
+
+  <section class="card card-body flex flex-col gap-3">
+    <div x-ref="place" data-testid="addresses-place"></div>
+    <p class="text-xs text-muted" x-t="addresses.csvHelp"></p>
+    <template x-if="result">
+      <div class="text-sm text-ink-2" data-testid="addresses-result">
+        <p x-text="$t('addresses.imported', { neighborhoods: result.neighborhoods, streets: result.streets }) + ' · ' + $t('addresses.skipped', { count: result.skipped })"></p>
+        <ul class="mt-1 list-disc ps-5 text-xs text-danger" x-show="result.errors.length"><template x-for="e in result.errors" :key="e"><li x-text="e"></li></template></ul>
+      </div>
+    </template>
+  </section>
+
+  <template x-if="loading"><div class="mt-4 flex flex-col gap-3"><span class="skeleton h-24"></span></div></template>
+
+  <template x-if="!loading && district">
+    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+      {# ------------------------------------------------ mahalleler #}
+      <section class="card card-body flex flex-col gap-3" data-testid="addresses-neighborhoods">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="pn-group-title flex-1" x-text="$t('addresses.neighborhoodsOf', { district: district.name, province: district.province_name })"></h3>
+          <button type="button" class="btn btn-ghost btn-sm" @click="exportFile(true)" x-t="addresses.exportDistrict"></button>
+        </div>
+        <p class="text-xs text-muted" x-text="$t('addresses.counts', { count: neighborhoods.length, added: addedCount })"></p>
+        <input type="search" class="input" x-model="q" x-t:placeholder="addresses.search" x-t:aria-label="addresses.search">
+        <ul class="flex max-h-[28rem] flex-col overflow-auto divide-y divide-line">
+          <template x-for="n in filtered" :key="n.name">
+            <li class="flex items-center gap-2 py-1.5" data-testid="address-neighborhood">
+              <button type="button" class="min-w-0 flex-1 truncate text-start text-sm" :class="selected === n.name ? 'font-semibold text-primary' : 'text-ink'" @click="open(n.name)" x-text="n.name"></button>
+              <span class="badge badge-info" x-show="n.default" x-t="addresses.default"></span>
+              <span class="badge badge-success" x-show="n.added" x-t="addresses.added"></span>
+              <span class="text-xs text-muted" x-show="n.streets" x-text="$t('addresses.streetCount', { count: n.streets })"></span>
+              <button type="button" class="btn-icon text-danger" x-show="n.id" @click="removeNeighborhood(n)" x-t:aria-label="ui.delete" x-t:title="ui.delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button>
+            </li>
+          </template>
+        </ul>
+        <form class="flex flex-wrap items-start gap-2" @submit.prevent="addNeighborhood()">
+          <div class="min-w-0 flex-1">
+            <input class="input" x-model="newNeighborhood" maxlength="150" x-t:placeholder="addresses.newNeighborhood" x-t:aria-label="addresses.newNeighborhood" :aria-invalid="!!errors.name && !selected" data-testid="address-new-neighborhood">
+          </div>
+          <button type="submit" class="btn btn-primary" :disabled="busy || !newNeighborhood.trim()"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> <span x-t="addresses.add"></span></button>
+        </form>
+      </section>
+
+      {# ------------------------------------------------ cadde / sokaklar #}
+      <section class="card card-body flex flex-col gap-3" data-testid="addresses-streets">
+        <template x-if="!selected"><p class="text-sm text-ink-2" x-t="addresses.pickNeighborhood"></p></template>
+        <template x-if="selected">
+          <div class="flex flex-col gap-3">
+            <h3 class="pn-group-title" x-text="$t('addresses.streetsOf', { name: selected })"></h3>
+            <template x-if="streetsLoading"><span class="skeleton h-16"></span></template>
+            <ul class="flex max-h-[24rem] flex-col overflow-auto divide-y divide-line" x-show="!streetsLoading">
+              <template x-for="s in streets" :key="s.name">
+                <li class="flex items-center gap-2 py-1.5" data-testid="address-street">
+                  <span class="min-w-0 flex-1 truncate text-sm text-ink" x-text="s.name"></span>
+                  <span class="badge badge-info" x-show="s.default" x-t="addresses.default"></span>
+                  <span class="badge badge-success" x-show="s.added" x-t="addresses.added"></span>
+                  <button type="button" class="btn-icon text-danger" x-show="s.id" @click="removeStreet(s)" x-t:aria-label="ui.delete" x-t:title="ui.delete"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"/></svg></button>
+                </li>
+              </template>
+            </ul>
+            <form class="flex flex-wrap items-start gap-2" @submit.prevent="addStreet()">
+              <div class="min-w-0 flex-1">
+                <input class="input" x-model="newStreet" maxlength="150" x-t:placeholder="addresses.newStreet" x-t:aria-label="addresses.newStreet" :aria-invalid="!!errors.name" data-testid="address-new-street">
+                <p class="mt-1 text-xs text-danger" x-show="errors.name" x-text="errors.name"></p>
+              </div>
+              <button type="submit" class="btn btn-primary" :disabled="busy || !newStreet.trim()"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> <span x-t="addresses.add"></span></button>
+            </form>
+          </div>
+        </template>
+      </section>
+    </div>
+  </template>
+</div>

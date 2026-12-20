@@ -37,6 +37,20 @@ Zip'i aynı yere açın (`.env`, `storage/`, `public_html/media/` zip'te yok, ko
 `php artisan kodmob:deploy` (tablolar, alt projeler, derlenen yapılandırmalar, sayfa önbelleği; ardından denetim),
 yoksa kurulum adresini bir kez açın. Sürüm notları [CHANGELOG](../../CHANGELOG.md).
 
+## Temiz kurulum
+
+Kurulmuş bir siteyi baştan kurmak (ör. canlıya ilk çıkışta paketin örnek içeriğiyle): kurulum adresinde **Temiz
+kurulum** bölümü, onay için alan adı yazılır. Önce bütün verinin anlık yedeği alınır
+(`kodmob-core/storage/app/backups/…-temiz-kurulum-oncesi.json`, kişisel kayıtlar dahil; panelden Ayarlar › Yedekleme ile
+geri yüklenir), sonra veritabanındaki **bütün tablolar** silinip yeniden kurulur; "Yüklenen görselleri de sil"
+işaretliyse `public_html/media` boşalır (yedek görsel dosyalarını içermez). `.env`, paketin içeriği
+(`storage/app/backups/ilk-icerik.json` ve görselleri) ve `storage/`'daki diğer dosyalar kalır; alt sitelerin verisi
+etkilenmez. Ardından sayfa ilk kurulum formunu gösterir: yönetici hesabı ve "Paketle gelen içeriği yükle".
+
+`public_html/.htaccess` yönetimin klasörünü açmıyorsa (6.0'dan önceki kopya: `/yonetim/` 404) sunucu denetimi
+"Yönetim adresi" hatası verir, paketleyici de durur. Kaynağı `kodmob-frontend/public/.htaccess` projenindir
+(projeye özel kurallar), güncelleme yenilemez: çatının kopyasını alıp projeye özel satırları ona taşıyın.
+
 ## Denetim
 
 `php artisan kodmob:deploy --check`: sunucu (PHP, eklentiler), `.env` (anahtarlar, canlıda `APP_DEBUG` kapalı ve

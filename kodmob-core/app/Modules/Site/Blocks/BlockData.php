@@ -11,7 +11,8 @@ use App\Core\Support\HtmlSanitizer;
  * Bölgedeki blokların panelden gelen verisi: blok tanımının alanlarına göre temizlenir (bilinmeyen alan atılır,
  * metin düz yazıya, HTML HtmlSanitizer'dan, bağlantı izinli biçimlere). Blok örneği:
  *
- *   { id: 'k3f9a2', type: 'marquee', hidden: false, data: { ortak alanlar }, i18n: { tr: { dil alanları }, en: {…} } }
+ *   { id: 'k3f9a2', type: 'marquee', hidden: false, data: { ortak alanlar }, i18n: { tr: { dil alanları }, en: {…} },
+ *     roles?: ['editor'] }   (roles: panelin bölgesinde görünürlük; boşsa herkes)
  */
 final class BlockData
 {
@@ -72,6 +73,11 @@ final class BlockData
             'data' => [],
             'i18n' => [],
         ];
+        // Görünürlük (panelin bölgesi; PanelZones): rol anahtarları, boşsa herkes.
+        $roles = array_values(array_unique(array_filter(array_map('strval', array_filter((array) ($raw['roles'] ?? []), 'is_scalar')), static fn (string $r) => (bool) preg_match('/^[a-z0-9_-]{1,40}$/', $r))));
+        if ($roles !== []) {
+            $out['roles'] = array_slice($roles, 0, 20);
+        }
         $data = (array) ($raw['data'] ?? []);
         $i18n = (array) ($raw['i18n'] ?? []);
         foreach ((array) ($block['fields'] ?? []) as $field) {

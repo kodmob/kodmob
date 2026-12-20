@@ -62,6 +62,13 @@ export const relative = sdk.relative;
  */
 export const deleteRecord = sdk.deleteRecord;
 
+/**
+ * Paketin metni (1.5): `t('stok.kaydedildi', { ad })`. Sözlüğün `client` dalından (`i18n/<dil>.json`); derleyici
+ * (`npm run module:build`) app şablonuna sayfanın dilinde gömer. Yoksa çatının metni, o da yoksa anahtar. Betiğin üst
+ * düzeyinde değil bileşenin içinde çağırın (şablon sayfaya girince hazır).
+ */
+export const t = sdk.t;
+
 /** 6.0 öncesinin panel metni çevirisi: metni olduğu gibi döndürür (uyumluluk; panelin metinleri anahtarlı sözlükte). */
 export const pt = sdk.pt;
 
@@ -117,3 +124,15 @@ export const whenChanged = sdk.whenChanged;
 /** Para: kuruş ↔ tutar ("12,50" ↔ 1250); sitenin SDK'sındakiyle aynı (`fromMinor`, `toMinor`). */
 export const fromMinor = sdk.fromMinor;
 export const toMinor = sdk.toMinor;
+
+/**
+ * Adres seçici (1.7): `const a = address.mount(öğe, { value: { province, district, neighborhood, street, number }, levels,
+ * fixed, number, onChange })` → `{ value, set(değer), ready, destroy() }`; il › ilçe › mahalle › cadde / sokak (Türkiye).
+ * İlçe seçilince Merkez mahallesi ve Merkez Caddesi gelir; `value.text` tek satır adres, `provinceName` / `districtName`
+ * adlar. Listeler: `address.provinces()`,
+ * `address.districts(il)`, `address.neighborhoods(ilçe)`, `address.streets(ilçe, mahalle)`, `address.district(ilçe)`;
+ * `address.format(değer, { districtName, provinceName })`. Sunucuda `App\Modules\Addresses\Addresses`. Şablonda bileşen olarak
+ * (içe aktarılmaz): `<div x-data="kmAddress({ value: { district: form.ilce }, onChange: (v) => … })"></div>`; ayarda
+ * `SettingDefinition(..., 'int', ..., format: 'district')` il ve ilçe seçicisiyle çizilir.
+ */
+export const address = sdk.address;

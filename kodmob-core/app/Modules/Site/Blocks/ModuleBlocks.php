@@ -26,7 +26,7 @@ final class ModuleBlocks
 {
     public const FIELD_TYPES = ['text', 'textarea', 'html', 'link', 'bool', 'int', 'select', 'icon', 'image', 'rows'];
 
-    public const CATEGORIES = ['section', 'content', 'animation', 'commerce', 'entry'];
+    public const CATEGORIES = ['section', 'content', 'animation', 'commerce', 'entry', 'panel'];
 
     private const COLUMN_TYPES = ['text', 'textarea', 'link', 'bool', 'int', 'select', 'icon', 'image'];
 

@@ -42,6 +42,8 @@
   }
   .pn-launcher-ver { @apply text-[0.6875rem] font-medium tracking-wide text-muted; }
   .pn-nav-group { @apply mt-2 rounded-[1.25rem] bg-surface-subtle/60 p-1.5; }
+  /* Menüdeki bölüm başlığı (app: paket sayfasının `group`'u). */
+  .pn-nav-caption { @apply px-3.5 pt-4 pb-1 text-[0.6875rem] font-semibold tracking-wider text-muted uppercase; }
   .pn-nav-head { @apply flex min-h-8 w-full items-center gap-2 rounded-full px-2.5 text-[0.6875rem] font-semibold tracking-wider text-muted uppercase transition-colors hover:text-ink; }
   /* Tek satır bağlantı (Genel bakış, siteye dön…) */
   .pn-nav-link { @apply flex min-h-11 items-center gap-3 rounded-full px-3.5 text-[0.9375rem] font-medium text-ink transition-colors hover:bg-surface-subtle; }

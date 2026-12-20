@@ -67,6 +67,34 @@ class ExtensionsTest extends TestCase
         }
     }
 
+    public function test_package_dictionary_has_block_texts_and_named_error_arrays(): void
+    {
+        // 1.7: paketin blok tanımı (ad, açıklama, alanlar, seçenekler) ve Schema::fail'e giden dizinin mesajları
+        // (adı $errors olmasa da) kataloğa girer; sayfa düzenleyici kişinin dilinde gösterir.
+        $block = self::FIXTURES.'/merhaba/blocks/selam';
+        File::ensureDirectoryExists($block);
+        file_put_contents($block.'/block.json', json_encode(['label' => 'Selam kutusu', 'description' => 'Ziyaretçiye selam verir.', 'fields' => [
+            ['name' => 'boy', 'type' => 'select', 'label' => 'Boyut', 'options' => ['sm' => 'Küçük', 'lg' => 'Büyük']],
+        ]], JSON_UNESCAPED_UNICODE));
+        file_put_contents($this->temp.'/Ornek.php', <<<'PHP'
+        <?php
+        $hatalar = [];
+        $hatalar['ad'] = 'Adı yazın.';
+        $hatalar[$alan] = $alan === 'enlem' ? 'Enlem geçersiz.' : 'Boylam geçersiz.';
+        $satir['tur'] = 'Bu kataloğa girmez.';
+        Schema::fail($hatalar);
+        PHP);
+        try {
+            $codes = MessageCatalog::package(Extensions::loaded()['merhaba']);
+            foreach (['Selam kutusu', 'Ziyaretçiye selam verir.', 'Boyut', 'Küçük', 'Büyük'] as $text) {
+                $this->assertArrayHasKey(MessageCatalog::code($text), $codes, $text);
+            }
+            $this->assertSame(['Adı yazın.', 'Boylam geçersiz.', 'Enlem geçersiz.'], collect(MessageCatalog::scan($this->temp))->values()->sort()->values()->all());
+        } finally {
+            File::deleteDirectory($block);
+        }
+    }
+
     public function test_package_config_file_reads_env_into_config(): void
     {
         // Paketin config/<ad>.php'si birleşir: .env değeri ayar önbelleğine de girer (önbellekte env() boş döner).
@@ -373,10 +401,13 @@ class ExtensionsTest extends TestCase
             file_put_contents($dir.'/'.$file, '');
         }
         $page = ['key' => 'merhaba', 'path' => ['tr' => 'merhaba', 'en' => 'hello'], 'label' => ['tr' => 'Merhaba', 'en' => 'Hello'], 'icon' => 'star', 'script' => 'app/merhaba.js', 'template' => 'app/merhaba.{lang}.html'];
-        $this->rewrite($dir, ['app' => [$page, ['key' => 'tek', 'path' => 'tek', 'label' => 'Tek', 'can' => 'verified', 'section' => 'account', 'menu' => false, 'script' => 'app/merhaba.js', 'template' => 'app/tek.html']]]);
+        $this->rewrite($dir, ['app' => [['group' => 'Tanımlar'] + $page, ['key' => 'tek', 'path' => 'tek', 'label' => 'Tek', 'can' => 'verified', 'section' => 'account', 'menu' => false, 'script' => 'app/merhaba.js', 'template' => 'app/tek.html']]]);
         $tool = ToolManifest::read($dir);
         $this->assertSame([['tr' => 'merhaba', 'en' => 'hello'], 'merhaba', '', true, 50], [$tool->appPages[0]['path'], $tool->appPages[0]['section'], $tool->appPages[0]['can'], $tool->appPages[0]['menu'], $tool->appPages[0]['order']]);
         $this->assertSame([['tr' => 'tek', 'en' => 'tek'], ['tr' => 'Tek'], 'account', 'verified', false], [$tool->appPages[1]['path'], $tool->appPages[1]['label'], $tool->appPages[1]['section'], $tool->appPages[1]['can'], $tool->appPages[1]['menu']]);
+        // Menüdeki başlık (tema motoru) isteğe bağlı: verilirse ad gibi dil → metin, verilmezse alan yok.
+        $this->assertSame(['tr' => 'Tanımlar'], $tool->appPages[0]['group']);
+        $this->assertArrayNotHasKey('group', $tool->appPages[1]);
 
         // App'in kendi sayfası ve adresi, olmayan dosya, geçersiz koşul, iki kez aynı adres reddedilir.
         $bad = [
@@ -387,6 +418,7 @@ class ExtensionsTest extends TestCase
             ['template' => 'app/yok.html'] + $page,
             ['script' => 'panel/merhaba.js'] + $page,
             ['can' => 'org.owner'] + $page,
+            ['group' => ['en' => 'Setup']] + $page,
         ];
         foreach ($bad as $i => $entry) {
             $this->rewrite($dir, ['app' => [$entry]]);

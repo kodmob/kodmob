@@ -3,6 +3,32 @@
  * paketine girer. Geri kalan her şey Tailwind sınıflarıyla grid.html'dedir.
  */
 @layer components {
+  /* Görünüm (grid-view.js): kart görünümü genişte ızgara, tam ekran, yazdırma başlığı. */
+  @media (min-width: 48rem) {
+    .km-grid-cards > ul { @apply grid gap-3 p-3; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); }
+    .km-grid-cards > ul > li { @apply overflow-hidden rounded-tile; border: 1px solid var(--color-line) !important; }
+  }
+  .km-grid.is-maximized { @apply fixed inset-2 z-[60] overflow-auto shadow-pop sm:inset-4; }
+  .km-grid-print-title { @apply hidden; }
+}
+
+/* Yazdır (grid-view.js print): yalnızca tablo; araç çubuğu, kartlar ve sayfalama yazılmaz. Katmansız ve !important:
+   Tailwind'in görünürlük sınıflarının (hidden md:block) üstünde. */
+html.km-grid-maximized { overflow: hidden; }
+@media print {
+  html.km-printing body * { visibility: hidden !important; }
+  html.km-printing .km-grid.is-printing,
+  html.km-printing .km-grid.is-printing * { visibility: visible !important; }
+  html.km-printing .km-grid.is-printing { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; border: 0 !important; box-shadow: none !important; overflow: visible !important; }
+  html.km-printing .km-grid.is-printing [data-grid-table] { display: block !important; border: 0 !important; }
+  html.km-printing .km-grid.is-printing [data-grid-table] > div { overflow: visible !important; }
+  html.km-printing .km-grid.is-printing [data-grid-cards],
+  html.km-printing .km-grid.is-printing [data-grid-toolbar],
+  html.km-printing .km-grid.is-printing [data-grid-footer] { display: none !important; }
+  html.km-printing .km-grid.is-printing .km-grid-print-title { display: block !important; margin: 0 0 0.75rem; font-size: 1.125rem; font-weight: 600; }
+}
+
+@layer components {
   /* Canlı güncelleme şeridi (`live`, auto değilken) */
   .grid-live-bar {
     @apply flex min-h-11 w-full items-center gap-2 border-t border-warning/30 bg-warning-soft px-3 text-left text-sm text-warning-ink

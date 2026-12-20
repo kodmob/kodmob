@@ -36,6 +36,8 @@ import { kmChart } from '@/ui/chart/chart.js';
 import { kmCalendar } from '@/ui/calendar/calendar.js';
 import { kmAttachments } from '@/ui/attachments/attachments.js';
 import { kmMap } from '@/ui/map/map.js';
+import { kmAddress } from '@/ui/address/address.js';
+import { registerWorkUi } from '@/ui/work-ui.js';
 
 // Kök ve dil sayfanın rotasından (/app/ ya da /en/app/); içerik türleri ve paketlerin sayfaları adres tablosuna
 // (main.js indirdi).
@@ -89,7 +91,9 @@ Alpine.store('media', createMediaStore());
 Alpine.store('pulse', createPulseStore());
 registerUi(Alpine);
 // Grafik, takvim, dosya ekleri ve harita paketlerin iş sayfalarında da (yönetimdeki gibi; 4d, K82).
-Object.entries({ kmApp, kmAnnouncementPopup, kmAnnouncementsPage, kmDensity, kmAccountProfile, kmAccountSignIn, kmAccountPrivacy, kmAccountContact, kmTwoFactor, kmPasskeys, kmIdentities, kmNotifications, kmNotificationsPage, kmPush, kmEntries, kmOverview, kmChart, kmCalendar, kmAttachments, kmMap }).forEach(([name, factory]) => Alpine.data(name, factory));
+Object.entries({ kmApp, kmAnnouncementPopup, kmAnnouncementsPage, kmDensity, kmAccountProfile, kmAccountSignIn, kmAccountPrivacy, kmAccountContact, kmTwoFactor, kmPasskeys, kmIdentities, kmNotifications, kmNotificationsPage, kmPush, kmEntries, kmOverview, kmChart, kmCalendar, kmAttachments, kmMap, kmAddress }).forEach(([name, factory]) => Alpine.data(name, factory));
+// İş bileşenleri (tema motoru: sekmeler, ısı haritası, sıralanabilir liste, satır tekrarlayıcı, günlük, renk).
+registerWorkUi(Alpine);
 
 // Paketlerin SDK'sı (/panel/sdk.js bunları dışa açar): yönetimdekiyle aynı araçlar (4d, K82), adresler app'in
 // (`href('orgs')`).

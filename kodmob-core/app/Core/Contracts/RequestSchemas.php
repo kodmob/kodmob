@@ -17,6 +17,8 @@ final class RequestSchemas
         'POST /v1/seo/redirects' => 'App\Modules\Seo\Services\Redirects::schema',
         'POST /v1/announcements' => 'App\Modules\Announcements\Announcements::schema',
         'PUT /v1/announcements/{id}' => 'App\Modules\Announcements\Announcements::schema',
+        'POST /v1/admin/addresses/neighborhoods' => 'App\Modules\Addresses\AddressesController::neighborhoodSchema',
+        'POST /v1/admin/addresses/streets' => 'App\Modules\Addresses\AddressesController::streetSchema',
         'PUT /v1/seo/redirects/{id}' => 'App\Modules\Seo\Services\Redirects::schema',
         'POST /v1/push/subscribe' => 'App\Core\Push\PushSubscriptions::schema',
         'POST /v1/content/{type}/{id}/review' => 'App\Modules\Content\Http\AdminContentController::reviewSchema',

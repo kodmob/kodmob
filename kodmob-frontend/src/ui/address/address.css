@@ -1,0 +1,6 @@
+/* Adres seçici (address.js): alanlar yan yana, dar ekranda alt alta; görünüm panelin ve sitenin form sınıflarından. */
+.km-address { display: grid; gap: 0.75rem 1rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.km-address-field { display: grid; gap: 0.375rem; align-content: start; min-width: 0; }
+.km-address-number { max-width: 8rem; }
+.km-address-status { grid-column: 1 / -1; margin: 0; font-size: 0.8125rem; color: var(--color-muted, #64748b); }
+.km-address-status:empty { display: none; }

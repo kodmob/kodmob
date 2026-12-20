@@ -121,7 +121,8 @@ class BlocksTest extends TestCase
         $h = $this->admin();
         $index = $this->getJson('/v1/admin/layouts', $h)->assertOk();
         $this->assertTrue($index->json('built'));
-        $this->assertSame(['note', 'list', 'extra'], array_keys($index->json('blocks')));
+        // Veri blokları (Genel bakış kartları; PanelZones) kitaplıkta ayrı: sitenin blokları derlemedekiler.
+        $this->assertSame(['note', 'list', 'extra'], array_values(array_filter(array_keys($index->json('blocks')), static fn ($t) => ! str_starts_with($t, 'widget.'))));
         $this->assertSame('d1', $index->json('zones')['home.main']['defaults'][0]['id']);
         $this->assertNull($index->json('zones')['home.main']['published']);
         $this->assertSame(['home.main', 'site.bottom'], $index->json('pages.0.zones'));

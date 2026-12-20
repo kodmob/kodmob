@@ -6,7 +6,8 @@
  * Blok klasörü (`kodmob-frontend/src/blocks/<ad>/`, profilin `blocks/<ad>/`; modüllerin blokları derlemeye girmez, sunucu
  * çalışma anında ekler: kodmob-core Site\Blocks\ModuleBlocks):
  *   block.json   etiket, açıklama, kategori, ikon, alanlar, `library` (false: Keşfet'ten eklenir), `needs`, `module`,
- *                `scope: "entry"` (içeriği sayfadaki kayıttan: yalnızca kayıt sayfalarında eklenir; ör. tur programı)
+ *                `scope: "entry"` (içeriği sayfadaki kayıttan: yalnızca kayıt sayfalarında eklenir; ör. tur programı),
+ *                `scope: "panel"` (panelin bölgesinde: app'in Genel bakış'ı; şablon panelin sınıflarıyla, sitede eklenmez)
  *   block.html   şablon (src/blocks/template.js: {{ alan }}, {{#liste}}…{{/liste}}); satır içi stil ve betik yok
  *   block.css    (isteğe bağlı) src/blocks/blocks.css içe aktarır
  *   block.js     (isteğe bağlı) `init(el)`: sitede yalnızca blok sayfadaysa iner (src/blocks/index.js)
@@ -23,7 +24,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parse, render } from '../src/blocks/template.js';
 
-export const CATEGORIES = { section: 'Bölümler', content: 'İçerik', animation: 'Animasyon', commerce: 'Mağaza', entry: 'Kayıt sayfası' };
+// `panel` ve `data`: panelin blokları (app'in Genel bakış'ı; `scope: "panel"`); veri blokları sunucuda (PanelZones).
+export const CATEGORIES = { section: 'Bölümler', content: 'İçerik', animation: 'Animasyon', commerce: 'Mağaza', entry: 'Kayıt sayfası', panel: 'Pano', data: 'Veri' };
 export const FIELD_TYPES = ['text', 'textarea', 'html', 'link', 'bool', 'int', 'select', 'icon', 'image', 'rows'];
 const COLUMN_TYPES = ['text', 'textarea', 'link', 'bool', 'int', 'select', 'icon', 'image'];
 const NAME = /^[a-z][a-z0-9-]{1,40}$/;

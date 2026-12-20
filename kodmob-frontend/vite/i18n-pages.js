@@ -33,6 +33,7 @@ import path from 'node:path';
 import nunjucks from 'nunjucks';
 import { normalizePath } from 'vite';
 import { panelManifest } from '../src/panel/routes.js';
+import { resolveTheme, themeError } from '../src/ui/theme/shell-theme.js';
 import { pathFor as sitePath, entryOf, shellPath, localeProblems, updateHistory, withPrefix } from './site-urls.js';
 import { CATEGORIES, ZONE_KEY, applyVariants, blockEntry, instanceOf, readBlocks, renderInstance, spriteIcons } from './blocks.js';
 import { legalManifest } from './legal.js';
@@ -172,9 +173,14 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
     // data-density>`. Sık görünüm sistem yazı tipiyle çizilir: panelde çatının yazı tipi önden yüklenmez.
     const panelDensity = site.panel?.density ?? 'comfortable';
     if (!['comfortable', 'compact'].includes(panelDensity)) throw new Error(`[site.config] panel.density comfortable ya da compact olmalı: ${panelDensity}`);
+    // Kabuk teması (tema motoru; site.config.js `panel.theme`, ui/theme/shell-theme.js): `<html data-layout data-nav
+    // data-accent>`.
+    const themeProblem = themeError(site.panel?.theme || {});
+    if (themeProblem) throw new Error(`[site.config] ${themeProblem}`);
+    const panelTheme = resolveTheme(site.panel?.theme);
     const fontPreloadFor = (route) => {
         if (route.name === 'panel') return panelDensity === 'compact' ? [] : FRAMEWORK_FONTS;
-        return route.name === 'uiPanel' ? FRAMEWORK_FONTS : siteFonts;
+        return route.name === 'uiPanel' || route.name === 'uiApp' ? FRAMEWORK_FONTS : siteFonts;
     };
     const navFor = (locale) => siteNav(site, {
         locale,
@@ -397,6 +403,7 @@ export function i18nPages({ srcDir, routes: allRoutes, site = {}, locales, defau
             // Projenin özel panel sayfaları (panel kabuğu şablonlarını içerir; profilin panel.js PAGES).
             panelPages,
             panelDensity,
+            panelTheme,
             locale,
             localeInfo: locales[locale],
             locales,

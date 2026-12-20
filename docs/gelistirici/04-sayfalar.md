@@ -99,5 +99,17 @@ sayfalar ayrıca bir şey yazmaz; `px`'le verilen sabit ölçü küçülmez (öl
 `compact.css` katmansızdır (sınıfların üstüne yazar): sayfaların sınıfla ayarladığı alan ve düğmelere iç boşluk
 (`padding`) yazılmaz, yoksa `pl-10` gibi sınıflar ezilir (arama simgesi yazının üstüne biner).
 
+**Kabuğun teması.** `panel: { theme: { layout, nav, accent, style } }` (hepsi isteğe bağlı; yönetim ve app aynı kabuk):
+`layout` `launcher` (varsayılan, yüzen başlatıcı) ya da `sidebar` (geniş ekranda sabit sol menü, telefonda yine menü
+düğmesi), `nav` menünün zemini `light` ya da `navy`, `accent` vurgu rengi (`blue`, `orange`, `teal`, `violet`, `rose`,
+`green` ya da `#rrggbb`; açık ve koyu temada ana renk, açık zemin ve koyu yazı bundan türer), `style` görünüm
+`default` ya da `clean` (Sade: kartın başlığı açık vurgu zeminli şerit, gölgesiz küçük köşeli kartlar, menüde tam boy
+satırlar ve bölüm çizgileri, düz sayfa başlığı; `density: 'compact'` ile sıkı). Derlemede
+`<html data-layout data-nav data-accent data-style>` olur (`kodmob-frontend/src/ui/theme/shell-theme.js`,
+`src/styles/panel/theme.css`); geçersiz değerde derleme durur. Bileşenleri ve temayı canlı deneme: geliştirme
+derlemesinde `/_ui/app/` (sekmeler `kmTabs`, kuş bakışı `kmHeatmap`, yıl-ay takvimi `kmCalendar` `variant: 'dots'`,
+`aside: 'months'`, `panel: true`, kural listesi `kmSortList`, satır tekrarlayıcı `kmRepeater`, günlük `kmLog`, renk
+`kmColor`; modül şablonunda `<!--km:heatmap-->`, `<!--km:sortlist-->`, `<!--km:log-->`, `<!--km:color-->`).
+
 İçerik türünün panel tanımı (`TYPES`) `kodmob:module` ile yazılır; alanları (`label`, `singular`, `icon`, `slug`,
 `record`, `can`, `orderable`, `featured`, `site`, `guide`) dosyanın başında açıklanır.

@@ -1,0 +1,26 @@
+{# Isı haritası işaretlemesi (ui/heatmap/heatmap.js, kmHeatmap): modül sayfasında <!--km:heatmap--> bunun yerine geçer. #}
+<div class="km-hm" :class="toneClass" data-testid="heatmap">
+  <div class="km-hm-scroll" x-ref="scroll">
+    <div class="km-hm-grid" role="grid" :aria-busy="loading">
+      <div class="km-hm-days" aria-hidden="true">
+        <span class="km-hm-month"></span>
+        <template x-for="(w, i) in weekdayNames" :key="i"><span class="km-hm-day" x-text="w"></span></template>
+      </div>
+      <template x-for="week in weeks" :key="week.key">
+        <div class="km-hm-week" :class="week.yearStart && 'is-year'" role="row">
+          <span class="km-hm-month" x-text="week.label" aria-hidden="true"></span>
+          <template x-for="cell in week.days" :key="cell.date">
+            <button type="button" class="km-hm-cell" role="gridcell" :data-date="cell.date" :class="cellClass(cell)" :style="cellStyle(cell)"
+              :disabled="!cell.inRange" :tabindex="cell.date === focused ? 0 : -1" :title="label(cell)" :aria-label="label(cell)"
+              @click="select(cell)" @keydown="key($event, cell)" @focus="focused = cell.date"></button>
+          </template>
+        </div>
+      </template>
+    </div>
+  </div>
+  <div class="km-hm-legend" x-show="legend" aria-hidden="true">
+    <span x-text="legend?.less"></span>
+    <template x-for="l in legendLevels" :key="l"><span class="km-hm-cell" :class="'l' + l"></span></template>
+    <span x-text="legend?.more"></span>
+  </div>
+</div>

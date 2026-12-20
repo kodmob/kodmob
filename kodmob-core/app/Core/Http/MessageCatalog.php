@@ -176,17 +176,6 @@ final class MessageCatalog
             return [];
         }
         $texts = [];
-        $walk = static function (array $field) use (&$walk, &$texts): void {
-            array_push($texts, (string) ($field['label'] ?? ''), (string) ($field['help'] ?? ''));
-            foreach ((array) ($field['options'] ?? []) as $option) {
-                $texts[] = is_array($option) ? (string) ($option['label'] ?? '') : (string) $option;
-            }
-            foreach ((array) ($field['columns'] ?? []) as $column) {
-                if (is_array($column)) {
-                    $walk($column);
-                }
-            }
-        };
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/src', \FilesystemIterator::SKIP_DOTS));
         foreach ($files as $file) {
             $path = str_replace('\\', '/', (string) $file->getPathname());
@@ -196,12 +185,7 @@ final class MessageCatalog
             if ($file->getFilename() === 'block.json') {
                 $def = json_decode((string) file_get_contents($path), true);
                 if (is_array($def)) {
-                    array_push($texts, (string) ($def['label'] ?? ''), (string) ($def['description'] ?? ''));
-                    foreach ((array) ($def['fields'] ?? []) as $one) {
-                        if (is_array($one)) {
-                            $walk($one);
-                        }
-                    }
+                    array_push($texts, ...self::blockTexts($def));
                 }
             } elseif ($file->getFilename() === 'block-variants.json') {
                 // Profilin blok görünümleri: blok → değer → ad (vite/blocks.js applyVariants).
@@ -223,6 +207,35 @@ final class MessageCatalog
         }
 
         return self::texts($texts);
+    }
+
+    /**
+     * Blok tanımının (block.json) panelde görünen metinleri: ad, açıklama, alanların adı ve yardımı, seçeneklerin adı
+     * (satır alanında sütunlarınki de). Çatının, profilin ve paketin blokları için aynı.
+     *
+     * @return list<string>
+     */
+    private static function blockTexts(array $def): array
+    {
+        $texts = [(string) ($def['label'] ?? ''), (string) ($def['description'] ?? '')];
+        $walk = static function (array $field) use (&$walk, &$texts): void {
+            array_push($texts, (string) ($field['label'] ?? ''), (string) ($field['help'] ?? ''));
+            foreach ((array) ($field['options'] ?? []) as $option) {
+                $texts[] = is_array($option) ? (string) ($option['label'] ?? '') : (string) $option;
+            }
+            foreach ((array) ($field['columns'] ?? []) as $column) {
+                if (is_array($column)) {
+                    $walk($column);
+                }
+            }
+        };
+        foreach ((array) ($def['fields'] ?? []) as $one) {
+            if (is_array($one)) {
+                $walk($one);
+            }
+        }
+
+        return $texts;
     }
 
     /**
@@ -345,8 +358,10 @@ final class MessageCatalog
     }
 
     /**
-     * Tek paketin metinleri: kodundaki mesajlar, modül kayıtlarının adları ve tanımının metinleri (ad, açıklama,
-     * sayfaların adı, rehberi ve ipucu). Paketin `messages.en.json`'u bunların İngilizcesidir (K96).
+     * Tek paketin metinleri: kodundaki mesajlar, modül kayıtlarının adları, tanımının metinleri (ad, açıklama,
+     * sayfaların adı, rehberi ve ipucu, site sayfalarının bölge adları) ve bloklarının tanımı (1.7: ad, açıklama, alan
+     * adları ve seçenekleri; sayfa düzenleyici kişinin dilinde gösterir). Paketin `messages.en.json`'u bunların
+     * İngilizcesidir (K96).
      *
      * @return array<string,string> kod → mesaj (sıralı)
      */
@@ -360,6 +375,19 @@ final class MessageCatalog
         }
         foreach ($tool->appPages as $page) {
             $names[] = count($page['label']) === 1 ? (string) $page['label']['tr'] : '';
+        }
+        foreach ($tool->sitePages as $route) {
+            foreach ((array) ($route['zones'] ?? []) as $zone) {
+                if (is_array($zone) && is_string($zone['label'] ?? null)) {
+                    array_push($names, ...explode(' · ', $zone['label']));
+                }
+            }
+        }
+        foreach (glob($tool->dir.'/blocks/*/block.json') ?: [] as $file) {
+            $def = json_decode((string) file_get_contents($file), true);
+            if (is_array($def)) {
+                array_push($names, ...self::blockTexts($def));
+            }
         }
         $all = (is_dir($tool->dir.'/php') ? self::scan($tool->dir.'/php') : [])
             + (class_exists($class) ? self::labels([new $class]) : [])
@@ -417,9 +445,9 @@ final class MessageCatalog
             }
             // Yorumlar taranmaz: belgedeki örnek ('label' => 'Panelde aç') kataloğa girmesin.
             $source = self::withoutComments((string) file_get_contents($file->getPathname()));
-            foreach ($patterns as $pattern) {
+            foreach ([...$patterns, ...self::errorArrays($source)] as $pattern) {
                 preg_match_all($pattern, $source, $m);
-                foreach ($m[1] as $literal) {
+                foreach (array_merge(...array_slice($m, 1)) as $literal) {
                     $text = self::literal($literal);
                     if ($text !== null && preg_match('/\p{L}{2}/u', $text) && ! str_contains($text, '{$') && ! str_contains($text, '{{')) {
                         $messages[self::code($text)] = $text;
@@ -430,6 +458,26 @@ final class MessageCatalog
         ksort($messages);
 
         return $messages;
+    }
+
+    /**
+     * Alan hatası dizisi (1.7): dosyada `Schema::fail($x)` ya da `ValidationException::fields($x)` ile gönderilen her
+     * dizinin (adı ne olursa olsun, ör. paketin `$hatalar`'ı) `$x['alan'] = 'mesaj';` ve `$x[…] = koşul ? 'a' : 'b';`
+     * atamaları. `$errors` zaten kalıpta.
+     *
+     * @return list<string> düzenli ifadeler (yakalanan grup mesajın değişmezi)
+     */
+    private static function errorArrays(string $source): array
+    {
+        preg_match_all('/(?:Schema::fail|ValidationException::fields)\(\s*\$(\w+)/', $source, $m);
+        $literal = "('(?:[^'\\\\]|\\\\.)*'|\"[^\"\$]*\")";
+        $out = [];
+        foreach (array_unique(array_diff($m[1], ['errors'])) as $name) {
+            $out[] = "/\\\${$name}\\[[^\\]]+\\]\\s*=\\s*{$literal}\\s*;/";
+            $out[] = "/\\\${$name}\\[[^\\]]+\\]\\s*=\\s*[^;?]+\\?\\s*{$literal}\\s*:\\s*{$literal}\\s*;/";
+        }
+
+        return $out;
     }
 
     /** PHP kaynağı, yorumları boşluğa çevrilmiş. */

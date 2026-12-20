@@ -101,4 +101,21 @@
   .pn-module .icon { @apply h-6 w-6 text-primary; }
   .pn-module.is-add { @apply border-dashed text-muted; }
   .pn-module.is-add .icon { @apply text-muted; }
+
+  /* ------------------------------------------------------------ panelin bölgesi (app'in Genel bakış'ı; 1.6)
+     Bloklar ızgaranın hücreleri (`data-size`: dar bir sütun, orta iki, geniş tam satır); kart bloğun içinde. Panoya
+     özgü içerik blokları (src/blocks/panel-*): sık sorulanlar, bağlantı kartının alt şeridi. */
+  .pn-zone > .pn-block { @apply flex min-w-0 flex-col; }
+  .pn-zone > .pn-block > .contents > .contents > .card,
+  .pn-zone > .pn-block > .card { @apply flex-1; }
+  .pn-zone > .pn-block[data-size='md'] { @apply xl:col-span-2; }
+  .pn-zone > .pn-block[data-size='lg'] { @apply md:col-span-2 xl:col-span-4; }
+  .pn-zone > .pn-block[data-km-hidden] { @apply opacity-45; }
+  .pn-faq-item { @apply border-t border-line; }
+  .pn-faq-item > summary { @apply flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-2.5 text-sm font-medium text-ink hover:text-primary; }
+  .pn-faq-item > summary::-webkit-details-marker { display: none; }
+  .pn-faq-item > summary::after { content: ""; @apply size-2 shrink-0 rotate-45 border-e-2 border-b-2 border-current opacity-60 transition-transform; }
+  .pn-faq-item[open] > summary::after { @apply -rotate-135; }
+  .pn-faq-item > p { @apply px-5 pb-3 text-sm text-ink-2; }
+  .pn-card-foot { @apply mt-4 flex justify-end gap-2 border-t border-line px-5 py-2.5; }
 }

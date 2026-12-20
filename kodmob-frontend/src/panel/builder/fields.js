@@ -28,6 +28,21 @@ export function fieldsPart(ctx) {
             this.renderBlock(sel.zone, sel.id);
         },
 
+        /** Panelin bölgesinde bloğun görünürlüğü (1.6): seçili roller; boşsa herkes. */
+        get selectedRoles() {
+            return this.selectedBlock?.roles || [];
+        },
+
+        toggleRole(key) {
+            const sel = this.selected;
+            const block = this.selectedBlock;
+            if (!block) return;
+            this.remember();
+            this.replace(sel.zone, M.withRoles(block, block.roles?.includes(key) ? block.roles.filter((r) => r !== key) : [...(block.roles || []), key]));
+            this.queueSave(sel.zone);
+            this.renderBlock(sel.zone, sel.id, { now: true });
+        },
+
         rows(field) {
             const value = this.value(field);
             return Array.isArray(value) ? value : [];

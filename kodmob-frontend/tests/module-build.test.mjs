@@ -128,6 +128,74 @@ test('site betiğinin t() anahtarı sözlüğün client dalında her dilde olmal
     fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('app sayfası: betik panel SDK\'sına (paylaşılan betik bir kez), şablon dil başına; kaynağı olmayana dokunulmaz', async () => {
+    const dir = module();
+    const write = (file, text) => {
+        fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+        fs.writeFileSync(path.join(dir, file), text);
+    };
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'kodmob-tool.json'), 'utf8'));
+    manifest.app = [
+        { key: 'stok-liste', path: 'stok', label: 'Stok', script: 'app/stok.js', template: 'app/liste.{lang}.html' },
+        { key: 'stok-sayim', path: 'sayim', label: 'Sayım', script: 'app/stok.js', template: 'app/sayim.html' },
+        { key: 'stok-eski', path: 'eski', label: 'Eski', script: 'app/eski.js', template: 'app/eski.{lang}.html' },
+    ];
+    fs.writeFileSync(path.join(dir, 'kodmob-tool.json'), JSON.stringify(manifest));
+    write('i18n/tr.json', JSON.stringify({ app: { title: 'Stok', count: '{n} ürün' } }));
+    write('i18n/en.json', JSON.stringify({ app: { title: 'Stock' } }));
+    write('app/src/stok.js', "import { http } from 'kodmob';\nexport function stokListe() { return { load: () => http.get('/stok') }; }\n");
+    write('app/src/liste.njk', "<h1>{{ t('app.title') }}</h1><p>{{ t('app.count', { n: 2 }) }}</p><!--km:grid--><i>{{ locale }}</i>");
+    write('app/src/sayim.njk', "<h2>{{ t('app.title') }}</h2>");
+    write('app/eski.js', 'export const x = 1;\n');
+    const written = (await build(dir)).map((f) => path.relative(dir, f).replaceAll('\\', '/')).filter((f) => f.startsWith('app/')).sort();
+    assert.deepEqual(written, ['app/liste.en.html', 'app/liste.tr.html', 'app/sayim.html', 'app/stok.js']);
+    assert.ok(fs.readFileSync(path.join(dir, 'app/stok.js'), 'utf8').includes(`from"${SDK_URL}"`));
+    assert.equal(fs.readFileSync(path.join(dir, 'app/liste.tr.html'), 'utf8'), '<h1>Stok</h1><p>2 ürün</p><!--km:grid--><i>tr</i>\n');
+    assert.equal(fs.readFileSync(path.join(dir, 'app/liste.en.html'), 'utf8'), '<h1>Stock</h1><p>2 ürün</p><!--km:grid--><i>en</i>\n', 'dilde olmayan anahtar Türkçesinden');
+    assert.equal(fs.readFileSync(path.join(dir, 'app/sayim.html'), 'utf8'), '<h2>Stok</h2>\n');
+    assert.deepEqual(await build(dir, { check: true }), [], 'güncel');
+    write('app/src/sayim.njk', "{{ t('yok.boyle') }}");
+    await assert.rejects(build(dir), /sözlükte yok: yok.boyle/);
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('app betiğinin metinleri: client dalı şablona dilinde gömülür; t\'yi kodmob\'dan alan betiğin anahtarı her dilde olmalı', async () => {
+    const dir = module();
+    const write = (file, text) => {
+        fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+        fs.writeFileSync(path.join(dir, file), text);
+    };
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'kodmob-tool.json'), 'utf8'));
+    manifest.app = [{ key: 'stok-liste', path: 'stok', label: 'Stok', script: 'app/stok.js', template: 'app/liste.{lang}.html' }];
+    fs.writeFileSync(path.join(dir, 'kodmob-tool.json'), JSON.stringify(manifest));
+    write('app/src/liste.njk', '<h1>{{ t(\'app.title\') }}</h1>');
+    write('app/src/stok.js', "import { http, t } from 'kodmob';\nimport { bos } from './lib/bos.js';\nexport function stokListe() { return { load: () => http.get('/stok'), baslik: () => t('stok.sutun'), bos }; }\n");
+    // Kendi t'si olan dosya (SDK'nınkini almıyor) denetlenmez.
+    write('app/src/lib/bos.js', "import { t } from 'kodmob';\nconst kendi = { t: (x) => x };\nexport const bos = () => [t('stok.bos'), kendi.t('yok.boyle')];\n");
+    write('app/src/lib/kendi.js', "const t = (x) => x;\nexport const y = () => t('hic.yok');\n");
+    write('i18n/tr.json', JSON.stringify({ app: { title: 'Stok' }, client: { stok: { sutun: 'Ürün', bos: 'Ürün yok' } } }));
+    write('i18n/en.json', JSON.stringify({ app: { title: 'Stock' }, client: { stok: { sutun: 'Product' } } }));
+    await assert.rejects(build(dir), /istemci sözlüğünde yok: client\.stok\.bos \(en; app\/src\/lib\/bos\.js/);
+    write('i18n/en.json', JSON.stringify({ app: { title: 'Stock' }, client: { stok: { sutun: 'Product', bos: 'No <b>products</b>' } } }));
+    await build(dir);
+    const en = fs.readFileSync(path.join(dir, 'app/liste.en.html'), 'utf8');
+    assert.equal(en, '<h1>Stock</h1>\n<script type="application/json" data-km-strings="stok">{"stok":{"sutun":"Product","bos":"No \\u003cb>products\\u003c/b>"}}</script>\n');
+    // Dilde olmayan anahtar Türkçesinden (derleme her dilde ister; şablona yine de Türkçesi yedek).
+    write('i18n/en.json', JSON.stringify({ app: { title: 'Stock' }, client: { stok: { sutun: 'Product', bos: 'No products' }, sade: 'x' } }));
+    write('i18n/tr.json', JSON.stringify({ app: { title: 'Stok' }, client: { stok: { sutun: 'Ürün', bos: 'Ürün yok', ek: 'Ek' } } }));
+    await build(dir);
+    const block = JSON.parse(fs.readFileSync(path.join(dir, 'app/liste.en.html'), 'utf8').match(/data-km-strings="stok">(.*)<\/script>/)[1]);
+    assert.deepEqual(block, { stok: { sutun: 'Product', bos: 'No products', ek: 'Ek' }, sade: 'x' });
+    // client dalı olmayan pakette şablon değişmez.
+    write('i18n/tr.json', JSON.stringify({ app: { title: 'Stok' } }));
+    write('i18n/en.json', JSON.stringify({ app: { title: 'Stock' } }));
+    write('app/src/stok.js', "import { http } from 'kodmob';\nexport function stokListe() { return { load: () => http.get('/stok') }; }\n");
+    fs.rmSync(path.join(dir, 'app/src/lib'), { recursive: true });
+    await build(dir);
+    assert.equal(fs.readFileSync(path.join(dir, 'app/liste.tr.html'), 'utf8'), '<h1>Stok</h1>\n');
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test('kurulu paketlerin derlenmiş dosyaları kaynakla güncel (kodmob-core/extensions; npm run module:build)', async () => {
     const root = fileURLToPath(new URL('../../kodmob-core/extensions', import.meta.url));
     for (const name of fs.existsSync(root) ? fs.readdirSync(root) : []) {

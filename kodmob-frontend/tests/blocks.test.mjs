@@ -121,5 +121,5 @@ test('başvurular: @anahtar sözlükten, @@ düz', () => {
     assert.equal(resolveRefs('@a.b', t), 'Merhaba');
     assert.equal(resolveRefs('@@etiket', t), '@etiket');
     assert.deepEqual(resolveRefs('@list', t), [{ text: 'Merhaba' }]);
-    assert.deepEqual(blockProblems({ label: 'X', category: 'yok', fields: [{ name: 'a', type: 'rows' }] }), ['category bilinmiyor: yok (section, content, animation, commerce, entry)', 'a: rows için columns gerekir']);
+    assert.deepEqual(blockProblems({ label: 'X', category: 'yok', fields: [{ name: 'a', type: 'rows' }] }), ['category bilinmiyor: yok (section, content, animation, commerce, entry, panel, data)', 'a: rows için columns gerekir']);
 });

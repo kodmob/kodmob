@@ -30,13 +30,18 @@ final class BlockRenderer
         if ($block === null || (! empty($instance['hidden']) && ! $preview)) {
             return '';
         }
-        $html = Template::render(self::tree((string) $block['template']), $this->view($block, $instance, $locale));
+        $template = (string) ($block['template'] ?? '');
+        $html = $template === '' ? '' : Template::render(self::tree($template), $this->view($block, $instance, $locale));
         if (! $preview) {
             $html = (string) preg_replace('/\sdata-km-field="[^"]*"/', '', $html);
         }
-        $attrs = 'class="km-block" data-km-block="'.Template::escape((string) $instance['type']).'" data-km-id="'.Template::escape((string) ($instance['id'] ?? '')).'"';
+        $panel = ($block['scope'] ?? '') === PanelZones::SCOPE;
+        $attrs = 'class="km-block'.($panel ? ' pn-block' : '').'" data-km-block="'.Template::escape((string) $instance['type']).'" data-km-id="'.Template::escape((string) ($instance['id'] ?? '')).'"';
         if ($preview && ! empty($instance['hidden'])) {
             $attrs .= ' data-km-hidden';
+        }
+        if ($panel) {
+            $attrs .= self::panelAttrs($block, $instance, $preview);
         }
         // Profilin görünümü (block-variants.json; derlemede bloğa `variant` alanı): stil profilin site.css'inde.
         if (($variant = self::variant($block, $instance)) !== '') {
@@ -48,6 +53,23 @@ final class BlockRenderer
         }
 
         return '<div '.$attrs.'>'.$html.'</div>';
+    }
+
+    /**
+     * Panelin bloğu (PanelZones; app'in Genel bakış'ı): genişlik (`data-size`, ızgaradaki yeri); veri bloğu boş kap
+     * (`data-km-widget`; kartı app çizer), içerik bloğu `x-ignore` (app'in Alpine'ı içine dokunmaz). Önizlemede seçili
+     * roller (`data-km-roles`).
+     */
+    private static function panelAttrs(array $block, array $instance, bool $preview): string
+    {
+        $size = (string) ($instance['data']['size'] ?? $block['defaults']['data']['size'] ?? 'md');
+        $attrs = ' data-size="'.(array_key_exists($size, PanelZones::SIZES) ? $size : 'md').'"';
+        $attrs .= isset($block['widget']) ? ' data-km-widget="'.Template::escape((string) $block['widget']).'"' : ' x-ignore';
+        if ($preview && ! empty($instance['roles'])) {
+            $attrs .= ' data-km-roles="'.Template::escape(implode(',', (array) $instance['roles'])).'"';
+        }
+
+        return $attrs;
     }
 
     /** Seçili görünüm (bloğun `variant` alanının seçeneklerinden biri; yoksa boş). Eşi: vite/blocks.js variantAttr. */

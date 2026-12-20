@@ -16,6 +16,10 @@
             "description": "Üyelik"
         },
         {
+            "name": "addresses",
+            "description": "Adresler"
+        },
+        {
             "name": "announcements",
             "description": "Duyurular"
         },
@@ -111,6 +115,468 @@
                 "responses": {
                     "200": {
                         "description": "Başarılı"
+                    }
+                }
+            }
+        },
+        "/v1/addresses/districts/{id}/neighborhoods": {
+            "get": {
+                "operationId": "get_v1_addresses_districts_id_neighborhoods",
+                "tags": [
+                    "addresses"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [],
+                "x-kodmob-throttle": "240/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/addresses/districts/{id}/streets": {
+            "get": {
+                "operationId": "get_v1_addresses_districts_id_streets",
+                "tags": [
+                    "addresses"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [],
+                "x-kodmob-throttle": "240/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/addresses/provinces": {
+            "get": {
+                "operationId": "get_v1_addresses_provinces",
+                "tags": [
+                    "addresses"
+                ],
+                "security": [],
+                "x-kodmob-throttle": "240/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/addresses/provinces/{id}/districts": {
+            "get": {
+                "operationId": "get_v1_addresses_provinces_id_districts",
+                "tags": [
+                    "addresses"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [],
+                "x-kodmob-throttle": "240/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/admin/addresses/districts/{id}": {
+            "get": {
+                "operationId": "get_v1_admin_addresses_districts_id",
+                "tags": [
+                    "addresses"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_addresses"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/admin/addresses/districts/{id}/streets": {
+            "get": {
+                "operationId": "get_v1_admin_addresses_districts_id_streets",
+                "tags": [
+                    "addresses"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_addresses"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/admin/addresses/export": {
+            "get": {
+                "operationId": "get_v1_admin_addresses_export",
+                "tags": [
+                    "addresses"
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_addresses"
+                ],
+                "x-kodmob-throttle": "30/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/admin/addresses/import": {
+            "post": {
+                "operationId": "addresses.imported",
+                "tags": [
+                    "addresses"
+                ],
+                "summary": "Adresler içe aktarıldı",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_addresses"
+                ],
+                "x-kodmob-throttle": "30/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/admin/addresses/neighborhoods": {
+            "post": {
+                "operationId": "addresses.created",
+                "tags": [
+                    "addresses"
+                ],
+                "summary": "Mahalle eklendi",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "district",
+                                    "name"
+                                ],
+                                "properties": {
+                                    "district": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "İlçe kimliği (GET /addresses/provinces/{id}/districts). İlçe seçin."
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 150,
+                                        "description": "Mahallenin adı. Mahallenin adını yazın (en çok 150 karakter)."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_addresses"
+                ],
+                "x-kodmob-throttle": "60/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/admin/addresses/neighborhoods/{id}": {
+            "delete": {
+                "operationId": "addresses.deleted",
+                "tags": [
+                    "addresses"
+                ],
+                "summary": "Mahalle silindi",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_addresses"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/admin/addresses/streets": {
+            "post": {
+                "operationId": "addresses.street_created",
+                "tags": [
+                    "addresses"
+                ],
+                "summary": "Cadde / sokak eklendi",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "district",
+                                    "neighborhood",
+                                    "name"
+                                ],
+                                "properties": {
+                                    "district": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "İlçe kimliği. İlçe seçin."
+                                    },
+                                    "neighborhood": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 150,
+                                        "description": "Mahallenin adı (yoksa o da eklenir). Mahalle seçin."
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 150,
+                                        "description": "Cadde ya da sokağın adı. Caddenin / sokağın adını yazın (en çok 150 karakter)."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_addresses"
+                ],
+                "x-kodmob-throttle": "60/1",
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/admin/addresses/streets/{id}": {
+            "delete": {
+                "operationId": "addresses.street_deleted",
+                "tags": [
+                    "addresses"
+                ],
+                "summary": "Cadde / sokak silindi",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "x-kodmob-capabilities": [
+                    "km_manage_addresses"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Başarılı"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Error"
                     }
                 }
             }

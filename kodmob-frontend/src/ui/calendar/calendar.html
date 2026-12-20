@@ -1,28 +1,76 @@
-{# Ay takvimi işaretlemesi (ui/calendar/calendar.js, kmCalendar): modül sayfasında <!--km:calendar--> bunun yerine geçer. #}
-<div class="km-cal" data-testid="calendar">
-  <div class="km-cal-head">
-    <h2 class="km-cal-title" x-text="title" aria-live="polite"></h2>
-    <span class="text-xs text-muted" x-show="loading" x-cloak x-t="ui.loading"></span>
-    <div class="ms-auto flex items-center gap-1">
-      <button type="button" class="btn btn-ghost btn-sm" @click="goToday()" x-t="ui.today"></button>
-      <button type="button" class="btn-icon" @click="shift(-1)" x-t:aria-label="calendar.prevMonth"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
-      <button type="button" class="btn-icon" @click="shift(1)" x-t:aria-label="calendar.nextMonth"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+{# Ay takvimi işaretlemesi (ui/calendar/calendar.js, kmCalendar): modül sayfasında <!--km:calendar--> bunun yerine geçer.
+   Noktalı görünüm, yıl-ay paneli ve gün paneli yapılandırmayla açılır (variant, aside, panel). #}
+<div class="km-cal" :class="{ 'is-dots': dots, 'has-aside': aside, 'has-panel': panel }" data-testid="calendar">
+  <template x-if="aside">
+    <aside class="km-cal-aside">
+      <div class="km-cal-year">
+        <button type="button" class="km-cal-year-btn" @click="shiftYear(-1)" x-t:aria-label="calendar.prevYear"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+        <span class="num" x-text="year" aria-live="polite"></span>
+        <button type="button" class="km-cal-year-btn" @click="shiftYear(1)" x-t:aria-label="calendar.nextYear"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+      </div>
+      <ul class="km-cal-months" x-effect="month; $nextTick(() => revealMonth($el))">
+        <template x-for="(name, i) in monthNames" :key="i">
+          <li><button type="button" class="km-cal-month" :aria-current="i === month ? 'true' : null" @click="setMonth(i)" x-text="name"></button></li>
+        </template>
+      </ul>
+    </aside>
+  </template>
+
+  <div class="km-cal-main">
+    <div class="km-cal-head">
+      <h2 class="km-cal-title" x-text="title" aria-live="polite"></h2>
+      <span class="text-xs text-muted" x-show="loading" x-cloak x-t="ui.loading"></span>
+      <div class="ms-auto flex items-center gap-1">
+        <button type="button" class="btn btn-ghost btn-sm" @click="goToday()" x-t="ui.today"></button>
+        <button type="button" class="btn-icon" @click="shift(-1)" x-t:aria-label="calendar.prevMonth"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+        <button type="button" class="btn-icon" @click="shift(1)" x-t:aria-label="calendar.nextMonth"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+      </div>
+    </div>
+    <div class="km-cal-grid" role="grid" :aria-label="title">
+      <template x-for="w in weekdays" :key="w"><div class="km-cal-weekday" role="columnheader" x-text="w"></div></template>
+      <template x-for="d in days" :key="d.date">
+        <div class="km-cal-day" role="gridcell" :data-date="d.date" :tabindex="d.date === focused ? 0 : -1" :class="dayClass(d)"
+          @click="cellClick($event, d.date)" @keydown="key($event, d.date)" @focus="focused = d.date" :aria-selected="(dots || panel) ? String(d.date === selected) : null"
+          :aria-label="d.date + (d.events.length ? ', ' + $t('calendar.records', { count: d.events.length }) : '')">
+          <span class="km-cal-num" x-text="d.day" @click="!dots && day(d.date)"></span>
+          <template x-if="dots">
+            <span class="km-cal-dots" aria-hidden="true">
+              <template x-for="ev in d.events.slice(0, 4)" :key="ev.id"><span class="km-cal-dot" :class="ev.tone && 'km-tone-' + ev.tone" :style="dotStyle(ev)"></span></template>
+            </span>
+          </template>
+          <template x-if="!dots">
+            <span class="contents">
+              <template x-for="ev in d.events.slice(0, 3)" :key="ev.id">
+                <button type="button" class="km-cal-event" :class="[ev.tone ? 'km-tone-' + ev.tone : 'km-tone-primary', ev.done && 'is-done']" :style="dotStyle(ev)" @click.stop="select(ev)" :title="ev.title + (ev.meta ? ' · ' + ev.meta : '')">
+                  <span class="km-cal-time" x-show="time(ev)" x-text="time(ev)"></span><span class="truncate" x-text="ev.title"></span>
+                </button>
+              </template>
+              <button type="button" class="km-cal-more" x-show="d.events.length > 3" @click.stop="day(d.date)" x-text="$t('calendar.more', { count: d.events.length - 3 })"></button>
+            </span>
+          </template>
+        </div>
+      </template>
     </div>
   </div>
-  <div class="km-cal-grid" role="grid" :aria-label="title">
-    <template x-for="w in weekdays" :key="w"><div class="km-cal-weekday" role="columnheader" x-text="w"></div></template>
-    <template x-for="d in days" :key="d.date">
-      <div class="km-cal-day" role="gridcell" :data-date="d.date" :tabindex="d.date === focused ? 0 : -1"
-        :class="{ 'is-out': !d.inMonth, 'is-today': d.today, 'is-weekend': d.weekend }"
-        @click.self="day(d.date)" @keydown="key($event, d.date)" @focus="focused = d.date" :aria-label="d.date + (d.events.length ? ', ' + $t('calendar.records', { count: d.events.length }) : '')">
-        <span class="km-cal-num" x-text="d.day" @click="day(d.date)"></span>
-        <template x-for="ev in d.events.slice(0, 3)" :key="ev.id">
-          <button type="button" class="km-cal-event" :class="[ev.tone ? 'km-tone-' + ev.tone : 'km-tone-primary', ev.done && 'is-done']" @click.stop="select(ev)" :title="ev.title + (ev.meta ? ' · ' + ev.meta : '')">
-            <span class="km-cal-time" x-show="time(ev)" x-text="time(ev)"></span><span class="truncate" x-text="ev.title"></span>
-          </button>
+
+  <template x-if="panel">
+    <section class="km-cal-panel" aria-live="polite">
+      <p class="km-cal-panel-title" x-text="selectedLabel"></p>
+      <p class="text-sm text-muted" x-show="!selectedEvents.length" x-t="calendar.empty"></p>
+      <ul class="km-cal-list">
+        <template x-for="ev in selectedEvents" :key="ev.id">
+          <li>
+            <button type="button" class="km-cal-item" @click="select(ev)">
+              <span class="km-cal-dot" :class="ev.tone && 'km-tone-' + ev.tone" :style="dotStyle(ev)" aria-hidden="true"></span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate font-semibold text-ink" x-text="ev.title"></span>
+                <span class="block truncate text-xs text-muted" x-show="ev.meta" x-text="ev.meta"></span>
+              </span>
+              <span class="km-cal-time" x-show="time(ev)" x-text="time(ev)"></span>
+            </button>
+          </li>
         </template>
-        <button type="button" class="km-cal-more" x-show="d.events.length > 3" @click.stop="day(d.date)" x-text="$t('calendar.more', { count: d.events.length - 3 })"></button>
-      </div>
-    </template>
-  </div>
+      </ul>
+    </section>
+  </template>
 </div>

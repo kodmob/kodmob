@@ -1,0 +1,284 @@
+{#
+  App bileşen vitrini (/_ui/app/; tema motoru, docs/tema-motoru-raporu.md). Yalnızca geliştirme derlemesinde
+  (vite/framework-routes.js → dev: true). App kabuğunun sınıflarıyla (sol menü, üst bar, bölüm sekmeleri); tema canlı
+  değişir. Veriler örnektir, sunucuya istek gitmez. Mantık: main.js. Panel bileşenleri /_ui/panel/'de.
+#}
+<!doctype html>
+<html lang="tr" data-density="comfortable" data-layout="sidebar" data-nav="light" data-accent="orange" data-style="default">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>App bileşenleri · Kodmob</title>
+  <meta name="robots" content="noindex, nofollow">
+  {% set manifestApp = "panel" %}
+  {% include "shell/head.html" %}
+  <script type="application/json" id="km-i18n">{{ clientPayload | json }}</script>
+</head>
+<body class="pn-body" x-data="uiApp" @keydown.escape.window="navOpen = false">
+{% include "shell/icons.html" %}
+
+<div class="pn-shell min-h-dvh">
+  {# ============================================================ menü (sol menü düzeninde sabit; başlatıcıda yüzen) #}
+  <div class="pn-launcher-backdrop" x-show="navOpen" x-cloak x-transition.opacity.duration.150ms @click="navOpen = false"></div>
+  <aside class="pn-launcher" x-show="navOpen" x-cloak id="ui-launcher" aria-label="Bölümler">
+    <a href="#tema" class="pn-side-brand"><span class="pn-brand-mark">K</span><span class="min-w-0 flex-1 truncate">Örnek Kurum</span></a>
+    <nav class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-1 pb-3">
+      <ul class="flex flex-col gap-0.5">
+        <template x-for="(item, i) in menu" :key="item.key">
+          <li>
+            <p class="pn-nav-caption" x-show="item.group !== menu[i - 1]?.group" x-text="item.group"></p>
+            <a :href="'#' + item.key" class="pn-nav-link" :class="active === item.key && 'is-active'" :aria-current="active === item.key ? 'true' : null" @click="navOpen = false">
+              <svg class="icon" aria-hidden="true"><use :href="'#i-' + item.icon"/></svg><span class="flex-1" x-text="item.label"></span>
+            </a>
+          </li>
+        </template>
+        <li><p class="pn-nav-caption">Diğer vitrinler</p></li>
+        <li><a href="/_ui/panel/" class="pn-nav-link"><svg class="icon" aria-hidden="true"><use href="#i-apps"/></svg><span class="flex-1">Panel bileşenleri</span></a></li>
+        <li><a href="/_ui/" class="pn-nav-link"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg><span class="flex-1">Site bileşenleri</span></a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  {# ============================================================ üst bar ve bölüm sekmeleri #}
+  <header class="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
+    <div class="pn-topbar">
+      <button type="button" class="pn-launcher-btn" @click="navOpen = !navOpen" :aria-expanded="navOpen" aria-controls="ui-launcher" aria-label="Menü"><svg class="icon" aria-hidden="true"><use href="#i-apps"/></svg></button>
+      <a href="#tema" class="flex min-w-0 items-center gap-2" data-testid="brand"><span class="pn-brand-mark">K</span><span class="hidden truncate text-[0.9375rem] font-semibold text-ink sm:inline">Örnek Kurum</span></a>
+      <span class="pn-page-title">Bileşen vitrini</span>
+      <span class="flex-1" aria-hidden="true"></span>
+      <span class="badge badge-warning hidden md:inline-flex"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg> Yalnızca geliştirmede</span>
+      <button type="button" class="btn btn-secondary btn-sm" x-data="kmTheme" @click="cycle()" data-system="Tema: sistem" data-light="Tema: açık" data-dark="Tema: koyu">
+        <svg class="icon icon-sm" aria-hidden="true"><use :href="icon" href="#i-monitor"/></svg>
+        <span class="hidden sm:inline" x-text="$el.closest('button').dataset[mode]">Tema</span>
+      </button>
+    </div>
+    {# Bölüm sekmeleri (app'te bölümün sayfaları üst barın altında; shell/layout.njk). #}
+    <nav class="pn-section-tabs" aria-label="Örnek bölüm">
+      <a href="#tema" class="pn-section-tab" aria-current="page">Bileşenler</a>
+      <a href="#takvim" class="pn-section-tab">Takvim</a>
+      <a href="#tablo" class="pn-section-tab">Liste</a>
+      <a href="#kusbakisi" class="pn-section-tab">Raporlar</a>
+    </nav>
+  </header>
+
+  <main class="pn-content flex flex-col gap-8 pb-24" id="main">
+    {# ============================================================ sayfa başlığı #}
+    <div class="pn-pagehead" id="baslik">
+      <div>
+        <span class="pn-pagehead-eyebrow">Örnek Kurum · tasarım sistemi</span>
+        <h1 class="pn-pagehead-title">App bileşenleri</h1>
+        <p class="pn-pagehead-sub">Tema motorunun bileşenleri, app kabuğunun gerçek düzeninde. Bu başlık da bir bileşen: <code class="code">pn-pagehead</code> (üst etiket, başlık, açıklama, işlemler, ince çizgi).</p>
+      </div>
+      <div class="pn-pagehead-actions">
+        <button type="button" class="btn btn-secondary btn-sm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"/></svg> Dışa aktar</button>
+        <button type="button" class="btn btn-primary btn-sm" @click="toastDemo()"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> Yeni ekle</button>
+      </div>
+    </div>
+
+    {# ============================================================ tema motoru #}
+    <section id="tema" class="card card-body flex scroll-mt-28 flex-col gap-5">
+      <div>
+        <h2 class="h3">Tema motoru</h2>
+        <p class="mt-1 text-sm text-ink-2">Profilin <code class="code">site.config.js</code> dosyasında <code class="code">panel.theme</code>; derlemede <code class="code">&lt;html data-layout data-nav data-accent data-style&gt;</code> olur (yoğunluk <code class="code">panel.density</code>). Burada canlı değişir.</p>
+      </div>
+      <div class="grid gap-5 lg:grid-cols-2">
+        <div class="flex flex-col gap-2">
+          <span class="field-label">Düzen</span>
+          <div class="pn-tabs w-fit" role="tablist" aria-label="Düzen">
+            <button type="button" role="tab" class="pn-tab" :aria-selected="theme.layout === 'sidebar'" @click="setTheme({ layout: 'sidebar' })"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-layout"/></svg> Sol menü</button>
+            <button type="button" role="tab" class="pn-tab" :aria-selected="theme.layout === 'launcher'" @click="setTheme({ layout: 'launcher' })"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-apps"/></svg> Başlatıcı</button>
+          </div>
+          <p class="text-xs text-muted">Sol menü geniş ekranda sabittir; telefonda menü düğmesi ve alt menü olarak kalır.</p>
+        </div>
+        <div class="flex flex-col gap-2">
+          <span class="field-label">Menünün zemini</span>
+          <div class="pn-tabs w-fit" role="tablist" aria-label="Menünün zemini">
+            <button type="button" role="tab" class="pn-tab" :aria-selected="theme.nav === 'light'" @click="setTheme({ nav: 'light' })"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sun"/></svg> Açık</button>
+            <button type="button" role="tab" class="pn-tab" :aria-selected="theme.nav === 'navy'" @click="setTheme({ nav: 'navy' })"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-moon"/></svg> Lacivert</button>
+          </div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <span class="field-label">Vurgu rengi</span>
+          <div class="km-color" role="radiogroup" aria-label="Vurgu rengi">
+            <template x-for="a in accents" :key="a.key">
+              <button type="button" class="km-color-swatch" role="radio" :aria-checked="String(theme.accent === a.key)" :style="{ '--sw': a.hex }" @click="setTheme({ accent: a.key })" :title="a.key" :aria-label="a.key"></button>
+            </template>
+            <label class="km-color-custom" :class="theme.accent.startsWith('#') && 'is-on'" title="Özel renk">
+              <input type="color" class="sr-only" :value="theme.accent.startsWith('#') ? theme.accent : '#0F766E'" @input="setTheme({ accent: $event.target.value })" aria-label="Özel renk">
+              <span class="km-color-swatch" :style="theme.accent.startsWith('#') ? { '--sw': theme.accent } : {}" aria-hidden="true"><svg class="icon icon-sm" x-show="!theme.accent.startsWith('#')" aria-hidden="true"><use href="#i-plus"/></svg></span>
+            </label>
+          </div>
+          <p class="text-xs text-muted">Ana renk, açık zemin ve koyu yazı tek renkten türer (açık ve koyu temada ayrı oranla).</p>
+        </div>
+        <div class="flex flex-col gap-2">
+          <span class="field-label">Görünüm</span>
+          <div class="pn-tabs w-fit" role="tablist" aria-label="Görünüm">
+            <button type="button" role="tab" class="pn-tab" :aria-selected="theme.style === 'default'" @click="setTheme({ style: 'default' })">Varsayılan</button>
+            <button type="button" role="tab" class="pn-tab" :aria-selected="theme.style === 'clean'" @click="setTheme({ style: 'clean' })" data-testid="ui-style-clean">Sade</button>
+          </div>
+          <p class="text-xs text-muted">Sade: kartın başlığı açık zeminli şerit, menüde tam boy satırlar, düz sayfa başlığı. Sık yoğunlukla eski masaüstü panellerinin düzeni.</p>
+        </div>
+        <div class="flex flex-col gap-2">
+          <span class="field-label">Yoğunluk</span>
+          <div class="pn-tabs w-fit" role="tablist" aria-label="Yoğunluk">
+            <button type="button" role="tab" class="pn-tab" :aria-selected="density === 'comfortable'" @click="setDensity('comfortable')">Rahat</button>
+            <button type="button" role="tab" class="pn-tab" :aria-selected="density === 'compact'" @click="setDensity('compact')">Sık</button>
+          </div>
+        </div>
+      </div>
+      <pre class="code overflow-x-auto rounded-control bg-surface-subtle p-3 text-xs" x-text="themeSnippet"></pre>
+    </section>
+
+    {# ============================================================ sekmeler #}
+    <section id="sekmeler" class="flex scroll-mt-28 flex-col gap-4">
+      <h2 class="h3">Sekmeler <span class="text-sm font-normal text-muted">(kmTabs: kutulu, simgeli; taşınca oklar, ← → ile gezinme, <code class="code">?rapor=</code> adrese bağlı)</span></h2>
+      <div class="card overflow-hidden" x-data="kmTabs({ value: 'genel', param: 'rapor' })">
+        <div class="pn-tabs-scroll px-2 pt-2">
+          <button type="button" class="pn-tabs-arrow" x-show="overflow" :disabled="!canStart" @click="scroll(-1)" tabindex="-1" aria-hidden="true"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+          <div class="pn-tabs pn-tabs-boxed" role="tablist" aria-label="Raporlar" x-ref="tablist" @keydown="key($event)" @scroll.passive="measure()">
+            <template x-for="tab in [['genel', 'Genel Bakış', 'bar-chart'], ['cumartesi', 'Cumartesi', 'calendar'], ['pazar', 'Pazar', 'calendar'], ['haftaici', 'Hafta içi', 'list'], ['grup', 'Grup Bazlı', 'users'], ['ozel', 'Özel Günler', 'star'], ['denetim', 'Tutarlılık', 'shield-check']]" :key="tab[0]">
+              <button type="button" role="tab" class="pn-tab" :data-tab="tab[0]" :aria-selected="is(tab[0])" :tabindex="is(tab[0]) ? 0 : -1" @click="select(tab[0])">
+                <svg class="icon icon-sm" aria-hidden="true"><use :href="'#i-' + tab[2]"/></svg><span x-text="tab[1]"></span>
+              </button>
+            </template>
+          </div>
+          <button type="button" class="pn-tabs-arrow" x-show="overflow" :disabled="!canEnd" @click="scroll(1)" tabindex="-1" aria-hidden="true"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+        </div>
+        <div class="p-5 text-sm text-ink-2" role="tabpanel">Açık sekme: <strong class="text-ink" x-text="active"></strong>. Pencereyi daraltınca iki yanda oklar çıkar.</div>
+      </div>
+      <div class="pn-tabs w-fit" role="tablist" aria-label="Hap sekmeler" x-data="{ t: 'hepsi' }">
+        <button type="button" role="tab" class="pn-tab" :aria-selected="t === 'hepsi'" @click="t = 'hepsi'">Hepsi <span>16</span></button>
+        <button type="button" role="tab" class="pn-tab" :aria-selected="t === 'kuzey'" @click="t = 'kuzey'">Kuzey <span>8</span></button>
+        <button type="button" role="tab" class="pn-tab" :aria-selected="t === 'guney'" @click="t = 'guney'">Güney <span>8</span></button>
+      </div>
+    </section>
+
+    {# ============================================================ pano kartları #}
+    <section id="kartlar" class="flex scroll-mt-28 flex-col gap-4">
+      <h2 class="h3">Pano kartları <span class="text-sm font-normal text-muted">(app'te Genel bakış kartı olur: paketin <code class="code">widgets()</code>'ı; sürükle, boyutla, gizle)</span></h2>
+      <div class="grid gap-4 md:grid-cols-3">
+        <template x-for="spot in spots" :key="spot.date">
+          <div class="card">
+            <div class="card-header"><h3 class="card-title flex items-center gap-2"><svg class="icon text-primary" aria-hidden="true"><use href="#i-calendar"/></svg><span x-text="spot.title"></span></h3><span class="text-xs text-muted" x-text="fmt.date(spot.date)"></span></div>
+            <ul class="flex flex-col gap-2 p-4 pt-0">
+              <template x-for="row in spot.list" :key="row.region">
+                <li class="rounded-control border border-line px-3 py-2.5">
+                  <span class="block text-[0.6875rem] font-semibold tracking-wider text-muted uppercase" x-text="row.region"></span>
+                  <span class="block font-semibold text-primary" x-text="row.pharmacy?.name || '—'"></span>
+                  <a class="text-sm text-ink-2 hover:text-ink" :href="'tel:' + (row.pharmacy?.phone || '').replace(/\D/g, '')" x-text="row.pharmacy?.phone"></a>
+                </li>
+              </template>
+            </ul>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    {# ============================================================ kuş bakışı #}
+    <section id="kusbakisi" class="flex scroll-mt-28 flex-col gap-4">
+      <h2 class="h3">Kuş bakışı <span class="text-sm font-normal text-muted">(kmHeatmap: gün × hafta; hücre kaydın rengiyle ya da değer düzeyiyle)</span></h2>
+      <div class="card">
+        <div class="card-header flex-wrap gap-2">
+          <h3 class="card-title">Kuş bakışı görünüm</h3>
+          <div class="ms-auto flex flex-wrap items-center gap-2">
+            <label class="flex items-center gap-2 text-sm text-ink-2"><input type="checkbox" class="h-4.5 w-4.5 accent-primary" x-model="hmOwnColor"> Eczanenin rengi</label>
+            <select class="input min-h-10 w-28 py-0 text-sm" x-model="hmYear" aria-label="Yıl"><option>2026</option><option>2027</option></select>
+            <select class="input min-h-10 w-48 py-0 text-sm" x-model.number="hmPharmacy" aria-label="Eczane">
+              <template x-for="p in pharmacies" :key="p.id"><option :value="p.id" x-text="p.name" :selected="p.id === hmPharmacy"></option></template>
+            </select>
+          </div>
+        </div>
+        <div class="p-5 pt-0" x-data="kmHeatmap(() => heatmap)" @heatmap-select="picked = $event.detail.cell">{% include "ui/heatmap/heatmap.html" %}</div>
+        <p class="px-5 pb-4 text-sm text-ink-2" x-show="picked" x-cloak>Seçilen gün: <strong class="text-ink" x-text="picked && fmt.date(picked.date)"></strong> <span x-text="picked?.item?.title || ''"></span></p>
+      </div>
+      <div class="card card-body flex flex-col gap-3">
+        <h3 class="card-title">Düzeyli görünüm <span class="text-sm font-normal text-muted">(son 53 hafta; değer en büyüğe oranla 4 düzey, açıklamalı)</span></h3>
+        <div x-data="kmHeatmap(activity)">{% include "ui/heatmap/heatmap.html" %}</div>
+      </div>
+    </section>
+
+    {# ============================================================ yıl-ay takvimi #}
+    <section id="takvim" class="flex scroll-mt-28 flex-col gap-4">
+      <h2 class="h3">Yıl-ay takvimi <span class="text-sm font-normal text-muted">(kmCalendar: <code class="code">variant: 'dots'</code>, <code class="code">aside: 'months'</code>, <code class="code">panel: true</code>; nokta kaydın rengi)</span></h2>
+      <div x-data="kmCalendar(calendar)">{% include "ui/calendar/calendar.html" %}</div>
+    </section>
+
+    {# ============================================================ tablo #}
+    <section id="tablo" class="flex scroll-mt-28 flex-col gap-4">
+      <h2 class="h3">Tablo <span class="text-sm font-normal text-muted">(kmGrid: tarih × bölge listesi; Görünüm menüsünde kart görünümü, tümünü göster, tam ekran, yazdır, CSV)</span></h2>
+      <div x-data="kmGrid(grid)">{% include "ui/grid/grid.html" %}</div>
+    </section>
+
+    {# ============================================================ kural listesi #}
+    <section id="kurallar" class="flex scroll-mt-28 flex-col gap-4">
+      <h2 class="h3">Kural listesi <span class="text-sm font-normal text-muted">(kmSortList: tutamaktan sürükle ya da ↑ ↓; harf, ad, anahtar)</span></h2>
+      <div class="grid gap-5 lg:grid-cols-2">
+        <div class="card card-body flex flex-col gap-3">
+          <p class="field-label">Kurallar <span class="font-normal text-muted">(sıra sonucu değiştirir)</span></p>
+          <div x-data="kmSortList({ items: rules })">{% include "ui/sort-list/sort-list.html" %}</div>
+          <p class="text-sm text-ink-2">Seçilenler sırasıyla: <code class="code" x-text="ruleKeys || '—'"></code></p>
+        </div>
+        <div class="flex flex-col gap-5">
+          {# ---------------------------------------------- satır tekrarlayıcı #}
+          <div id="tekrar" class="card card-body flex scroll-mt-28 flex-col gap-4">
+            <h3 class="card-title">Kuralın ayarları <span class="text-sm font-normal text-muted">(kmRepeater: "daha fazla ekle", satırı çıkar)</span></h3>
+            <div class="flex flex-col gap-2">
+              <p class="text-sm font-semibold text-ink">G · Aynı gün nöbetçi olmasın <span class="badge badge-neutral ms-1" x-show="!isOn('G')">kural kapalı</span></p>
+              <div class="km-rep" x-data="kmRepeater({ rows: pairs, blank: () => ({ a: '', b: '' }) })">
+                <template x-for="(row, i) in rows" :key="i">
+                  <div class="km-rep-row">
+                    <select class="input" x-model="row.a" aria-label="Birinci eczane"><option value="">Eczane seçin</option><template x-for="p in pharmacies" :key="p.id"><option :value="String(p.id)" x-text="p.name" :selected="String(p.id) === row.a"></option></template></select>
+                    <select class="input" x-model="row.b" aria-label="İkinci eczane"><option value="">Eczane seçin</option><template x-for="p in pharmacies" :key="p.id"><option :value="String(p.id)" x-text="p.name" :selected="String(p.id) === row.b"></option></template></select>
+                    <button type="button" class="km-rep-remove" @click="remove(i)">Çıkar</button>
+                  </div>
+                </template>
+                <button type="button" class="km-rep-add" @click="add()"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> Daha fazla eczane çifti ekle</button>
+              </div>
+            </div>
+            <div class="flex flex-col gap-2">
+              <p class="text-sm font-semibold text-ink">H · Belirli tarihlerde nöbet tutmasın</p>
+              <div class="km-rep" x-data="kmRepeater({ rows: ranges, blank: () => ({ pharmacy: '', from: '', to: '' }) })">
+                <template x-for="(row, i) in rows" :key="i">
+                  <div class="km-rep-row">
+                    <select class="input" x-model="row.pharmacy" aria-label="Eczane"><option value="">Eczane seçin</option><template x-for="p in pharmacies" :key="p.id"><option :value="String(p.id)" x-text="p.name" :selected="String(p.id) === row.pharmacy"></option></template></select>
+                    <input type="date" class="input" x-model="row.from" aria-label="Başlangıç">
+                    <input type="date" class="input" x-model="row.to" aria-label="Bitiş">
+                    <button type="button" class="km-rep-remove" @click="remove(i)">Çıkar</button>
+                  </div>
+                </template>
+                <button type="button" class="km-rep-add" @click="add()"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> Daha fazla aralık ekle</button>
+              </div>
+            </div>
+            <div class="flex flex-col gap-2">
+              <p class="text-sm font-semibold text-ink">K · Cumartesi gündüz nöbetçi sayısı</p>
+              <template x-for="r in regions" :key="r.key">
+                <label class="flex items-center justify-between gap-3 text-sm"><span x-text="r.label"></span><input type="number" min="0" max="5" class="input w-24" x-model.number="saturday[r.key]"></label>
+              </template>
+            </div>
+          </div>
+
+          {# ---------------------------------------------- günlük paneli #}
+          <div id="gunluk" class="flex scroll-mt-28 flex-col gap-3">
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="card-title">Günlük paneli <span class="text-sm font-normal text-muted">(kmLog: "Terminal")</span></h3>
+              <button type="button" class="btn btn-primary btn-sm" @click="runDemo()" :disabled="running"><svg class="icon icon-sm" :class="running && 'animate-spin'" aria-hidden="true"><use :href="running ? '#i-loader' : '#i-zap'"/></svg> Önizle</button>
+            </div>
+            <div x-data="kmLog({ title: 'Terminal', name: 'dongu', empty: 'Önizle düğmesi motorun kaydını buraya yazar.' })">{% include "ui/log/log.html" %}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {# ============================================================ renk seçici #}
+    <section id="renk" class="card card-body flex scroll-mt-28 flex-col gap-3">
+      <h2 class="h3">Renk seçici <span class="text-sm font-normal text-muted">(kmColor: hazır renkler ve özel renk; takvimin noktası ve kuş bakışının hücresi bu rengi kullanır)</span></h2>
+      <div x-data="kmColor({ allowEmpty: true })" x-modelable="value" x-model="color">{% include "ui/color/color.html" %}</div>
+      <p class="flex items-center gap-2 text-sm text-ink-2">Seçilen: <span class="km-cal-dot h-3 w-3" :style="{ '--c': color || 'transparent' }"></span><code class="code" x-text="color || 'renk yok'"></code></p>
+    </section>
+  </main>
+</div>
+
+{% include "shell/overlays.html" %}
+<script type="module" src="{{ page.script }}"></script>
+</body>
+</html>

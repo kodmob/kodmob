@@ -25,10 +25,12 @@ import { kmChart } from '@/ui/chart/chart.js';
 import { kmCalendar } from '@/ui/calendar/calendar.js';
 import { kmAttachments } from '@/ui/attachments/attachments.js';
 import { kmMap } from '@/ui/map/map.js';
+import { kmAddress } from '@/ui/address/address.js';
 import { kmDensity } from '@/ui/theme/density.js';
 import { kmPanelLanguagePicker } from '@/panel/panel-languages.js';
 import { createSdk } from '@/shell/sdk.js';
 import { i18nPlugin } from '@/shell/i18n.js';
+import { registerWorkUi } from '@/ui/work-ui.js';
 
 Alpine.plugin(collapse);
 // Arayüz sözlüğü (K24): x-t="anahtar", x-t:aria-label="anahtar", $t('anahtar', { … }) (shell/i18n.js).
@@ -51,7 +53,9 @@ Alpine.store('media', createMediaStore());
 registerUi(Alpine);
 // Grafik, takvim, dosya ekleri ve harita her sayfada (modüllerin sayfaları dahil): `x-data="kmChart(cfg)"` vb.
 // Harita kütüphanesi (Leaflet) ve dönüşüm (proj4) ilk kullanımda yüklenir.
-Object.entries({ kmPanel, kmNotifications, kmSearch, kmChart, kmCalendar, kmAttachments, kmMap, kmDensity, kmPanelLanguagePicker }).forEach(([name, factory]) => Alpine.data(name, factory));
+Object.entries({ kmPanel, kmNotifications, kmSearch, kmChart, kmCalendar, kmAttachments, kmMap, kmAddress, kmDensity, kmPanelLanguagePicker }).forEach(([name, factory]) => Alpine.data(name, factory));
+// İş bileşenleri (tema motoru: sekmeler, ısı haritası, sıralanabilir liste, satır tekrarlayıcı, günlük, renk).
+registerWorkUi(Alpine);
 
 // Modüllerin panel SDK'sı (/panel/sdk.js bunları dışa açar; docs/arac-paketi.md). Sürüm sözleşmedir: araç eklenebilir,
 // kaldırma ya da imza değişikliği VERSION'u artırır. `pt` (6.0 öncesinin metin çevirisi) uyumluluk için kalır: panelin

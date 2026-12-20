@@ -6,6 +6,128 @@ yapılacaklar **Yükseltme** başlığında. Sürüm numarası `kodmob-frontend/
 
 ## Yayımlanmamış
 
+## 1.7.0 — 2026-12-20
+
+### Eklendi
+
+- **Adresler:** Türkiye il › ilçe › mahalle › cadde / sokak altyapısı (çatının modülü, kapatılamaz). 81 il, 970 ilçe
+  ve ~48 bin mahalle sıkıştırılmış dosya olarak çatıyla gelir (veritabanına yazılmaz, il başına önbellekte); her ilçede
+  **Merkez** mahallesi, her mahallede **Merkez Caddesi** varsayılan seçilir. Site kendi mahalle ve sokaklarını
+  yönetimdeki yeni **Adresler** sayfasından ekler ya da CSV ile içe aktarır (`il;ilce;mahalle;sokak`, .csv.gz de);
+  dışa aktarma, yedek ve Aktarım'a girer. Büyük dosya için `php artisan kodmob:addresses import|export`. Yetki
+  `km_manage_addresses` (Yönetici, Editör).
+- **Adres seçici:** paketin panel / app sayfası `import { address } from 'kodmob'` ile `address.mount(öğe, { value,
+  levels, fixed, onChange })`, site bloğu `/sdk/site.js`'in `address`'i. Herkese açık listeler `GET
+  /api/v1/addresses/…` (yalnızca okuma, tarayıcı önbelleğe alır); sunucuda `Addresses::normalize()` / `format()`.
+  Şablonda bileşen `x-data="kmAddress({ value, onChange })"` (panel ve app); ayarda `format: 'district'` (tam sayı,
+  ilçe kimliği) il ve ilçe seçicisiyle çizilir.
+
+### Düzeltildi
+
+- **Paketin blokları ve hata mesajları iki dilde:** `kodmob:messages --packages` paketin `blocks/*/block.json`'undaki
+  adı, açıklamayı ve alanları (etiket, ipucu, seçenekler), site sayfası bölgelerinin adını ve `Schema::fail` /
+  `ValidationException::fields`'e giden dizinin (adı `$errors` olmasa da) mesajlarını paketin kataloğuna alır. Sayfa
+  düzenleyici paket bloğunu kişinin dilinde gösterir. Kodmob'un paketlerinde eksik İngilizceler dolduruldu.
+
+## 1.6.0 — 2026-12-19
+
+### Eklendi
+
+- **Sade görünüm:** kabuk temasına `style: 'clean'` (profilin `panel.theme`'i). Kartın başlığı açık vurgu zeminli
+  şerit ve adı vurgu renginde, kartlar gölgesiz ve küçük köşeli, selamlama bandı düz sayfa başlığı, sayı kartları
+  sıkı, Genel bakış'ta kartlar üstten hizalı; sol menüde tam boy satırlar ve bölüm çizgileri. `density: 'compact'` ile
+  eski masaüstü panellerinin düzeni. Vitrinde (`/_ui/app/`) Tema motoru › Görünüm.
+- **App'in Genel bakış'ı bloklarla:** sayfa düzenleyicide yeni sayfa **App › Genel bakış** (bölge `app.overview`).
+  App kartları kendiliğinden **veri bloğu** (`widget.<anahtar>`, kategori Veri); yanlarına **pano blokları**
+  (`scope: "panel"`: metin, sık sorulanlar, bağlantı kartı) eklenir. Her bloğun genişliği (Dar / Orta / Geniş) ve
+  **görünürlüğü** (varsayılan herkes; seçilen rollere daraltılır) seçilir. Bölge yayımlanınca app onu gösterir,
+  yayımlanmadıkça eski kart düzeni sürer. App'te yetkili kişiye "Panoyu düzenle" bağlantısı.
+  `GET /admin/dashboard?surface=app` yanıtına `zone`, önizleme için `preview` parametresi.
+- **Site SDK'sında harita:** `map(öğe, { center, zoom, points })` (`/sdk/site.js`): paketin site bloğu ya da sayfası
+  haritada nokta gösterir (ikon setinden pin, açılır pencerede ad, açıklama, bağlantı). Leaflet ve stili ilk çağrıda
+  iner, sitenin açılışına yük bindirmez; altlık Harita paketinden.
+
+## 1.5.0 — 2026-12-19
+
+### Eklendi
+
+- **Paketin betiğinde dil:** panel SDK'sında `t('a.b', { ad })`. Paketin sözlüğündeki `client` dalı (`i18n/<dil>.json`)
+  derleyiciyle app şablonuna sayfanın dilinde gömülür (dilde olmayan anahtar Türkçesinden); `t` önce ona, sonra
+  çatının metinlerine bakar. `t`'yi `kodmob`'dan alan betiğin anahtarı `client` dalında her dilde olmalı, yoksa
+  `npm run module:build` durur. Betiğin üst düzeyinde değil bileşenin içinde çağrılır.
+- **Sıradaki adımlar ve Sağlık bağlantısı yönetimin dışına:** modülün adımı (`ProvidesSteps`) ve sağlık bölümünün
+  bağlantısı `route` yerine `url` verebilir (ör. paketin app sayfası, `AppUrl::to(…)`); kartlardaki gibi.
+- **Haritada pin işaretçisi:** `kmMap`'in `addGeoJSON`'ında nokta nesnesi `_icon` (ikon setinden ad) verirse ya da
+  katman `icon` seçeneğiyle eklenirse yuvarlak nokta yerine renkli damla pin çizilir (rengi `_color`, yoksa katmanın);
+  ad ve renk doğrulanır. İkon setine konum türleri için `hospital`, `building`, `pill`, `plus-square`, `heart`, `flag`.
+
+## 1.4.1 — 2026-12-19
+
+### Düzeltildi
+
+- **Paketin app sayfalarının stili:** yönetimin ve app'in stil derlemesi kurulu paketlerin `app/` şablonlarını da
+  tarar (yalnızca `panel/`'i tarıyordu): app sayfasında yalnızca paketin kullandığı Tailwind sınıfları projenin
+  derlemesinde üretilir.
+
+## 1.4.0 — 2026-12-19
+
+### Eklendi
+
+- **App sayfasında çatının bileşenleri:** paketin app sayfası yönetim sayfasıyla aynı yükleyiciden geçer: tablo
+  (`kmGrid`) hazır, şablondaki `<!--km:grid-->`, `<!--km:calendar-->`, `<!--km:attachments-->` ve iş bileşenlerinin
+  işaretleri açılır.
+- **Modül derleyicisi app sayfalarını derler:** `app/src/<betik>.js` → `app/<betik>.js` (panel SDK'sı; paylaşılan betik
+  bir kez), `app/src/<şablon>.njk` → `app/<şablon>.<dil>.html` sözlüğün her dili için (`t()`, `locale`; dilde olmayan
+  anahtar Türkçesinden).
+
+## 1.3.1 — 2026-12-18
+
+### Düzeltildi
+
+- **Sol menü düzeninde yönetimin menüsü:** sayfalar üç sütunlu döşeme olarak kalıyor, adlar kesiliyordu (ızgaranın
+  yardımcı sınıfı tema kuralını eziyordu); artık tek sütun satır. Yönetimde proje seçici adı gösterdiği için üstteki ad
+  tekrar etmez.
+
+## 1.3.0 — 2026-12-18
+
+### Eklendi
+
+- **Kabuğun teması:** profilde `panel.theme` (`layout: 'sidebar'` geniş ekranda sabit sol menü, `nav: 'navy'` lacivert
+  menü, `accent` hazır vurgu rengi ya da `#rrggbb`); yönetim ve app aynı kabuk. Sayfa başlığı bileşeni (`pn-pagehead`),
+  taşınca oklu kutulu sekmeler (`kmTabs`, adrese bağlanabilir).
+- **İş bileşenleri:** kuş bakışı (`kmHeatmap`, gün × hafta; hücre kaydın rengiyle ya da değer düzeyiyle), sürüklenir
+  açık / kapalı liste (`kmSortList`), satır tekrarlayıcı (`kmRepeater`), günlük paneli (`kmLog`), renk seçici
+  (`kmColor`). App ve yönetim sayfalarında kayıtlı; paket şablonunda `<!--km:heatmap|sortlist|log|color-->`.
+- **Takvim:** `kmCalendar`'a noktalı görünüm (`variant: 'dots'`, nokta kaydın rengi), yıl-ay paneli (`aside: 'months'`)
+  ve seçilen günün listesi (`panel: true`); ay ve gün adları arayüzün dilinde.
+- **Tablo:** `kmGrid`'in Görünüm menüsüne kart görünümü (kişi başına saklanır), tümünü göster (1000 kayda kadar,
+  sayfalama gizlenir; `showAll: false` kapatır), tam ekran ve yazdır (yalnızca tablo, tüm kayıtlarla; `printTitle`).
+- **App menüsünde başlık:** paketin app sayfasına `group` (metin ya da dil → metin); paketin bölümleri menüde bu
+  başlığın altında toplanır, başlık varsa çatının sondaki bölümleri "Diğer" altında.
+- **App bileşen vitrini:** geliştirme derlemesinde `/_ui/app/` (sol menü, tema canlı değişir, bütün yeni bileşenler).
+
+## 1.2.0 — 2026-12-17
+
+### Düzeltildi
+
+- **Yönetim canlıda 404:** `kodmob-frontend/public/.htaccess` projenindir, güncelleme yenilemez; 6.0'dan önce kurulan
+  projelerde eski kopya kalınca `/yonetim/` (ve `/manage/`) canlıda 404 veriyordu (yerel sunucu `.htaccess` kullanmadığı
+  için görünmüyordu). Paketleyici artık eski kopyada durur; sunucu denetimi (kurulum adresi, Sistem Sağlığı › Kurulum)
+  "Yönetim adresi" hatası verir.
+- **Kurulum adresinin panel bağlantısı:** 5.x'in `/panel/`'i yerine yönetimin kökü (`/yonetim/` ya da `/manage/`),
+  kurulumun açıldığı alan adında.
+
+### Eklendi
+
+- **Temiz kurulum (kurulum adresi):** kurulmuş siteyi baştan kurar; önce bütün verinin yedeği, sonra veritabanı
+  baştan, isteğe bağlı yüklenen görseller silinir; onay için alan adı yazılır. Ardından ilk kurulum formu (yönetici ve
+  paketle gelen içerik). Ayrıntı: [06 Yayın › Temiz kurulum](docs/gelistirici/06-yayin.md#temiz-kurulum).
+
+### Yükseltme
+
+- `kodmob-frontend/public/.htaccess` 6.0'dan önceki kopyaysa (`RewriteRule ^panel/…` var, `^(yonetim|manage)/…` yok)
+  paket üretilmez: çatının kopyasını alın, projeye özel satırları ona taşıyın.
+
 ## 1.1.1 — 2026-12-14
 
 ### Düzeltildi

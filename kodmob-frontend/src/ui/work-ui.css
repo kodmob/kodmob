@@ -1,0 +1,61 @@
+/*
+ * İş bileşenlerinin küçükleri (tema motoru; ui/work-ui.js): sıralanabilir anahtar listesi (kmSortList), satır
+ * tekrarlayıcı (kmRepeater), günlük paneli (kmLog), renk seçici (kmColor). Isı haritası kendi dosyasında (heatmap/).
+ */
+@layer components {
+  /* ---------------------------------------------------------------- kmSortList */
+  .km-sort { @apply flex flex-col gap-1.5 rounded-card border border-dashed border-line-strong p-2; }
+  .km-sort-row {
+    @apply flex min-h-12 items-center gap-2.5 rounded-control border border-line bg-surface py-1.5 ps-1.5 pe-3 transition-[border-color,box-shadow,opacity];
+  }
+  .km-sort-row.is-on { @apply border-primary/40; }
+  .km-sort-row.is-dragging { @apply opacity-50; }
+  .km-sort-row.is-over { @apply border-primary shadow-[0_-2px_0_var(--color-primary)]; }
+  .km-sort-handle { @apply grid h-9 w-7 shrink-0 cursor-grab place-items-center rounded-md text-muted hover:bg-surface-subtle hover:text-ink active:cursor-grabbing; }
+  .km-sort-code { @apply grid h-7 min-w-7 shrink-0 place-items-center rounded-md bg-surface-subtle px-1.5 font-mono text-xs font-bold text-ink-2; }
+  .km-sort-row.is-on .km-sort-code { @apply bg-primary-soft text-primary-ink; }
+  .km-sort-label { @apply min-w-0 flex-1 text-sm font-medium text-ink; }
+  .km-sort-hint { @apply mt-0.5 block text-xs font-normal text-muted; }
+
+  /* ---------------------------------------------------------------- kmRepeater */
+  .km-rep { @apply flex flex-col gap-2; }
+  .km-rep-row { @apply grid items-center gap-2; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)) auto; }
+  .km-rep-remove { @apply inline-flex h-11 items-center justify-center gap-1.5 rounded-control border border-line bg-surface px-4 text-sm font-medium text-primary transition-colors hover:border-primary hover:bg-primary-soft disabled:pointer-events-none disabled:opacity-40; }
+  .km-rep-add {
+    @apply flex min-h-11 w-full items-center justify-center gap-2 rounded-control border border-dashed border-line-strong text-sm font-medium text-primary transition-colors hover:border-primary hover:bg-primary-soft disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  /* ---------------------------------------------------------------- kmLog (koyu; temadan bağımsız) */
+  .km-log { @apply flex flex-col overflow-hidden rounded-card border border-[#1E293B] bg-[#0B1220] text-[#CBD5E1] shadow-pop; }
+  .km-log-head { @apply flex items-center gap-2 border-b border-white/10 px-3 py-2 text-xs; }
+  .km-log-lights { @apply me-1 flex gap-1.5; }
+  .km-log-lights i { @apply block h-2.5 w-2.5 rounded-full bg-[#F87171]; }
+  .km-log-lights i:nth-child(2) { @apply bg-[#FBBF24]; }
+  .km-log-lights i:nth-child(3) { @apply bg-[#34D399]; }
+  .km-log-title { @apply font-semibold text-white; }
+  .km-log-count { @apply rounded-full bg-white/10 px-1.5 text-[0.6875rem] text-white/70; }
+  .km-log-btn { @apply ms-auto flex h-7 items-center gap-1.5 rounded-md px-2 text-white/75 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40; }
+  .km-log-btn + .km-log-btn { @apply ms-0; }
+  .km-log-body { @apply m-0 max-h-80 min-h-32 list-none overflow-y-auto p-3 font-mono text-[0.78125rem] leading-relaxed; scrollbar-width: thin; }
+  .km-log-line { @apply flex gap-3 whitespace-pre-wrap break-words; }
+  .km-log-time { @apply shrink-0 text-white/40 tabular-nums; }
+  .km-log-line.is-success { @apply text-[#6EE7B7]; }
+  .km-log-line.is-warn { @apply text-[#FCD34D]; }
+  .km-log-line.is-error { @apply text-[#FCA5A5]; }
+  .km-log-line.is-muted { @apply text-white/45; }
+  .km-log-empty { @apply text-white/40; }
+
+  /* ---------------------------------------------------------------- kmColor */
+  .km-color { @apply flex flex-wrap items-center gap-2; }
+  .km-color-swatch {
+    @apply relative grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full border border-black/10 text-ink-2 transition-transform outline-offset-2 hover:scale-110;
+    background: var(--sw, var(--color-surface-subtle));
+  }
+  .km-color-swatch[aria-checked="true"] { @apply outline-2 outline-ink; }
+  .km-color-swatch[aria-checked="true"]::after { content: ""; @apply h-2.5 w-2.5 rounded-full bg-white shadow; }
+  .km-color-swatch.is-empty { background: repeating-linear-gradient(135deg, var(--color-surface) 0 4px, var(--color-line) 4px 6px); }
+  .km-color-custom { @apply relative cursor-pointer; }
+  .km-color-custom .km-color-swatch { @apply border-dashed border-line-strong; }
+  .km-color-custom.is-on .km-color-swatch { @apply border-solid outline-2 outline-ink; }
+  .km-color-custom:has(input:focus-visible) .km-color-swatch { @apply ring-4 ring-primary/25; }
+}

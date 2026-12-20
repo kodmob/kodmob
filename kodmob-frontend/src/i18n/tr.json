@@ -424,6 +424,28 @@
       "filterLabel": "Kategori",
       "empty": "Bu dilde henüz yazı yok.",
       "rss": "RSS ile takip et"
+    },
+    "panelText": {
+      "title": "Kullanım",
+      "body": "<ol><li>Önce tanımları girin.</li><li>Sonra kayıtları ekleyin.</li><li>Takvimden ilerleyişi izleyin.</li></ol>"
+    },
+    "panelFaq": {
+      "title": "Sık sorulanlar",
+      "items": [
+        {
+          "q": "Bu panelde neler yapılır?",
+          "a": "Soldaki menüden ilgili sayfaya geçin; her sayfanın başında ne işe yaradığı yazar."
+        },
+        {
+          "q": "Yardım için kime yazarım?",
+          "a": "Hesabım sayfasındaki iletişim bilgilerinden yöneticinize ulaşın."
+        }
+      ]
+    },
+    "panelLink": {
+      "title": "Kısayol",
+      "text": "Sık kullanılan sayfaya buradan geçin.",
+      "button": "Git"
     }
   },
   "legal": {

@@ -57,6 +57,8 @@ export const PAGES = [
     page('legal', 'legal', t('pages.legal'), 'file-check', 'base', 'km_manage_legal'),
     // Duyurular (6.0, K39): sistemin yayını; app'te herkese açılır pencereyle.
     page('announcements', 'announcements', t('pages.announcements'), 'megaphone', 'base', 'km_manage_announcements'),
+    // Adresler (1.7): sitenin mahalle ve cadde / sokakları; il, ilçe, mahalle çatıyla hazır gelir.
+    page('addresses', 'addresses', t('pages.addresses'), 'map-pin', 'base', 'km_manage_addresses'),
     // Araçlar (isteğe bağlı modüller; kapalıysa yetkisi yok, menüde görünmez). Jarvis üst bardaki düğmeden açılır.
     page('jarvis', 'jarvis', t('pages.jarvis'), 'sparkles', 'project', 'km_use_jarvis', { menu: false }),
     // Proje modüllerinin sonunda: Araç Pazarı'nın Keşfet sekmesi.
@@ -120,7 +122,7 @@ export const SECTIONS = [
 /** Sayfanın bölümü; içerik türleri ve projenin özel sayfaları (yazmazsa) İçerik'te. */
 const SECTION_OF = {
     overview: 'overview',
-    'site-pages': 'content', builder: 'content', media: 'content', announcements: 'content',
+    'site-pages': 'content', builder: 'content', media: 'content', announcements: 'content', addresses: 'content',
     seo: 'growth', languages: 'growth', texts: 'growth',
     legal: 'settings', 'project-settings': 'settings', 'system-settings': 'settings', users: 'settings', health: 'settings',
     tools: 'settings', developers: 'settings', history: 'settings', roles: 'settings', security: 'settings', sites: 'settings',

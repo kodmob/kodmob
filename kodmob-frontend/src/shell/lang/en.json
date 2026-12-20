@@ -82,7 +82,8 @@
     "notifications": "Notifications",
     "guide": "User guide",
     "notFound": "Page not found",
-    "announcements": "Announcements"
+    "announcements": "Announcements",
+    "addresses": "Addresses"
   },
   "groups": {
     "base": "Core",
@@ -285,7 +286,17 @@
     "exported": {
       "one": "{n} record downloaded as CSV.",
       "other": "{n} records downloaded as CSV."
-    }
+    },
+    "cardView": "Card view",
+    "showAll": "Show all",
+    "allShown": {
+      "one": "All {n} record",
+      "other": "All {n} records"
+    },
+    "allCapped": "First {shown} of {total} records",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
+    "print": "Print"
   },
   "records": {
     "cannotDelete": "{name} can't be deleted",
@@ -500,6 +511,7 @@
     "noRecords": "No records.",
     "doneItem": "{title} (done)",
     "editCards": "Edit cards",
+    "editZone": "Edit dashboard",
     "size": {
       "sm": "Small",
       "md": "Medium",
@@ -2394,6 +2406,9 @@
     "duplicateShortcut": "Duplicate (Ctrl+D)",
     "duplicate": "Duplicate",
     "toggleHidden": "Hide or show",
+    "visibility": "Visibility",
+    "visibleAll": "Everyone sees it. Pick roles to show it only to them.",
+    "visibleRoles": "Only the selected roles see it.",
     "removeShortcut": "Remove (Delete)",
     "insertHere": "Will be added here",
     "loading": "Opening page…",
@@ -2551,7 +2566,8 @@
       "profile": "Your details, photo, password, two-step verification, sessions (in the app).",
       "notifications": "All your notifications: unread, by type, mark as read, delete.",
       "guide": "A tour of the menu and panel guides.",
-      "announcements": "Announcements that pop up for everyone in the app; read counts."
+      "announcements": "Announcements that pop up for everyone in the app; read counts.",
+      "addresses": "The site's neighbourhoods and streets; CSV import and export."
     },
     "languageUrls": "Language addresses",
     "translationHealth": "Translation health",
@@ -2639,7 +2655,10 @@
       "one": "{count} record",
       "other": "{count} records"
     },
-    "more": "+{count} more"
+    "more": "+{count} more",
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
+    "empty": "Nothing on this day."
   },
   "chart": {
     "title": "Chart",
@@ -2693,7 +2712,8 @@
       "toolsAdd": "To add a new tool to the project: Tool market › Discover. The framework's tools are added with \"Add to project\", no build needed.",
       "developers": "For apps and integrations that connect to your site: every API address (what it does, the permission it needs), the OpenAPI document to import into Postman / Swagger, and developer commands.",
       "health": "The installation at a glance: server, security, speed, database, storage, background and backup; anything that needs attention is at the top. When a user passes on an error code (e.g. DB-3F9A1C), its details are here. Report emails the summary to technical support.",
-      "announcements": "An announcement you write pops up for everyone signed in to the app; once a person closes it, it does not come back. You can schedule it for a later time, and it leaves the app after its last day. Each card shows how many people have read it."
+      "announcements": "An announcement you write pops up for everyone signed in to the app; once a person closes it, it does not come back. You can schedule it for a later time, and it leaves the app after its last day. Each card shows how many people have read it.",
+      "addresses": "Addresses: provinces, districts and neighbourhoods are built in; add your site's neighbourhoods and streets or import them as CSV."
     },
     "flow": {
       "add": "Add content",
@@ -2861,7 +2881,8 @@
       "media": "Media",
       "history": "My activity",
       "inbox": "Inbox",
-      "work": "Work"
+      "work": "Work",
+      "otherGroup": "Other"
     },
     "entry": {
       "new": "Add new",
@@ -3042,5 +3063,56 @@
       "empty": "No announcements right now.",
       "markRead": "Mark as read"
     }
+  },
+  "addresses": {
+    "intro": "Turkish provinces, districts and neighbourhoods come built in; add your site's neighbourhoods and streets here or import them as CSV. Every form that picks an address suggests them.",
+    "province": "Province",
+    "district": "District",
+    "choose": "Choose",
+    "add": "Add",
+    "import": "Import CSV",
+    "export": "Export added",
+    "exportDistrict": "Download the whole district",
+    "csvHelp": "CSV columns: il;ilce;mahalle;sokak (province;district;neighbourhood;street; header optional; province and district by name or number; .csv.gz works too). Existing rows are skipped. For a large file: php artisan kodmob:addresses import file.csv",
+    "imported": "{neighborhoods} neighbourhoods and {streets} streets added",
+    "skipped": "{count} rows skipped",
+    "neighborhoodsOf": "Neighbourhoods of {district} / {province}",
+    "counts": "{count} neighbourhoods, {added} added by the site",
+    "search": "Search neighbourhoods",
+    "default": "Default",
+    "added": "Added",
+    "streetCount": "{count} streets",
+    "newNeighborhood": "New neighbourhood name",
+    "newStreet": "New street name",
+    "pickNeighborhood": "Choose a neighbourhood on the left to see its streets.",
+    "streetsOf": "Streets of {name}",
+    "neighborhoodAdded": "Neighbourhood added.",
+    "streetAdded": "Street added.",
+    "deleteNeighborhood": "Delete the neighbourhood?",
+    "deleteNeighborhoodText": "{name} and its {count} added streets are deleted. Records that use this address do not change.",
+    "deleteStreet": "Delete the street?"
+  },
+  "heatmap": {
+    "less": "Less",
+    "more": "More",
+    "none": "nothing"
+  },
+  "sortList": {
+    "move": "{label}: change order (↑ ↓)",
+    "dragTitle": "Drag or use ↑ ↓ to reorder",
+    "up": "Move up",
+    "down": "Move down"
+  },
+  "log": {
+    "title": "Log",
+    "empty": "Nothing logged yet.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "clear": "Clear"
+  },
+  "color": {
+    "label": "Color",
+    "none": "No color",
+    "custom": "Custom color"
   }
 }

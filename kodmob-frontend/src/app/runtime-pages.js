@@ -13,7 +13,7 @@
  * (yönetimin yükleyicisi: tablo, takvim, ekler), adres `path` / `en`'den (`talepler/:id?` → `/app/talepler/12`),
  * bölümü `section` (Gelenler, İş), koşulu sayfanın yetkisi.
  */
-import { componentsOf, withIcons } from '../shell/runtime-view.js';
+import { componentsOf } from '../shell/runtime-view.js';
 import { addGuides } from '../shell/guide-registry.js';
 import { loadPageParts, useRuntimeTypes } from '../panel/runtime-pages.js';
 
@@ -22,7 +22,6 @@ let SHELL = [];
 /** Paketlerin yalnızca yönetimdeki sayfaları: anahtar → { tr, en, param } (app'ten oraya bağlantı; ör. Harita araçları). */
 let MANAGE = new Map();
 const TEMPLATES = new Map();
-const STYLES = new Set();
 
 const TIMEOUT = 4000;
 
@@ -106,17 +105,12 @@ export async function loadAppPage(view, lang = 'tr') {
         TEMPLATES.set(view, template);
         return components;
     }
-    if (page.style && !STYLES.has(page.style)) {
-        STYLES.add(page.style);
-        document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: page.style }));
-    }
+    // Yükleyici yönetimin sayfasınınki (1.4): tablo (kmGrid) hazır, şablondaki işaretler (`<!--km:grid-->`, takvim,
+    // ekler, iş bileşenleri) açılır; app sayfası da yönetimdeki bileşenlerle kurulur.
     const template = (page.template && (page.template[lang] || page.template.tr)) || '';
-    const [module, html] = await Promise.all([
-        import(/* @vite-ignore */ page.script),
-        fetch(template).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`Şablon indirilemedi: ${template}`)))),
-    ]);
-    TEMPLATES.set(view, withIcons(html));
-    return componentsOf(module);
+    const { components, template: html } = await loadPageParts({ script: page.script, template, style: page.style });
+    TEMPLATES.set(view, html);
+    return componentsOf(components);
 }
 
 /** Sayfanın şablonu (görünüm yüklenince hazır). */

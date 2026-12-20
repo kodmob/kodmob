@@ -70,6 +70,7 @@ export const CARDS = [
             page('languages', t('operations.hint.languages')),
             page('legal', t('operations.hint.legal')),
             page('announcements', t('operations.hint.announcements')),
+            page('addresses', t('operations.hint.addresses')),
             shortcut('languages-urls', 'languages', t('operations.languageUrls'), ['languages', { tab: 'urls' }], t('operations.hint.languageUrls'), 'km_manage_languages'),
             shortcut('languages-health', 'languages', t('operations.translationHealth'), ['languages', { tab: 'health' }], t('operations.hint.translationHealth'), 'km_manage_languages'),
         ],

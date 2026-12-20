@@ -175,9 +175,15 @@ export function actionsPart(ctx) {
         },
 
         // ------------------------------------------------------------ kitaplık (sol panel › Ekle)
-        /** Bu sayfada eklenebilen bloklar: "Kayıt sayfası" blokları (`scope: entry`) yalnızca kayıt sayfası şablonunda. */
+        /**
+         * Bu sayfada eklenebilen bloklar: "Kayıt sayfası" blokları (`scope: entry`) yalnızca kayıt sayfası şablonunda;
+         * panelin sayfasında (app'in Genel bakış'ı) yalnızca panelin blokları (`scope: panel`), sitede onlar hariç.
+         */
         get usable() {
-            return Object.entries(this.defs).map(([type, def]) => ({ ...def, type })).filter((b) => b.scope !== 'entry' || this.page?.dynamic);
+            const panel = !!this.page?.panel;
+            return Object.entries(this.defs)
+                .map(([type, def]) => ({ ...def, type }))
+                .filter((b) => (b.scope === 'panel') === panel && (b.scope !== 'entry' || this.page?.dynamic));
         },
 
         get library() {

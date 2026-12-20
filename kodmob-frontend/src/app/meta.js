@@ -6,6 +6,9 @@
  * kişiye görünmez. Adlar kabuğun sözlüğünden (src/shell/lang; K52 adresin dili), paketinki tanımından: sözlük indikten
  * sonra çağrılır.
  *
+ * Menüdeki başlık (tema motoru): paketin kendi bölümü sayfasının `group`'unu taşır (ör. "Tanımlar"); menü aynı başlıklı
+ * bölümleri başlığın altında toplar (pages/app/_nav.njk), başlıksız olanlar en üstte.
+ *
  * İçerik bölümü (4b, K72): kişinin açabildiği içerik türleri, Genel bakıştan sonra (türün listesi; kaydı da o sekmede).
  * Menüde olmayan tür (`menu: false`, ör. blok sayfaları) adresinden açılır. Medya (4c, K78) aynı bölümde, türlerden
  * sonra: görsel yönetimi yetkisi ya da kısa formla kayıt girmek (görsel yükler).
@@ -17,10 +20,11 @@ import { allowedFor, appPages } from './runtime-pages.js';
 /** `label` sayfanın adı (üst çubuk), `tab` bölümün sekmesindeki adı. */
 const page = (key, label, icon, section, tab = label) => ({ key, view: key, href: href(key), label, tab, icon, section });
 
-/** Paketin sayfası, menü biçiminde (ad app'in dilinde, yoksa Türkçesi). */
+/** Paketin sayfası, menü biçiminde (ad app'in dilinde, yoksa Türkçesi; menüdeki başlığı `group` da öyle). */
 const packagePage = (p) => {
     const label = p.label?.[appLang()] || p.label?.tr || p.key;
-    return { ...page(p.key, label, p.icon || 'package', p.section || p.key), runtime: true };
+    const group = p.group ? p.group[appLang()] || p.group.tr || '' : '';
+    return { ...page(p.key, label, p.icon || 'package', p.section || p.key), runtime: true, ...(group ? { group } : {}) };
 };
 
 /** Paketlerin bölümlerinden adı olanlar (yönetimin iş bölümleri; 4d, K81): yoksa bölümün adı ilk sayfasınınki. */
@@ -81,9 +85,13 @@ export function SECTIONS(me = null) {
         const item = packagePage(p);
         const section = sections.find((s) => s.key === item.section) || own.find((s) => s.key === item.section);
         if (section) section.pages.push(item);
-        else own.push({ key: item.section, label: SECTION_LABELS[item.section] ? t(SECTION_LABELS[item.section]) : item.label, href: item.href, pages: [item] });
+        else own.push({ key: item.section, label: SECTION_LABELS[item.section] ? t(SECTION_LABELS[item.section]) : item.label, href: item.href, pages: [item], ...(item.group ? { group: item.group } : {}) });
     }
-    // Genel bakış ve İçerik önde, paketlerin kendi bölümleri ardından, Bildirimler ve Hesabım sonda.
+    // Genel bakış ve İçerik önde, paketlerin kendi bölümleri ardından, Bildirimler ve Hesabım sonda. Başlıklı bölümler
+    // başlıklarının ilk geçtiği sırayla toplanır (başlıksızlar önce); başlık varsa sondakiler "Diğer" altında.
     const lead = sections.filter((s) => s.key === 'overview' || s.key === 'content');
-    return [...lead, ...own, ...sections.filter((s) => !lead.includes(s))];
+    const groups = [...new Set(own.filter((s) => s.group).map((s) => s.group))];
+    const ordered = [...own.filter((s) => !s.group), ...groups.flatMap((g) => own.filter((s) => s.group === g))];
+    const tail = sections.filter((s) => !lead.includes(s)).map((s) => (groups.length ? { ...s, group: t('app.nav.otherGroup') } : s));
+    return [...lead, ...ordered, ...tail];
 }

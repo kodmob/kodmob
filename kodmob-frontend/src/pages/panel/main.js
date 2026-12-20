@@ -8,12 +8,14 @@
  */
 import { applyStoredTheme } from '@/ui/theme/theme.js';
 import { applyStoredDensity } from '@/ui/theme/density.js';
+import { applyShellTheme } from '@/ui/theme/shell-theme.js';
 import { fetchRuntimePages } from '@/panel/runtime-pages.js';
 import { initialLanguage, loadLanguage } from '@/shell/i18n.js';
 import '@/styles/panel/index.css';
 
 applyStoredTheme();
 applyStoredDensity();
+applyShellTheme();
 
 // Arayüzün sözlüğü (K24) Alpine başlamadan: ekran baştan seçilen dilde çizilir.
 Promise.allSettled([fetchRuntimePages(), loadLanguage(initialLanguage())]).finally(() => import('@/panel/boot.js'));

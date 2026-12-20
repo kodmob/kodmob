@@ -87,6 +87,8 @@ export const ROUTES = [
     { name: 'legal', path: 'yasal-belgeler' },
     // Duyurular (6.0, K39): app'te herkese açılır pencereyle çıkan duyurular; Firebase servis hesabı da burada.
     { name: 'announcements', path: 'duyurular', en: 'announcements' },
+    // Adresler (1.7): sitenin mahalle ve cadde / sokakları, CSV ile içe / dışa aktarma.
+    { name: 'addresses', path: 'adresler', en: 'addresses' },
     { name: 'seo', path: 'seo/:tab?' },
     // Ayarlar ikiye ayrık: Proje Ayarları (bu proje) ve Sistem Ayarları (kurulumun tamamı; rota adı `settings`).
     { name: 'projectSettings', path: 'proje-ayarlari/:tab?' },

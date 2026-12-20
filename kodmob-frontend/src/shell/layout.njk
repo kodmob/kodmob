@@ -20,7 +20,7 @@
   Yüzey `manifestApp`'ı (shell/head.html) şablonun başında `set` ile verir.
 #}
 <!doctype html>
-<html lang="{% block lang %}tr{% endblock %}" data-density="{{ panelDensity or 'comfortable' }}" data-site-locale="{{ defaultLocale }}">
+<html lang="{% block lang %}tr{% endblock %}" data-density="{{ panelDensity or 'comfortable' }}" data-layout="{{ panelTheme.layout if panelTheme else 'launcher' }}" data-nav="{{ panelTheme.nav if panelTheme else 'light' }}" data-accent="{{ panelTheme.accent if panelTheme else 'blue' }}" data-style="{{ panelTheme.style if panelTheme else 'default' }}" data-site-locale="{{ defaultLocale }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -34,7 +34,7 @@
 <a href="#main" class="sr-only z-[60] rounded-control bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3" x-t="shell.skipToContent"></a>
 
 <template x-if="authed">
-<div class="min-h-dvh">
+<div class="pn-shell min-h-dvh">
 
   {# ============================================================ menü: uygulama başlatıcı #}
   {# Sabit yan menü yok: üst barda logonun solundaki noktalı düğme açar (her genişlikte aynı). Dışına tıklama, Esc ya da
@@ -44,6 +44,11 @@
     x-transition:enter="transition duration-200 ease-[cubic-bezier(0.2,0.9,0.3,1.15)]" x-transition:enter-start="opacity-0 scale-90 -translate-y-2" x-transition:enter-end="opacity-100 scale-100 translate-y-0"
     x-transition:leave="transition duration-150 ease-in" x-transition:leave-start="opacity-100 scale-100 translate-y-0" x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
     role="dialog" x-t:aria-label="shell.launcher" id="km-launcher" data-testid="launcher" data-tour-drawer>
+    {# Sol menü düzeninde (tema motoru, <html data-layout="sidebar">; styles/panel/theme.css) menünün tepesinde marka. #}
+    <a :href="homeUrl" class="pn-side-brand" :title="project.name">
+      <span class="pn-brand-mark" x-text="(project.name || 'k').charAt(0).toLocaleUpperCase('tr')">k</span>
+      <span class="min-w-0 flex-1 truncate" x-text="project.name"></span>
+    </a>
     {% block launcher %}{% endblock %}
   </aside>
 

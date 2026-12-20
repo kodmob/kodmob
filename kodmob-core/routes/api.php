@@ -8,6 +8,7 @@ use App\Core\Setup\SetupController;
 use App\Modules\Account\Http\AccountController;
 use App\Modules\Account\Http\LoginController;
 use App\Modules\Account\Http\MeController;
+use App\Modules\Addresses\AddressesController;
 use App\Modules\Announcements\AnnouncementsController;
 use App\Modules\Auth\Http\AuthController;
 use App\Modules\Auth\Http\PasskeysController;
@@ -177,6 +178,15 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
     Route::get('site-search', [PagesController::class, 'search'])->middleware(['throttle:60,1', 'bounded']);
     Route::get('suggest', [PagesController::class, 'suggest'])->middleware(['throttle:30,1', 'bounded']);
 
+    // Adresler (1.7, Modules\Addresses): il › ilçe › mahalle › cadde / sokak seçicisi; yalnızca okuma, tarayıcı önbelleğe alır.
+    // Sınırlı kümeler: 81 il, ilde en çok 39 ilçe, ilçede en çok ~300 mahalle; mahalle ve sokak `q` ile süzülür, en çok 500.
+    Route::prefix('addresses')->middleware(['throttle:240,1', 'bounded'])->group(function () {
+        Route::get('provinces', [AddressesController::class, 'provinces']);
+        Route::get('provinces/{id}/districts', [AddressesController::class, 'districts'])->whereNumber('id');
+        Route::get('districts/{id}/neighborhoods', [AddressesController::class, 'neighborhoods'])->whereNumber('id');
+        Route::get('districts/{id}/streets', [AddressesController::class, 'streets'])->whereNumber('id');
+    });
+
     // ---------------------------------------------------------------- hesabım (herkes; 6.0, K18, K55)
     // Kişinin kendi hesabı (app'te Hesabım): jeton yeterli, Üye de kullanır. İşlem Geçmişi yalnızca yönetime girebilenin
     // işlemlerini yazar (LogActivity). Yönetimin açılış verisi (`GET /me`) ve yönetime özgü tercihler panel grubunda.
@@ -185,6 +195,17 @@ Route::prefix('v1')->group(function () use ($content, $contentRoutes) {
         // km_delete_content + türün yetkisi; modülün kayıt türü: kendi yetkisi).
         Route::get('records/plan', [RecordsController::class, 'plan']);
         Route::post('records/hide', [RecordsController::class, 'hide'])->name('records.hidden');
+        // Adreslerin yönetimi (1.7): yönetimin Adresler sayfası ve app'teki iş sayfaları (yönetime giriş aranmaz).
+        Route::prefix('admin/addresses')->middleware('cap:km_manage_addresses')->group(function () {
+            Route::get('districts/{id}', [AddressesController::class, 'district'])->whereNumber('id')->middleware('bounded');
+            Route::get('districts/{id}/streets', [AddressesController::class, 'districtStreets'])->whereNumber('id')->middleware('bounded');
+            Route::post('neighborhoods', [AddressesController::class, 'storeNeighborhood'])->middleware('throttle:60,1')->name('addresses.created');
+            Route::post('streets', [AddressesController::class, 'storeStreet'])->middleware('throttle:60,1')->name('addresses.street_created');
+            Route::delete('neighborhoods/{id}', [AddressesController::class, 'destroyNeighborhood'])->whereNumber('id')->name('addresses.deleted');
+            Route::delete('streets/{id}', [AddressesController::class, 'destroyStreet'])->whereNumber('id')->name('addresses.street_deleted');
+            Route::post('import', [AddressesController::class, 'import'])->middleware('throttle:30,1')->name('addresses.imported');
+            Route::get('export', [AddressesController::class, 'export'])->middleware('throttle:30,1');
+        });
         // Genel bakış kartları ve kişinin düzeni (4e, K87–K88): app'in Genel bakış'ı da okur; yönetime giriş aranmaz,
         // Genel bakış yetkisi yeter (her kart kendi yetkisini ister). Adres yönetimin (`admin/dashboard`) adıyla kalır.
         // Jarvis sohbeti (module:jarvis) ve domain arama (module:domains) ayrı modüller; adresleri /jarvis altında. İki

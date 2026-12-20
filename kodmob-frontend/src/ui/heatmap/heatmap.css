@@ -1,0 +1,35 @@
+/*
+ * Isı haritası (kmHeatmap; ui/heatmap/heatmap.js). Renk ailesi `km-tone-*`'dan (`--c`, chart.css): düzey 0 boş
+ * (çizgi rengi), 1…4 rengin artan oranı. Hücrenin kendi rengi (`--cell`) düzeyin yerine geçer.
+ */
+@layer components {
+  .km-hm { --hm-cell: 0.875rem; --hm-gap: 3px; @apply flex flex-col gap-2; }
+  .km-hm-scroll { @apply overflow-x-auto pb-1; scrollbar-width: thin; }
+  .km-hm-grid { @apply inline-flex items-start; gap: var(--hm-gap); }
+  .km-hm-days, .km-hm-week { @apply flex flex-col; gap: var(--hm-gap); }
+  .km-hm-days { @apply sticky start-0 z-[1] bg-surface pe-1.5; }
+  .km-hm-day { @apply text-end text-[0.625rem] leading-none text-muted; height: var(--hm-cell); line-height: var(--hm-cell); }
+  .km-hm-month { @apply block h-4 overflow-visible text-[0.6875rem] leading-4 whitespace-nowrap text-ink-2; width: var(--hm-cell); }
+  .km-hm-week.is-year { @apply ms-2 border-s border-line-strong ps-2; }
+  .km-hm-week.is-year .km-hm-month { @apply font-semibold text-ink; }
+
+  .km-hm-cell {
+    @apply block shrink-0 rounded-[3px] transition-[outline-color,transform] duration-100 outline-offset-1;
+    width: var(--hm-cell);
+    height: var(--hm-cell);
+    background: var(--color-line);
+    outline: 2px solid transparent;
+  }
+  button.km-hm-cell:not(:disabled) { @apply cursor-pointer hover:scale-110; }
+  .km-hm-cell.is-out { @apply opacity-0; }
+  .km-hm-cell.l1 { background: color-mix(in oklab, var(--c) 28%, var(--color-surface)); }
+  .km-hm-cell.l2 { background: color-mix(in oklab, var(--c) 50%, var(--color-surface)); }
+  .km-hm-cell.l3 { background: color-mix(in oklab, var(--c) 74%, var(--color-surface)); }
+  .km-hm-cell.l4, .km-hm-cell.l5, .km-hm-cell.l6 { background: var(--c); }
+  .km-hm-cell.has-color { background: var(--cell); }
+  .km-hm-cell.is-today { outline-color: var(--color-ink-2); }
+  .km-hm-cell:focus-visible { outline-color: var(--color-primary); }
+
+  .km-hm-legend { @apply flex items-center justify-end gap-1 text-[0.6875rem] text-muted; }
+  .km-hm-legend .km-hm-cell { --hm-cell: 0.75rem; }
+}

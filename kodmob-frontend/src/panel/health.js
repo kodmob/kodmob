@@ -66,6 +66,7 @@ export function kmHealth() {
         },
 
         link(target) {
+            if (target?.url) return target.url; // yönetimin dışındaki ekran (ör. paketin app sayfası; 1.5)
             return target ? href(target.route, target.tab ? { tab: target.tab } : {}) : null;
         },
 

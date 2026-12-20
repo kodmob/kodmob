@@ -1,0 +1,18 @@
+{# Günlük paneli işaretlemesi (ui/log/log.js, kmLog): modül sayfasında <!--km:log--> bunun yerine geçer. #}
+<div class="km-log" data-testid="log">
+  <div class="km-log-head">
+    <span class="km-log-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="km-log-title" x-text="title"></span>
+    <span class="km-log-count num" x-text="lines.length"></span>
+    <button type="button" class="km-log-btn" @click="copy()" :disabled="!lines.length">
+      <svg class="icon icon-sm" aria-hidden="true"><use :href="copied ? '#i-check' : '#i-copy'"/></svg><span x-text="$t(copied ? 'log.copied' : 'log.copy')"></span>
+    </button>
+    <button type="button" class="km-log-btn" @click="clear()" :disabled="!lines.length"><span x-t="log.clear"></span></button>
+  </div>
+  <ol class="km-log-body" x-ref="body" @scroll.passive="onScroll()" role="log" aria-live="polite">
+    <template x-for="(line, i) in lines" :key="i">
+      <li class="km-log-line" :class="'is-' + line.level"><span class="km-log-time" x-show="line.time" x-text="line.time"></span><span class="km-log-text" x-text="line.text"></span></li>
+    </template>
+    <li class="km-log-empty" x-show="!lines.length" x-text="empty"></li>
+  </ol>
+</div>

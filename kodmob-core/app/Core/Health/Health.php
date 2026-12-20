@@ -63,7 +63,7 @@ final class Health
     /**
      * @param  list<array{0:string,1:string}>  $rows  [etiket, değer]
      * @param  list<array{level:string,text:string,fix:string}>  $flags
-     * @param  array{list?:array{title:string,items:list<array{0:string,1:string,2?:string}>},link?:array{route:string,tab?:?string,label:string},note?:string,order?:int}  $extra
+     * @param  array{list?:array{title:string,items:list<array{0:string,1:string,2?:string}>},link?:array{route?:string,url?:string,tab?:?string,label:string},note?:string,order?:int}  $extra
      * @return array<string,mixed>
      */
     public static function section(string $key, string $title, string $icon, array $rows, array $flags = [], array $extra = []): array

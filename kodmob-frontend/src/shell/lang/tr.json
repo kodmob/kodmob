@@ -82,7 +82,8 @@
     "notifications": "Bildirimler",
     "guide": "Kullanım Kılavuzu",
     "notFound": "Sayfa bulunamadı",
-    "announcements": "Duyurular"
+    "announcements": "Duyurular",
+    "addresses": "Adresler"
   },
   "groups": {
     "base": "Temel",
@@ -285,7 +286,17 @@
     "exported": {
       "one": "{n} kayıt CSV olarak indirildi.",
       "other": "{n} kayıt CSV olarak indirildi."
-    }
+    },
+    "cardView": "Kart görünümü",
+    "showAll": "Tümünü göster",
+    "allShown": {
+      "one": "{n} kaydın hepsi",
+      "other": "{n} kaydın hepsi"
+    },
+    "allCapped": "{total} kaydın ilk {shown} kaydı",
+    "fullscreen": "Tam ekran",
+    "exitFullscreen": "Tam ekrandan çık",
+    "print": "Yazdır"
   },
   "records": {
     "cannotDelete": "{name} silinemez",
@@ -500,6 +511,7 @@
     "noRecords": "Kayıt yok.",
     "doneItem": "{title} (tamamlandı)",
     "editCards": "Kartları düzenle",
+    "editZone": "Panoyu düzenle",
     "size": {
       "sm": "Küçük",
       "md": "Orta",
@@ -2394,6 +2406,9 @@
     "duplicateShortcut": "Çoğalt (Ctrl+D)",
     "duplicate": "Çoğalt",
     "toggleHidden": "Gizle ya da göster",
+    "visibility": "Görünürlük",
+    "visibleAll": "Herkes görür. Yalnızca belirli rollere göstermek için seçin.",
+    "visibleRoles": "Yalnızca seçili roller görür.",
     "removeShortcut": "Kaldır (Delete)",
     "insertHere": "Buraya eklenecek",
     "loading": "Sayfa açılıyor…",
@@ -2551,7 +2566,8 @@
       "profile": "Bilgileriniz, fotoğrafınız, şifre, iki adımlı doğrulama, oturumlarınız (app'te).",
       "notifications": "Bütün bildirimleriniz: okunmamışlar, türe göre, okundu say, sil.",
       "guide": "Menüyü tanıtan tur ve panel rehberleri.",
-      "announcements": "App'te herkese açılır pencereyle çıkan duyurular; okunma sayısı."
+      "announcements": "App'te herkese açılır pencereyle çıkan duyurular; okunma sayısı.",
+      "addresses": "Sitenin mahalle ve cadde / sokakları; CSV ile içe ve dışa aktarma."
     },
     "languageUrls": "Dil adresleri",
     "translationHealth": "Çeviri sağlığı",
@@ -2639,7 +2655,10 @@
       "one": "{count} kayıt",
       "other": "{count} kayıt"
     },
-    "more": "+{count} daha"
+    "more": "+{count} daha",
+    "prevYear": "Önceki yıl",
+    "nextYear": "Sonraki yıl",
+    "empty": "Bu gün için kayıt yok."
   },
   "chart": {
     "title": "Grafik",
@@ -2693,7 +2712,8 @@
       "toolsAdd": "Projeye yeni araç eklemek için: Araç Pazarı › Keşfet. Çatının araçları \"Projeye ekle\" ile derlemesiz eklenir.",
       "developers": "Sitenize bağlanacak uygulama ve entegrasyonlar için: bütün API adresleri (ne yaptığı, istediği yetki), Postman / Swagger'a aktarılacak OpenAPI belgesi ve geliştirici komutları.",
       "health": "Kurulumun tek bakışta özeti: sunucu, güvenlik, hız, veritabanı, depolama, arka plan ve yedek; dikkat gerekenler en üstte. Kullanıcı bir hata kodu (ör. DB-3F9A1C) iletince ayrıntısı burada. Bildir özeti teknik servise e-postayla gönderir.",
-      "announcements": "Yazdığınız duyuru app'te giriş yapmış herkese açılır pencereyle çıkar; kişi kapatınca bir daha çıkmaz. Yayın zamanı ileri bir tarihe ayarlanabilir, bitiş günü geçince app'ten kalkar. Kartta kaç kişinin okuduğu görünür."
+      "announcements": "Yazdığınız duyuru app'te giriş yapmış herkese açılır pencereyle çıkar; kişi kapatınca bir daha çıkmaz. Yayın zamanı ileri bir tarihe ayarlanabilir, bitiş günü geçince app'ten kalkar. Kartta kaç kişinin okuduğu görünür.",
+      "addresses": "Adresler: il, ilçe ve mahalleler hazır; sitenin mahalle ve cadde / sokaklarını ekleyin ya da CSV ile içe aktarın."
     },
     "flow": {
       "add": "İçerik ekle",
@@ -2861,7 +2881,8 @@
       "media": "Medya",
       "history": "İşlemlerim",
       "inbox": "Gelenler",
-      "work": "İş"
+      "work": "İş",
+      "otherGroup": "Diğer"
     },
     "entry": {
       "new": "Yeni ekle",
@@ -3042,5 +3063,56 @@
       "empty": "Şu an yayında duyuru yok.",
       "markRead": "Okundu say"
     }
+  },
+  "addresses": {
+    "intro": "Türkiye il, ilçe ve mahalleleri hazır gelir; sitenizin mahalle ve cadde / sokaklarını buradan ekler ya da CSV ile içe aktarırsınız. Adres seçen her form bunları önerir.",
+    "province": "İl",
+    "district": "İlçe",
+    "choose": "Seçin",
+    "add": "Ekle",
+    "import": "CSV içe aktar",
+    "export": "Eklenenleri dışa aktar",
+    "exportDistrict": "İlçenin tamamını indir",
+    "csvHelp": "CSV sütunları: il;ilce;mahalle;sokak (başlık isteğe bağlı; il ve ilçe ad ya da numara; .csv.gz de olur). Var olan satır atlanır. Büyük dosya için: php artisan kodmob:addresses import dosya.csv",
+    "imported": "{neighborhoods} mahalle, {streets} cadde / sokak eklendi",
+    "skipped": "{count} satır atlandı",
+    "neighborhoodsOf": "{district} / {province} mahalleleri",
+    "counts": "{count} mahalle, {added} tanesi sitenin eklediği",
+    "search": "Mahalle ara",
+    "default": "Varsayılan",
+    "added": "Eklendi",
+    "streetCount": "{count} sokak",
+    "newNeighborhood": "Yeni mahalle adı",
+    "newStreet": "Yeni cadde / sokak adı",
+    "pickNeighborhood": "Cadde ve sokakları görmek için soldan bir mahalle seçin.",
+    "streetsOf": "{name} cadde / sokakları",
+    "neighborhoodAdded": "Mahalle eklendi.",
+    "streetAdded": "Cadde / sokak eklendi.",
+    "deleteNeighborhood": "Mahalle silinsin mi?",
+    "deleteNeighborhoodText": "{name} ve eklenen {count} cadde / sokağı silinir. Bu adresi kullanan kayıtlar değişmez.",
+    "deleteStreet": "Cadde / sokak silinsin mi?"
+  },
+  "heatmap": {
+    "less": "Az",
+    "more": "Çok",
+    "none": "kayıt yok"
+  },
+  "sortList": {
+    "move": "{label}: sırasını değiştir (↑ ↓)",
+    "dragTitle": "Sürükleyerek ya da ↑ ↓ ile sıralayın",
+    "up": "Yukarı taşı",
+    "down": "Aşağı taşı"
+  },
+  "log": {
+    "title": "Günlük",
+    "empty": "Henüz kayıt yok.",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "clear": "Temizle"
+  },
+  "color": {
+    "label": "Renk",
+    "none": "Renk yok",
+    "custom": "Özel renk"
   }
 }

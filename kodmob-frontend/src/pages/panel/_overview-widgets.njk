@@ -9,29 +9,13 @@
   </template>
 
   {# Sayı kartları (kpi): ikon, ad, büyük sayı, değişim çipi ya da ilerleme çubuğu. #}
-  <div class="pn-kpis" :class="editing && 'is-editing'" x-show="!widgetsLoading && kpis.length" x-cloak data-testid="kpis">
+  <div class="pn-kpis" :class="editing && 'is-editing'" x-show="!widgetsLoading && !zone && kpis.length" x-cloak data-testid="kpis">
     <template x-for="w in kpis" :key="w.key">
       <section class="card pn-kpi" :data-widget="w.key" :class="{ 'is-dragging': dragging === w.key, 'is-over': over === w.key && dragging !== w.key }"
         :draggable="editing" @dragstart="editing && dragStart(w.key, $event)" @dragend="dragging = null; over = null"
         @dragover.prevent="editing && (over = w.key)" @drop.prevent="editing && drop(w.key)">
         {% include "pages/panel/_widget-tools.njk" %}
-        <a :href="w.link && !editing ? $href(w.link.route, w.link.params || {}) : null" class="pn-kpi-body" :class="(!w.link || editing) && 'pointer-events-none'">
-          <span class="pn-icon-tile"><svg class="icon" aria-hidden="true"><use :href="'#i-' + w.icon"/></svg></span>
-          <span class="min-w-0 flex-1">
-            <span class="pn-kpi-label" x-text="w.label"></span>
-            <template x-if="w.data && !w.data.error">
-              <span class="block">
-                <span class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                  <span class="pn-kpi-value" x-text="w.data.value"></span>
-                  <template x-if="w.data.delta"><span class="pn-delta" :class="'is-' + w.data.delta.tone"><svg class="icon h-3.5 w-3.5" x-show="w.data.delta.tone === 'up'" aria-hidden="true"><use href="#i-trending-up"/></svg><span x-text="w.data.delta.text"></span></span></template>
-                </span>
-                <template x-if="w.data.progress"><span class="pn-progress mt-2" role="progressbar" :aria-label="w.label" :aria-valuenow="w.data.progress.value" aria-valuemin="0" :aria-valuemax="w.data.progress.max"><span :style="{ width: Math.round(w.data.progress.value / w.data.progress.max * 100) + '%' }"></span></span></template>
-                <span class="pn-kpi-sub" x-show="w.data.sub" x-text="w.data.sub"></span>
-              </span>
-            </template>
-            <span class="text-xs text-danger" x-show="w.data && w.data.error" x-text="w.data?.error"></span>
-          </span>
-        </a>
+        {% include "pages/panel/_widget-kpi.njk" %}
       </section>
     </template>
   </div>
@@ -70,177 +54,45 @@
     <span x-text="$t('overview.stepsCount', { done: stepsDone, total: steps.length })"></span>
   </p>
 
-  <div class="pn-widgets" :class="editing && 'is-editing'" x-show="!widgetsLoading" data-testid="widgets">
+  <div class="pn-widgets" :class="editing && 'is-editing'" x-show="!widgetsLoading && !zone" data-testid="widgets">
     <template x-for="w in cards" :key="w.key">
       <section class="card pn-widget" :data-size="w.size" :data-widget="w.key" :data-type="w.type" :class="{ 'is-dragging': dragging === w.key, 'is-over': over === w.key && dragging !== w.key }"
         :draggable="editing" @dragstart="editing && dragStart(w.key, $event)" @dragend="dragging = null; over = null"
         @dragover.prevent="editing && (over = w.key)" @drop.prevent="editing && drop(w.key)">
         {% include "pages/panel/_widget-tools.njk" %}
 
-        <div class="pn-card-head" x-show="w.type !== 'shortcuts' && w.type !== 'jarvis'">
-          <div class="min-w-0">
-            <h3 class="pn-widget-title"><svg class="icon text-ink-2" aria-hidden="true"><use :href="'#i-' + w.icon"/></svg> <span class="truncate" x-text="w.label"></span></h3>
-            <p class="mt-0.5 text-xs text-muted" x-show="w.type === 'chart' || w.type === 'draft' || w.type === 'modules'" x-text="w.description"></p>
-          </div>
-          <template x-if="w.link"><a :href="$href(w.link.route, w.link.params || {})" class="link-arrow shrink-0 text-sm"><span x-text="w.link.label"></span> <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></template>
-        </div>
-
-        <template x-if="w.data && w.data.error"><p class="px-5 pb-5 text-sm text-danger" x-text="w.data.error"></p></template>
-
-        {# İçerik kısayolları: tür başına ikon, ad, sayı #}
-        <template x-if="w.type === 'shortcuts' && w.data && !w.data.error">
-          <div class="pn-shortcuts">
-            <template x-for="(s, j) in w.data.items" :key="j">
-              <a :href="link(s)" class="pn-shortcut" :class="editing && 'pointer-events-none'">
-                <span class="pn-icon-tile"><svg class="icon" aria-hidden="true"><use :href="'#i-' + typeMeta(s.type).icon"/></svg></span>
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate font-semibold text-ink" x-text="s.label"></span>
-                  <span class="block truncate text-sm text-muted" x-text="$t('overview.records', { count: s.value })" :title="s.sub"></span>
-                </span>
-                <svg class="icon icon-sm shrink-0 text-muted" aria-hidden="true"><use href="#i-chevron-right"/></svg>
-              </a>
-            </template>
-          </div>
-        </template>
-
-        {# Sayılar #}
-        <template x-if="w.type === 'stats' && w.data && !w.data.error">
-          <div class="pn-widget-stats">
-            <template x-for="(s, j) in w.data.items" :key="j">
-              <a :href="link(s)" class="pn-widget-stat" :class="!link(s) && 'pointer-events-none'">
-                <span class="pn-stat-label" x-text="s.label"></span>
-                <span class="pn-stat-value mt-1" x-text="s.value"></span>
-                <span class="pn-stat-sub" x-show="s.sub" x-text="s.sub"></span>
-              </a>
-            </template>
-          </div>
-        </template>
-
-        {# Satırlar #}
-        <template x-if="w.type === 'list' && w.data && !w.data.error">
-          <div>
-            <p class="px-5 pb-1 text-sm font-medium text-primary" x-show="w.data.note" x-text="w.data.note"></p>
-            <ul class="pn-feed">
-              <template x-for="(item, j) in w.data.items" :key="j">
-                <li><a :href="link(item)" class="pn-feed-item">
-                  <span class="pn-icon-tile is-sm" x-show="item.icon"><svg class="icon icon-sm" aria-hidden="true"><use :href="'#i-' + item.icon"/></svg></span>
-                  <span class="min-w-0 flex-1">
-                    <span class="block truncate text-sm font-semibold text-ink" x-text="item.title"></span>
-                    <span class="block truncate text-xs text-muted"><span x-text="item.meta"></span><span x-show="item.meta && item.time"> · </span><span x-text="when(item.time)"></span></span>
-                  </span>
-                  <template x-if="item.badge"><span class="badge shrink-0" :class="badgeClass(item.badge)" x-text="item.badge[0]"></span></template>
-                </a></li>
-              </template>
-              <li x-show="!w.data.items.length" class="px-5 py-6 text-sm text-muted" x-text="w.data.empty || $t('overview.noRecords')"></li>
-            </ul>
-          </div>
-        </template>
-
-        {# Görevlerim: işaretleyince tamamlanır #}
-        <template x-if="w.type === 'checklist' && w.data && !w.data.error">
-          <ul class="pn-feed">
-            <template x-for="(item, j) in w.data.items" :key="item.id || j">
-              <li class="pn-check" :class="item.done && 'is-done'">
-                <input type="checkbox" class="h-4.5 w-4.5 shrink-0 accent-primary" :checked="!!item.done" :disabled="!item.toggle || !!item.pending" @change="toggleItem(w, item)" :aria-label="item.done ? $t('overview.doneItem', { title: item.title }) : item.title">
-                <a :href="link(item)" class="min-w-0 flex-1">
-                  <span class="pn-check-title" x-text="item.title"></span>
-                  <span class="block text-xs" :class="item.overdue && !item.done ? 'font-medium text-danger' : 'text-muted'">
-                    <span x-show="item.pending"><span x-t="overview.pending"></span> · </span><span x-text="item.due ? agendaLeft(item.due) : ''"></span>
-                  </span>
-                </a>
-                <span class="badge badge-neutral shrink-0" x-show="item.tag" x-text="item.tag"></span>
-              </li>
-            </template>
-            <li x-show="!w.data.items.length" class="px-5 py-6 text-sm text-muted" x-text="w.data.empty || $t('overview.noRecords')"></li>
-          </ul>
-        </template>
-
-        {# Yaklaşan teslimler: tarih kutusu + başlık + kalan gün #}
-        <template x-if="w.type === 'agenda' && w.data && !w.data.error">
-          <ul class="pn-feed">
-            <template x-for="(item, j) in w.data.items" :key="j">
-              <li><a :href="link(item)" class="pn-feed-item">
-                <span class="pn-date-tile" :class="item.overdue && 'is-late'"><span class="pn-date-day" x-text="agendaDate(item.date).day"></span><span class="pn-date-month" x-text="agendaDate(item.date).month"></span></span>
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate text-sm font-semibold text-ink" x-text="item.title"></span>
-                  <span class="block truncate text-xs" :class="item.overdue ? 'font-medium text-danger' : 'text-muted'"><span x-text="item.meta"></span><span x-show="item.meta"> · </span><span x-text="agendaLeft(item.date)"></span></span>
-                </span>
-              </a></li>
-            </template>
-            <li x-show="!w.data.items.length" class="px-5 py-6 text-sm text-muted" x-text="w.data.empty || $t('overview.noRecords')"></li>
-          </ul>
-        </template>
-
-        {# Onaylar: onayla / geri gönder (geri gönderirken kaydın sayfasında not yazılır) #}
-        <template x-if="w.type === 'approvals' && w.data && !w.data.error">
-          <ul class="pn-feed">
-            <template x-for="(item, j) in w.data.items" :key="item.id || j">
-              <li class="pn-feed-item">
-                <span class="pn-icon-tile is-sm"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-file-check"/></svg></span>
-                <a :href="link(item)" class="min-w-0 flex-1">
-                  <span class="block truncate text-sm font-semibold text-ink" x-text="item.title"></span>
-                  <span class="block truncate text-xs text-muted" x-text="item.meta"></span>
-                </a>
-                <button type="button" class="pn-decide is-yes" @click="decide(w, item, true)" :aria-label="$t('overview.approveNamed', { title: item.title })" x-t:title="ui.ok"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg></button>
-                <button type="button" class="pn-decide is-no" @click="decide(w, item, false)" :aria-label="$t('overview.sendBackNamed', { title: item.title })" x-t:title="overview.sendBack"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg></button>
-              </li>
-            </template>
-            <li x-show="!w.data.items.length" class="px-5 py-6 text-sm text-muted" x-text="w.data.empty || $t('overview.noRecords')"></li>
-          </ul>
-        </template>
-
-        {# Grafik (kmChart) + gösterge #}
-        <template x-if="w.type === 'chart' && w.data && !w.data.error">
-          <div class="pn-chart-card" :class="w.data.chart.type === 'meter' && 'is-meter'" x-data="kmChart(() => w.data.chart)">
-            <div x-ref="plot" class="pn-chart-plot"></div>
-            <ul class="km-legend" :class="w.data.chart.type === 'meter' && 'is-inline'">
-              <template x-for="item in legend" :key="item.label">
-                <li class="km-legend-row" :class="item.color"><span class="flex items-center gap-2"><span class="km-legend-dot" aria-hidden="true"></span><span class="km-legend-label" x-text="item.label"></span></span><span class="km-legend-value" x-text="item.text"></span></li>
-              </template>
-            </ul>
-          </div>
-        </template>
-
-        {# Hızlı taslak: başlık + tür → düzenleyici #}
-        <template x-if="w.type === 'draft' && w.data">
-          <form class="flex flex-col gap-3 px-5 pb-5" @submit.prevent="startDraft(w)">
-            <label class="sr-only" for="quick-draft-title" x-t="ui.title"></label>
-            <input id="quick-draft-title" class="input" x-model="draft.title" maxlength="190" x-t:placeholder="overview.draftPlaceholder" data-testid="quick-draft-title">
-            <div class="flex flex-wrap gap-2" role="radiogroup" x-t:aria-label="overview.contentType">
-              <template x-for="t in draftTypes(w)" :key="t.key">
-                <button type="button" class="pn-chip" role="radio" :aria-checked="(draft.type || w.data.types[0]) === t.key" @click="draft.type = t.key">
-                  <svg class="icon icon-sm" aria-hidden="true"><use :href="'#i-' + t.icon"/></svg> <span x-text="t.singular"></span>
-                </button>
-              </template>
-              <button type="submit" class="btn btn-primary btn-sm ms-auto" :disabled="!w.data.types.length" x-t:aria-label="overview.startDraft"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
-            </div>
-          </form>
-        </template>
-
-        {# Jarvis #}
-        <template x-if="w.type === 'jarvis'">
-          <div class="pn-jarvis-card">
-            <h3 class="pn-widget-title"><svg class="icon text-primary" aria-hidden="true"><use href="#i-sparkles"/></svg> <span x-t="overview.jarvisTitle"></span></h3>
-            <p class="mt-2 text-sm text-ink-2" x-t="overview.jarvisText"></p>
-            <a :href="$href('jarvis')" class="btn btn-primary mt-4 self-start"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chat"/></svg> <span x-t="overview.jarvisStart"></span></a>
-          </div>
-        </template>
-
-        {# Proje modülleri: içerik türleri ve iş sayfaları; Araç ekle #}
-        <template x-if="w.type === 'modules'">
-          <div class="pn-modules">
-            <template x-for="p in moduleLinks" :key="p.key">
-              <a :href="p.href" class="pn-module" :class="editing && 'pointer-events-none'"><svg class="icon" aria-hidden="true"><use :href="'#i-' + (p.icon || 'layers')"/></svg><span x-text="p.tab || p.label"></span></a>
-            </template>
-            <a :href="$href('tools', { tab: 'discover' })" class="pn-module is-add" x-show="$store.session.can('km_manage_settings')"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span x-t="overview.addWidget"></span></a>
-          </div>
-        </template>
+        {% include "pages/panel/_widget-body.njk" %}
       </section>
     </template>
   </div>
 
+  {# App'in Genel bakış'ı sayfa düzenleyicide yayınlanmışsa (1.6; kodmob-core Site\Blocks\PanelZones): bloklar
+     sunucunun HTML'iyle bölgeye yazılır (panel/overview.js renderZone), veri blokları kartın şablonuyla dolar. #}
+  <div class="pn-widgets pn-zone" data-km-zone="app.overview" x-ref="zone" x-show="zone" x-cloak data-testid="overview-zone"></div>
+  <template x-ref="widgetTpl">
+    <div class="contents" x-data="{ key: $el.parentElement?.dataset.kmWidget || '', size: $el.parentElement?.dataset.size || 'md' }">
+      <template x-for="w in widgetFor(key)" :key="w.key">
+        <div class="contents">
+          <template x-if="w.type === 'kpi'">
+            <section class="card pn-kpi" :data-widget="w.key">
+              {% include "pages/panel/_widget-kpi.njk" %}
+            </section>
+          </template>
+          <template x-if="w.type !== 'kpi'">
+            <section class="card pn-widget" :data-widget="w.key" :data-type="w.type" :data-size="size">
+              {% include "pages/panel/_widget-body.njk" %}
+            </section>
+          </template>
+        </div>
+      </template>
+    </div>
+  </template>
+  <div class="flex justify-end" x-show="zone && $store.session.can('km_edit_layout')" x-cloak>
+    <a :href="zoneEditUrl" class="btn btn-ghost btn-sm" data-testid="overview-zone-edit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-layout"/></svg> <span x-t="overview.editZone"></span></a>
+  </div>
+
   {# Kartları düzenle: sayfanın sonunda (kartlar: modüllerden; kişi sıralar, boyutlandırır, gizler; panel/overview.js). #}
-  <div class="flex flex-wrap items-center justify-end gap-2">
+  <div class="flex flex-wrap items-center justify-end gap-2" x-show="!zone">
     <button type="button" class="btn btn-ghost btn-sm" x-show="editing && custom" @click="reset()" data-testid="widgets-reset" x-t="ui.resetDefault"></button>
     <button type="button" class="btn btn-sm" :class="editing ? 'btn-primary' : 'btn-ghost'" @click="editing = !editing" :aria-pressed="editing" data-testid="widgets-edit">
       <svg class="icon icon-sm" aria-hidden="true"><use :href="editing ? '#i-check' : '#i-sliders'"/></svg> <span x-text="editing ? $t('ui.done') : $t('overview.editCards')"></span>
@@ -255,4 +107,4 @@
       <button type="button" class="btn btn-secondary btn-sm" @click="show(w.key)" :data-show="w.key"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg> <span x-text="w.label"></span></button>
     </template>
   </div>
-  <p class="text-sm text-muted" x-show="!editing && !widgetsLoading && !shown.length" x-cloak x-t="overview.allHidden"></p>
+  <p class="text-sm text-muted" x-show="!editing && !widgetsLoading && !zone && !shown.length" x-cloak x-t="overview.allHidden"></p>

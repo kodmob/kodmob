@@ -159,6 +159,10 @@ her birini panelin "Bağlantıyı dene" / "Deneme gönder" düğmesiyle bir kez 
 
 ## İçerik, medya ve yedek
 
+- **Hazır adres verisinin (il, ilçe, mahalle) kaynağı ve lisansı belgelenmedi** (1.7, `Modules\Addresses`); mahalle
+  listesi güncel olmayabilir (birleşen / yeni mahalleler). Eksik mahalle Adresler sayfasından ya da CSV ile eklenir;
+  cadde / sokak verisi gelmez, yalnızca her mahallede varsayılan "Merkez Caddesi". Mahalle ve sokak adla tutulur: hazır
+  veride adı değişen mahalle eski kayıtta eski adıyla kalır.
 - **"Herkesin içeriği" (`km_all_content`) olmayan kişi yalnızca kendi kayıtlarını görür.** Sahipsiz (ör. komutla
   eklenmiş) kayıtlar yalnızca bu yetkiyle görünür.
 - **Görselin kullanıldığı yerler yalnızca kaydedilmiş yerlerden** (içerik alanları, metin, blog, SEO, ayarlar, blokların

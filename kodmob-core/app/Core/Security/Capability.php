@@ -57,6 +57,9 @@ final class Capability
     /** Duyurular (6.0, K39): app'te herkese açılır pencereyle çıkan duyuruları yazma. */
     public const MANAGE_ANNOUNCEMENTS = 'km_manage_announcements';
 
+    /** Adresler (1.7): sitenin mahalle ve cadde / sokak eklemesi, CSV ile içe / dışa aktarma. */
+    public const MANAGE_ADDRESSES = 'km_manage_addresses';
+
     // Jarvis
     public const USE_JARVIS = 'km_use_jarvis';
 
@@ -230,6 +233,7 @@ final class Capability
             self::EDIT_LAYOUT => ['label' => 'Sayfa düzenleyici: sayfa bölümlerini (bloklar) düzenleme ve yayınlama', 'group' => 'Site'],
             self::MANAGE_LEGAL => ['label' => 'Yasal belgeler: aydınlatma metinlerini ve sözleşmeleri özelleştirme', 'group' => 'Site'],
             self::MANAGE_ANNOUNCEMENTS => ['label' => 'Duyurular: app\'te herkese çıkan duyuruları yazma, düzenleme ve silme', 'group' => 'Site'],
+            self::MANAGE_ADDRESSES => ['label' => 'Adresler: mahalle ve cadde / sokak ekleme, silme, CSV ile içe ve dışa aktarma', 'group' => 'Site'],
 
             self::MANAGE_AI => ['label' => 'Yapay zekâ sağlayıcıları ve API anahtarları (Claude, OpenAI, Gemini)', 'group' => 'Site'],
 

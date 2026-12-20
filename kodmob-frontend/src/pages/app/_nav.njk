@@ -1,9 +1,11 @@
 {# App'in başlatıcı menüsü (app/meta.js SECTIONS): her bölüm tek bağlantı; paketlerin sayfaları gelince gruplar
-   yönetimdeki gibi açılır (3g). #}
+   yönetimdeki gibi açılır (3g). Paketin bölümü başlık (`group`) taşıyorsa başlığın altında (sol menüde MENÜ / TANIMLAR gibi). #}
 <nav class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-3 pb-3" x-t:aria-label="nav.main">
   <ul class="flex flex-col gap-0.5">
-    <template x-for="section in sections" :key="section.key">
+    <template x-for="(section, i) in sections" :key="section.key">
       <li>
+        {# Bölüm başlığı (paket sayfasının `group`'u; app/meta.js): başlık değişince bir kez. #}
+        <p class="pn-nav-caption" x-show="section.group && section.group !== sections[i - 1]?.group" x-text="section.group"></p>
         <a :href="section.href" class="pn-nav-link" :class="isSectionActive(section) && 'is-active'" :aria-current="isSectionActive(section) ? 'page' : null" :data-section="section.key" @click="navOpen = false">
           <svg class="icon" aria-hidden="true"><use :href="'#i-' + (section.pages[0]?.icon || 'layers')"/></svg><span class="flex-1" x-text="section.label"></span>
         </a>

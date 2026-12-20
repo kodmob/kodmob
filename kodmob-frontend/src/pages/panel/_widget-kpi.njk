@@ -1,0 +1,18 @@
+{# Sayı kartının (kpi) gövdesi; `w` kart (Genel bakış: kişinin düzeni ve app'in bölgesindeki veri bloğu). #}
+<a :href="w.link && !editing ? $href(w.link.route, w.link.params || {}) : null" class="pn-kpi-body" :class="(!w.link || editing) && 'pointer-events-none'">
+  <span class="pn-icon-tile"><svg class="icon" aria-hidden="true"><use :href="'#i-' + w.icon"/></svg></span>
+  <span class="min-w-0 flex-1">
+    <span class="pn-kpi-label" x-text="w.label"></span>
+    <template x-if="w.data && !w.data.error">
+      <span class="block">
+        <span class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <span class="pn-kpi-value" x-text="w.data.value"></span>
+          <template x-if="w.data.delta"><span class="pn-delta" :class="'is-' + w.data.delta.tone"><svg class="icon h-3.5 w-3.5" x-show="w.data.delta.tone === 'up'" aria-hidden="true"><use href="#i-trending-up"/></svg><span x-text="w.data.delta.text"></span></span></template>
+        </span>
+        <template x-if="w.data.progress"><span class="pn-progress mt-2" role="progressbar" :aria-label="w.label" :aria-valuenow="w.data.progress.value" aria-valuemin="0" :aria-valuemax="w.data.progress.max"><span :style="{ width: Math.round(w.data.progress.value / w.data.progress.max * 100) + '%' }"></span></span></template>
+        <span class="pn-kpi-sub" x-show="w.data.sub" x-text="w.data.sub"></span>
+      </span>
+    </template>
+    <span class="text-xs text-danger" x-show="w.data && w.data.error" x-text="w.data?.error"></span>
+  </span>
+</a>

@@ -10,29 +10,21 @@
  *     onPick: ({ lat, lng }) => …, onMeasure: ({ kind, value, points }) => …,
  *   })
  *
- * Yöntemler (Alpine kapsamında): `addGeoJSON(fc, { name, color, fit, radius })` → katman anahtarı (nesnenin
- * özelliğinde `_color` kendi rengi, `_url` panel içi "Aç" bağlantısı; `_` ile başlayanlar tabloda görünmez), `removeLayer(key)`,
+ * Yöntemler (Alpine kapsamında): `addGeoJSON(fc, { name, color, fit, radius, icon })` → katman anahtarı (nesnenin
+ * özelliğinde `_color` kendi rengi, `_icon` ikon setinden pin işaretçisi, ör. `hospital` (1.5; katmanın `icon`'u
+ * hepsine), `_url` panel içi "Aç" bağlantısı; `_` ile başlayanlar tabloda görünmez), `removeLayer(key)`,
  * `fit(key?)`, `marker(lat, lng, label)`, `measure('line' | 'area' | null)` (ölçüm: `map-measure` olayı { kind, value,
  * points }), `setBase(key)`. Katmanlar `layers` listesinde (görünür / gizli). Metinler kaçışlı (açılır pencere XSS'siz).
  */
 import { geodesicArea, geodesicDistance, formatArea, formatLength } from '../../domain/geo.js';
 import { t } from '../../shell/i18n.js';
+import { pinMarker, pinSpec } from './pin.js';
+import { mapConfig } from './config.js';
 
 let leafletLoader = null;
 async function leaflet() {
     leafletLoader ??= Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]).then(([m]) => m.default || m);
     return leafletLoader;
-}
-
-let configLoader = null;
-async function mapConfig() {
-    configLoader ??= fetch('/api/v1/maps/config', { headers: { Accept: 'application/json' } })
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(t('map.settingsError')))))
-        .catch((error) => {
-            configLoader = null;
-            throw error;
-        });
-    return configLoader;
 }
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -62,7 +54,7 @@ export function kmMap(options = {}) {
 
         async init() {
             try {
-                const [lib, cfg] = await Promise.all([leaflet(), mapConfig()]);
+                const [lib, cfg] = await Promise.all([leaflet(), mapConfig(t('map.settingsError'))]);
                 L = lib;
                 const el = this.$refs.map || this.$el;
                 map = L.map(el, { zoomControl: true, attributionControl: true }).setView(options.center || cfg.center || [39, 35], options.zoom ?? cfg.zoom ?? 6);
@@ -108,7 +100,7 @@ export function kmMap(options = {}) {
         },
 
         /** GeoJSON katmanı ekler (coğrafi). @returns {string} katman anahtarı */
-        addGeoJSON(fc, { name = t('map.layer'), color = null, fit = true, labels = true, radius = null } = {}) {
+        addGeoJSON(fc, { name = t('map.layer'), color = null, fit = true, labels = true, radius = null, icon = null } = {}) {
             if (!map) return '';
             const tone = (f) => (/^#[0-9a-f]{3,8}$/i.test(f?.properties?._color || '') ? f.properties._color : null);
             const pointStyle = (f) => ({ radius: radius ?? 5, color: '#fff', weight: 2, fillColor: tone(f) || stroke, fillOpacity: 1 });
@@ -117,7 +109,11 @@ export function kmMap(options = {}) {
             const layer = L.geoJSON(fc, {
                 // Leaflet `style`'ı noktaya (circleMarker) da uygular: nokta kendi stilini korur (dolu, beyaz kenar).
                 style: (f) => (/Point$/.test(f?.geometry?.type || '') ? pointStyle(f) : { color: tone(f) || stroke, weight: 2, fillOpacity: 0.12 }),
-                pointToLayer: (f, latlng) => L.circleMarker(latlng, pointStyle(f)),
+                // `_icon` (ya da katmanın `icon`'u) pin işaretçisi; yoksa yuvarlak nokta.
+                pointToLayer: (f, latlng) => {
+                    const pin = pinSpec(f.properties, { icon, color: stroke });
+                    return pin ? pinMarker(L, latlng, pin, f.properties?.name ?? f.properties?.ad ?? '') : L.circleMarker(latlng, pointStyle(f));
+                },
                 onEachFeature: (f, l) => {
                     const p = f.properties || {};
                     const title = p.name ?? p.ad ?? p.no ?? '';
@@ -131,7 +127,7 @@ export function kmMap(options = {}) {
             }).addTo(map);
             handles.set(key, layer);
             const count = (fc.features || []).length;
-            this.layers.push({ key, name, color: stroke, visible: true, count });
+            this.layers.push({ key, name, color: stroke, icon: pinSpec(null, { icon, color: stroke })?.icon ?? null, visible: true, count });
             if (fit) this.fit(key);
             return key;
         },

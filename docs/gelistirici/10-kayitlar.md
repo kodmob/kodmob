@@ -22,7 +22,7 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
 - Panel şablonunda açık / kapalı öznitelik (`:disabled`, `:required`, `:checked`…) `undefined` dönebilen ifadeye
   bağlanmaz: Alpine onu `""` yapar ve öznitelik konur; `!!a.b` yazılır (`tests/alpine-bindings.test.mjs`)
 - Ayar: `SettingDefinition` (anahtar `grup.ad`, etiket, grup, açıklama; `format: 'color' | 'image'` renk / görsel
-  seçici); panelde kendiliğinden çizilir ve aranır
+  seçici, `'district'` (1.7, `int`) il ve ilçe seçici, değer ilçe kimliği); panelde kendiliğinden çizilir ve aranır
 - İşlem geçmişi: yazma rotasının adı (`->name('x.y')`) `Core\Activity\ActivityCatalog`'da tanımlı olmalı
   (başlık Türkçe, okunurken kişinin dilinde; ayrıntı satırında sabit sözcük `MessageCatalog::text('…')`, sayı ya da
   ad geçen `MessageCatalog::format('{count} kayıt', ['count' => $n])`, İngilizcesi `messages.en.json`'a)
@@ -142,7 +142,8 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
   `list`, `shortcuts`, `chart` (`data.chart` → kmChart), `checklist` (`toggle: {url, on, off}`), `agenda` (`date`),
   `approvals` (`approve`, `reject` adresleri), `draft`, `jarvis`, `modules`, `custom`. Kartın yüzeyi `surface`: `manage`
   (varsayılan; yönetimin Genel bakış'ı, sistemin özeti), `app` (içerik ve iş kartları; app'in Genel bakış'ında
-  personele) ya da `both`; uç `GET /admin/dashboard?surface=app`, kişinin düzeni yüzey başına
+  personele) ya da `both`; uç `GET /admin/dashboard?surface=app`, kişinin düzeni yüzey başına. App yüzeyindeki kart
+  sayfa düzenleyicide veri bloğudur (`widget.<anahtar>`; docs/gelistirici/08-bloklar.md › Pano blokları)
 - Panel bileşenleri (modül sayfalarında da): `kmChart` (donut | meter | bar | line; renk `tone` durum ya da sabit
   kategorik sıra) ve `kmCalendar` (`source({from,to})`, şablonda `<!--km:calendar-->`); pano sınıfları `pn-board*`
 - Dosya eki (PDF, çizim, ölçüm dosyası): kayıt türünü modül `boot()`'unda `Core\Storage\Attachments::subject(tür, ad,
@@ -154,8 +155,18 @@ Kavramlar: [02 Mimari](02-mimari.md), modül kancaları: [03 Modül](03-modul.md
 - Tek kullanımlık anahtar / kod: `Core\Security\OneTimeCode` (`token`/`hex` + `hash`, `digits` + `bound` kişiye bağlı
   HMAC, `allowSend` saatlik sınır); tabloyu kullanan servis tutar
 - Harita ve konum: çatıda `geo` (SDK; okuma NCN/CSV/KML/GPX/GeoJSON, `transform` TUREF/ITRF96 TM, UTM, ED50,
-  `defineCrs`, alan / uzunluk) ve `kmMap` (Leaflet, ilk açılışta yüklenir; `onReady`, `onPick`, `onMeasure`); altlık
+  `defineCrs`, alan / uzunluk) ve `kmMap` (Leaflet, ilk açılışta yüklenir; `onReady`, `onPick`, `onMeasure`; nokta nesnesinin `_icon`'u ya da
+  katmanın `icon`'u ikon setinden pin işaretçisi, rengi `_color`); altlık
   ayarları, CSP izni ve Harita araçları sayfası paket `maps`'te (`GET /maps/config`)
+- Adres (1.7, `Modules\Addresses`): Türkiye il › ilçe › mahalle › cadde / sokak. Hazır veri çatının dosyasında
+  (`app/Modules/Addresses/data/tr.json.gz`; il plaka, ilçe kimlik), sitenin eklediği mahalle ve sokaklar
+  `address_neighborhoods` / `address_streets`'te (yedek ve Aktarım'a girer). Sunucuda `Addresses::provinces()`,
+  `districts()`, `neighborhoods()`, `streets()`, `normalize()` (formdan gelen değeri denetler), `format()` (tek satır);
+  kayıt mahalle ve sokağı **adla** tutar. Seçici `address.mount(öğe, { value, levels, fixed, number, onChange })`
+  (panel / app SDK'sı; şablonda `x-data="kmAddress({ value, onChange })"`; sitede `await address(öğe, …)`): ilçe
+  seçilince Merkez mahallesi ve Merkez Caddesi gelir. Ayarda `format: 'district'`.
+  Yönetim: **Adresler** sayfası (`km_manage_addresses`), CSV `il;ilce;mahalle;sokak`, büyük dosya
+  `php artisan kodmob:addresses import|export <dosya>` (.csv.gz de)
 - Yapay zekâ sağlayıcısı: `AiProvider` + `Ai::PROVIDERS`; Jarvis aracı: modülün `boot()`'unda
   `SkillRegistry::requires(yetki, new Skill…)`, sohbet kuralları `SkillRegistry::guide()`. Sohbetteki kartı
   (simge, tek satırlık özet, bağlı kayıt ve panel bağlantısı, satırlar) beceri `PresentsResult`'la verir; Jarvis'in

@@ -362,6 +362,17 @@
             </template>
           </div>
 
+          {# Görünürlük (panelin bölgesi: app'in Genel bakış'ı; 1.6): seçili rollere, hiçbiri seçilmezse herkese. #}
+          <section class="bd-visibility" x-show="zones[selected?.zone]?.panel" x-cloak data-testid="builder-visibility">
+            <p class="bd-field-label"><span x-t="builder.visibility"></span></p>
+            <p class="field-help" x-text="selectedRoles.length ? $t('builder.visibleRoles') : $t('builder.visibleAll')"></p>
+            <div class="flex flex-wrap gap-1.5">
+              <template x-for="r in roles" :key="r.key">
+                <button type="button" class="pn-chip" :aria-pressed="String(selectedRoles.includes(r.key))" @click="toggleRole(r.key)" :data-role="r.key" x-text="r.label"></button>
+              </template>
+            </div>
+          </section>
+
           <section class="bd-ai" x-show="aiOn">
             <p class="bd-ai-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sparkles"/></svg> <span x-t="builder.aiTitle"></span></p>
             <div class="bd-ai-chips">

@@ -42,6 +42,7 @@ export const NAV_TEXT = {
     builder: t('guide.nav.builder'),
     legal: t('guide.nav.legal'),
     announcements: t('guide.nav.announcements'),
+    addresses: t('guide.nav.addresses'),
     languages: t('guide.nav.languages'),
     seo: t('guide.nav.seo'),
     'project-settings': t('guide.nav.projectSettings'),

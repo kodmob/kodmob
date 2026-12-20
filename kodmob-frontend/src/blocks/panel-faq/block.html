@@ -1,0 +1,9 @@
+{{! Pano: sık sorulanlar (panelin bloğu). }}
+<section class="card pn-widget">
+  <div class="pn-card-head"><h3 class="pn-widget-title"><span data-km-field="title">{{title}}</span></h3></div>
+  <div class="pn-faq">
+{{#items}}
+    <details class="pn-faq-item"><summary data-km-field="items.{{@index}}.q">{{q}}</summary><p data-km-field="items.{{@index}}.a">{{a}}</p></details>
+{{/items}}
+  </div>
+</section>

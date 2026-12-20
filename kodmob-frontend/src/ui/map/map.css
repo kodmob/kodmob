@@ -11,6 +11,10 @@
   .km-map-props td { @apply text-ink; }
   .km-map-link { @apply mt-1.5 inline-block text-xs font-semibold text-primary hover:underline; }
   .km-map-swatch { @apply inline-block h-3 w-3 shrink-0 rounded-full; background: var(--swatch); }
+  /* Pin işaretçisi (pin.js): damla gövde (45° döndürülmüş, ucu noktada), içinde ikon; renk `--pin`. */
+  .km-map-pin { background: none; border: 0; }
+  .km-map-pin-body { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--pin, #2a78d6); border: 2px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.35); }
+  .km-map-pin .km-map-pin-icon { width: 15px; height: 15px; transform: rotate(45deg); color: #fff; stroke-width: 2.2; }
   :root.theme-dark .km-map .leaflet-tile-pane { filter: brightness(0.82) contrast(1.05); }
   @media (prefers-color-scheme: dark) { :root:not(.theme-light) .km-map .leaflet-tile-pane { filter: brightness(0.82) contrast(1.05); } }
 }

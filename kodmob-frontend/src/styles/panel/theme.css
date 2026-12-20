@@ -1,0 +1,200 @@
+/*
+ * Tema motoru (T1; ui/theme/shell-theme.js): vurgu rengi, sol menü düzeni, menünün zemini; iş ekranlarının ortak
+ * parçaları (sayfa başlığı, kutulu sekmeler). Kabuğun işaretlemesi değişmez (shell/layout.njk): düzen <html>'in
+ * özniteliklerinden (`data-layout`, `data-nav`, `data-accent`).
+ */
+
+/* ------------------------------------------------------------------ vurgu rengi
+   Hazır renk adı `--km-accent`'i verir; özel renk (#rrggbb) betikle <html>'e yazılır. Ana rengin tonları tek renkten
+   türer (açık ve koyu temada ayrı oran). Mavi (varsayılan) belirteçleri ezmez: tokens.css'in elle ayarlı tonları kalır. */
+@layer base {
+  :root[data-accent="orange"] { --km-accent: #EA580C; }
+  :root[data-accent="teal"] { --km-accent: #0D9488; }
+  :root[data-accent="violet"] { --km-accent: #7C3AED; }
+  :root[data-accent="rose"] { --km-accent: #E11D48; }
+  :root[data-accent="green"] { --km-accent: #16A34A; }
+
+  :root[data-accent]:not([data-accent="blue"]) {
+    --color-primary: var(--km-accent);
+    --color-primary-strong: var(--km-accent);
+    --color-primary-hover: color-mix(in oklab, var(--km-accent) 82%, black);
+    --color-primary-soft: color-mix(in oklab, var(--km-accent) 9%, white);
+    --color-primary-ink: color-mix(in oklab, var(--km-accent) 68%, black);
+  }
+  /* Sade (data-style="clean"): gölgesiz, küçük köşeli yüzeyler. */
+  :root[data-style="clean"] {
+    --radius-card: 6px;
+    --radius-tile: 5px;
+    --radius-control: 5px;
+    --shadow-card: none;
+  }
+
+  :root.theme-dark[data-accent]:not([data-accent="blue"]) {
+    --color-primary: color-mix(in oklab, var(--km-accent) 78%, white);
+    --color-primary-hover: color-mix(in oklab, var(--km-accent) 88%, white);
+    --color-primary-soft: color-mix(in oklab, var(--km-accent) 20%, #121A2E);
+    --color-primary-ink: color-mix(in oklab, var(--km-accent) 45%, white);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.theme-light)[data-accent]:not([data-accent="blue"]) {
+      --color-primary: color-mix(in oklab, var(--km-accent) 78%, white);
+      --color-primary-hover: color-mix(in oklab, var(--km-accent) 88%, white);
+      --color-primary-soft: color-mix(in oklab, var(--km-accent) 20%, #121A2E);
+      --color-primary-ink: color-mix(in oklab, var(--km-accent) 45%, white);
+    }
+  }
+}
+
+@layer components {
+  /* ---------------------------------------------------------------- sol menü düzeni (data-layout="sidebar")
+     Genişte başlatıcı sabit sol menü olur: hep açık, tam boy, kenarlıklı; bölümler başlıklı liste, sayfalar satır.
+     Telefonda ve tablette başlatıcı (yüzen menü) ve alt menü olarak kalır. */
+  .pn-side-brand { @apply hidden; }
+
+  @media (min-width: 1024px) {
+    [data-layout="sidebar"] {
+      & .pn-shell { padding-inline-start: var(--spacing-sidebar); }
+      & .pn-launcher {
+        /* x-show'un gizlemesi ve geçişi sol menüde yok sayılır (menü hep açık). */
+        display: flex !important;
+        opacity: 1 !important;
+        scale: none !important;
+        translate: none !important;
+        transition: none !important;
+        top: 0;
+        bottom: 0;
+        inset-inline-start: 0;
+        z-index: 31;
+        width: var(--spacing-sidebar);
+        max-height: none;
+        border-radius: 0;
+        border-width: 0;
+        border-inline-end-width: 1px;
+        background: var(--color-surface);
+        box-shadow: none;
+        backdrop-filter: none;
+      }
+      & .pn-launcher-backdrop,
+      & .pn-launcher-btn,
+      & .pn-launcher-close,
+      & [data-testid="brand"] { display: none !important; }
+      & .pn-side-brand {
+        @apply flex shrink-0 items-center gap-2.5 px-5 pt-5 pb-3 text-[0.9375rem] leading-tight font-semibold tracking-tight text-ink;
+      }
+      /* Yönetimde proje seçici adı zaten gösterir: üstteki ad tekrar etmez. */
+      & .pn-launcher:has([data-testid="project-switcher"]) .pn-side-brand { display: none; }
+
+      /* Bölümler: başlıklı liste (yönetimde açılır gruplar, app'te tek bağlantılar). */
+      & .pn-launcher .pn-nav-group { @apply mt-3 rounded-none bg-transparent p-0; }
+      & .pn-launcher .pn-nav-head { @apply min-h-7 px-3; }
+      /* Yönetimin döşeme ızgarası (grid-cols-3 yardımcı sınıfı; yardımcılar bileşen katmanını ezer) tek sütun. */
+      & .pn-launcher .grid-cols-3 { grid-template-columns: minmax(0, 1fr) !important; }
+      & .pn-launcher .pn-nav-link,
+      & .pn-launcher .pn-app {
+        @apply relative min-h-10 flex-row items-center justify-start gap-3 rounded-control px-3 py-0 text-start text-[0.9375rem] font-medium text-ink-2 shadow-none hover:bg-surface-subtle hover:text-ink active:scale-100;
+      }
+      & .pn-launcher .pn-app-icon { @apply h-auto w-auto bg-transparent text-current shadow-none ring-0; }
+      & .pn-launcher .pn-app-icon .icon,
+      & .pn-launcher .pn-nav-link .icon { @apply h-[1.125rem] w-[1.125rem] opacity-80; }
+      & .pn-launcher .pn-app-label { @apply line-clamp-1; }
+      & .pn-launcher .pn-app .pn-nav-badge { @apply static ms-auto ring-0; }
+      /* Etkin sayfa: açık vurgu zemini ve baştaki ince çizgi. */
+      & .pn-launcher .pn-nav-link.is-active,
+      & .pn-launcher .pn-app.is-active { @apply bg-primary-soft text-primary-ink shadow-none; }
+      & .pn-launcher .pn-app.is-active .pn-app-icon { @apply bg-transparent text-primary-ink shadow-none; }
+      & .pn-launcher .pn-nav-link.is-active::before,
+      & .pn-launcher .pn-app.is-active::before {
+        content: "";
+        @apply absolute inset-y-2 start-0 w-[3px] rounded-full bg-primary;
+      }
+    }
+
+    /* Lacivert menü (data-nav="navy"): sol menünün zemini koyu, yazılar açık. */
+    [data-layout="sidebar"][data-nav="navy"] .pn-launcher {
+      background: var(--color-nav);
+      border-color: var(--color-nav-line);
+      color: var(--color-nav-ink);
+      & .pn-side-brand { @apply text-white; }
+      & .pn-launcher-ver, & .pn-nav-head { color: var(--color-nav-muted); }
+      & .pn-nav-head:hover { @apply text-white; }
+      & .pn-nav-link, & .pn-app { color: var(--color-nav-ink); }
+      & .pn-nav-link:hover, & .pn-app:hover { @apply bg-white/5 text-white; }
+      & .pn-nav-link.is-active, & .pn-app.is-active, & .pn-app.is-active .pn-app-icon { @apply bg-white/10 text-white; }
+      & [data-testid="project-switcher"] > button { @apply text-white hover:bg-white/5; }
+    }
+  }
+
+  /* ---------------------------------------------------------------- sayfa başlığı
+     Üst etiket (oda / bölüm adı), başlık, sağda işlemler, altında ince çizgi. */
+  .pn-pagehead { @apply flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-b border-line pb-4; }
+  .pn-pagehead-eyebrow { @apply block text-[0.6875rem] font-semibold tracking-wider text-muted uppercase; }
+  .pn-pagehead-title { @apply mt-1 text-2xl font-semibold tracking-tight text-ink; }
+  .pn-pagehead-sub { @apply mt-1 max-w-3xl text-sm text-ink-2; }
+  .pn-pagehead-actions { @apply flex flex-wrap items-center gap-2; }
+
+  /* ---------------------------------------------------------------- kutulu sekmeler ve kaydırma okları (kmTabs)
+     `pn-tabs` (hap sekmeler) aynen kalır; `pn-tabs-boxed` alt çizgiye oturan kutulu sekmelerdir (simgeli). Şerit
+     taşınca iki yanda oklar çıkar. */
+  .pn-tabs-scroll { @apply relative flex min-w-0 items-stretch; }
+  .pn-tabs-scroll > [role="tablist"] { @apply min-w-0 flex-1 overflow-x-auto scroll-smooth; scrollbar-width: none; }
+  .pn-tabs-arrow { @apply grid w-8 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-surface-subtle hover:text-ink disabled:pointer-events-none disabled:opacity-30; }
+  .pn-tabs-boxed { @apply flex gap-1 rounded-none border-0 border-b border-line bg-transparent p-0; }
+  .pn-tabs-boxed .pn-tab {
+    @apply -mb-px shrink-0 rounded-none rounded-t-tile border border-b-0 border-transparent px-4 py-2.5 whitespace-nowrap text-ink-2;
+  }
+  .pn-tabs-boxed .pn-tab:hover { @apply bg-surface-subtle; }
+  .pn-tabs-boxed .pn-tab[aria-selected="true"] { @apply border-line bg-surface text-ink; box-shadow: 0 1px 0 var(--color-surface); }
+  .pn-tabs-boxed .pn-tab[aria-selected="true"] .icon { @apply text-primary; }
+
+  /* ---------------------------------------------------------------- Sade (data-style="clean")
+     Düz ve düzenli: kartın başlığı açık vurgu zeminli şerit (adı vurgu renginde), selamlama bandı düz sayfa başlığı,
+     sayı kartları sıkı, panoda kartlar üstten hizalı; sol menüde tam boy satırlar ve bölüm çizgileri. Yoğunlukla
+     (data-density) birlikte çalışır. */
+  [data-style="clean"] {
+    & .card-header,
+    & .pn-card-head {
+      @apply border-b border-line px-4 py-2.5;
+      background: color-mix(in oklab, var(--color-primary) 6%, var(--color-surface));
+    }
+    & .card-title,
+    & .pn-widget-title { @apply text-[0.9375rem] font-semibold text-primary-ink; }
+    & .pn-widget-title .icon { @apply text-primary; }
+    /* Kartın gövdesi şeridin altından başlar (kart türlerinin parçaları üst boşluk vermez). */
+    & .pn-widget > .pn-card-head { @apply mb-3; }
+    & .pn-widget[data-type='shortcuts'] > .pn-card-head { @apply mb-0; }
+
+    & .pn-hero { @apply rounded-none border-0 border-b border-line px-0 pt-0 pb-4 sm:px-0; background: none; }
+    & .pn-hero-title { @apply text-2xl sm:text-2xl; }
+
+    & .pn-kpis { @apply gap-3; }
+    & .pn-kpi-body { @apply gap-3 px-4 py-3 sm:px-4 sm:py-3; }
+    & .pn-kpi .pn-icon-tile { @apply h-9 w-9; }
+    /* Boşluk kalmaz: sonraki kart sığıyorsa yukarıdaki boş hücreye geçer (sıra yalnızca görünüşte değişir). */
+    & .pn-widgets { @apply items-start gap-4; grid-auto-flow: row dense; }
+    & .pn-shortcuts { @apply gap-3; }
+    & .pn-shortcut { @apply p-3; }
+
+    & .pn-pagehead-title { @apply text-[1.625rem]; }
+    & .pn-card-foot { background: color-mix(in oklab, var(--color-primary) 4%, var(--color-surface)); }
+  }
+}
+
+/* Sade sol menü katmansız: menünün kabındaki yardımcı sınıfı (px-3) ve sık görünümün (compact.css) satır boşluğunu
+   ezer; seçiciler onlarınkinden özgül. */
+@media (min-width: 1024px) {
+  [data-style="clean"][data-layout="sidebar"] .pn-launcher {
+    & nav { padding-inline: 0; }
+    & .pn-side-brand { justify-content: center; padding: 1.5rem 1.5rem 1rem; text-align: center; }
+    & .pn-side-brand > span:last-child { flex: none; }
+    & .pn-nav-link,
+    & .pn-app { border-radius: 0; padding-inline: 1.5rem; }
+    & .pn-nav-link.is-active,
+    & .pn-app.is-active { background: color-mix(in oklab, var(--color-primary) 18%, var(--color-surface)); }
+    & .pn-nav-link.is-active::before,
+    & .pn-app.is-active::before { top: 0; bottom: 0; border-radius: 0; }
+    /* Bölüm başlığının üstünde ince çizgi (ilk bölüm hariç). */
+    & .pn-nav-caption { padding-inline: 1.5rem; }
+    & li:not(:first-child) > .pn-nav-caption { margin: 0.75rem 1.5rem 0; padding-inline: 0; padding-top: 1rem; border-top: 1px solid var(--color-line); }
+    & .pn-nav-head { padding-inline: 1.5rem; }
+  }
+}

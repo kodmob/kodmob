@@ -70,6 +70,10 @@ final class ExtensionAssetsController extends Controller
             foreach ($tool->appPages as $page) {
                 // Düz metin ad (yalnızca Türkçesi) panel sayfasındaki gibi paketin sözlüğünden isteğin diline (K96).
                 $page['label'][UiLanguage::current()] ??= MessageCatalog::text($page['label']['tr']);
+                // Menüdeki başlık (sol menü; isteğe bağlı) adla aynı kuralla.
+                if (isset($page['group'])) {
+                    $page['group'][UiLanguage::current()] ??= MessageCatalog::text($page['group']['tr']);
+                }
                 $app[] = ['tool' => $key, 'script' => $url($page['script']), 'template' => self::templates($tool, $page['template']),
                     'style' => $page['style'] !== null ? $url($page['style']) : null] + $page;
             }

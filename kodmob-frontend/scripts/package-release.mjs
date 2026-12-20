@@ -29,6 +29,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { routesPanel } from './htaccess-check.mjs';
 
 const TV = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PROJECT = path.resolve(TV, '..');
@@ -133,8 +134,13 @@ if (!fs.existsSync(path.join(DIST, 'km-manifest.json'))) fail('dist/km-manifest.
 const manifest = JSON.parse(fs.readFileSync(path.join(DIST, 'km-manifest.json'), 'utf-8'));
 // Sayfa kabukları _pages/<dil>/ altında (vite/site-urls.js SHELLS); varsayılan dilin ana sayfası olmalı.
 // Yönetimin kabuğu 6.0'dan beri /yonetim/'de (panel/'de yalnızca SDK kalır).
-for (const required of [`_pages/${manifest.default || 'tr'}/index.html`, '.htaccess', 'yonetim/index.html']) {
+const panelFolder = String(manifest.panel?.base || '/yonetim').replace(/^\/+|\/+$/g, '');
+for (const required of [`_pages/${manifest.default || 'tr'}/index.html`, '.htaccess', `${panelFolder}/index.html`]) {
     if (!fs.existsSync(path.join(DIST, required))) fail(`dist/${required} yok; derleme eksik.`);
+}
+// public/.htaccess projenindir (projeye özel kurallar; kodmob:upgrade yenilemez): 6.0'dan önceki kopya yönetimi açmaz (canlıda /yonetim/ 404).
+if (!routesPanel(fs.readFileSync(path.join(DIST, '.htaccess'), 'utf-8'), panelFolder)) {
+    fail(`kodmob-frontend/public/.htaccess eski: /${panelFolder}/ adresini açmıyor (canlıda yönetim 404 verir). Çatının güncel kopyasını alın, projeye özel satırlarınızı ona taşıyın.`);
 }
 const PRODUCT = String(typeof manifest.profile === 'string' ? manifest.profile : manifest.profile?.name || 'kodmob').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'kodmob';
 const ZIP = `${PRODUCT}-${VERSION}-canli.zip`;
@@ -249,6 +255,13 @@ GÜNCELLEME
    (tablolar, alt projeler, SEO ve dil yapılandırması, sayfa önbelleği; sonra denetim)
    SSH yoksa kurulum adresini bir kez açın (SETUP_TOKEN'ı geçici olarak yeniden yazıp sonra boşaltın).
 3) Sürüm notları: CHANGELOG.md "Yükseltme" başlıkları.
+
+TEMİZ KURULUM (kurulmuş siteyi baştan kurmak${BUILD.content ? ', paketin içeriğiyle' : ''})
+1) Zip'i güncellemedeki gibi açın; kurulum adresini açın (SETUP_TOKEN dolu olmalı).
+2) "Temiz kurulum" bölümünde alan adını yazın; gerekirse "Yüklenen görselleri de sil"i işaretleyin.
+   Önce bütün verinin yedeği alınır (kodmob-core/storage/app/backups/), sonra veritabanındaki BÜTÜN tablolar silinip
+   yeniden kurulur. .env ve paketin içeriği kalır.
+3) Açılan formda yönetici hesabını oluşturun${BUILD.content ? ' ("Paketle gelen içeriği yükle" işaretli kalsın)' : ''}; sonra SETUP_TOKEN'ı boşaltın.
 
 DENETİM
 - SSH:   php artisan kodmob:deploy --check   (sunucu, .env, paketin iki yarısı, tablolar, yazma izinleri, cron)

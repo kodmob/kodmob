@@ -33,7 +33,7 @@ const KNOWN = {
     'pages/_ui-panel/index.njk': { keys: ['briefs'], why: 'geliştirici vitrin sayfası: menü rozetinin örneği Talepler\'in rozeti' },
     'panel/overview.js': { keys: ['tasks'], why: 'Genel bakış\'ta "Yeni görev" düğmesi (yetki ve sayfa yoksa görünmez)' },
     'ui/site/bottom-nav.js': { keys: ['messages'], why: 'sitenin alt menüsünde Mesajlar rozeti (paketin okunmamış ucu)' },
-    'ui/map/map.js': { keys: ['maps'], why: 'harita bileşeninin altlık adresleri ve CSP izni Harita paketinin ucundan' },
+    'ui/map/config.js': { keys: ['maps'], why: 'haritanın (panelde kmMap, sitede SDK map) altlık adresleri ve CSP izni Harita paketinin ucundan' },
 };
 
 const isSource = fs.existsSync(path.join(ROOT, '.kodmob-source'));

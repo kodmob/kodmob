@@ -118,8 +118,10 @@ export async function loadPageParts(page) {
         import('../ui/calendar/calendar.html?raw').then((m) => m.default),
         import('../ui/attachments/attachments.html?raw').then((m) => m.default),
     ]);
+    // İş bileşenlerinin işaretleri (ısı haritası, sıralanabilir liste, günlük, renk; ui/work-ui.js) yalnızca şablonda varsa.
+    const work = /<!--km:(?:heatmap|sortlist|log|color)-->/.test(html) ? await import('../ui/work-ui.js').then((m) => m.workMarkup()) : {};
     // İşaretler bileşenlerin işaretlemesiyle (sitede de aynı kural: ui/markers.js).
-    const markup = expandMarkers(html, { grid: gridHtml, calendar: calendarHtml, attachments: attachmentsHtml });
+    const markup = expandMarkers(html, { grid: gridHtml, calendar: calendarHtml, attachments: attachmentsHtml, ...work });
     return { components: { ...grid, ...(richtext.kmRichText ? { kmRichText: richtext.kmRichText } : {}), ...module }, template: withIcons(markup) };
 }
 

@@ -9,7 +9,8 @@ export const api = {
     overview: () => http.get('/admin/overview'),
     /** Genel bakış kartları ve kişinin düzeni (Core\Dashboard\Widgets). */
     // Genel bakış kartları; `surface`: 'app' (içerik ve iş kartları) ya da yönetim (varsayılan; 4e, K87).
-    dashboard: (surface) => http.get(`/admin/dashboard${surface === 'app' ? '?surface=app' : ''}`),
+    // App'in Genel bakış'ı: `preview` sayfa düzenleyicinin çerçevesinde taslak bölge (önizleme anahtarı).
+    dashboard: (surface, preview = '') => http.get(`/admin/dashboard${surface === 'app' ? `?surface=app${preview ? `&preview=${encodeURIComponent(preview)}` : ''}` : ''}`),
     dashboardSave: (body, surface) => http.put(`/me/dashboard${surface === 'app' ? '?surface=app' : ''}`, body),
     dashboardReset: (surface) => http.delete(`/me/dashboard${surface === 'app' ? '?surface=app' : ''}`),
     /** Çok dilli panel (Sistem Ayarları › Panel dili; kişinin seçimi kullanıcı menüsünde). */
@@ -276,6 +277,19 @@ export const api = {
     createAnnouncement: (body) => http.post('/announcements', body),
     updateAnnouncement: (id, body) => http.put(`/announcements/${id}`, body),
     deleteAnnouncement: (id) => http.delete(`/announcements/${id}`),
+    // Adresler (1.7; Modules\Addresses): yönetim. Seçicinin listeleri herkese açık (ui/address/address.js).
+    addressDistrict: (id) => http.get(`/admin/addresses/districts/${id}`),
+    addressStreets: (id, neighborhood) => http.get(`/admin/addresses/districts/${id}/streets`, { neighborhood }),
+    addNeighborhood: (body) => http.post('/admin/addresses/neighborhoods', body),
+    addStreet: (body) => http.post('/admin/addresses/streets', body),
+    deleteNeighborhood: (id) => http.delete(`/admin/addresses/neighborhoods/${id}`),
+    deleteStreet: (id) => http.delete(`/admin/addresses/streets/${id}`),
+    importAddresses: (file) => {
+        const body = new FormData();
+        body.append('file', file);
+        return http.post('/admin/addresses/import', body);
+    },
+    exportAddresses: (query) => http.download('/admin/addresses/export', query),
     legalDoc: (name, locale) => http.get(`/admin/legal/${name}/${locale}`),
     saveLegal: (name, locale, body) => http.put(`/admin/legal/${name}/${locale}`, { body }),
     resetLegal: (name, locale) => http.delete(`/admin/legal/${name}/${locale}`),

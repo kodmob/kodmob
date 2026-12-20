@@ -1,0 +1,13 @@
+{# Renk seçici işaretlemesi (ui/color/color.js, kmColor): modül sayfasında <!--km:color--> bunun yerine geçer. #}
+<div class="km-color" role="radiogroup" x-t:aria-label="color.label" data-testid="color">
+  <template x-if="allowEmpty">
+    <button type="button" class="km-color-swatch is-empty" role="radio" :aria-checked="String(!value)" @click="pick('')" x-t:aria-label="color.none" x-t:title="color.none"></button>
+  </template>
+  <template x-for="c in palette" :key="c">
+    <button type="button" class="km-color-swatch" role="radio" :aria-checked="String(value === c)" :style="swatchStyle(c)" @click="pick(c)" :aria-label="c" :title="c"></button>
+  </template>
+  <label class="km-color-custom" :class="custom && 'is-on'" x-t:title="color.custom">
+    <input type="color" class="sr-only" :value="value || '#2563EB'" @input="pick($event.target.value)" x-t:aria-label="color.custom">
+    <span class="km-color-swatch" :style="custom ? swatchStyle(value) : {}" aria-hidden="true"><svg class="icon icon-sm" x-show="!custom" aria-hidden="true"><use href="#i-plus"/></svg></span>
+  </label>
+</div>

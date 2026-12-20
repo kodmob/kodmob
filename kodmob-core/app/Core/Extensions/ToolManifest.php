@@ -33,9 +33,10 @@ use App\Core\ModuleDescriptor;
  *                      guide); panel menüsü, adresleri ve düzenleyicisi (GET /v1/extensions). Sitedeki sayfası
  *                      `site.routes`'ta `"dynamic": "<kayıt adı>"`
  *   "app": [...]       (isteğe bağlı; 6.0, K63) app'in sayfaları: anahtar, adres ve ad (Türkçe ve İngilizce), ikon, bölüm
- *                      (`section`: app'in bölümü ya da paketin kendi bölümü), koşul (`can`: APP_CAN ya da yetki), hazır ES
- *                      modülü (`script`; SDK'yı içe aktarır) ve şablon (`template`; `{lang}` ile dil başına) `app/`
- *                      altında; app açılırken öğrenir (GET /v1/extensions), sayfa ilk açıldığında yükler
+ *                      (`section`: app'in bölümü ya da paketin kendi bölümü), menüdeki başlık (`group`, isteğe bağlı: sol
+ *                      menüde paketin bölümleri bu başlık altında toplanır, ör. "Tanımlar"), koşul (`can`: APP_CAN ya da
+ *                      yetki), hazır ES modülü (`script`; SDK'yı içe aktarır) ve şablon (`template`; `{lang}` ile dil
+ *                      başına) `app/` altında; app açılırken öğrenir (GET /v1/extensions), sayfa ilk açıldığında yükler
  *   tests/             PHP testleri · README.md · LICENSE
  *
  * 5.x'in `account` / `portal` bölümleri (Hesabım, portal) 6.0'dan beri okunmaz; `kodmob:tool check` uyarır (ToolLint).
@@ -87,8 +88,8 @@ final class ToolManifest
      * @param  array<string,string>  $siteSlots  yuva → parça (`site.slots`)
      * @param  array{script?:string,topbar?:string,style?:string}  $panelShell  panelin her sayfasındaki parça (`panel_shell`)
      * @param  array<string,array<string,mixed>>  $panelTypes  içerik türlerinin panel tanımı (`types`; denetlenmiş)
-     * @param  list<array{key:string,path:array{tr:string,en:string},label:array<string,string>,icon:string,section:string,can:string,menu:bool,order:int,script:string,template:string,style:?string}>  $appPages
-     *                                                                                                                                                                                                              app'in sayfaları (`app`; denetlenmiş)
+     * @param  list<array{key:string,path:array{tr:string,en:string},label:array<string,string>,icon:string,section:string,can:string,menu:bool,order:int,script:string,template:string,style:?string,group?:array<string,string>}>  $appPages
+     *                                                                                                                                                                                                                                          app'in sayfaları (`app`; denetlenmiş)
      * @param  list<array{key:string,surface:string,title:array<string,string>,summary:array<string,string>,audience:?array<string,string>,icon:string,tone:string,minutes:int,can:string,file:string}>  $guides
      */
     public function __construct(public readonly string $dir, public readonly array $data, public readonly array $requires = [], public readonly array $publicRoutes = [], public readonly array $panelPages = [], public readonly string $source = self::COMMUNITY, public readonly array $sitePages = [], public readonly array $siteSlots = [], public readonly array $panelShell = [], public readonly array $panelTypes = [], public readonly array $appPages = [], public readonly array $guides = []) {}

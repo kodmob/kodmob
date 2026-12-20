@@ -2,7 +2,8 @@ import { t } from '../../shell/i18n.js';
 /**
  * Sayfa düzenleyicinin verisi (tarayıcıdan bağımsız; tests/panel-builder.test.mjs). Blok örneği:
  *
- *   { id: 'k3f9a2', type: 'marquee', hidden: false, data: { ortak alanlar }, i18n: { tr: { dil alanları }, en: {…} } }
+ *   { id: 'k3f9a2', type: 'marquee', hidden: false, data: { ortak alanlar }, i18n: { tr: { dil alanları }, en: {…} },
+ *     roles?: ['editor'] }   (panelin bölgesinde görünürlük; boşsa herkes)
  *
  * Sunucudaki karşılıkları kodmob-core Modules\Site\Blocks (BlockData, BlockRenderer); burada yalnızca düzenleme:
  * çalışma kopyası, değer okuma / yazma, kopyalama, geri al.
@@ -15,13 +16,21 @@ const asObject = (value) => (value && typeof value === 'object' && !Array.isArra
 
 export function normalizeBlock(block) {
     const i18n = asObject(block.i18n);
-    return {
+    return withRoles({
         id: String(block.id || newId()),
         type: String(block.type),
         hidden: !!block.hidden,
         data: { ...asObject(block.data) },
         i18n: Object.fromEntries(Object.entries(i18n).map(([code, values]) => [code, { ...asObject(values) }])),
-    };
+    }, block.roles);
+}
+
+/** Görünürlük (panelin bölgesi): rol listesi; boşsa alan yazılmaz (herkese). */
+export function withRoles(block, roles) {
+    const rest = { ...block };
+    delete rest.roles;
+    const list = Array.isArray(roles) ? [...new Set(roles.map(String))] : [];
+    return list.length ? { ...rest, roles: list } : rest;
 }
 
 export function newId() {

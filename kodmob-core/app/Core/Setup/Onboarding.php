@@ -15,7 +15,7 @@ use App\Core\Modules;
 final class Onboarding
 {
     /**
-     * @return list<array{key:string,label:string,hint:string,done:bool,route:string,params:array<string,mixed>,tab:?string,anchor:?string}>
+     * @return list<array{key:string,label:string,hint:string,done:bool,route:?string,params:array<string,mixed>,tab:?string,anchor:?string,url:?string}>
      */
     public static function for(callable $can): array
     {
@@ -33,7 +33,8 @@ final class Onboarding
         return array_map(static fn ($s) => [
             // Adı ve ipucu isteğin dilinde (6.0, K41).
             'key' => $s['key'], 'label' => MessageCatalog::text($s['label']), 'hint' => MessageCatalog::text($s['hint'] ?? ''), 'done' => (bool) $s['done'],
-            'route' => $s['route'], 'params' => $s['params'] ?? [], 'tab' => $s['tab'] ?? null, 'anchor' => $s['anchor'] ?? null,
+            'route' => $s['route'] ?? null, 'params' => $s['params'] ?? [], 'tab' => $s['tab'] ?? null, 'anchor' => $s['anchor'] ?? null,
+            'url' => $s['url'] ?? null,
         ], $steps);
     }
 }

@@ -23,6 +23,7 @@ const VIEWS = {
     sitePages: all(grid, mod(() => import('./site-pages.js'), 'kmSitePages')),
     builder: all(mod(() => import('./builder.js'), 'kmBuilder'), mod(() => import('./richtext.js'), 'kmRichText')),
     announcements: mod(() => import('./announcements.js'), 'kmAnnouncements'),
+    addresses: mod(() => import('./addresses.js'), 'kmAddresses'),
     legal: all(mod(() => import('./legal.js'), 'kmLegal'), mod(() => import('./richtext.js'), 'kmRichText')),
     projectSettings: mod(() => import('./settings.js'), 'kmSettings'),
     settings: all(mod(() => import('./settings.js'), 'kmSettings'), mod(() => import('./backup.js'), 'kmBackup'), mod(() => import('./system.js'), 'kmMail', 'kmSms', 'kmAi', 'kmJobs'), mod(() => import('./auto-backup.js'), 'kmAutoBackup'), mod(() => import('./transfer.js'), 'kmTransfer'), mod(() => import('./panel-languages.js'), 'kmPanelLanguages')),

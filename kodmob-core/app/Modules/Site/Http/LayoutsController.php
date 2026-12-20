@@ -18,6 +18,7 @@ use App\Core\Http\Schema;
 use App\Core\Http\UiLanguage;
 use App\Core\Modules;
 use App\Core\Security\Capability;
+use App\Core\Security\Roles;
 use App\Core\Support\Paths;
 use App\Modules\Blog\BlogPosts;
 use App\Modules\Media\MediaLibrary;
@@ -26,6 +27,7 @@ use App\Modules\Site\Blocks\BlockData;
 use App\Modules\Site\Blocks\BlockLibrary;
 use App\Modules\Site\Blocks\BlockRenderer;
 use App\Modules\Site\Blocks\Layouts;
+use App\Modules\Site\Blocks\PanelZones;
 use App\Modules\Site\Blocks\PreviewToken;
 use App\Modules\Site\Blocks\ZoneDefaults;
 use App\Modules\Site\Pages\PageSwitch;
@@ -73,6 +75,8 @@ final class LayoutsController extends Controller
                 // Bölgenin adı isteğin dilinde ("Bütün sayfalar · üstte": parçaları ayrı; 6.0, K41).
                 'label' => MessageCatalog::joined((string) ($zone['label'] ?? $key)),
                 'routes' => array_values((array) ($zone['routes'] ?? [])),
+                // Panelin bölgesi (PanelZones; app'in Genel bakış'ı): kitaplıkta panelin blokları, blokta görünürlük.
+                'panel' => ! empty($zone['panel']),
                 'defaults' => BlockData::objects($defaults),
                 'published' => $state[$key]['published'] === null ? null : BlockData::objects($state[$key]['published']),
                 'draft' => $state[$key]['draft'] === null ? null : BlockData::objects($state[$key]['draft']),
@@ -87,7 +91,10 @@ final class LayoutsController extends Controller
             'pages' => [
                 ...array_map(fn (array $page) => ['label' => self::pageLabel($page)] + $page + ['samples' => (object) ($router ? $this->samples($page, $router) : [])], BlockLibrary::pages()),
                 ...array_map(static fn (array $page) => array_diff_key($page, ['zone' => 1]), $records),
+                ...array_map(static fn (array $page) => ['label' => MessageCatalog::joined((string) $page['label'])] + $page, PanelZones::pages()),
             ],
+            // Panelin bloklarının görünürlüğü için roller (anahtar, ad).
+            'roles' => array_map(static fn (string $slug) => ['key' => $slug, 'label' => Roles::shownLabel($slug)], array_keys(Roles::labels())),
             'zones' => (object) $out,
             // Panelden kapatılan derlenmiş sayfalar (Sayfalar › etkin / pasif).
             'off' => PageSwitch::off(),
@@ -204,8 +211,8 @@ final class LayoutsController extends Controller
     {
         BlockAssist::ensureAvailable();
         $in = $this->input($request);
-        // Kayıt sayfası blokları (`scope: entry`) içeriği kayıttan alır: öneriye girmez.
-        $library = array_values(array_filter(array_keys(BlockLibrary::blocks()), static fn ($t) => BlockLibrary::inLibrary($t) && (BlockLibrary::block($t)['scope'] ?? '') !== 'entry'));
+        // Kayıt sayfası blokları (`scope: entry`) içeriği kayıttan alır, panelin blokları (`panel`) sitede yok: öneriye girmez.
+        $library = array_values(array_filter(array_keys(BlockLibrary::blocks()), static fn ($t) => BlockLibrary::inLibrary($t) && ! in_array(BlockLibrary::block($t)['scope'] ?? '', ['entry', PanelZones::SCOPE], true)));
 
         return ['blocks' => (new BlockAssist)->suggest(mb_substr((string) ($in['page'] ?? ''), 0, 80), Locales::normalize((string) ($in['locale'] ?? '')), (string) ($in['brief'] ?? ''), $library)];
     }
@@ -231,7 +238,8 @@ final class LayoutsController extends Controller
     /** Keşfet › Bloklar: kategorileriyle, kitaplıkta mı. */
     public function catalog(): array
     {
-        return ['items' => array_values($this->blocks()), 'categories' => (object) array_map(static fn ($name) => MessageCatalog::text((string) $name), (array) BlockLibrary::data()['categories'])];
+        // Veri blokları (Genel bakış kartları) Keşfet'te değil: kartın modülüyle gelir.
+        return ['items' => array_values(array_filter($this->blocks(), static fn (array $b) => ! str_starts_with($b['type'], PanelZones::WIDGET))), 'categories' => (object) array_map(static fn ($name) => MessageCatalog::text((string) $name), (array) BlockLibrary::data()['categories'])];
     }
 
     /**
@@ -303,6 +311,8 @@ final class LayoutsController extends Controller
                 'needs' => array_values((array) ($block['needs'] ?? [])),
                 // `entry`: içeriği sayfadaki kayıttan (yalnızca kayıt sayfası şablonunda eklenir; tur programı…).
                 'scope' => (string) ($block['scope'] ?? ''),
+                // Veri bloğu (PanelZones): Genel bakış kartının anahtarı; kartı app çizer.
+                'widget' => isset($block['widget']) ? (string) $block['widget'] : null,
                 'fields' => array_map(static fn ($field) => is_array($field) ? self::field($field) : $field, array_values((array) ($block['fields'] ?? []))),
                 'defaults' => ['data' => (object) ($block['defaults']['data'] ?? []), 'i18n' => (object) array_map(static fn ($v) => (object) $v, (array) ($block['defaults']['i18n'] ?? []))],
                 // Varsayılan kitaplıktaki (`library: true`) blok hep eklenebilir; diğerleri Keşfet'ten eklenir.
